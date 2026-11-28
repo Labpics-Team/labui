@@ -336,17 +336,25 @@ export class LabTagsInput extends LabElement {
       /* One tag chip — a pill with the tag text and a delete button. The machine sets
          data-highlighted (keyboard/pointer navigation) and data-disabled. */
       .item {
+        --_chip-pad-y: ${litVar('--lab-radius-xxs', '0.125rem')};
+        --_lab-optical-icon: ${litVar('--lab-size-control-l', '1.25rem')};
+        --_lab-optical-height: calc(
+          max(var(--_field-label-font) * 1.4, var(--_lab-optical-icon)) + 2 * var(--_chip-pad-y)
+        );
+        --_lab-optical-radius: ${litVar('--lab-radius-xs', '0.25rem')};
+        --_lab-optical-inset: ${litVar('--lab-space-sm', '0.5rem')};
+
+        box-sizing: border-box;
         display: inline-flex;
         align-items: center;
         gap: ${litVar('--lab-space-xs', '0.25rem')};
         max-width: 100%;
-        padding: var(--lab-radius-xxs, 0.125rem) var(--lab-radius-xxs, 0.125rem) var(--lab-radius-xxs, 0.125rem) var(--lab-space-sm, 0.5rem);
+        padding-block: var(--_chip-pad-y);
         font-size: var(--_field-label-font);
         letter-spacing: var(--_field-label-tracking);
         line-height: 1.4;
         color: ${litVar('--lab-label-primary')};
         background-color: ${litVar('--lab-fill-primary')};
-        border-radius: ${litVar('--lab-radius-xs', '0.25rem')};
       }
       .item[data-highlighted] {
         background-color: ${litVar('--lab-fill-neutral')};
@@ -354,6 +362,14 @@ export class LabTagsInput extends LabElement {
       }
       .item[data-disabled] {
         opacity: 0.5;
+      }
+
+      .item-preview:not([hidden]) {
+        display: inline-flex;
+        align-items: center;
+        gap: ${litVar('--lab-space-xs', '0.25rem')};
+        min-width: 0;
+        max-width: 100%;
       }
 
       .item-text {
@@ -384,8 +400,10 @@ export class LabTagsInput extends LabElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: ${litVar('--lab-size-control-l', '1.25rem')};
-        height: ${litVar('--lab-size-control-l', '1.25rem')};
+        flex: none;
+        width: var(--_lab-optical-icon);
+        height: var(--_lab-optical-icon);
+        margin-inline-end: var(--_lab-optical-icon-shift);
         padding: 0;
         font: inherit;
         line-height: 1;
@@ -520,12 +538,12 @@ export class LabTagsInput extends LabElement {
         <div class="control" part="control">
           ${this.renderedTags.map(
             (tagValue) => html`
-              <span class="item" part="item" data-value=${tagValue}>
+              <span class="item" part="item" data-value=${tagValue} data-lab-optical>
                 <span class="item-preview" part="item-preview">
                   <span class="item-text" part="item-text">${tagValue}</span>
                   <button class="item-delete" part="item-delete" type="button">×</button>
                 </span>
-                <input class="item-input" part="item-input" />
+                <input class="item-input" part="item-input" hidden />
               </span>
             `,
           )}

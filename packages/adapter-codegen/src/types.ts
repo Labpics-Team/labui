@@ -41,6 +41,8 @@ export interface SlotMeta {
   /** Есть динамические слоты `<slot name=${…}>` (tabs/accordion — имя = значение
    * элемента, перечислить нельзя). Форвардятся сырыми light-DOM детьми с `slot=`. */
   readonly dynamic: boolean;
+  /** Core-owned elements for named slots that need a box, rather than display:contents. */
+  readonly wrappers?: Readonly<Record<string, string>>;
 }
 
 /** Один компонент ядра, представленный кастом-элементом `<lab-*>`. */
@@ -56,6 +58,8 @@ export interface ComponentMeta {
   readonly className: string;
   /** Реактивные пропы (исключая нативные aria-* — они проходят fall-through). */
   readonly props: readonly PropMeta[];
+  /** Native ARIA attributes consumed by Core; clients pass them through, SSR emits them. */
+  readonly nativeAttributes?: readonly string[];
   /** Имена кастом-событий (kebab), напр. ['value-change','open-change']. */
   readonly events: readonly string[];
   /** Слоты элемента. */

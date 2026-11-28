@@ -10,6 +10,8 @@ on:
       - 'apps/docs/tests/**/prepare-icons-inputs*.mjs'
       - 'apps/docs/tests/run-node-tests.mjs'
       - 'packages/core/**'
+      - 'packages/materials/**'
+      - 'packages/tokens/**'
       - 'packages/shadow/**'
       - 'apps/docs/package.json'
       - 'package.json'

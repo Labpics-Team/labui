@@ -47,6 +47,7 @@ import { tagsInputTranslations } from '@labpics/ui-core/tags-input';
 import * as tagsInputMachine from '@zag-js/tags-input';
 import { type ReactNode, useId } from 'react';
 import { useZag } from './use-zag.js';
+import '@labpics/ui-core/control-geometry.css';
 import './tags-input.css';
 
 export type { LabFieldSize as LabTagsInputSize, LabFieldType as LabTagsInputType };
@@ -203,8 +204,13 @@ export function TagsInput({
             // Индекс здесь честен: список целиком машинный, строится заново из
             // api.value; чипы без локального состояния; пропсы машины несут
             // {index, value} независимо от key.
-            // biome-ignore lint/suspicious/noArrayIndexKey: значение не уникально при allow-duplicates — индекс единственный корректный ключ
-            <span key={index} {...api.getItemProps(itemProps)} className="lab-tags-input-item">
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: значение не уникально при allow-duplicates — индекс единственный корректный ключ
+              key={index}
+              {...api.getItemProps(itemProps)}
+              className="lab-tags-input-item"
+              data-lab-optical=""
+            >
               <span {...api.getItemPreviewProps(itemProps)} className="lab-tags-input-item-preview">
                 <span {...api.getItemTextProps(itemProps)} className="lab-tags-input-item-text">
                   {tagValue}

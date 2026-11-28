@@ -3,6 +3,8 @@
  * shadow DOM (строка содержит `shadowrootmode`), пригодный для внедрения через
  * v-html. 3 репрезентативных компонента (button, dialog, input).
  */
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { renderButton, renderDialog, renderInput } from '../src/ssr.js';
 
@@ -12,6 +14,43 @@ describe('Vue SSR (declarative shadow DOM)', () => {
     expect(out).toContain('shadowrootmode');
     expect(out).toContain('lab-button');
     expect(out).toContain('Сохранить');
+  });
+
+  it('icon-only button preserves its native accessible name and icon box in SSR', () => {
+    const out = renderButton(
+      { icon: true, 'aria-label': 'Добавить' },
+      { icon: '<svg width="24" height="24" viewBox="0 0 24 24"></svg>' },
+    );
+    expect(out).toMatch(/<button\b[^>]*aria-label="Добавить"/);
+    expect(out).toMatch(/<lab-button-icon\b[^>]*slot="icon"[^>]*><template shadowroot/);
+  });
+
+  it('the public SSR entry retains registrations in a fresh Node process without a prelude', () => {
+    // A source import in Vitest does not exercise native ESM evaluation of the
+    // published bundle. In particular, a late global DOM shim used to replace
+    // the registry after these component modules had already registered.
+    const result = execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        String.raw`
+          const { renderButton } = await import('@labpics/ui-vue/ssr');
+          const markup = renderButton(
+            { icon: true, 'aria-label': 'Добавить' },
+            { icon: '<svg width="24" height="24"></svg>' },
+          );
+          console.log(JSON.stringify({
+            button: Boolean(customElements.get('lab-button')),
+            icon: Boolean(customElements.get('lab-button-icon')),
+            name: /<button\b[^>]*aria-label="Добавить"/.test(markup),
+            shadow: /<lab-button-icon\b[^>]*><template shadowroot/.test(markup),
+          }));
+        `,
+      ],
+      { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' },
+    );
+    expect(JSON.parse(result)).toEqual({ button: true, icon: true, name: true, shadow: true });
   });
 
   it('input рендерит реальный <input> в теневом дереве', () => {

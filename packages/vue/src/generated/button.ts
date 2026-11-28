@@ -29,4 +29,5 @@ export const Button: LabComponent<ButtonProps, never> = createLabComponent<
       { name: 'htmlType', attr: 'html-type', kind: 'string' },
   ],
   events: [],
+  slotWrappers: {"icon":"lab-button-icon","icon-end":"lab-button-icon"},
 });

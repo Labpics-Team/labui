@@ -131,6 +131,7 @@
       "--lab-border-warning-strong"
     ],
     "FX": [
+      "--lab-fx-control-inner",
       "--lab-fx-focus-ring-brand",
       "--lab-fx-focus-ring-danger",
       "--lab-fx-focus-ring-info",

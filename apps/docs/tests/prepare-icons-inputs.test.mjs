@@ -26,6 +26,7 @@ import {
   authorReference,
   consumerReceiptLog,
   consumerVisualLog,
+  packedRuntimeDependencies,
   platformMeasurementLog,
   readAuthorMaster,
   readCycleMaster,
@@ -1012,6 +1013,8 @@ test('public publication preserves schema3 and schema4 package headers exactly',
   v4.packages.uiCore.runtimeDependencies.peerDependencies = { typescript: '>=5' };
 
   for (const input of [v3, v4]) {
+    assert.equal(validateSubject(input), input);
+    assert.equal(subjectStateReferences(input), input.stateReferences);
     assert.deepEqual(projectPublicProvenance(input, 'subject'), input);
     const header = {
       schemaVersion: 1,
@@ -1084,11 +1087,39 @@ test('public publication preserves schema3 and schema4 package headers exactly',
   ]) {
     const changed = structuredClone(v4);
     mutate(changed);
+    assert.throws(() => validateSubject(changed));
     assert.throws(() => projectPublicProvenance(changed, 'subject'));
   }
   const oldWithNewFields = structuredClone(v3);
   oldWithNewFields.packages.uiCore.runtimeDependencies = v4.packages.uiCore.runtimeDependencies;
   assert.throws(() => projectPublicProvenance(oldWithNewFields, 'subject'));
+});
+
+test('runtime dependency evidence reads the packed manifest and binds its identity to source', async (t) => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'labui-icons-packed-manifest-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const source = {
+    name: '@labpics/ui-core',
+    version: '0.0.0',
+    dependencies: { '@labpics/ui-shadow': 'workspace:*' },
+  };
+  const packed = {
+    ...source,
+    dependencies: { '@labpics/ui-shadow': '0.0.0' },
+    peerDependencies: { '@lit-labs/ssr': '^4.1.0' },
+    devDependencies: { typescript: '5.7.3' },
+  };
+  await writeJSON(root, 'package/package.json', packed);
+  const archive = execFileSync('tar', ['-czf', '-', '-C', root, 'package/package.json']);
+  assert.deepEqual(packedRuntimeDependencies(archive, source), {
+    dependencies: packed.dependencies,
+    optionalDependencies: {},
+    peerDependencies: packed.peerDependencies,
+  });
+  assert.throws(() => packedRuntimeDependencies(archive, { ...source, version: '0.1.0' }));
+  assert.throws(() =>
+    packedRuntimeDependencies(archive, { ...source, name: '@labpics/ui-tokens' }),
+  );
 });
 
 function measurementFixture() {

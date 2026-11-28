@@ -39,6 +39,7 @@ import * as selectMachine from '@zag-js/select';
 import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useZag } from './use-zag.js';
+import '@labpics/ui-core/control-geometry.css';
 import './select.css';
 
 type SelectSchema = SchemaOf<selectMachine.Service<LabSelectItem>>;
@@ -151,7 +152,7 @@ export function Select({
         </span>
       )}
       <div {...api.getControlProps()} className="lab-select-control">
-        <button {...api.getTriggerProps()} className="lab-select-trigger">
+        <button {...api.getTriggerProps()} className="lab-select-trigger" data-lab-optical="">
           <span {...api.getValueTextProps()} className="lab-select-value-text">
             {api.valueAsString || placeholder}
           </span>

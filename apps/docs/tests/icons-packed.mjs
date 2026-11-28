@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import {
   PUBLIC_ENTRIES,
+  PUBLIC_PACKAGE_NAMES,
   PUBLIC_QUALIFICATION,
   PUBLIC_SCENARIO,
   PUBLIC_STATE_GROUPS,
@@ -32,22 +33,38 @@ const STATE_ENTRY = PUBLIC_ENTRIES[3];
 const EXPRESSION_ENTRY = PUBLIC_ENTRIES[4];
 const STATE_GROUPS = PUBLIC_STATE_GROUPS;
 
+export function consumerPackageInputs(schemaVersion) {
+  assert.ok([1, 2, 3, 4].includes(schemaVersion));
+  return Object.entries(PUBLIC_PACKAGE_NAMES)
+    .filter(([key]) => schemaVersion === 4 || ['icons', 'uiCore', 'uiShadow'].includes(key))
+    .map(([key, name]) => {
+      const subpath = name.slice('@labpics/'.length);
+      return {
+        key,
+        name,
+        option: `--${subpath}-tarball`,
+        file:
+          key === 'icons' ? 'package.json' : `packages/${subpath.slice('ui-'.length)}/package.json`,
+      };
+    });
+}
+
 export function stateReferenceContract(group) {
   assert.ok(Object.hasOwn(STATE_GROUPS, group), 'consumer не запрашивал такую state group');
   return structuredClone(STATE_GROUPS[group]);
 }
 
 export function consumerPublicEntries(schemaVersion) {
-  assert.ok([1, 2, 3].includes(schemaVersion));
+  assert.ok([1, 2, 3, 4].includes(schemaVersion));
   return [
     ...REQUIRED_PUBLIC_ENTRIES,
     ...(schemaVersion >= 2 ? [STATE_ENTRY] : []),
-    ...(schemaVersion === 3 ? [EXPRESSION_ENTRY] : []),
+    ...(schemaVersion >= 3 ? [EXPRESSION_ENTRY] : []),
   ];
 }
 
 export function subjectStateReferences(subject) {
-  return subject.schemaVersion === 3
+  return subject.schemaVersion >= 3
     ? subject.stateReferences
     : subject.schemaVersion === 2
       ? { 'status-circle': subject.stateReference }
@@ -138,13 +155,12 @@ export function assertActionsRunner(env = process.env) {
 
 export function validateSubject(subject) {
   assertPublicProvenance(subject, 'subject');
-  assert.ok([1, 2, 3].includes(subject?.schemaVersion));
-  assert.deepEqual(Object.keys(subject.packages ?? {}).sort(), ['icons', 'uiCore', 'uiShadow']);
-  for (const [key, name] of [
-    ['icons', '@labpics/icons'],
-    ['uiCore', '@labpics/ui-core'],
-    ['uiShadow', '@labpics/ui-shadow'],
-  ]) {
+  const packageInputs = consumerPackageInputs(subject?.schemaVersion);
+  assert.deepEqual(
+    Object.keys(subject.packages ?? {}).sort(),
+    packageInputs.map(({ key }) => key).sort(),
+  );
+  for (const { key, name } of packageInputs) {
     const item = subject.packages?.[key];
     assert.equal(item?.name, name);
     assert.ok(typeof item.version === 'string' && item.version.length > 0);
@@ -228,7 +244,7 @@ export function validateSubject(subject) {
       );
     }
   }
-  if (subject.schemaVersion === 3) {
+  if (subject.schemaVersion >= 3) {
     assert.equal(subject.stateReference, undefined);
     assert.deepEqual(
       Object.keys(subject.stateReferences ?? {}).sort(),
@@ -352,7 +368,7 @@ export function validateStateReference(reference, author, group = 'status-circle
 
 // Проверенные bytes переходят в собственный snapshot; input path больше не читается.
 export async function snapshotArchive(consumer, key, inputPath, expected) {
-  assert.ok(['icons', 'uiCore', 'uiShadow'].includes(key));
+  assert.ok(Object.hasOwn(PUBLIC_PACKAGE_NAMES, key));
   const bytes = await readFile(inputPath);
   assert.equal(hash(bytes), expected.archiveSha256, key);
   assert.equal(bytes.length, expected.archiveBytes, key);
@@ -408,7 +424,7 @@ for (const variant of ['outline', 'filled']) {
   const capabilities = glyphCapabilities(variant);
   const figure = document.createElement('figure');
   const button = document.createElement('lab-button');
-  button.setAttribute('size', 'l');
+  button.setAttribute('size', actionSize);
   button.setAttribute('icon', '');
   button.setAttribute('type', 'neutral');
   button.setAttribute('aria-label', 'Обновить');
@@ -534,7 +550,7 @@ const stateHeading = document.createElement('h2');
 stateHeading.id = stateCapabilitiesValue.group + '-heading'; stateHeading.textContent = configuration.buttonLabel;
 const stateSample = document.createElement('div'); stateSample.className = 'state-sample';
 const stateButton = document.createElement('lab-button');
-for (const [name, value] of Object.entries({ size: 'l', icon: '', type: 'neutral',
+for (const [name, value] of Object.entries({ size: actionSize, icon: '', type: 'neutral',
   'aria-label': configuration.buttonLabel,
   'data-state-group': stateCapabilitiesValue.group })) stateButton.setAttribute(name, value);
 const initialState = renderStateSvg(stateCapabilitiesValue.defaultState);
@@ -762,11 +778,16 @@ window.__iconsPacked.ready = Promise.all([window.__iconsPacked.ready, expression
 `;
 
 export function consumerFixture(schemaVersion) {
-  assert.ok([1, 2, 3].includes(schemaVersion));
+  assert.ok([1, 2, 3, 4].includes(schemaVersion));
   return (
+    // The independent 48px action assertion stays fixed; the authored profile uses M.
+    // Historical subjects retain their original size-L/fallback setup.
+    (schemaVersion === 4
+      ? "import '@labpics/ui-tokens/tokens.css';\nimport '@labpics/ui-tokens/motion.css';\nconst actionSize = 'm';\n"
+      : "const actionSize = 'l';\n") +
     FIXTURE +
     (schemaVersion >= 2 ? STATE_FIXTURE : '') +
-    (schemaVersion === 3 ? EXPRESSION_FIXTURE : '')
+    (schemaVersion >= 3 ? EXPRESSION_FIXTURE : '')
   );
 }
 
@@ -1501,9 +1522,7 @@ export async function main(args = process.argv.slice(2)) {
   for (let index = 0; index < args.length; index += 2) {
     assert.ok(
       [
-        '--icons-tarball',
-        '--ui-core-tarball',
-        '--ui-shadow-tarball',
+        ...consumerPackageInputs(4).map(({ option }) => option),
         '--subject',
         '--out',
         '--browser-channel',
@@ -1517,7 +1536,7 @@ export async function main(args = process.argv.slice(2)) {
     ['--icons-tarball', '--ui-core-tarball', '--ui-shadow-tarball', '--subject', '--out'].every(
       (key) => options.has(key),
     ),
-    'Нужны три tarball, --subject и новый --out',
+    'Нужны tarball каждого пакета subject, --subject и новый --out',
   );
   const out = resolve(options.get('--out'));
   assert.ok(outside(relative(ROOT, out)), 'Отчёт должен находиться вне checkout');
@@ -1540,6 +1559,14 @@ export async function main(args = process.argv.slice(2)) {
   try {
     const subjectBytes = await readFile(resolve(options.get('--subject')));
     const subject = validateSubject(parseIconsJson(subjectBytes));
+    const packageInputs = consumerPackageInputs(subject.schemaVersion);
+    for (const { option } of consumerPackageInputs(4)) {
+      assert.equal(
+        options.has(option),
+        packageInputs.some((item) => item.option === option),
+        option,
+      );
+    }
     const fixture = consumerFixture(subject.schemaVersion);
     const requiredEntries = consumerPublicEntries(subject.schemaVersion);
     receipt.subject = subject;
@@ -1567,11 +1594,7 @@ export async function main(args = process.argv.slice(2)) {
     consumer = await mkdtemp(join(tmpdir(), 'labui-icons-consumer-'));
     assert.ok(outside(relative(ROOT, await realpath(consumer))));
     const archives = [];
-    for (const [key, option] of [
-      ['icons', '--icons-tarball'],
-      ['uiCore', '--ui-core-tarball'],
-      ['uiShadow', '--ui-shadow-tarball'],
-    ]) {
+    for (const { key, option } of packageInputs) {
       archives.push(
         await snapshotArchive(consumer, key, resolve(options.get(option)), subject.packages[key]),
       );
@@ -1619,6 +1642,15 @@ export async function main(args = process.argv.slice(2)) {
       const manifest = JSON.parse(bytes);
       assert.equal(manifest.name, expected.name);
       assert.equal(manifest.version, expected.version);
+      if (expected.runtimeDependencies) {
+        assert.deepEqual(
+          Object.fromEntries(
+            Object.keys(expected.runtimeDependencies).map((key) => [key, manifest[key] ?? {}]),
+          ),
+          expected.runtimeDependencies,
+          `${expected.name}: installed runtime dependencies differ from the packed manifest`,
+        );
+      }
       assert.ok(
         Object.values(manifest.dependencies ?? {}).every(
           (value) => !value.startsWith('workspace:'),

@@ -11,6 +11,7 @@ const SMOKE_SPECS = [
   'material-lifecycle.spec.ts',
   'material-first-paint.spec.ts',
   'button.spec.ts',
+  'optical-*.spec.ts',
   'input.spec.ts',
   'checkbox.spec.ts',
   'pin-input.spec.ts',
@@ -47,7 +48,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: /material-lifecycle\.spec\.ts$/,
+      testMatch: /(?:material-lifecycle|optical-[\w-]+)\.spec\.ts$/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

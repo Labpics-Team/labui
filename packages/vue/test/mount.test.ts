@@ -44,6 +44,32 @@ describe('Vue mount (проброс на <lab-*>)', () => {
     expect(el?.getAttribute('html-type')).toBe('submit');
   });
 
+  it('button: named icons use the Core box while description stays transparent', () => {
+    const svg = () => h('svg', { width: 24, height: 24, viewBox: '0 0 24 24' });
+    const { host } = mount(
+      h(
+        Button,
+        {},
+        {
+          default: () => 'Сохранить',
+          icon: svg,
+          'icon-end': svg,
+          description: () => 'Проект',
+        },
+      ),
+    );
+    const button = host.querySelector('lab-button');
+    for (const name of ['icon', 'icon-end']) {
+      const box = button?.querySelector<HTMLElement>(`[slot="${name}"]`);
+      expect(box?.localName).toBe('lab-button-icon');
+      expect(box?.querySelector('svg')).toBeTruthy();
+      expect(box?.style.display).not.toBe('contents');
+    }
+    expect(button?.querySelector<HTMLElement>('[slot="description"]')?.style.display).toBe(
+      'contents',
+    );
+  });
+
   it('input: value доходит как атрибут, label — тоже', () => {
     const { host } = mount(h(Input, { label: 'Имя', value: 'Даниил' }));
     const el = host.querySelector('lab-input');

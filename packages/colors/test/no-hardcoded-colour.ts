@@ -367,6 +367,10 @@ export function scanSource(relPath: string, source: string): Violation[] {
         )
           continue;
       }
+      // An identifier immediately followed by '(' is a function token, not a
+      // named-colour token: tan(45deg) remains valid geometry, while bare tan
+      // and colour arguments inside functions are still checked.
+      if (gated && text[m.index + m[0].length] === '(') continue;
       if (gated && !isColourValuePosition(text, m.index)) continue;
       out.push({
         file: relPath,

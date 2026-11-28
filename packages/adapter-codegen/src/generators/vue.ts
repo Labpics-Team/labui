@@ -44,7 +44,7 @@ export const ${c.pascal}: LabComponent<${c.pascal}Props, ${events}> = createLabC
   specs: [
 ${specs}
   ],
-  events: ${tsStringArray(c.events)},
+  events: ${tsStringArray(c.events)},${c.slots.wrappers ? `\n  slotWrappers: ${JSON.stringify(c.slots.wrappers)},` : ''}
 });
 `;
 }

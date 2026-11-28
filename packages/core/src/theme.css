@@ -23,6 +23,10 @@
  * └───────────────────────────────────────────────────────────────────────────┘
  */
 
+/* Registration belongs to document scope, not a component's shadow stylesheet.
+ * This public entry is already part of the common Lab UI setup. */
+@import "./control-geometry.css";
+
 /* 3. Light default — bare root. The colours layer binds light role values here. */
 :root {
   color-scheme: light;

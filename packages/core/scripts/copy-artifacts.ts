@@ -11,10 +11,11 @@
  * Mirrors the same step in @labpics/ui-tokens. tsup only bundles the TS entry;
  * the CSS surface is shipped verbatim.
  */
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { controlGeometryCss } from '../src/control-geometry.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '..', 'src');
@@ -38,7 +39,13 @@ function main(): void {
   // Re-export the shadow contract so consumers need only `@labpics/ui-core/shadow.css`.
   copyFileSync(shadowPkg, join(dist, 'shadow.css'));
 
-  process.stdout.write(`ui-core: copied ${[...ownFiles, 'shadow.css'].join(', ')} to dist\n`);
+  // React and Lit consume the same geometry; the stylesheet is a projection,
+  // never a separately maintained copy of the formula.
+  writeFileSync(join(dist, 'control-geometry.css'), controlGeometryCss);
+
+  process.stdout.write(
+    `ui-core: copied ${[...ownFiles, 'shadow.css', 'control-geometry.css'].join(', ')} to dist\n`,
+  );
 }
 
 main();

@@ -32,13 +32,15 @@
     "./theme.css": "./dist/theme.css",
     "./selection.css": "./dist/selection.css",
     "./shadow.css": "./dist/shadow.css",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./control-geometry.css": "./dist/control-geometry.css"
   },
   "files": ["dist"],
   "sideEffects": [
     "./dist/theme.css",
     "./dist/selection.css",
     "./dist/shadow.css",
+    "./dist/control-geometry.css",
     "./dist/proof/lab-proof.js",
     "./dist/proof/lab-proof.cjs",
     "./dist/components/**"

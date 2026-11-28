@@ -192,6 +192,7 @@ export class LabInput extends LabElement {
           id=${ids.control}
           class="control"
           part="control"
+          data-lab-optical
           .value=${this.value}
           type=${this.inputType}
           name=${this.name || nothing}

@@ -69,6 +69,9 @@ export default libraryPreset({
   // corrected here, so the warning is expected noise, not a failure.
   onSuccess: preserveUseClientDirective,
   external: ['react', 'react-dom', 'react/jsx-runtime', /^@zag-js\//, /^@labpics\//],
+  // CSS is a module import so esbuild deduplicates it inside the barrel. Inline
+  // the public Core stylesheet into each entry's existing style injection.
+  noExternal: ['@labpics/ui-core/control-geometry.css'],
   // Inline the component CSS (`button.css`) into the JS as a runtime-injected
   // <style>, so importing the component brings its styles with it in ANY bundler
   // — no separate stylesheet-import step. Without this, tsup emits a sibling

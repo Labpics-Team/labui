@@ -11,7 +11,11 @@ Schema3 добавляет `expression-face`: спокойствие, груст
 Публичный `sequence` Lab Motion исполняет opacity stages с явным первым кадром
 из видимой позы; новый control создаётся до остановки прежнего. Reload остаётся
 в том же приложении.
-Harness принимает три готовых архива и независимые авторские references. Он не
+Schema4 подключает публичные `@labpics/ui-tokens/tokens.css` и `motion.css` из
+установленного архива того же Lab UI commit. Фиксированная область действия
+`48 × 48px` проверяется независимо от токенов; в действующем профиле ей соответствует
+Button M. Исторические schema1–3 сохраняют прежнюю fixture с Button L.
+Harness принимает пять готовых архивов и независимые авторские references. Он не
 клонирует producer-репозитории и не собирает их вместо владельцев пакетов.
 
 ## Запуск
@@ -27,6 +31,8 @@ Harness принимает три готовых архива и независ�
 node apps/docs/tests/icons-packed.mjs \
   --icons-tarball /artifacts/labpics-icons.tgz \
   --ui-core-tarball /artifacts/labpics-ui-core.tgz \
+  --ui-materials-tarball /artifacts/labpics-ui-materials.tgz \
+  --ui-tokens-tarball /artifacts/labpics-ui-tokens.tgz \
   --ui-shadow-tarball /artifacts/labpics-ui-shadow.tgz \
   --subject /artifacts/icons-subject.json \
   --out /artifacts/icons-consumer-result
@@ -42,7 +48,7 @@ Workflow получает точный head Lab UI и публичный Icons c
 `browser-check.sh --icons-consumer <icons-checkout>`. Helper проверяет Actions
 context перед установкой и сборкой. Corepack читает `packageManager` каждого
 checkout, pnpm использует обычный store одноразового job. Icons проходит `pack`
-с `prepack`; Lab UI собирает и упаковывает core/shadow. Независимые inputs
+с `prepack`; Lab UI собирает и упаковывает core/materials/tokens/shadow. Независимые inputs
 проверяются перед запуском установленного consumer; summary сохраняет его
 исходный exit status.
 
@@ -54,18 +60,25 @@ job и не загружает её в Actions storage. Oracle, публичны
 
 ## Входной reference
 
-Текущий JSON имеет `schemaVersion: 3`, `packages`, `authorReference` и
+Текущий JSON имеет `schemaVersion: 4`, `packages`, `authorReference` и
 `stateReferences` с двумя обязательными ключами: `status-circle` и `expression-face`.
 Schema2 сохраняет прежний `stateReference` только для status-circle. Schema1
 сохраняет cycle reference и исполняемый путь reload без state reference.
+Schema3 сохраняет обе группы и исторический набор из трёх пакетов. Schema4 использует
+уже определённый контракт из пяти пакетов; все пакеты Lab UI имеют один `sourceCommit`.
+`runtimeDependencies` читаются из `package/package.json` каждого архива после штатного
+преобразования `workspace:` при `pnpm pack` и сверяются с установленным manifest.
 Одновременное присутствие старого и нового state полей получает отказ.
 
 | Поле | Содержимое |
 |---|---|
 | `packages.icons` | Архив `@labpics/icons` |
 | `packages.uiCore` | Архив `@labpics/ui-core` |
+| `packages.uiMaterials` | Архив `@labpics/ui-materials` |
+| `packages.uiTokens` | Архив `@labpics/ui-tokens` |
 | `packages.uiShadow` | Архив `@labpics/ui-shadow` |
 | Каждый пакет | `name`, `version`, `archiveSha256`, `archiveBytes`, `sourceCommit` |
+| Каждый пакет schema4 | Дополнительно `runtimeDependencies`: `dependencies`, `optionalDependencies`, `peerDependencies` |
 | `authorReference` | `fileName`, `fileKeySha256`, `version`, `icons.reload` |
 | `icons.reload` | Ровно `outline` и `filled` |
 | Каждый variant | `sourceFile`, `author`, `anatomy`, `viewBox`, `paths`, `parts`, `gesture` |

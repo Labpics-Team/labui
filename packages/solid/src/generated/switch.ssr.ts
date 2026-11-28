@@ -10,7 +10,7 @@ import '@labpics/ui-core/switch';
 import type { LabSwitch } from '@labpics/ui-core/switch';
 
 /** SSR-пропы <lab-switch> (атрибуты/свойства), взяты из класса ядра (LabSwitch). */
-export type SwitchSsrProps = Partial<Pick<LabSwitch, 'type' | 'size' | 'checked' | 'defaultChecked' | 'disabled' | 'name'>>;
+export type SwitchSsrProps = Partial<Pick<LabSwitch, 'type' | 'size' | 'checked' | 'defaultChecked' | 'disabled' | 'name'>> & { 'aria-label'?: string };
 /** SSR-слоты <lab-switch> — предрендеренные строки контента. */
 export type SwitchSsrSlots = { default?: string; iconOff?: string; iconOn?: string };
 
@@ -30,5 +30,6 @@ export function renderSwitch(
       ?default-checked=${Boolean(props.defaultChecked)}
       ?disabled=${Boolean(props.disabled)}
       name=${ifDefined(props.name)}
+      aria-label=${ifDefined(props['aria-label'])}
     >${slots.iconOff ? html`<span slot="icon-off">${unsafeHTML(slots.iconOff)}</span>` : ''}${slots.iconOn ? html`<span slot="icon-on">${unsafeHTML(slots.iconOn)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-switch>`);
 }

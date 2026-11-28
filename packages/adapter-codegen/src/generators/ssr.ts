@@ -4,10 +4,10 @@
  * строку через ядро). По одному `src/generated/<subpath>.ssr.ts` на компонент + барель
  * `ssr.ts`. Каждый адаптер даёт вход `@labpics/ui-<fw>/ssr`, реэкспортящий барель.
  *
- * Порядок импортов load-bearing: `@labpics/ui-core/ssr` ставит DOM-шим ПЕРВЫМ, только
- * потом импортится модуль элемента (иначе `LitElement extends HTMLElement` упал бы —
- * в Node нет HTMLElement до шима). Регистрация элемента обязательна: @lit-labs/ssr
- * эмитит shadow root только известных элементов.
+ * Lit сам предоставляет минимальный Node DOM и общий customElements. Ядро не
+ * заменяет этот реестр глобальным DOM-шимом; порядок импортов не должен быть
+ * условием корректности. Регистрация элемента обязательна: @lit-labs/ssr эмитит
+ * shadow root только известных элементов.
  */
 import { join } from 'node:path';
 import { adapterSrc } from '../paths.js';
@@ -35,7 +35,14 @@ function ssrFile(c: ComponentMeta): string {
   const pickKeys = propNames.map((n) => `'${n}'`).join(' | ');
   const propsType =
     propNames.length > 0 ? `Partial<Pick<${c.className}, ${pickKeys}>>` : 'Record<never, never>';
-  const bindings = c.props.map((p) => bindingLine(p.name, p.attr, p.kind)).join('\n');
+  const nativeAttributes = c.nativeAttributes ?? [];
+  const nativePropsType = nativeAttributes.length
+    ? ` & { ${nativeAttributes.map((attr) => `'${attr}'?: string`).join('; ')} }`
+    : '';
+  const bindings = [
+    ...c.props.map((p) => bindingLine(p.name, p.attr, p.kind)),
+    ...nativeAttributes.map((attr) => `      ${attr}=\${ifDefined(props['${attr}'])}`),
+  ].join('\n');
 
   const slotKeys = [
     ...(c.slots.default ? ['default'] : []),
@@ -48,10 +55,10 @@ function ssrFile(c: ComponentMeta): string {
 
   const hasSlots = slotKeys.length > 0;
   const namedSlotParts = c.slots.named
-    .map(
-      (s) =>
-        `\${slots.${camelSlot(s)} ? html\`<span slot="${s}">\${unsafeHTML(slots.${camelSlot(s)})}</span>\` : ''}`,
-    )
+    .map((s) => {
+      const wrapper = c.slots.wrappers?.[s] ?? 'span';
+      return `\${slots.${camelSlot(s)} ? html\`<${wrapper} slot="${s}">\${unsafeHTML(slots.${camelSlot(s)})}</${wrapper}>\` : ''}`;
+    })
     .join('');
   const defaultSlotPart = c.slots.default ? "${unsafeHTML(slots.default ?? '')}" : '';
   const children = `${namedSlotParts}${defaultSlotPart}`;
@@ -60,7 +67,7 @@ function ssrFile(c: ComponentMeta): string {
 
   // Условные импорты из единой SSR-поверхности ядра (адаптер зависит только от core,
   // не от lit напрямую). Базовый tsconfig включает noUnusedLocals — берём лишь нужное.
-  const usesIfDefined = c.props.some((p) => p.kind === 'string');
+  const usesIfDefined = c.props.some((p) => p.kind === 'string') || nativeAttributes.length > 0;
   const usesUnsafeHtml = c.slots.default || c.slots.named.length > 0;
   const coreImports = [
     'html',
@@ -75,7 +82,7 @@ import '@labpics/ui-core/${c.subpath}';
 import type { ${c.className} } from '@labpics/ui-core/${c.subpath}';
 
 /** SSR-пропы <${c.tag}> (атрибуты/свойства), взяты из класса ядра (${c.className}). */
-export type ${c.pascal}SsrProps = ${propsType};
+export type ${c.pascal}SsrProps = ${propsType}${nativePropsType};
 /** SSR-слоты <${c.tag}> — предрендеренные строки контента. */
 export type ${c.pascal}SsrSlots = ${slotsType};
 

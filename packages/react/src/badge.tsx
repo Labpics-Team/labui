@@ -18,6 +18,7 @@
 
 import type { LabBadgeColor, LabBadgeType } from '@labpics/ui-core';
 import { type HTMLAttributes, type ReactNode, forwardRef } from 'react';
+import '@labpics/ui-core/control-geometry.css';
 import './badge.css';
 
 export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'> {
@@ -42,6 +43,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
       {...rest}
       ref={ref}
       data-lab-badge=""
+      data-lab-optical=""
       data-color={color}
       data-type={type}
       data-disabled={disabled || undefined}

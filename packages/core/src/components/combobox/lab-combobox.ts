@@ -352,6 +352,8 @@ export class LabCombobox extends LabElement {
          transparent .lab-combobox-control. Selector :not(.input) targets the wrapper alone;
          the input (.input.control) keeps the field surface untouched. */
       .control:not(.input) {
+        --_combobox-height: calc(var(--_field-font) * var(--_field-line) + 2 * (var(--_field-pad-y) + ${litVar('--lab-stroke-hairline')}));
+        --_combobox-action-width: max(var(--lab-size-control-h-m, 2.5rem), var(--_combobox-height));
         position: relative;
         display: flex;
         align-items: stretch;
@@ -365,33 +367,51 @@ export class LabCombobox extends LabElement {
 
       /* The Zag input — a real <input role="combobox">. It reuses the shared field
          .control surface (border, focus ring, sentiment), so it paints exactly like
-         <lab-input>; the trigger button overlaps its right padding. */
-      .input.control {
+         <lab-input>; the trigger button overlaps its inline-end padding. */
+      input.control[data-lab-optical] {
+        --_lab-optical-height: var(--_combobox-height);
+        /* Reserve the complete interactive disclosure target at the inline end. */
+        --_lab-optical-end-edge: calc(var(--_combobox-action-width) + var(--_lab-optical-border) + var(--_lab-optical-correction));
         flex: 1 1 auto;
-        padding-right: var(--lab-size-switch-track-s, 2.25rem);
       }
 
       /* The disclosure trigger — a real <button> the machine wires to toggle the
-         listbox. Sits inside the input's right padding; it is decorative chrome over
-         the field surface (no border of its own). */
+         listbox. The H-wide end track centres the icon; any extra click width stays
+         towards the text. The field reserves the complete action width. */
       .trigger {
+        box-sizing: border-box;
         position: absolute;
         top: 0;
-        right: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: var(--lab-size-switch-track-s, 2.25rem);
+        inset-inline-end: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--_combobox-height);
+        place-items: center;
+        width: var(--_combobox-action-width);
         height: 100%;
         margin: 0;
         padding: 0;
         border: 0;
         background: transparent;
         color: ${litVar('--lab-label-secondary')};
+        font: inherit;
         cursor: pointer;
+      }
+      .trigger-icon {
+        grid-column: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: var(--_field-font);
+        block-size: var(--_field-font);
+        font-size: var(--_field-font);
+        line-height: 1;
+        pointer-events: none;
+        /* Keep the rotation centre in the same explicit units as the icon box.
+           WebKit snaps the percentage reference box at fractional font sizes. */
+        transform-origin: calc(var(--_field-font) / 2) calc(var(--_field-font) / 2);
         transition: transform var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
       }
-      .trigger[data-state='open'] {
+      .trigger[data-state='open'] .trigger-icon {
         transform: rotate(180deg);
       }
       .trigger[data-disabled] {
@@ -570,8 +590,10 @@ export class LabCombobox extends LabElement {
           >${this.required ? html`<span class="required-mark" aria-hidden="true"> *</span>` : nothing}
         </label>
         <div class="control" part="control">
-          <input class="input control" part="input" autocomplete="off" />
-          <button class="trigger" type="button" part="trigger">▾</button>
+          <input class="input control" part="input" autocomplete="off" data-lab-optical />
+          <button class="trigger" type="button" part="trigger">
+            <span class="trigger-icon" aria-hidden="true">▾</span>
+          </button>
         </div>
         <div class="positioner" part="positioner">
           <ul class="content" part="content" hidden>

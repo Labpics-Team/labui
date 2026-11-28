@@ -425,13 +425,14 @@ const packageFields = {
   archiveBytes: integer,
   sourceCommit: commit,
 };
-const packageNames = Object.freeze({
+export const PUBLIC_PACKAGE_NAMES = Object.freeze({
   icons: '@labpics/icons',
   uiCore: '@labpics/ui-core',
   uiMaterials: '@labpics/ui-materials',
   uiTokens: '@labpics/ui-tokens',
   uiShadow: '@labpics/ui-shadow',
 });
+const packageNames = PUBLIC_PACKAGE_NAMES;
 const runtimePackageName = text(/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/);
 const runtimeRangePart =
   '[~^<>=]{0,2}\\s*(?:\\d+|[xX*])(?:\\.(?:\\d+|[xX*])){0,2}(?:-(?:alpha|beta|rc)(?:\\.\\d+)?)?';

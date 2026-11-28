@@ -21,6 +21,12 @@
   --_lab-badge-pad-x: var(--lab-space-sm, 0.5rem);
   --_lab-badge-pad-y: var(--lab-space-xs, 0.25rem);
   --_lab-badge-gap: var(--lab-space-xs, 0.25rem);
+  --_lab-optical-height: max(
+    var(--lab-size-control-l, 1.25rem),
+    calc(var(--_lab-badge-font) * var(--lab-line-height-md, 1.5) + 2 * var(--_lab-badge-pad-y))
+  );
+  --_lab-optical-radius: var(--_lab-badge-radius);
+  --_lab-optical-inset: var(--_lab-badge-pad-x);
 
   box-sizing: border-box;
   display: inline-flex;
@@ -28,9 +34,7 @@
   justify-content: center;
   vertical-align: middle;
   gap: var(--_lab-badge-gap);
-  min-height: var(--lab-size-control-l, 1.25rem);
-  padding: var(--_lab-badge-pad-y) var(--_lab-badge-pad-x);
-  border-radius: var(--_lab-badge-radius);
+  padding-block: var(--_lab-badge-pad-y);
   font: inherit;
   font-size: var(--_lab-badge-font);
   letter-spacing: var(--_lab-badge-tracking);
@@ -41,6 +45,7 @@
   color: var(--lab-label-primary);
 }
 
+/* The status dot stays in the label band, on the same optical text edge. */
 [data-lab-badge] .lab-badge-dot {
   display: inline-flex;
   width: 0.5em;
