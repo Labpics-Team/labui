@@ -1,6 +1,7 @@
 import { timelineProfile as p } from '@labpics/ui-tokens';
 const rem = (value: number) => `${value / 16}rem`;
-export const timelineCss = `
+export const timelineCss = [
+  `
 [data-lab-timeline] { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; color: var(--lab-${p.roles.label}); font-family: var(--lab-font-family); min-inline-size: 0; }
 .lab-timeline-item { display: grid; grid-template-columns: ${rem(p.dotSize)} minmax(0, 1fr); column-gap: ${rem(p.contentGap)}; min-inline-size: 0; }
 .lab-timeline-track { display: flex; flex-direction: column; align-items: center; gap: ${rem(p.trackGap)}; padding-block-start: ${rem(p.dotOffset)}; }
@@ -23,9 +24,12 @@ export const timelineCss = `
 [data-orientation="horizontal"] .lab-timeline-item[data-status="complete"] .lab-timeline-line { block-size: ${rem(p.activeStroke)}; inline-size: auto; }
 [data-orientation="horizontal"] .lab-timeline-content { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
 [data-lab-timeline]:focus-visible { outline: var(--lab-focus-ring-width) solid var(--lab-border-focus); outline-offset: var(--lab-focus-ring-offset); }
+`,
+  `
 @media (forced-colors: active) {
  .lab-timeline-dot { border: 1px solid CanvasText; }
  .lab-timeline-item[aria-current="step"] .lab-timeline-dot { outline: 2px solid Highlight; outline-offset: 2px; }
  .lab-timeline-line { border-inline-start: 1px solid CanvasText; }
 }
-`;
+`,
+].join('');

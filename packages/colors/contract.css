@@ -161,8 +161,6 @@
   --lab-fx-glow-inverted: rgb(176 176 185);
   --lab-fx-skeleton-highlight: rgb(255 255 255 / 0.078);
   --lab-control-bg: rgb(255 255 255);
-  --lab-fill-neutral: rgb(232 232 236);
-  --lab-label-on-neutral: rgb(16 16 18);
   --lab-fx-control-inner: rgb(16 16 18 / 0.12);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.08);
   --lab-label-brand-readable: rgb(0 64 221);
@@ -274,6 +272,8 @@
   --lab-badge-label-on-info: var(--lab-label-static-light-primary);
   --lab-fx-focus-ring-success: var(--lab-label-success-primary);
   --lab-fx-focus-ring-info: var(--lab-label-info-primary);
+  --lab-fill-neutral: var(--lab-bg-inverted);
+  --lab-label-on-neutral: var(--lab-label-inverted-primary);
   --lab-fx-glow-neutral-alpha: 0;
   --lab-fx-glow-neutral-subtle-alpha: 0;
   --lab-fx-glow-neutral-bloom-alpha: 0;
@@ -473,8 +473,6 @@
   --lab-fx-glow-inverted: rgb(60 60 67);
   --lab-fx-skeleton-highlight: rgb(255 255 255 / 0.161);
   --lab-control-bg: rgb(120 120 128 / 0.361);
-  --lab-fill-neutral: rgb(35 35 39);
-  --lab-label-on-neutral: rgb(246 248 250);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.12);
   --lab-label-brand-readable: rgb(74 143 255);
@@ -586,6 +584,8 @@
   --lab-badge-label-on-info: var(--lab-label-static-light-primary);
   --lab-fx-focus-ring-success: var(--lab-label-success-primary);
   --lab-fx-focus-ring-info: var(--lab-label-info-primary);
+  --lab-fill-neutral: var(--lab-bg-inverted);
+  --lab-label-on-neutral: var(--lab-label-inverted-primary);
   --lab-fx-glow-neutral-alpha: 0.0188;
   --lab-fx-glow-neutral-subtle-alpha: 0.0063;
   --lab-fx-glow-neutral-bloom-alpha: 0.1151;
@@ -786,8 +786,6 @@
   --lab-fx-glow-inverted: rgb(60 60 67);
   --lab-fx-skeleton-highlight: rgb(255 255 255 / 0.161);
   --lab-control-bg: rgb(120 120 128 / 0.361);
-  --lab-fill-neutral: rgb(35 35 39);
-  --lab-label-on-neutral: rgb(246 248 250);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.12);
   --lab-label-brand-readable: rgb(74 143 255);
@@ -899,6 +897,8 @@
   --lab-badge-label-on-info: var(--lab-label-static-light-primary);
   --lab-fx-focus-ring-success: var(--lab-label-success-primary);
   --lab-fx-focus-ring-info: var(--lab-label-info-primary);
+  --lab-fill-neutral: var(--lab-bg-inverted);
+  --lab-label-on-neutral: var(--lab-label-inverted-primary);
   --lab-fx-glow-neutral-alpha: 0.0188;
   --lab-fx-glow-neutral-subtle-alpha: 0.0063;
   --lab-fx-glow-neutral-bloom-alpha: 0.1151;
@@ -1096,8 +1096,6 @@
   --lab-fx-glow-inverted: rgb(176 176 185);
   --lab-fx-skeleton-highlight: rgb(255 255 255 / 0.078);
   --lab-control-bg: rgb(255 255 255);
-  --lab-fill-neutral: rgb(232 232 236);
-  --lab-label-on-neutral: rgb(16 16 18);
   --lab-fx-control-inner: rgb(16 16 18 / 0.12);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.12);
   --lab-label-brand-readable: rgb(0 64 221);
@@ -1209,6 +1207,8 @@
   --lab-badge-label-on-info: var(--lab-label-static-light-primary);
   --lab-fx-focus-ring-success: var(--lab-label-success-primary);
   --lab-fx-focus-ring-info: var(--lab-label-info-primary);
+  --lab-fill-neutral: var(--lab-bg-inverted);
+  --lab-label-on-neutral: var(--lab-label-inverted-primary);
   --lab-label-quaternary: var(--lab-label-primary);
   --lab-label-secondary: var(--lab-label-primary);
   --lab-label-tertiary: var(--lab-label-primary);
@@ -1408,8 +1408,6 @@
   --lab-fx-glow-inverted: rgb(60 60 67);
   --lab-fx-skeleton-highlight: rgb(255 255 255 / 0.161);
   --lab-control-bg: rgb(120 120 128 / 0.361);
-  --lab-fill-neutral: rgb(35 35 39);
-  --lab-label-on-neutral: rgb(246 248 250);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.16);
   --lab-label-brand-readable: rgb(64 156 255);
@@ -1521,6 +1519,8 @@
   --lab-badge-label-on-info: var(--lab-label-static-light-primary);
   --lab-fx-focus-ring-success: var(--lab-label-success-primary);
   --lab-fx-focus-ring-info: var(--lab-label-info-primary);
+  --lab-fill-neutral: var(--lab-bg-inverted);
+  --lab-label-on-neutral: var(--lab-label-inverted-primary);
   --lab-label-quaternary: var(--lab-label-primary);
   --lab-label-secondary: var(--lab-label-primary);
   --lab-label-tertiary: var(--lab-label-primary);
@@ -1721,8 +1721,6 @@
   --lab-fx-glow-inverted: rgb(60 60 67);
   --lab-fx-skeleton-highlight: rgb(255 255 255 / 0.161);
   --lab-control-bg: rgb(120 120 128 / 0.361);
-  --lab-fill-neutral: rgb(35 35 39);
-  --lab-label-on-neutral: rgb(246 248 250);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.16);
   --lab-label-brand-readable: rgb(64 156 255);
@@ -1834,6 +1832,8 @@
   --lab-badge-label-on-info: var(--lab-label-static-light-primary);
   --lab-fx-focus-ring-success: var(--lab-label-success-primary);
   --lab-fx-focus-ring-info: var(--lab-label-info-primary);
+  --lab-fill-neutral: var(--lab-bg-inverted);
+  --lab-label-on-neutral: var(--lab-label-inverted-primary);
   --lab-label-quaternary: var(--lab-label-primary);
   --lab-label-secondary: var(--lab-label-primary);
   --lab-label-tertiary: var(--lab-label-primary);

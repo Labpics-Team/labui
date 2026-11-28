@@ -10,12 +10,12 @@ import '@labpics/ui-core/alert-dialog';
 import type { LabAlertDialog } from '@labpics/ui-core/alert-dialog';
 
 /** Пропы <lab-alert-dialog>, взятые прямо из класса ядра (LabAlertDialog). */
-export type AlertDialogProps = Pick<LabAlertDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description' | 'open' | 'defaultOpen'>;
+export type AlertDialogProps = Pick<LabAlertDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description' | 'open' | 'defaultOpen' | 'confirmLabel' | 'cancelLabel' | 'danger' | 'busy'>;
 
 /** <AlertDialog> — тонкая Solid-обёртка над <lab-alert-dialog>. */
-export const AlertDialog: LabSolidComponent<AlertDialogProps, 'open-change'> = createLabComponent<
+export const AlertDialog: LabSolidComponent<AlertDialogProps, 'cancel' | 'confirm' | 'open-change'> = createLabComponent<
   AlertDialogProps,
-  'open-change'
+  'cancel' | 'confirm' | 'open-change'
 >('lab-alert-dialog', {
   specs: [
     { name: 'size', attr: 'size', kind: 'string' },
@@ -25,6 +25,10 @@ export const AlertDialog: LabSolidComponent<AlertDialogProps, 'open-change'> = c
     { name: 'description', attr: 'description', kind: 'string' },
     { name: 'open', attr: 'open', kind: 'prop' },
     { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
+    { name: 'confirmLabel', attr: 'confirm-label', kind: 'string' },
+    { name: 'cancelLabel', attr: 'cancel-label', kind: 'string' },
+    { name: 'danger', attr: 'danger', kind: 'boolean' },
+    { name: 'busy', attr: 'busy', kind: 'boolean' },
   ],
-  events: ['open-change'],
+  events: ['cancel', 'confirm', 'open-change'],
 });

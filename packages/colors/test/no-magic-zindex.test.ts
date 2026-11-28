@@ -174,8 +174,9 @@ describe('z-index scale is a self-enforcing contract (no z-index wars)', () => {
   it('each component uses the SAME z-layers on the Lit and React renderers', () => {
     const { core, react } = zLevelsByComponent();
     const shared = [...core.keys()].filter((name) => react.has(name)).sort();
-    // Shared stylesheets include Select and Sheet, even without a React-local CSS file.
-    expect(shared).toEqual(['combobox', 'dialog', 'menu', 'popover', 'select', 'sheet', 'tooltip']);
+    // Follow actual renderer dependencies, including nested Menu compositions.
+    expect([...react.keys()].sort()).toEqual([...core.keys()].sort());
+    expect(shared).toEqual(expect.arrayContaining(['menu', 'select', 'sheet', 'tooltip']));
     for (const name of shared) {
       const coreSet = [...(core.get(name) as Set<string>)].sort();
       const reactSet = [...(react.get(name) as Set<string>)].sort();

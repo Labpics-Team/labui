@@ -309,13 +309,15 @@ function isColourValuePosition(text: string, index: number): boolean {
 }
 
 /** A serializer reads data; wrapping a numeric constant in ${...} is still paint. */
-function isComputedRgb(source: string): boolean {
-  const rgb =
-    /^rgba?\(\s*\$\{[^}]+\}(?:\s+|,\s*)\$\{[^}]+\}(?:\s+|,\s*)\$\{[^}]+\}(?:\s*[/,]\s*\$\{[^}]+\})?\s*\)/i.exec(
-      source,
-    );
-  if (!rgb) return false;
-  return [...rgb[0].matchAll(/\$\{([^}]+)\}/g)].every((channel) => {
+function isComputedColour(source: string): boolean {
+  const serialized =
+    /^(?:rgba?|hsla?|hwb|(?:ok)?lab|(?:ok)?lch)\(((?:\$\{[^}]+\}|[^(){}])*)\)/i.exec(source);
+  if (!serialized) return false;
+  const body = serialized[1] as string;
+  const channels = [...body.matchAll(/\$\{([^}]+)\}/g)];
+  if (channels.length === 0 || body.replace(/\$\{[^}]+\}/g, '').replace(/[\s,%/]/g, ''))
+    return false;
+  return channels.every((channel) => {
     const parsed = ts.createSourceFile('channel.ts', `(${channel[1]})`, ts.ScriptTarget.Latest);
     const statement = parsed.statements[0];
     return (
@@ -324,6 +326,83 @@ function isComputedRgb(source: string): boolean {
       readsRuntimeData(statement.expression)
     );
   });
+}
+
+/** AST names and channel labels cannot paint. CSS strings and paint values still can. */
+function codeColourContexts(
+  source: string,
+  relPath: string,
+): {
+  ignored: Array<{ start: number; end: number }>;
+  paint: Array<{ start: number; end: number }>;
+} {
+  const file = ts.createSourceFile(
+    relPath,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    relPath.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const spans: Array<{ start: number; end: number }> = [];
+  const paints: Array<{ start: number; end: number }> = [];
+  const names = new Set([...FLAGGED_NAMED, ...SYSTEM_COLOURS].map((name) => name.toLowerCase()));
+  const paintProperty =
+    /^(?:[\w-]*color|fill|stroke|background(?:image)?|border(?:top|right|bottom|left|block|inline)?|outline|boxshadow|textshadow|stop-color|flood-color|lighting-color)$/i;
+  const propertyName = (node: ts.PropertyName | ts.JsxAttributeName): string =>
+    ts.isIdentifier(node) || ts.isStringLiteral(node) ? node.text : node.getText(file);
+  const context = (node: ts.Node): 'paint' | 'data' | 'unknown' => {
+    let value = node;
+    for (let parent = value.parent; parent; parent = value.parent) {
+      if (ts.isConditionalExpression(parent) && parent.condition === value) return 'data';
+      if (ts.isPropertyAssignment(parent))
+        return parent.initializer === value && paintProperty.test(propertyName(parent.name))
+          ? 'paint'
+          : 'data';
+      if (ts.isJsxAttribute(parent))
+        return paintProperty.test(propertyName(parent.name)) ? 'paint' : 'data';
+      if (ts.isVariableDeclaration(parent))
+        return ts.isIdentifier(parent.name) && paintProperty.test(parent.name.text)
+          ? 'paint'
+          : 'data';
+      if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken)
+        return parent.right === value &&
+          ts.isPropertyAccessExpression(parent.left) &&
+          paintProperty.test(parent.left.name.text)
+          ? 'paint'
+          : 'unknown';
+      if (
+        ts.isJsxExpression(parent) ||
+        ts.isConditionalExpression(parent) ||
+        ts.isParenthesizedExpression(parent) ||
+        ts.isAsExpression(parent) ||
+        ts.isTypeAssertionExpression(parent) ||
+        ts.isSatisfiesExpression(parent) ||
+        ts.isNonNullExpression(parent) ||
+        ts.isArrayLiteralExpression(parent) ||
+        ts.isBinaryExpression(parent)
+      ) {
+        value = parent;
+        continue;
+      }
+      if (ts.isLiteralTypeNode(parent) || ts.isImportDeclaration(parent)) return 'data';
+      return 'unknown';
+    }
+    return 'unknown';
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node)) spans.push({ start: node.getStart(file), end: node.end });
+    if (ts.isStringLiteral(node) && names.has(node.text.toLowerCase())) {
+      const kind = context(node);
+      if (kind === 'data') spans.push({ start: node.getStart(file), end: node.end });
+      if (kind === 'paint') paints.push({ start: node.getStart(file), end: node.end });
+    }
+    ts.forEachChild(node, visit);
+  };
+  // A bare CSS declaration supplied by a scanner probe is also a JS label.
+  // Keep those fragments governed; only real code statements supply AST exclusions.
+  for (const statement of file.statements)
+    if (!ts.isLabeledStatement(statement) && !ts.isBlock(statement)) visit(statement);
+  return { ignored: spans, paint: paints };
 }
 
 /**
@@ -337,6 +416,7 @@ export function scanSource(relPath: string, source: string): Violation[] {
   const clean = stripComments(source, !isCss);
   const analyzed = analyzeCssSource(clean, !isCss);
   const text = blankLicensedSpans(analyzed.text, relPath);
+  const code = isCss ? { ignored: [], paint: [] } : codeColourContexts(text, relPath);
   // System colours deliberately follow the user's forced palette, not Lab UI's
   // theme. Only this media condition licenses them; literal paints remain errors.
   const forcedColours = analyzed.declarations.filter(
@@ -364,6 +444,7 @@ export function scanSource(relPath: string, source: string): Violation[] {
     const gated = valueGated.includes(re);
     re.lastIndex = 0;
     for (let m = re.exec(text); m !== null; m = re.exec(text)) {
+      if (code.ignored.some((span) => m.index >= span.start && m.index < span.end)) continue;
       if (
         /^(?:black|white|#000(?:000)?|#fff(?:fff)?)$/i.test(m[0]) &&
         coverageMasks.some(
@@ -380,10 +461,15 @@ export function scanSource(relPath: string, source: string): Violation[] {
         continue;
       // A serializer receives every channel from computed data. Keep partially
       // literal colours visible to the scanner, including numeric alpha.
-      if (!isCss && re === FUNCTIONAL_HEX_RE && isComputedRgb(text.slice(m.index))) continue;
+      if (!isCss && re === FUNCTIONAL_HEX_RE && isComputedColour(text.slice(m.index))) continue;
       // CSS functions such as tan() are not named colour values.
       if (gated && text[m.index + m[0].length] === '(') continue;
-      if (gated && !isColourValuePosition(text, m.index)) continue;
+      if (
+        gated &&
+        !code.paint.some((span) => m.index >= span.start && m.index < span.end) &&
+        !isColourValuePosition(text, m.index)
+      )
+        continue;
       out.push({
         file: relPath,
         line: lineAt(m.index),

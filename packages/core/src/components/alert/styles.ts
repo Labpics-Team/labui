@@ -5,14 +5,15 @@ const glyph = (source: typeof p.icon) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.viewBox} ${source.viewBox}"><path fill-rule="evenodd" transform="translate(${source.x} ${source.y})" d="${source.data}"/></svg>`,
   )}")`;
 
-export const alertCss = `
-[data-lab-alert] { display: flex; flex-direction: column; min-inline-size: 0; max-inline-size: 100%; color: var(--lab-${p.roles.label}); font-family: var(--lab-font-family); }
+export const alertCss = [
+  `
+[data-lab-alert] { --_alert-stroke: ${rem(p.strokeWidth)}; display: flex; flex-direction: column; min-inline-size: 0; max-inline-size: 100%; color: var(--lab-${p.roles.label}); font-family: var(--lab-font-family); }
 [data-lab-alert][hidden] { display: none; }
 .lab-alert-surface {
   box-sizing: border-box; position: relative; isolation: isolate;
   display: flex; align-items: flex-start; gap: ${rem(p.closeGap)};
   padding: ${rem(p.padding)}; border-radius: ${rem(p.radius)};
-  --lab-surface-stroke-width: ${rem(p.strokeWidth)}; --lab-surface-stroke-color: var(--lab-${p.roles.border});
+  --lab-surface-stroke-width: var(--_alert-stroke); --lab-surface-stroke-color: var(--lab-${p.roles.border});
 }
 .lab-alert-body { display: flex; align-items: flex-start; gap: ${rem(p.gap)}; min-inline-size: 0; flex: 1; }
 .lab-alert-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: ${rem(p.iconSize)}; block-size: ${rem(p.iconSize)}; color: inherit; }
@@ -28,10 +29,13 @@ export const alertCss = `
 .lab-alert-dismiss::after { content: ""; position: absolute; inset: -.5rem; }
 .lab-alert-dismiss:hover { color: var(--lab-${p.roles.label}); }
 .lab-alert-dismiss:focus-visible { outline: var(--lab-focus-ring-width) solid var(--lab-border-focus); outline-offset: var(--lab-focus-ring-offset); }
-.lab-alert-stack { box-sizing: border-box; block-size: ${rem(p.stackHeight)}; margin-inline: ${rem(p.stackInset)}; border-radius: 0 0 ${rem(p.radius)} ${rem(p.radius)}; border: ${rem(p.strokeWidth)} solid var(--lab-${p.roles.border}); border-block-start: 0; background: var(--lab-bg-primary); }
+.lab-alert-stack { box-sizing: border-box; block-size: ${rem(p.stackHeight)}; margin-inline: ${rem(p.stackInset)}; border-radius: 0 0 ${rem(p.radius)} ${rem(p.radius)}; border: var(--_alert-stroke) solid var(--lab-${p.roles.border}); border-block-start: 0; background: var(--lab-bg-primary); }
 .lab-alert-stack + .lab-alert-stack { margin-inline: ${rem(2 * p.stackInset)}; }
+`,
+  `
 @media (forced-colors: active) {
- .lab-alert-surface, .lab-alert-stack { border: ${rem(p.strokeWidth)} solid CanvasText; }
+ .lab-alert-surface, .lab-alert-stack { border: var(--_alert-stroke) solid CanvasText; }
  .lab-alert-default-icon, .lab-alert-dismiss::before { forced-color-adjust: none; background: CanvasText; }
 }
-`;
+`,
+].join('');

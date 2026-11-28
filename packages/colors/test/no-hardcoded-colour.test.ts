@@ -115,6 +115,48 @@ describe('no hardcoded colour in packages/* (superset guard)', () => {
     expect(scanSource('p.css', 'color: light-dark(#fff, #000);').length).toBeGreaterThan(0);
   });
 
+  it('recognizes computed channels in the RGB, HSL and LCH serializers', () => {
+    for (const source of [
+      "const value = `rgb(${channels.map(rounded).join(' ')} / ${alpha})`;",
+      'const value = `hsl(${h} ${s}% ${l}% / ${alpha})`;',
+      "const value = `lch(${state.lch.map(rounded).join(' ')})`;",
+    ])
+      expect(scanSource('serializer.ts', source)).toEqual([]);
+    for (const source of [
+      'const value = `hsl(${h} ${s}% 50% / ${alpha})`;',
+      'const value = `lch(${l} ${0} ${h})`;',
+      "const value = `rgb(${[0, 0, 0].join(' ')})`;",
+    ])
+      expect(scanSource('serializer.ts', source)).toHaveLength(1);
+  });
+
+  it('uses code structure to separate channel names and JSX tags from paint values', () => {
+    expect(
+      scanSource(
+        'channels.tsx',
+        `
+      const labels = chooseLocale() ? { red: 'Red', green: 'Green', blue: 'Blue' } : {};
+      const channels = hasRgb() ? ['red', 'green', 'blue'] : [];
+      const shapes = rows.map(row => <Mark value={color(row)} />);
+      const selected = <path fill={channel === 'red' ? foreground : background} />;
+    `,
+      ),
+    ).toEqual([]);
+    expect(
+      scanSource(
+        'paint.tsx',
+        `const nodes = rows.map(() => <path fill="red" style={{ color: 'blue' }} />);`,
+      ),
+    ).toHaveLength(2);
+    for (const source of [
+      '<path fill={"red"} />',
+      '<path fill={active ? "red" : "blue"} />',
+      '<div style={{color: active ? "red" : "blue"}} />',
+      'const style = { color: ("red" as const) };',
+    ])
+      expect(scanSource('paint.tsx', source).length).toBeGreaterThan(0);
+  });
+
   it('DETECTS the CSS color() function but IGNORES a Color identifier SUFFIX', () => {
     // `color(` is a real CSS function (flagged), but the function NAME must carry a
     // non-identifier boundary so an ordinary JS call whose identifier merely ENDS in

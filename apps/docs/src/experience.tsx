@@ -1,3 +1,4 @@
+import { type ThemeScope, createThemeScope, initializeColors } from '@labpics/ui-colors/runtime';
 import { Button } from '@labpics/ui-react/button';
 import { Card } from '@labpics/ui-react/card';
 import { Input } from '@labpics/ui-react/input';
@@ -5,7 +6,6 @@ import { Sheet } from '@labpics/ui-react/sheet';
 import { Snackbar } from '@labpics/ui-react/snackbar';
 import { Switch } from '@labpics/ui-react/switch';
 import { Textarea } from '@labpics/ui-react/textarea';
-import { type ThemeScope, createThemeScope, initializeColors } from '@labpics/ui-colors/runtime';
 import { type FormEvent, type MouseEvent, StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {

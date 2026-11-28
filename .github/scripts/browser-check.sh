@@ -26,6 +26,7 @@ if [ "$#" -eq 0 ]; then
   pnpm --filter @labpics/ui-docs test:framework-ssr
   node apps/docs/tests/machine-contract.mjs
   node apps/docs/tests/overlay-contract.mjs
+  node apps/docs/tests/alert-dialog-contract.mjs
   node apps/docs/tests/composition-contract.mjs
   node apps/docs/tests/slot-media-contract.mjs
   pnpm --filter @labpics/ui-colors fx:render

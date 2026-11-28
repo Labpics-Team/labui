@@ -4,6 +4,8 @@ import { composedAncestors } from './focus.js';
 export interface NativeDialogOptions {
   content(): HTMLElement | null;
   trigger(): HTMLElement | null;
+  /** Optional focus target, resolved after child custom elements render. */
+  initialFocus?(): HTMLElement | null;
   closeOnInteractOutside?(): boolean;
   closeOnFocusOutside?(): boolean;
   onDismiss(): void;
@@ -391,12 +393,20 @@ export function mountNativeDialog(
     // React commits child effects first. Children wait for their native
     // ancestor and then enter above it, following the actual composed tree.
     for (const child of descendants(scope, boundary)) child.reconcile();
-    if (
+    const retainedFocus =
       requestedOpen &&
       externalFocus?.isConnected &&
       composedAncestors(externalFocus).includes(dialog)
-    )
-      externalFocus.focus({ preventScroll: true });
+        ? externalFocus
+        : null;
+    if (retainedFocus) retainedFocus.focus({ preventScroll: true });
+    else if (options.initialFocus)
+      queueMicrotask(() => {
+        if (disposed || !dialog.open || !requestedOpen || latest(scope, true) !== boundary) return;
+        const target = options.initialFocus?.();
+        if (target?.isConnected && composedAncestors(target).includes(dialog))
+          target.focus({ preventScroll: true });
+      });
     externalFocus = null;
   }
 

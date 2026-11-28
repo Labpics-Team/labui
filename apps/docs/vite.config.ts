@@ -238,11 +238,13 @@ export default defineConfig({
         index: resolve(__dirname, 'src/index.html'),
         colors: resolve(__dirname, 'src/colors.html'),
         experience: resolve(__dirname, 'src/experience.html'),
+        layers: resolve(__dirname, 'src/layers.html'),
         // Test-only browser oracles. Keeping them below _fixtures prevents a
         // measurement harness from masquerading as documentation.
         'fixture-materials-flag': resolve(__dirname, 'src/_fixtures/materials-flag.html'),
         'fixture-acrylic-live': resolve(__dirname, 'src/_fixtures/acrylic-live.html'),
         'fixture-material-lifecycle': resolve(__dirname, 'src/_fixtures/material-lifecycle.html'),
+        'fixture-overlay-layers': resolve(__dirname, 'src/_fixtures/overlay-layers.html'),
         'fixture-sheet': resolve(__dirname, 'src/_fixtures/sheet.html'),
         'fixture-shadow': resolve(__dirname, 'src/_fixtures/shadow.html'),
         'fixture-proof': resolve(__dirname, 'src/_fixtures/proof.html'),

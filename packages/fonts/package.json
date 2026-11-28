@@ -19,9 +19,7 @@
     "PROVENANCE.md",
     "symbols.json"
   ],
-  "sideEffects": [
-    "./fonts.css"
-  ],
+  "sideEffects": ["./fonts.css"],
   "scripts": {
     "test": "vitest run",
     "prepack": "node ../../scripts/packages/prepare.mjs"

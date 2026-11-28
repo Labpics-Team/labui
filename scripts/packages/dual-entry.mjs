@@ -3,16 +3,14 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-type Condition = string | { [condition: string]: Condition };
-interface Pair {
-  source: string;
-  target: string;
-  declaration: boolean;
-}
+/** @typedef {string | {[condition: string]: Condition}} Condition */
+/** @typedef {{source: string, target: string, declaration: boolean}} Pair */
 
-function entries(value: Condition): Pair[] {
+/** @param {Condition} value @returns {Pair[]} */
+function entries(value) {
   if (typeof value === 'string') return [];
-  const pairs: Pair[] = [];
+  /** @type {Pair[]} */
+  const pairs = [];
   if (value.import && value.require) {
     const source = value.import;
     const target = value.require;
@@ -30,8 +28,10 @@ function entries(value: Condition): Pair[] {
   return [...pairs, ...Object.values(value).flatMap(entries)];
 }
 
-async function files(directory: string): Promise<string[]> {
-  const result: string[] = [];
+/** @param {string} directory @returns {Promise<string[]>} */
+async function files(directory) {
+  /** @type {string[]} */
+  const result = [];
   for (const item of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, item.name);
     if (item.isDirectory()) result.push(...(await files(path)));
@@ -41,27 +41,21 @@ async function files(directory: string): Promise<string[]> {
 }
 
 /** One ESM execution/type identity; CJS uses the Node 22 require(ESM) contract. */
-export async function writeCommonJSFacades(directory = process.cwd()): Promise<void> {
-  const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) as {
-    type?: string;
-    exports: Record<string, Condition>;
-  };
+export async function writeCommonJSFacades(directory = process.cwd()) {
+  /** @type {{type?: string, exports: Record<string, Condition>}} */
+  const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
   assert.equal(manifest.type, 'module', 'The canonical SDK implementation is ESM');
   const pairs = Object.values(manifest.exports).flatMap(entries);
   const output = await files(join(directory, 'dist'));
-  // tsup preserves old declaration files while its DTS worker runs. Remove the
-  // obsolete CJS copies; that worker now emits only the canonical ESM graph.
+  // Run after the complete tsup process and artifact copying, never onSuccess:
+  // its DTS worker cleans declarations independently of the JS callback.
+  // Every facade is derived from a completed canonical runtime/declaration.
   for (const file of output.filter((file) => /(?:\.cjs(?:\.map)?|\.d\.cts)$/.test(file)))
     await rm(file);
   for (const pair of pairs) {
     let matches = [''];
     if (pair.source.includes('*')) {
-      // JS finishes before the DTS worker. Derive declaration facades from the
-      // corresponding JS entries, so there is no timing dependency on that worker.
-      const source = pair.declaration
-        ? pair.source.replace(/\.d\.(?:ts|mts)$/, '.js')
-        : pair.source;
-      const [prefix = '', suffix = ''] = resolve(directory, source).split('*');
+      const [prefix = '', suffix = ''] = resolve(directory, pair.source).split('*');
       matches = output
         .filter((file) => file.startsWith(prefix) && file.endsWith(suffix))
         .map((file) => file.slice(prefix.length, suffix ? -suffix.length : undefined));
@@ -70,6 +64,9 @@ export async function writeCommonJSFacades(directory = process.cwd()): Promise<v
     for (const match of matches) {
       const target = resolve(directory, pair.target.replace('*', match));
       const source = resolve(directory, pair.source.replace('*', match));
+      // Missing canonical declarations are a build failure, not speculative facades.
+      const canonical = await readFile(source, 'utf8');
+      const client = /^\s*(['"])use client\1;/.test(canonical) ? "'use client';\n" : '';
       const relativeSource = relative(dirname(target), source)
         .split(sep)
         .join('/')
@@ -77,7 +74,7 @@ export async function writeCommonJSFacades(directory = process.cwd()): Promise<v
       const specifier = relativeSource.startsWith('.') ? relativeSource : `./${relativeSource}`;
       const contents = pair.declaration
         ? `import * as entry from ${JSON.stringify(specifier)};\nexport = entry;\n`
-        : `module.exports = require(${JSON.stringify(specifier)});\n`;
+        : `${client}module.exports = require(${JSON.stringify(specifier)});\n`;
       await mkdir(dirname(target), { recursive: true });
       await writeFile(target, contents);
     }

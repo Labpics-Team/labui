@@ -119,8 +119,8 @@ public fun LabSlider(
     val paint = colors[when { !enabled -> LabComponents.SliderRolesDisabledThumb; error != null -> LabComponents.SliderRolesDanger; else -> LabComponents.SliderRolesActive }]
     val track = colors[if (!enabled) LabComponents.SliderRolesDisabled else if (large) LabComponents.SliderLargeRolesTrack else LabComponents.SliderRolesTrack]
     Column(modifier, verticalArrangement = Arrangement.spacedBy(LabComponents.InputHelperGap.dp)) {
-        if (!large || showValue) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!large) LabText(label, Modifier.weight(1f).clearAndSetSemantics {}, style = LabType.caption())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            LabText(label, Modifier.weight(1f).clearAndSetSemantics {}, style = LabType.caption())
             if (showValue) LabText(value.joinToString(" – ", transform = valueDescription), Modifier.clearAndSetSemantics {}, style = LabType.caption())
         }
         Box(Modifier.then(when {

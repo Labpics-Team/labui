@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { contrastRatio, normalizeCssColor } from './support/color.js';
 
 const item = (page: Page, renderer: string, name: string) =>
   page.getByTestId(renderer).getByTestId(name);
@@ -18,6 +19,41 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const renderer of ['lit', 'react']) {
+  test(`${renderer}: Large keeps a readable external label at both ends in both themes`, async ({
+    page,
+  }) => {
+    const large = item(page, renderer, 'large');
+    const label = large.locator('.lab-slider-label');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+      }, theme);
+      for (const key of ['Home', 'End']) {
+        await thumb(large).press(key);
+        await expect(label).toBeVisible();
+        await expect(label).toHaveCSS('clip-path', 'none');
+        const labelBox = await label.boundingBox();
+        const trackBox = await large.locator('.lab-slider-track').boundingBox();
+        if (!labelBox || !trackBox) throw new Error('Missing visible slider label or track');
+        expect(labelBox.width).toBeGreaterThan(40);
+        expect(labelBox.height).toBeGreaterThanOrEqual(12);
+        expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(trackBox.y);
+        const foreground = await normalizeCssColor(
+          page,
+          await label.evaluate((node) => getComputedStyle(node).color),
+        );
+        const background = await normalizeCssColor(
+          page,
+          await page.locator('body').evaluate((node) => getComputedStyle(node).backgroundColor),
+        );
+        if (!foreground || !background) throw new Error('Invalid rendered label colors');
+        expect(foreground.a).toBe(1);
+        expect(background.a).toBe(1);
+        expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   test(`${renderer}: author Circular and Large geometry`, async ({ page }) => {
     const circle = item(page, renderer, 'circular');
     await expect(thumb(circle)).toHaveAttribute('aria-valuenow', '25');
@@ -30,12 +66,10 @@ for (const renderer of ['lit', 'react']) {
     expect((handle?.x ?? 0) - (track?.x ?? 0)).toBeCloseTo(88, 0);
     expect((handle?.y ?? 0) - (track?.y ?? 0)).toBeCloseTo(42, 0);
     const large = item(page, renderer, 'large');
-    const style = await large
-      .locator('.lab-slider-track')
-      .evaluate((el) => ({
-        height: el.getBoundingClientRect().height,
-        radius: getComputedStyle(el).borderRadius,
-      }));
+    const style = await large.locator('.lab-slider-track').evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      radius: getComputedStyle(el).borderRadius,
+    }));
     expect(style).toEqual({ height: 56, radius: '16px' });
     const indicator = await thumb(large).boundingBox();
     expect(indicator?.width).toBe(3);

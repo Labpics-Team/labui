@@ -1,6 +1,7 @@
 // Generated from packages/tokens/src/components.json. Do not edit.
 package pics.lab.ui
 
+internal data class LabFileUploadMetrics(val height: Float, val paddingY: Float, val radius: Float)
 internal data class LabCalendarMetrics(val width: Float, val padding: Float, val headerHeight: Float, val top: Float, val control: Float, val controlRadius: Float, val cellRadius: Float, val fontSize: Float, val lineHeight: Float, val weekdayFontSize: Float, val weekdayLineHeight: Float, val titleFontSize: Float, val titleLineHeight: Float, val titleFontWeight: Float, val titleLetterSpacing: Float)
 internal data class LabDataTableMetrics(val height: Float)
 internal data class LabButtonMetrics(val height: Float, val radius: Float, val paddingX: Float, val paddingY: Float, val icon: Float, val fontSize: Float, val lineHeight: Float, val letterSpacing: Float, val descriptionFontWeight: Float, val descriptionLetterSpacing: Float, val descriptionAccentPlainOpacity: Float)
@@ -16,6 +17,8 @@ internal data class LabBreadcrumbMetrics(val fontSize: Float, val lineHeight: Fl
 internal data class LabAccordionMetrics(val padding: Float, val radius: Float, val gap: Float, val contentGap: Float, val fontSize: Float, val lineHeight: Float, val iconSize: Float)
 internal data class LabSelectMetrics(val height: Float, val radius: Float, val paddingStart: Float, val paddingEnd: Float, val paddingY: Float, val gap: Float, val leadingSize: Float, val fontSize: Float, val lineHeight: Float, val fontWeight: Float, val letterSpacing: Float)
 internal data class LabAvatarMetrics(val diameter: Float, val fontSize: Float, val lineHeight: Float, val statusSize: Float, val statusGap: Float)
+internal data class LabTooltipMetrics(val padding: Float, val fontSize: Float, val lineHeight: Float, val maxWidth: Float)
+internal data class LabAlertDialogMetrics(val width: Float, val padding: Float, val sectionGap: Float)
 
 public enum class LabChartsColor(internal val role: String) { Blue("chart-series-blue"), Orange("chart-series-orange"), Indigo("chart-series-indigo"), Purple("chart-series-purple"), Pink("chart-series-pink"), Green("chart-series-green"), Teal("chart-series-teal"), Mint("chart-series-mint"), Red("chart-series-red") }
 
@@ -48,6 +51,27 @@ internal object LabComponents {
     const val SliderRadius = 4f
     const val SliderThumb = 12f
     const val SliderThumbStroke = 3f
+    const val SliderCircularDiameter = 96f
+    const val SliderCircularTrack = 4f
+    const val SliderCircularThumb = 12f
+    const val SliderCircularThumbStroke = 3f
+    const val SliderLargeHeight = 56f
+    const val SliderLargeRadius = 16f
+    const val SliderLargePaddingStart = 24f
+    const val SliderLargePaddingEnd = 12f
+    const val SliderLargeIndicatorWidth = 3f
+    const val SliderLargeIndicatorHeight = 16f
+    const val SliderLargeMaskWidth = 7f
+    const val SliderLargeMaskBlur = 2f
+    const val SliderLargeHighlight = 0.2f
+    const val SliderLargeTextFontSize = 16f
+    const val SliderLargeTextLineHeight = 24f
+    const val SliderLargeTextFontWeight = 500f
+    const val SliderLargeTextLetterSpacing = 0f
+    const val SliderLargeRolesTrack = "fill-info-primary"
+    const val SliderLargeRolesLabel = "label-brand-quaternary"
+    const val SliderLargeRolesActiveLabel = "label-static-light-primary"
+    const val SliderLargeRolesHighlight = "bg-static-light"
     const val SliderRolesTrack = "fill-accent-tinted"
     const val SliderRolesActive = "label-accent"
     const val SliderRolesThumb = "label-static-light-primary"
@@ -145,6 +169,7 @@ internal object LabComponents {
     const val ColorPickerGlyphsCloseWidth = 24f
     const val ColorPickerGlyphsCloseHeight = 24f
     const val ColorPickerGlyphsCloseSvg = "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M13.5909 12L18.0441 7.54687C18.2554 7.3359 18.3743 7.04962 18.3745 6.75099C18.3748 6.45237 18.2564 6.16587 18.0455 5.95453C17.8345 5.74319 17.5482 5.62431 17.2496 5.62404C16.951 5.62378 16.6645 5.74215 16.4531 5.95312L12 10.4062L7.54687 5.95312C7.33553 5.74178 7.04888 5.62305 6.75 5.62305C6.45111 5.62305 6.16447 5.74178 5.95312 5.95312C5.74178 6.16447 5.62305 6.45111 5.62305 6.75C5.62305 7.04888 5.74178 7.33553 5.95312 7.54687L10.4062 12L5.95312 16.4531C5.74178 16.6645 5.62305 16.9511 5.62305 17.25C5.62305 17.5489 5.74178 17.8355 5.95312 18.0469C6.16447 18.2582 6.45111 18.3769 6.75 18.3769C7.04888 18.3769 7.33553 18.2582 7.54687 18.0469L12 13.5937L16.4531 18.0469C16.6645 18.2582 16.9511 18.3769 17.25 18.3769C17.5489 18.3769 17.8355 18.2582 18.0469 18.0469C18.2582 17.8355 18.3769 17.5489 18.3769 17.25C18.3769 16.9511 18.2582 16.6645 18.0469 16.4531L13.5909 12Z\" fill=\"#3C3C43\" fill-opacity=\"0.72\"/>\n<path d=\"M5.59961 6.75024C5.59961 6.44514 5.72078 6.15226 5.93652 5.93652C6.15226 5.72078 6.44514 5.59961 6.75024 5.59961C7.0552 5.59967 7.34756 5.72092 7.56323 5.93652L11.9995 10.3728L16.4365 5.93652L16.5208 5.86035C16.7254 5.69289 16.9827 5.60013 17.2495 5.60034C17.5543 5.60061 17.8464 5.72233 18.0618 5.93799C18.2771 6.15372 18.3982 6.44615 18.3979 6.75098C18.3977 7.01762 18.3049 7.27466 18.1372 7.479L18.0603 7.56323L13.6233 11.9995L18.0632 16.4365L18.1401 16.5208C18.3078 16.7255 18.4001 16.9833 18.4001 17.2502C18.4001 17.5553 18.2789 17.8476 18.0632 18.0632C17.8476 18.2789 17.5553 18.4001 17.2502 18.4001C16.9451 18.4001 16.6523 18.279 16.4365 18.0632L11.9995 13.6262L7.56323 18.0632C7.34755 18.2789 7.05526 18.4001 6.75024 18.4001C6.44514 18.4001 6.15226 18.279 5.93652 18.0632C5.72092 17.8476 5.59967 17.5552 5.59961 17.2502C5.59961 16.9451 5.72078 16.6523 5.93652 16.4365L10.3728 11.9995L5.93652 7.56323C5.72092 7.34756 5.59967 7.0552 5.59961 6.75024ZM5.64648 6.75024C5.64655 7.04277 5.76267 7.32339 5.96948 7.53027L10.4395 12.0002L10.4226 12.0164L5.96948 16.4695C5.76253 16.6764 5.64648 16.9576 5.64648 17.2502C5.64655 17.5428 5.76267 17.8234 5.96948 18.0303C6.17643 18.2372 6.45757 18.3533 6.75024 18.3533C7.04283 18.3532 7.32338 18.2372 7.53027 18.0303L12.0002 13.5603L12.0164 13.5771L16.4695 18.0303C16.6764 18.2372 16.9576 18.3533 17.2502 18.3533C17.5428 18.3532 17.8234 18.2372 18.0303 18.0303C18.2372 17.8234 18.3532 17.5428 18.3533 17.2502C18.3533 16.9942 18.2644 16.7471 18.1035 16.5508L18.0303 16.4695L13.5581 12.0002L13.5742 11.9834L18.0273 7.53027L18.1006 7.44971C18.2616 7.25362 18.3508 7.00694 18.3511 6.75098C18.3513 6.45857 18.2354 6.17789 18.0288 5.97095C17.8222 5.76407 17.5419 5.64747 17.2495 5.64722C16.9938 5.647 16.7471 5.7358 16.5508 5.89624L16.4695 5.96948L12.0164 10.4226L12.0002 10.4395L7.53027 5.96948C7.32339 5.76267 7.04277 5.64655 6.75024 5.64648C6.45757 5.64648 6.17643 5.76253 5.96948 5.96948C5.76253 6.17643 5.64648 6.45757 5.64648 6.75024Z\" fill=\"#3C3C43\" fill-opacity=\"0.72\"/>\n</svg>\n"
+    const val ColorPickerDefaultValue = "#1f6ded"
     const val DragButtonHeight = 56f
     const val DragButtonPadding = 4f
     const val DragButtonRadius = 20f
@@ -260,6 +285,267 @@ internal object LabComponents {
     const val DockRolesFocus = "border-focus"
     const val DockRolesCurrent = "label-primary"
     const val DockRolesSheen = "bg-static-light"
+    val FileUploadS = LabFileUploadMetrics(40f, 8f, 9999f)
+    val FileUploadM = LabFileUploadMetrics(48f, 12f, 16f)
+    val FileUploadL = LabFileUploadMetrics(56f, 16f, 16f)
+    const val FileUploadStroke = 1f
+    const val FileUploadDragStroke = 2f
+    const val FileUploadDragOpacity = 0.1f
+    const val FileUploadDragDot = 0.01f
+    const val FileUploadRolesSurface = "bg-primary"
+    const val FileUploadRolesBorder = "border-base"
+    const val FileUploadRolesDragBorder = "border-accent"
+    const val FileUploadRolesHover = "fill-quaternary"
+    const val FileUploadRolesDrag = "fill-accent"
+    const val FileUploadRolesLabel = "label-primary"
+    const val FileUploadRolesSecondary = "label-secondary"
+    const val FileUploadRolesDisabled = "label-quaternary"
+    const val FileUploadRolesError = "border-danger"
+    const val FileUploadInputPaddingX = 16f
+    const val FileUploadInputGap = 8f
+    const val FileUploadInputIcon = 24f
+    const val FileUploadInputDragDash = 6f
+    const val FileUploadInputTextFontSize = 16f
+    const val FileUploadInputTextLineHeight = 24f
+    const val FileUploadInputTextFontWeight = 400f
+    const val FileUploadInputTextLetterSpacing = -0.25f
+    const val FileUploadZoneRadius = 24f
+    const val FileUploadZoneMinHeight = 381.2f
+    const val FileUploadZonePaddingY = 44.6f
+    const val FileUploadZonePaddingX = 96f
+    const val FileUploadZoneGap = 24f
+    const val FileUploadZoneDragDash = 8f
+    const val FileUploadZoneStripePitch = 11.342167f
+    const val FileUploadZoneTitleFontSize = 24f
+    const val FileUploadZoneTitleLineHeight = 24f
+    const val FileUploadZoneTitleFontWeight = 500f
+    const val FileUploadZoneTitleLetterSpacing = -0.5f
+    const val FileUploadZoneCaptionFontSize = 14f
+    const val FileUploadZoneCaptionLineHeight = 12f
+    const val FileUploadZoneCaptionFontWeight = 500f
+    const val FileUploadZoneCaptionLetterSpacing = 0f
+    const val FileUploadIllustrationWidth = 256f
+    const val FileUploadIllustrationHeight = 128f
+    const val FileUploadIllustrationDragWidth = 320f
+    const val FileUploadIllustrationDragHeight = 160f
+    const val FileUploadIllustrationBackRadius = 12f
+    const val FileUploadIllustrationBackStroke = 1.5f
+    const val FileUploadIllustrationFrontStroke = 2f
+    const val FileUploadIllustrationPaperRole = "bg-grouped-secondary"
+    const val FileUploadIllustrationFoldRole = "bg-grouped-tertiary"
+    const val FileUploadIllustrationLinesRole = "fill-primary"
+    const val FileUploadIllustrationLineOpacity = 0.5f
+    val FileUploadIllustrationRestBackShadow get() = LabShadows.xs
+    val FileUploadIllustrationRestFrontShadow get() = LabShadows.s
+    val FileUploadIllustrationHoverShadow get() = LabShadows.s
+    val FileUploadIllustrationDragShadow get() = LabShadows.m
+    const val FileUploadIllustrationBodyViewBox = 84f
+    const val FileUploadIllustrationBodyX = 0f
+    const val FileUploadIllustrationBodyY = 0f
+    const val FileUploadIllustrationBodyWidth = 84f
+    const val FileUploadIllustrationBodyHeight = 120f
+    // Shared contour: transform the canvas, never mutate this path.
+    val FileUploadIllustrationBodyPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(36f, 0f)
+        cubicTo(47.7819f, 0.000016f, 57.3328f, 9.5511f, 57.333f, 21.333f)
+        cubicTo(57.333f, 23.3505f, 57.3335f, 24.3596f, 57.4023f, 24.6533f)
+        cubicTo(57.722f, 26.0171f, 57.9829f, 26.278f, 59.3467f, 26.5977f)
+        cubicTo(59.6404f, 26.6665f, 60.6495f, 26.667f, 62.667f, 26.667f)
+        cubicTo(74.2647f, 26.6672f, 83.701f, 35.9218f, 83.9932f, 47.4492f)
+        lineTo(84f, 48f)
+        lineTo(84f, 96f)
+        cubicTo(84f, 107.314f, 84.0001f, 112.971f, 80.4854f, 116.485f)
+        cubicTo(76.9706f, 120f, 71.3137f, 120f, 60f, 120f)
+        lineTo(24f, 120f)
+        cubicTo(12.6863f, 120f, 7.02937f, 120f, 3.51465f, 116.485f)
+        cubicTo(-0.000069f, 112.971f, 0f, 107.314f, 0f, 96f)
+        lineTo(0f, 24f)
+        cubicTo(0f, 12.6863f, -0.00007f, 7.02937f, 3.51465f, 3.51465f)
+        cubicTo(7.02937f, -0.00007f, 12.6863f, 0f, 24f, 0f)
+        lineTo(36f, 0f)
+        close()
+        moveTo(80.6484f, 12.3311f)
+        cubicTo(80.7825f, 12.6198f, 80.9106f, 12.9145f, 81.0342f, 13.2148f)
+        cubicTo(80.9106f, 12.9145f, 80.7825f, 12.6198f, 80.6484f, 12.3311f)
+        close()
+        moveTo(70.7852f, 2.96582f)
+        cubicTo(71.0855f, 3.08938f, 71.3802f, 3.21749f, 71.6689f, 3.35156f)
+        cubicTo(71.3802f, 3.21749f, 71.0855f, 3.08938f, 70.7852f, 2.96582f)
+        close()
+    } }
+    const val FileUploadIllustrationLinesViewBox = 60f
+    const val FileUploadIllustrationLinesX = 12f
+    const val FileUploadIllustrationLinesY = 66f
+    // Shared contour: transform the canvas, never mutate this path.
+    val FileUploadIllustrationLinesPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(57f, 36f)
+        cubicTo(58.6569f, 36f, 60f, 37.3431f, 60f, 39f)
+        cubicTo(59.9999f, 40.6568f, 58.6568f, 42f, 57f, 42f)
+        lineTo(3f, 42f)
+        cubicTo(1.34331f, 41.9999f, 0.000117f, 40.6567f, 0f, 39f)
+        cubicTo(0f, 37.3432f, 1.34324f, 36.0001f, 3f, 36f)
+        lineTo(57f, 36f)
+        close()
+        moveTo(57f, 24f)
+        cubicTo(58.6569f, 24f, 60f, 25.3431f, 60f, 27f)
+        cubicTo(59.9998f, 28.6567f, 58.6568f, 30f, 57f, 30f)
+        lineTo(3f, 30f)
+        cubicTo(1.34331f, 29.9999f, 0.00016f, 28.6567f, 0f, 27f)
+        cubicTo(0f, 25.3432f, 1.34322f, 24.0001f, 3f, 24f)
+        lineTo(57f, 24f)
+        close()
+        moveTo(57f, 12f)
+        cubicTo(58.6569f, 12f, 60f, 13.3431f, 60f, 15f)
+        cubicTo(59.9999f, 16.6567f, 58.6568f, 18f, 57f, 18f)
+        lineTo(3f, 18f)
+        cubicTo(1.34331f, 17.9999f, 0.000147f, 16.6567f, 0f, 15f)
+        cubicTo(0f, 13.3432f, 1.34322f, 12.0001f, 3f, 12f)
+        lineTo(57f, 12f)
+        close()
+        moveTo(27f, 0f)
+        cubicTo(28.6569f, 0f, 30f, 1.34315f, 30f, 3f)
+        cubicTo(29.9998f, 4.65666f, 28.6567f, 6f, 27f, 6f)
+        lineTo(3f, 6f)
+        cubicTo(1.34337f, 5.9999f, 0.000223f, 4.6566f, 0f, 3f)
+        cubicTo(0f, 1.34321f, 1.34323f, 0.000102f, 3f, 0f)
+        lineTo(27f, 0f)
+        close()
+    } }
+    const val FileUploadIllustrationFoldViewBox = 27f
+    const val FileUploadIllustrationFoldX = 50.688202f
+    const val FileUploadIllustrationFoldY = 5.87921f
+    // Shared contour: transform the canvas, never mutate this path.
+    val FileUploadIllustrationFoldPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(0f, 0f)
+        cubicTo(3.51444f, 3.13119f, 7.69931f, 7.38453f, 12.8594f, 12.6299f)
+        lineTo(16.5498f, 16.3809f)
+        cubicTo(20.3746f, 20.2689f, 23.6285f, 23.5792f, 26.2529f, 26.4551f)
+        cubicTo(22.2916f, 23.3493f, 17.2999f, 21.4971f, 11.876f, 21.4971f)
+        cubicTo(11.1913f, 21.4971f, 10.5135f, 21.5271f, 9.84375f, 21.585f)
+        cubicTo(7.75884f, 21.765f, 5.77903f, 19.7851f, 5.95898f, 17.7002f)
+        cubicTo(6.01682f, 17.0303f, 6.0459f, 16.3518f, 6.0459f, 15.667f)
+        cubicTo(6.04579f, 9.6362f, 3.75695f, 4.13984f, 0f, 0f)
+        close()
+    } }
+    const val FileUploadIllustrationFoldGradientX1 = 5.31522f
+    const val FileUploadIllustrationFoldGradientY1 = 22.1203f
+    const val FileUploadIllustrationFoldGradientX2 = 14.2383f
+    const val FileUploadIllustrationFoldGradientY2 = 13.5439f
+    const val FileUploadIllustrationFoldGradientStop = 0.883035f
+    const val FileUploadIllustrationLayoutsRestLeftX = 37.621502f
+    const val FileUploadIllustrationLayoutsRestLeftY = 49.134785f
+    const val FileUploadIllustrationLayoutsRestLeftRotation = -10f
+    const val FileUploadIllustrationLayoutsRestLeftScale = 0.666667f
+    const val FileUploadIllustrationLayoutsRestRightX = 167.48053f
+    const val FileUploadIllustrationLayoutsRestRightY = 37.781094f
+    const val FileUploadIllustrationLayoutsRestRightRotation = 14.999999f
+    const val FileUploadIllustrationLayoutsRestRightScale = 0.666667f
+    const val FileUploadIllustrationLayoutsRestFrontX = 89.993088f
+    const val FileUploadIllustrationLayoutsRestFrontY = 1.000001f
+    const val FileUploadIllustrationLayoutsRestFrontRotation = 4f
+    const val FileUploadIllustrationLayoutsRestFrontScale = 1f
+    const val FileUploadIllustrationLayoutsHoverLeftX = 32.443417f
+    const val FileUploadIllustrationLayoutsHoverLeftY = 43.955261f
+    const val FileUploadIllustrationLayoutsHoverLeftRotation = -10f
+    const val FileUploadIllustrationLayoutsHoverLeftScale = 0.766667f
+    const val FileUploadIllustrationLayoutsHoverRightX = 164.976593f
+    const val FileUploadIllustrationLayoutsHoverRightY = 30.898499f
+    const val FileUploadIllustrationLayoutsHoverRightRotation = 14.999999f
+    const val FileUploadIllustrationLayoutsHoverRightScale = 0.766667f
+    const val FileUploadIllustrationLayoutsHoverFrontX = 84.336243f
+    const val FileUploadIllustrationLayoutsHoverFrontY = -8.417542f
+    const val FileUploadIllustrationLayoutsHoverFrontRotation = 4f
+    const val FileUploadIllustrationLayoutsHoverFrontScale = 1.15f
+    const val FileUploadIllustrationLayoutsDragLeftX = 47.169067f
+    const val FileUploadIllustrationLayoutsDragLeftY = 53.482544f
+    const val FileUploadIllustrationLayoutsDragLeftRotation = -14.999999f
+    const val FileUploadIllustrationLayoutsDragLeftScale = 0.766667f
+    const val FileUploadIllustrationLayoutsDragRightX = 215.691956f
+    const val FileUploadIllustrationLayoutsDragRightY = 40.342285f
+    const val FileUploadIllustrationLayoutsDragRightRotation = 19.999999f
+    const val FileUploadIllustrationLayoutsDragRightScale = 0.766667f
+    const val FileUploadIllustrationLayoutsDragFrontX = 116.262573f
+    const val FileUploadIllustrationLayoutsDragFrontY = 2.528317f
+    const val FileUploadIllustrationLayoutsDragFrontRotation = 4f
+    const val FileUploadIllustrationLayoutsDragFrontScale = 1.15f
+    const val FileUploadIllustrationLayoutsActiveFrontX = 85.705467f
+    const val FileUploadIllustrationLayoutsActiveFrontY = 3.783615f
+    const val FileUploadIllustrationLayoutsActiveFrontRotation = 0f
+    const val FileUploadIllustrationLayoutsActiveFrontScale = 1f
+    const val FileUploadIconViewBox = 24f
+    const val FileUploadIconX = 0f
+    const val FileUploadIconY = 0f
+    // Shared contour: transform the canvas, never mutate this path.
+    val FileUploadIconPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(12.2481f, 1.74902f)
+        cubicTo(13.0107f, 1.74904f, 13.7449f, 2.04133f, 14.2998f, 2.56445f)
+        lineTo(18.7354f, 6.74609f)
+        cubicTo(19.5008f, 7.47305f, 19.9358f, 8.48148f, 19.9395f, 9.53711f)
+        lineTo(19.9395f, 16.4903f)
+        cubicTo(19.9395f, 17.3616f, 19.9394f, 18.0565f, 19.8936f, 18.6172f)
+        cubicTo(19.8466f, 19.1925f, 19.7488f, 19.6859f, 19.5186f, 20.1377f)
+        cubicTo(19.1479f, 20.8652f, 18.5556f, 21.4564f, 17.8282f, 21.8272f)
+        cubicTo(17.3763f, 22.0574f, 16.883f, 22.1561f, 16.3077f, 22.2032f)
+        cubicTo(15.7469f, 22.2489f, 15.0519f, 22.2491f, 14.1807f, 22.2491f)
+        lineTo(10.7549f, 22.2491f)
+        cubicTo(9.88285f, 22.2491f, 8.25225f, 22.2489f, 7.69141f, 22.2032f)
+        cubicTo(7.11612f, 22.1561f, 6.62272f, 22.0574f, 6.1709f, 21.8272f)
+        cubicTo(5.4434f, 21.4564f, 4.85121f, 20.8652f, 4.48047f, 20.1377f)
+        cubicTo(4.25029f, 19.6859f, 4.15247f, 19.1925f, 4.10547f, 18.6172f)
+        cubicTo(4.05968f, 18.0565f, 4.05957f, 17.3616f, 4.05957f, 16.4903f)
+        lineTo(4.05957f, 7.50781f)
+        cubicTo(4.05957f, 6.63677f, 4.05971f, 5.94245f, 4.10547f, 5.38183f)
+        cubicTo(4.15247f, 4.80661f, 4.25031f, 4.31311f, 4.48047f, 3.86133f)
+        cubicTo(4.85125f, 3.13363f, 5.44322f, 2.54169f, 6.1709f, 2.1709f)
+        cubicTo(6.62272f, 1.94068f, 7.11612f, 1.8429f, 7.69141f, 1.7959f)
+        cubicTo(8.25222f, 1.75012f, 9.88284f, 1.74901f, 10.7549f, 1.74902f)
+        lineTo(12.2481f, 1.74902f)
+        close()
+        moveTo(7.22168f, 18.1875f)
+        lineTo(7.21875f, 18.1885f)
+        lineTo(7.13282f, 18.1924f)
+        lineTo(7.12989f, 18.1924f)
+        cubicTo(6.67639f, 18.2387f, 6.3225f, 18.6223f, 6.32227f, 19.0879f)
+        cubicTo(6.32247f, 19.5535f, 6.67634f, 19.9371f, 7.12989f, 19.9834f)
+        lineTo(7.13282f, 19.9844f)
+        lineTo(7.21875f, 19.9883f)
+        lineTo(14.3106f, 19.9883f)
+        cubicTo(14.8075f, 19.9883f, 15.2108f, 19.5848f, 15.211f, 19.0879f)
+        cubicTo(15.2107f, 18.5911f, 14.8075f, 18.1875f, 14.3106f, 18.1875f)
+        lineTo(7.22168f, 18.1875f)
+        close()
+        moveTo(7.21973f, 14.9073f)
+        lineTo(7.13379f, 14.9112f)
+        lineTo(7.13086f, 14.9121f)
+        cubicTo(6.67708f, 14.9582f, 6.32249f, 15.3418f, 6.32227f, 15.8076f)
+        cubicTo(6.32247f, 16.2735f, 6.67707f, 16.6571f, 7.13086f, 16.7032f)
+        lineTo(7.13379f, 16.7032f)
+        lineTo(7.21973f, 16.7071f)
+        lineTo(10.6368f, 16.708f)
+        cubicTo(11.1334f, 16.7078f, 11.5369f, 16.3044f, 11.5372f, 15.8076f)
+        cubicTo(11.5369f, 15.311f, 11.1334f, 14.9075f, 10.6368f, 14.9073f)
+        lineTo(7.21973f, 14.9073f)
+        close()
+        moveTo(11.4707f, 3.07715f)
+        lineTo(11.4707f, 7.02734f)
+        cubicTo(11.4707f, 7.45054f, 11.4698f, 7.81487f, 11.4942f, 8.11426f)
+        cubicTo(11.52f, 8.42942f, 11.5781f, 8.74193f, 11.7305f, 9.04101f)
+        cubicTo(11.9586f, 9.48826f, 12.3223f, 9.85207f, 12.7696f, 10.0801f)
+        cubicTo(13.0686f, 10.2324f, 13.3802f, 10.2897f, 13.6954f, 10.3155f)
+        cubicTo(13.9949f, 10.3399f, 14.3598f, 10.3399f, 14.7832f, 10.3399f)
+        lineTo(18.6114f, 10.3399f)
+        lineTo(18.6114f, 9.64355f)
+        cubicTo(18.6114f, 9.3486f, 18.6112f, 9.19437f, 18.5782f, 9.01758f)
+        cubicTo(18.5532f, 8.8844f, 18.4913f, 8.68751f, 18.4346f, 8.56445f)
+        cubicTo(18.3594f, 8.4013f, 18.2933f, 8.30852f, 18.168f, 8.13183f)
+        cubicTo(18.0535f, 7.97039f, 17.9301f, 7.81222f, 17.8204f, 7.70801f)
+        lineTo(13.8858f, 3.92871f)
+        cubicTo(13.5666f, 3.62218f, 13.4006f, 3.46201f, 13.2081f, 3.34765f)
+        cubicTo(13.0385f, 3.24703f, 12.8541f, 3.17283f, 12.6622f, 3.12793f)
+        cubicTo(12.444f, 3.07694f, 12.2126f, 3.07715f, 11.7696f, 3.07715f)
+        lineTo(11.4707f, 3.07715f)
+        close()
+    } }
     val CalendarS = LabCalendarMetrics(320f, 16f, 56f, 4f, 24f, 8f, 8f, 14f, 12f, 12f, 12f, 16f, 24f, 500f, 0f)
     val CalendarM = LabCalendarMetrics(400f, 24f, 88f, 8f, 40f, 12f, 12f, 16f, 24f, 14f, 12f, 20f, 20f, 600f, -0.33f)
     const val CalendarRadius = 24f
@@ -1077,6 +1363,722 @@ internal object LabComponents {
     const val TimelineRolesLabel = "label-primary"
     const val TimelineRolesDescription = "label-secondary"
     const val TimelineHorizontalGap = 4f
+    val TooltipS = LabTooltipMetrics(8f, 14f, 20f, 224f)
+    val TooltipM = LabTooltipMetrics(12f, 16f, 24f, 288f)
+    val TooltipL = LabTooltipMetrics(16f, 16f, 24f, 352f)
+    const val TooltipRadius = 12f
+    const val TooltipGap = 8f
+    const val TooltipTailPadding = 12f
+    const val TooltipBodyFontSize = 16f
+    const val TooltipBodyLineHeight = 24f
+    const val TooltipBodyFontWeight = 400f
+    const val TooltipBodyLetterSpacing = -0.25f
+    const val TooltipRolesNeutralSurface = "bg-tertiary"
+    const val TooltipRolesNeutralLabel = "label-primary"
+    const val TooltipRolesInvertedSurface = "bg-inverted"
+    const val TooltipRolesInvertedLabel = "label-inverted-primary"
+    const val TooltipRolesAccentSurface = "fill-accent"
+    const val TooltipRolesAccentLabel = "label-on-accent"
+    const val TooltipTailWidth = 28f
+    const val TooltipTailChevronDepth = 8f
+    const val TooltipTailBubbleDepth = 15f
+    const val TooltipTailChevronViewBox = 28f
+    const val TooltipTailChevronX = 0f
+    const val TooltipTailChevronY = 0f
+    // Shared contour: transform the canvas, never mutate this path.
+    val TooltipTailChevronPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(3.789287f, 0.000002f)
+        cubicTo(12.031398f, 0.000025f, 11.331396f, 8.000004f, 13.533168f, 8.000002f)
+        cubicTo(15.734939f, 8f, 15.734939f, 0.000001f, 23.277048f, 0.000002f)
+        cubicTo(30.819157f, 0.000002f, 27.066336f, 0.000002f, 27.066336f, 0.000002f)
+        lineTo(0f, 0.000002f)
+        cubicTo(0f, 0.000002f, 2.309478f, -0.000002f, 3.789287f, 0.000002f)
+        close()
+    } }
+    const val TooltipTailBubbleViewBox = 28f
+    const val TooltipTailBubbleX = 6f
+    const val TooltipTailBubbleY = 0f
+    // Shared contour: transform the canvas, never mutate this path.
+    val TooltipTailBubblePath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(13f, 7f)
+        cubicTo(15.209139f, 7f, 17f, 8.790861f, 17f, 11f)
+        cubicTo(17f, 13.209139f, 15.209139f, 15f, 13f, 15f)
+        cubicTo(10.790861f, 15f, 9f, 13.209139f, 9f, 11f)
+        cubicTo(9f, 8.790861f, 10.790861f, 7f, 13f, 7f)
+        close()
+        moveTo(12f, 0f)
+        cubicTo(12f, 3.313709f, 9.313709f, 6f, 6f, 6f)
+        cubicTo(2.686291f, 6f, 0f, 3.313709f, 0f, 0f)
+        lineTo(12f, 0f)
+        close()
+    } }
+    const val ChatBubblePartsMediaGap = 1f
+    const val ChatBubblePartsMediaMaxQuantity = 4f
+    const val ChatBubblePartsMediaInset = 4f
+    const val ChatBubblePartsPlayDiameter = 48f
+    const val ChatBubblePartsPlayHoverDiameter = 64f
+    const val ChatBubblePartsPlayIcon = 20f
+    const val ChatBubblePartsPlayHoverIcon = 32f
+    const val ChatBubblePartsPlayLoader = 24f
+    const val ChatBubblePartsVideoPadding = 8f
+    const val ChatBubblePartsVideoGap = 8f
+    const val ChatBubblePartsVideoTextGap = 2f
+    const val ChatBubblePartsVideoRadius = 12f
+    const val ChatBubblePartsVideoIcon = 20f
+    const val ChatBubblePartsVideoTextFontSize = 12f
+    const val ChatBubblePartsVideoTextLineHeight = 12f
+    const val ChatBubblePartsVideoTextFontWeight = 500f
+    const val ChatBubblePartsVideoTextLetterSpacing = 0f
+    const val ChatBubblePartsProgressHeight = 2f
+    const val ChatBubblePartsProgressActiveRole = "label-info-primary"
+    const val ChatBubblePartsIconButtonDiameter = 44f
+    const val ChatBubblePartsIconButtonIcon = 20f
+    const val ChatBubblePartsIconButtonFillRole = "fill-accent"
+    const val ChatBubblePartsIconButtonLabelRole = "label-on-accent"
+    const val ChatBubblePartsIconButtonHighlightRole = "bg-static-light"
+    const val ChatBubblePartsIconButtonHighlightOpacity = 0.2f
+    const val ChatBubblePartsOverlayFillRole = "bg-static-dark"
+    const val ChatBubblePartsOverlayOpacity = 0.2f
+    const val ChatBubblePartsOverlayHoverOpacity = 0.32f
+    const val ChatBubblePartsOverlayLabelRole = "label-static-light-primary"
+    const val ChatBubblePartsOverlaySecondaryLabelRole = "label-static-light-secondary"
+    const val ChatBubblePartsIconsPlayViewBox = 20f
+    const val ChatBubblePartsIconsPlayX = 3.75f
+    const val ChatBubblePartsIconsPlayY = 2.500407f
+    // Shared contour: transform the canvas, never mutate this path.
+    val ChatBubblePartsIconsPlayPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(2.170117f, 0.009616f)
+        cubicTo(2.635752f, -0.040362f, 3.085899f, 0.110491f, 3.53487f, 0.322646f)
+        cubicTo(3.987044f, 0.536375f, 4.538453f, 0.863905f, 5.220903f, 1.26763f)
+        lineTo(10.535757f, 4.411208f)
+        lineTo(11.459448f, 4.964529f)
+        cubicTo(11.733588f, 5.133222f, 11.974021f, 5.288349f, 12.177368f, 5.435552f)
+        cubicTo(12.581051f, 5.727883f, 12.933548f, 6.051741f, 13.12397f, 6.490049f)
+        lineTo(13.172733f, 6.611269f)
+        cubicTo(13.40193f, 7.223997f, 13.38592f, 7.907305f, 13.12397f, 8.510025f)
+        lineTo(13.0451f, 8.66947f)
+        cubicTo(12.844543f, 9.028995f, 12.5306f, 9.30876f, 12.177368f, 9.56452f)
+        cubicTo(11.770601f, 9.858958f, 11.218354f, 10.185074f, 10.535757f, 10.588843f)
+        lineTo(5.220903f, 13.732466f)
+        cubicTo(4.538306f, 14.136235f, 3.987088f, 14.463706f, 3.53487f, 14.677404f)
+        cubicTo(3.141916f, 14.863111f, 2.747912f, 15.001789f, 2.343671f, 14.999983f)
+        lineTo(2.170117f, 14.98975f)
+        cubicTo(1.529879f, 14.920749f, 0.944043f, 14.593957f, 0.540734f, 14.084392f)
+        lineTo(0.462568f, 13.980101f)
+        cubicTo(0.187326f, 13.591908f, 0.089662f, 13.117106f, 0.044462f, 12.612582f)
+        cubicTo(-0.001018f, 12.104447f, -0.000005f, 11.451537f, 0.000003f, 10.643998f)
+        lineTo(0.000003f, 4.356097f)
+        cubicTo(0.000003f, 3.548543f, -0.001003f, 2.895627f, 0.044462f, 2.387499f)
+        cubicTo(0.084007f, 1.945873f, 0.163444f, 1.52701f, 0.367188f, 1.169163f)
+        lineTo(0.462568f, 1.019995f)
+        cubicTo(0.841018f, 0.486276f, 1.410037f, 0.130303f, 2.042469f, 0.027254f)
+        lineTo(2.170117f, 0.009616f)
+        close()
+    } }
+    const val ChatBubblePartsIconsDownloadViewBox = 20f
+    const val ChatBubblePartsIconsDownloadX = 1.386719f
+    const val ChatBubblePartsIconsDownloadY = 1.245117f
+    // Shared contour: transform the canvas, never mutate this path.
+    val ChatBubblePartsIconsDownloadPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(9.307432f, 12.006022f)
+        lineTo(9.307432f, 15.077273f)
+        cubicTo(9.307432f, 15.089773f, 9.314766f, 15.100855f, 9.326183f, 15.105772f)
+        cubicTo(9.337766f, 15.110605f, 9.351432f, 15.108104f, 9.360348f, 15.099271f)
+        lineTo(10.437016f, 14.021771f)
+        lineTo(10.489933f, 13.975439f)
+        cubicTo(10.759766f, 13.755189f, 11.157683f, 13.771188f, 11.409516f, 14.022604f)
+        cubicTo(11.661099f, 14.274271f, 11.676682f, 14.672188f, 11.456682f, 14.942188f)
+        lineTo(11.409516f, 14.994271f)
+        lineTo(9.106432f, 17.29894f)
+        cubicTo(8.838099f, 17.56719f, 8.403266f, 17.567023f, 8.134766f, 17.29894f)
+        lineTo(5.829249f, 14.994271f)
+        cubicTo(5.561307f, 14.725771f, 5.561207f, 14.290938f, 5.829249f, 14.022604f)
+        cubicTo(6.097674f, 13.754188f, 6.533191f, 13.754271f, 6.801741f, 14.022604f)
+        lineTo(7.879182f, 15.099271f)
+        cubicTo(7.888182f, 15.108104f, 7.901766f, 15.110605f, 7.913433f, 15.105772f)
+        cubicTo(7.924766f, 15.100855f, 7.932099f, 15.089773f, 7.932099f, 15.077273f)
+        lineTo(7.932099f, 12.006022f)
+        lineTo(9.307432f, 12.006022f)
+        close()
+        moveTo(8.614117f, 0f)
+        cubicTo(11.247534f, 0.000283f, 13.449533f, 1.861108f, 13.973783f, 4.800616f)
+        cubicTo(13.976116f, 4.813483f, 13.986116f, 4.82355f, 13.999033f, 4.825841f)
+        cubicTo(14.653533f, 4.942616f, 15.334283f, 5.200817f, 15.904949f, 5.6372f)
+        cubicTo(16.673949f, 6.225342f, 17.226449f, 7.128625f, 17.226532f, 8.349625f)
+        cubicTo(17.226532f, 9.464042f, 16.8297f, 10.353709f, 16.139283f, 10.970875f)
+        lineTo(15.997699f, 11.090459f)
+        cubicTo(15.242449f, 11.691709f, 14.248866f, 11.943208f, 13.237283f, 11.943375f)
+        lineTo(9.370117f, 11.943375f)
+        lineTo(9.370117f, 7.682292f)
+        lineTo(9.369283f, 7.680625f)
+        lineTo(9.366034f, 7.605792f)
+        lineTo(9.35545f, 7.535792f)
+        cubicTo(9.287367f, 7.191792f, 8.982867f, 6.932958f, 8.61895f, 6.932775f)
+        cubicTo(8.2312f, 6.933325f, 7.911117f, 7.227875f, 7.872701f, 7.605792f)
+        lineTo(7.872701f, 7.607458f)
+        lineTo(7.870284f, 7.680625f)
+        lineTo(7.870284f, 11.943375f)
+        lineTo(4.650883f, 11.943375f)
+        cubicTo(2.155425f, 11.943292f, 0.000008f, 10.176959f, 0f, 7.556959f)
+        cubicTo(0.000092f, 6.236367f, 0.509625f, 5.176075f, 1.330567f, 4.427083f)
+        cubicTo(2.026692f, 3.79225f, 2.920925f, 3.403383f, 3.862308f, 3.2373f)
+        cubicTo(3.8728f, 3.23545f, 3.881825f, 3.228417f, 3.885908f, 3.218583f)
+        cubicTo(4.559766f, 1.567208f, 6.183959f, 0f, 8.614117f, 0f)
+        close()
+    } }
+    const val ChatBubblePartsIconsPauseViewBox = 20f
+    const val ChatBubblePartsIconsPauseX = 5f
+    const val ChatBubblePartsIconsPauseY = 4.333496f
+    // Shared contour: transform the canvas, never mutate this path.
+    val ChatBubblePartsIconsPausePath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(2.000325f, 0f)
+        cubicTo(2.700175f, 0f, 3.050525f, -0.000317f, 3.317867f, 0.135908f)
+        cubicTo(3.553025f, 0.25575f, 3.744108f, 0.447633f, 3.863941f, 0.682783f)
+        cubicTo(4.000025f, 0.950133f, 3.999858f, 1.300508f, 3.999858f, 2.000325f)
+        lineTo(3.999858f, 9.333459f)
+        cubicTo(3.999858f, 10.033459f, 4.000191f, 10.383708f, 3.863941f, 10.651041f)
+        cubicTo(3.744108f, 10.886124f, 3.552942f, 11.077291f, 3.317867f, 11.197124f)
+        cubicTo(3.050525f, 11.333291f, 2.700175f, 11.333042f, 2.000325f, 11.333042f)
+        cubicTo(1.30045f, 11.333042f, 0.950142f, 11.333208f, 0.682784f, 11.197124f)
+        cubicTo(0.447592f, 11.077291f, 0.25575f, 10.886208f, 0.135909f, 10.651041f)
+        cubicTo(-0.000325f, 10.383708f, 0f, 10.033459f, 0f, 9.333459f)
+        lineTo(0f, 2.000325f)
+        cubicTo(0f, 1.300566f, -0.000158f, 0.950125f, 0.135909f, 0.682783f)
+        cubicTo(0.25575f, 0.447575f, 0.447575f, 0.25575f, 0.682784f, 0.135908f)
+        cubicTo(0.950125f, -0.000159f, 1.300567f, 0f, 2.000325f, 0f)
+        close()
+        moveTo(8.000496f, 0f)
+        cubicTo(8.70033f, 0f, 9.050663f, -0.000317f, 9.317997f, 0.135908f)
+        cubicTo(9.553163f, 0.25575f, 9.744247f, 0.447633f, 9.86408f, 0.682783f)
+        cubicTo(10.000163f, 0.950133f, 9.999996f, 1.300508f, 9.999996f, 2.000325f)
+        lineTo(9.999996f, 9.333459f)
+        cubicTo(9.999996f, 10.033459f, 10.00033f, 10.383708f, 9.86408f, 10.651041f)
+        cubicTo(9.744247f, 10.886124f, 9.55308f, 11.077291f, 9.317997f, 11.197124f)
+        cubicTo(9.050663f, 11.333291f, 8.70033f, 11.333042f, 8.000496f, 11.333042f)
+        cubicTo(7.30058f, 11.333042f, 6.950247f, 11.333208f, 6.682913f, 11.197124f)
+        cubicTo(6.447747f, 11.077291f, 6.255913f, 10.886208f, 6.13608f, 10.651041f)
+        cubicTo(5.99983f, 10.383708f, 6.000163f, 10.033459f, 6.000163f, 9.333459f)
+        lineTo(6.000163f, 2.000325f)
+        cubicTo(6.000163f, 1.300566f, 5.999996f, 0.950125f, 6.13608f, 0.682783f)
+        cubicTo(6.255913f, 0.447575f, 6.447747f, 0.25575f, 6.682913f, 0.135908f)
+        cubicTo(6.950247f, -0.000159f, 7.300663f, 0f, 8.000496f, 0f)
+        close()
+    } }
+    const val ChatBubblePartsIconsDocumentViewBox = 20f
+    const val ChatBubblePartsIconsDocumentX = 3.382975f
+    const val ChatBubblePartsIconsDocumentY = 1.45752f
+    // Shared contour: transform the canvas, never mutate this path.
+    val ChatBubblePartsIconsDocumentPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(6.823741f, 0f)
+        cubicTo(7.459241f, 0.000017f, 8.071075f, 0.243592f, 8.533492f, 0.679525f)
+        lineTo(12.229824f, 4.164225f)
+        cubicTo(12.867657f, 4.770025f, 13.230157f, 5.610384f, 13.23324f, 6.490075f)
+        lineTo(13.23324f, 12.284375f)
+        cubicTo(13.23324f, 13.010458f, 13.233158f, 13.58954f, 13.194991f, 14.05679f)
+        cubicTo(13.155825f, 14.536207f, 13.074325f, 14.947374f, 12.882491f, 15.323874f)
+        cubicTo(12.573575f, 15.930124f, 12.079991f, 16.422791f, 11.473824f, 16.731791f)
+        cubicTo(11.097241f, 16.923624f, 10.686157f, 17.005874f, 10.20674f, 17.045124f)
+        cubicTo(9.739407f, 17.083207f, 9.160241f, 17.083374f, 8.434241f, 17.083374f)
+        lineTo(5.579408f, 17.083374f)
+        cubicTo(4.852733f, 17.083374f, 3.4939f, 17.083207f, 3.026533f, 17.045124f)
+        cubicTo(2.547125f, 17.005874f, 2.135958f, 16.923624f, 1.759442f, 16.731791f)
+        cubicTo(1.153192f, 16.422791f, 0.6597f, 15.930124f, 0.35075f, 15.323874f)
+        cubicTo(0.158933f, 14.947374f, 0.077417f, 14.536207f, 0.03825f, 14.05679f)
+        cubicTo(0.000092f, 13.58954f, 0f, 13.010458f, 0f, 12.284375f)
+        lineTo(0f, 4.798992f)
+        cubicTo(0f, 4.073125f, 0.000117f, 3.494525f, 0.03825f, 3.027341f)
+        cubicTo(0.077417f, 2.547991f, 0.15895f, 2.136742f, 0.35075f, 1.760258f)
+        cubicTo(0.659733f, 1.153842f, 1.153042f, 0.660558f, 1.759442f, 0.351567f)
+        cubicTo(2.135958f, 0.159717f, 2.547125f, 0.078233f, 3.026533f, 0.039067f)
+        cubicTo(3.493875f, 0.000917f, 4.852725f, -0.000008f, 5.579408f, 0f)
+        lineTo(6.823741f, 0f)
+        close()
+        moveTo(2.635091f, 13.698708f)
+        lineTo(2.63265f, 13.699541f)
+        lineTo(2.561041f, 13.702791f)
+        lineTo(2.5586f, 13.702791f)
+        cubicTo(2.180683f, 13.741374f, 1.885775f, 14.061041f, 1.885583f, 14.449041f)
+        cubicTo(1.88575f, 14.837041f, 2.180641f, 15.156708f, 2.5586f, 15.195291f)
+        lineTo(2.561041f, 15.196124f)
+        lineTo(2.63265f, 15.199375f)
+        lineTo(8.542491f, 15.199375f)
+        cubicTo(8.956575f, 15.199375f, 9.292658f, 14.863124f, 9.292825f, 14.449041f)
+        cubicTo(9.292575f, 14.035041f, 8.956575f, 13.698708f, 8.542491f, 13.698708f)
+        lineTo(2.635091f, 13.698708f)
+        close()
+        moveTo(2.633467f, 10.965208f)
+        lineTo(2.56185f, 10.968458f)
+        lineTo(2.559408f, 10.969208f)
+        cubicTo(2.181258f, 11.007625f, 1.885766f, 11.327291f, 1.885583f, 11.715458f)
+        cubicTo(1.88575f, 12.103708f, 2.18125f, 12.423375f, 2.559408f, 12.461791f)
+        lineTo(2.56185f, 12.461791f)
+        lineTo(2.633467f, 12.465042f)
+        lineTo(5.480991f, 12.465792f)
+        cubicTo(5.894825f, 12.465625f, 6.231075f, 12.129458f, 6.231325f, 11.715458f)
+        cubicTo(6.231075f, 11.301624f, 5.894825f, 10.965374f, 5.480991f, 10.965208f)
+        lineTo(2.633467f, 10.965208f)
+        close()
+        moveTo(6.175908f, 1.106775f)
+        lineTo(6.175908f, 4.3986f)
+        cubicTo(6.175908f, 4.751267f, 6.175158f, 5.054875f, 6.195491f, 5.304367f)
+        cubicTo(6.216991f, 5.567f, 6.265408f, 5.827425f, 6.392408f, 6.076658f)
+        cubicTo(6.582491f, 6.449367f, 6.885574f, 6.752541f, 7.258324f, 6.942541f)
+        cubicTo(7.507491f, 7.069458f, 7.767158f, 7.117208f, 8.029825f, 7.138708f)
+        cubicTo(8.279408f, 7.159041f, 8.583491f, 7.159041f, 8.936324f, 7.159041f)
+        lineTo(12.126492f, 7.159041f)
+        lineTo(12.126492f, 6.578775f)
+        cubicTo(12.126492f, 6.332983f, 12.126324f, 6.204458f, 12.098824f, 6.057133f)
+        cubicTo(12.077991f, 5.94615f, 12.026407f, 5.782075f, 11.979157f, 5.679525f)
+        cubicTo(11.91649f, 5.543567f, 11.861407f, 5.46625f, 11.75699f, 5.319009f)
+        cubicTo(11.661574f, 5.184475f, 11.558741f, 5.052667f, 11.467325f, 4.965825f)
+        lineTo(8.188491f, 1.816408f)
+        cubicTo(7.922491f, 1.560967f, 7.784157f, 1.427492f, 7.623741f, 1.332192f)
+        cubicTo(7.482407f, 1.248342f, 7.328742f, 1.186508f, 7.168825f, 1.149092f)
+        cubicTo(6.986992f, 1.1066f, 6.794158f, 1.106775f, 6.424992f, 1.106775f)
+        lineTo(6.175908f, 1.106775f)
+        close()
+    } }
+    const val ChatBubblePartsIconsVideoViewBox = 20f
+    const val ChatBubblePartsIconsVideoX = 1.458333f
+    const val ChatBubblePartsIconsVideoY = 2.23877f
+    // Shared contour: transform the canvas, never mutate this path.
+    val ChatBubblePartsIconsVideoPath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(12.138668f, 0f)
+        cubicTo(13.012168f, 0f, 13.665168f, 0f, 14.182918f, 0.042317f)
+        cubicTo(14.700001f, 0.0846f, 15.078583f, 0.16925f, 15.4045f, 0.335283f)
+        cubicTo(15.982917f, 0.630158f, 16.454001f, 1.100358f, 16.748834f, 1.678875f)
+        cubicTo(16.914918f, 2.004808f, 16.99875f, 2.383958f, 17.041f, 2.9012f)
+        cubicTo(17.083334f, 3.418892f, 17.083334f, 4.071392f, 17.083334f, 4.944659f)
+        lineTo(17.083334f, 10.576975f)
+        cubicTo(17.083334f, 11.450558f, 17.083334f, 12.103475f, 17.041f, 12.621225f)
+        cubicTo(16.99875f, 13.138308f, 16.914918f, 13.516892f, 16.748834f, 13.842808f)
+        cubicTo(16.454001f, 14.421392f, 15.983083f, 14.892308f, 15.4045f, 15.187141f)
+        cubicTo(14.975667f, 15.405641f, 14.457084f, 15.481474f, 13.654f, 15.507808f)
+        lineTo(13.291833f, 15.516725f)
+        lineTo(12.303084f, 15.520058f)
+        lineTo(12.133001f, 15.521641f)
+        lineTo(4.950359f, 15.521641f)
+        lineTo(4.780275f, 15.520058f)
+        cubicTo(3.961783f, 15.519808f, 3.344283f, 15.517642f, 2.851567f, 15.474475f)
+        cubicTo(2.359392f, 15.431225f, 1.994267f, 15.347891f, 1.678875f, 15.187141f)
+        cubicTo(1.100358f, 14.892308f, 0.63015f, 14.421308f, 0.335283f, 13.842808f)
+        cubicTo(0.16925f, 13.516892f, 0.0846f, 13.138391f, 0.042317f, 12.621225f)
+        cubicTo(0f, 12.103475f, 0f, 11.450558f, 0f, 10.576975f)
+        lineTo(0f, 4.944659f)
+        cubicTo(0f, 4.0714f, 0.000033f, 3.418883f, 0.042317f, 2.9012f)
+        cubicTo(0.084592f, 2.383958f, 0.169217f, 2.004808f, 0.335283f, 1.678875f)
+        cubicTo(0.630117f, 1.100525f, 1.100525f, 0.630117f, 1.678875f, 0.335283f)
+        cubicTo(2.004808f, 0.169217f, 2.383958f, 0.084592f, 2.901209f, 0.042317f)
+        cubicTo(3.418892f, 0.000033f, 4.0714f, 0f, 4.944658f, 0f)
+        lineTo(12.138668f, 0f)
+        close()
+        moveTo(2.294925f, 12.320975f)
+        cubicTo(1.92245f, 12.320975f, 1.675425f, 12.320975f, 1.485192f, 12.333975f)
+        cubicTo(1.447458f, 12.336558f, 1.413575f, 12.338891f, 1.383467f, 12.342141f)
+        lineTo(1.338708f, 12.346975f)
+        lineTo(1.34115f, 12.392557f)
+        cubicTo(1.342158f, 12.408141f, 1.3426f, 12.419392f, 1.343583f, 12.436558f)
+        cubicTo(1.345092f, 12.462558f, 1.34725f, 12.488057f, 1.349283f, 12.513057f)
+        cubicTo(1.384967f, 12.949391f, 1.447542f, 13.136391f, 1.503908f, 13.247058f)
+        cubicTo(1.673083f, 13.578974f, 1.942692f, 13.849391f, 2.274575f, 14.018558f)
+        lineTo(2.277017f, 14.019391f)
+        lineTo(2.372234f, 14.060059f)
+        lineTo(2.374675f, 14.060891f)
+        cubicTo(2.494408f, 14.103891f, 2.681442f, 14.145559f, 3.008625f, 14.172392f)
+        cubicTo(3.261159f, 14.192975f, 3.556909f, 14.201308f, 3.923342f, 14.205724f)
+        lineTo(3.965658f, 14.206557f)
+        lineTo(3.970542f, 14.164225f)
+        cubicTo(3.976625f, 14.115392f, 3.981933f, 14.062807f, 3.981933f, 14.007141f)
+        cubicTo(3.981933f, 13.634641f, 3.981892f, 13.387725f, 3.968917f, 13.197392f)
+        lineTo(3.9445f, 12.988308f)
+        lineTo(3.943683f, 12.984225f)
+        lineTo(3.9152f, 12.884892f)
+        lineTo(3.913575f, 12.880058f)
+        lineTo(3.880208f, 12.808391f)
+        cubicTo(3.795983f, 12.646558f, 3.664842f, 12.513641f, 3.504233f, 12.427557f)
+        lineTo(3.501792f, 12.426724f)
+        lineTo(3.425292f, 12.390141f)
+        lineTo(3.42285f, 12.389309f)
+        lineTo(3.3138f, 12.35839f)
+        cubicTo(3.263775f, 12.348724f, 3.197134f, 12.340225f, 3.105467f, 12.333975f)
+        cubicTo(2.915175f, 12.320975f, 2.667558f, 12.320975f, 2.294925f, 12.320975f)
+        close()
+        moveTo(14.788417f, 12.320975f)
+        cubicTo(14.416f, 12.320975f, 14.168918f, 12.321058f, 13.978668f, 12.333975f)
+        cubicTo(13.886501f, 12.340308f, 13.818833f, 12.34864f, 13.76875f, 12.35839f)
+        lineTo(13.764666f, 12.359225f)
+        lineTo(13.666168f, 12.387724f)
+        lineTo(13.665333f, 12.386891f)
+        lineTo(13.6605f, 12.389309f)
+        cubicTo(13.466416f, 12.469809f, 13.307167f, 12.615058f, 13.208833f, 12.798642f)
+        lineTo(13.207167f, 12.800307f)
+        lineTo(13.170585f, 12.877641f)
+        lineTo(13.16975f, 12.880058f)
+        cubicTo(13.148917f, 12.930475f, 13.127001f, 13.013725f, 13.114418f, 13.197392f)
+        cubicTo(13.101418f, 13.387725f, 13.101418f, 13.634641f, 13.101418f, 14.007141f)
+        cubicTo(13.101418f, 14.062391f, 13.105834f, 14.114892f, 13.112f, 14.164225f)
+        lineTo(13.116834f, 14.206557f)
+        lineTo(13.159167f, 14.205724f)
+        cubicTo(13.526001f, 14.201308f, 13.822001f, 14.192975f, 14.074668f, 14.172392f)
+        cubicTo(14.510668f, 14.136725f, 14.698084f, 14.074891f, 14.808751f, 14.018558f)
+        lineTo(14.810416f, 14.017725f)
+        lineTo(14.929168f, 13.950974f)
+        lineTo(14.930001f, 13.950224f)
+        cubicTo(15.206334f, 13.780641f, 15.432168f, 13.537474f, 15.580251f, 13.247058f)
+        lineTo(15.581084f, 13.244642f)
+        lineTo(15.62175f, 13.150225f)
+        lineTo(15.622585f, 13.146974f)
+        cubicTo(15.665501f, 13.027224f, 15.70725f, 12.840224f, 15.734083f, 12.513057f)
+        cubicTo(15.736f, 12.489641f, 15.737001f, 12.465391f, 15.738084f, 12.443058f)
+        cubicTo(15.738917f, 12.426724f, 15.740251f, 12.409807f, 15.741335f, 12.392557f)
+        lineTo(15.743833f, 12.346975f)
+        lineTo(15.699084f, 12.342141f)
+        cubicTo(15.669167f, 12.338808f, 15.635501f, 12.336558f, 15.598167f, 12.333975f)
+        cubicTo(15.407917f, 12.320975f, 15.160917f, 12.320975f, 14.788417f, 12.320975f)
+        close()
+        moveTo(1.905108f, 8.416308f)
+        cubicTo(1.609042f, 8.416308f, 1.47805f, 8.418559f, 1.402183f, 8.425309f)
+        lineTo(1.40055f, 8.425309f)
+        lineTo(1.352542f, 8.431808f)
+        lineTo(1.311033f, 8.436724f)
+        lineTo(1.311033f, 10.571308f)
+        cubicTo(1.311033f, 10.650058f, 1.311642f, 10.727808f, 1.31185f, 10.801558f)
+        lineTo(1.31185f, 10.988808f)
+        lineTo(1.352542f, 10.994476f)
+        lineTo(1.399742f, 11.000142f)
+        lineTo(1.402183f, 11.000975f)
+        cubicTo(1.478058f, 11.007642f, 1.609083f, 11.009142f, 1.905108f, 11.009142f)
+        lineTo(2.68555f, 11.009142f)
+        cubicTo(3.078675f, 11.009142f, 3.181108f, 11.006225f, 3.252767f, 10.992058f)
+        lineTo(3.256833f, 10.991225f)
+        lineTo(3.379717f, 10.957058f)
+        lineTo(3.382975f, 10.956225f)
+        cubicTo(3.678575f, 10.849809f, 3.902084f, 10.595142f, 3.964842f, 10.280725f)
+        lineTo(3.965658f, 10.277475f)
+        lineTo(3.972984f, 10.217309f)
+        lineTo(3.972984f, 10.215642f)
+        cubicTo(3.979684f, 10.139808f, 3.981933f, 10.008975f, 3.981933f, 9.712725f)
+        cubicTo(3.981933f, 9.416475f, 3.979692f, 9.285641f, 3.972984f, 9.209808f)
+        lineTo(3.972984f, 9.208142f)
+        lineTo(3.965658f, 9.148725f)
+        lineTo(3.964842f, 9.145474f)
+        cubicTo(3.902175f, 8.830974f, 3.678683f, 8.576558f, 3.382975f, 8.470058f)
+        lineTo(3.379717f, 8.468391f)
+        lineTo(3.256833f, 8.434226f)
+        lineTo(3.252767f, 8.433391f)
+        cubicTo(3.181108f, 8.419225f, 3.078517f, 8.416308f, 2.68555f, 8.416308f)
+        lineTo(1.905108f, 8.416308f)
+        close()
+        moveTo(14.39775f, 8.416308f)
+        cubicTo(14.1015f, 8.416308f, 13.970667f, 8.418559f, 13.894833f, 8.425309f)
+        lineTo(13.89325f, 8.425309f)
+        lineTo(13.833833f, 8.432641f)
+        lineTo(13.830584f, 8.433391f)
+        cubicTo(13.516001f, 8.496058f, 13.260751f, 8.719559f, 13.154334f, 9.015309f)
+        lineTo(13.153501f, 9.018558f)
+        lineTo(13.119334f, 9.142226f)
+        lineTo(13.118501f, 9.145474f)
+        cubicTo(13.104251f, 9.217141f, 13.101418f, 9.319308f, 13.101418f, 9.712725f)
+        cubicTo(13.101418f, 10.105641f, 13.104335f, 10.208308f, 13.118501f, 10.279975f)
+        lineTo(13.119334f, 10.283976f)
+        lineTo(13.153501f, 10.406892f)
+        lineTo(13.154334f, 10.410975f)
+        cubicTo(13.260834f, 10.706641f, 13.516084f, 10.929391f, 13.830584f, 10.992058f)
+        lineTo(13.833833f, 10.992808f)
+        lineTo(13.89325f, 11.000142f)
+        lineTo(13.894833f, 11.000975f)
+        cubicTo(13.970667f, 11.007642f, 14.1015f, 11.009142f, 14.39775f, 11.009142f)
+        lineTo(15.179f, 11.009142f)
+        cubicTo(15.546667f, 11.009142f, 15.659668f, 11.006226f, 15.730835f, 10.994476f)
+        lineTo(15.770668f, 10.987975f)
+        lineTo(15.770668f, 10.947224f)
+        cubicTo(15.770751f, 10.892141f, 15.771001f, 10.835726f, 15.771501f, 10.777976f)
+        cubicTo(15.772084f, 10.711642f, 15.772334f, 10.641975f, 15.772334f, 10.571308f)
+        lineTo(15.772334f, 8.437475f)
+        lineTo(15.733251f, 8.430975f)
+        cubicTo(15.662084f, 8.418892f, 15.550084f, 8.416308f, 15.179f, 8.416308f)
+        lineTo(14.39775f, 8.416308f)
+        close()
+        moveTo(5.576984f, 6.776559f)
+        cubicTo(5.03345f, 6.776559f, 4.5931f, 7.217642f, 4.5931f, 7.761226f)
+        cubicTo(4.593267f, 8.304642f, 5.03355f, 8.745058f, 5.576984f, 8.745141f)
+        lineTo(11.511251f, 8.745141f)
+        cubicTo(12.054584f, 8.744974f, 12.494918f, 8.304559f, 12.495084f, 7.761226f)
+        cubicTo(12.495084f, 7.217726f, 12.054667f, 6.776642f, 11.511251f, 6.776559f)
+        lineTo(5.576984f, 6.776559f)
+        close()
+        moveTo(1.905108f, 4.512533f)
+        cubicTo(1.609017f, 4.512533f, 1.47805f, 4.514792f, 1.402183f, 4.521483f)
+        lineTo(1.40055f, 4.521483f)
+        lineTo(1.354167f, 4.526367f)
+        lineTo(1.312667f, 4.53125f)
+        lineTo(1.312667f, 4.573567f)
+        cubicTo(1.312592f, 4.627442f, 1.312175f, 4.682958f, 1.31185f, 4.739583f)
+        lineTo(1.311033f, 4.950358f)
+        lineTo(1.311033f, 7.083308f)
+        lineTo(1.351725f, 7.089059f)
+        lineTo(1.399742f, 7.096392f)
+        lineTo(1.402183f, 7.096392f)
+        cubicTo(1.47805f, 7.103059f, 1.609017f, 7.105308f, 1.905108f, 7.105308f)
+        lineTo(2.68555f, 7.105308f)
+        cubicTo(3.078592f, 7.105308f, 3.181108f, 7.102392f, 3.252767f, 7.088226f)
+        lineTo(3.256833f, 7.087391f)
+        lineTo(3.379717f, 7.053224f)
+        lineTo(3.382975f, 7.052391f)
+        cubicTo(3.678708f, 6.945891f, 3.9022f, 6.690725f, 3.964842f, 6.376141f)
+        lineTo(3.965658f, 6.372892f)
+        lineTo(3.972984f, 6.313475f)
+        lineTo(3.972984f, 6.311808f)
+        cubicTo(3.979692f, 6.235975f, 3.981933f, 6.105308f, 3.981933f, 5.808916f)
+        cubicTo(3.981933f, 5.512516f, 3.979692f, 5.381842f, 3.972984f, 5.305992f)
+        lineTo(3.972984f, 5.304358f)
+        lineTo(3.965658f, 5.24495f)
+        lineTo(3.964842f, 5.2417f)
+        lineTo(3.933917f, 5.126141f)
+        cubicTo(3.845108f, 4.865366f, 3.641617f, 4.658567f, 3.382975f, 4.565425f)
+        lineTo(3.379717f, 4.564616f)
+        lineTo(3.256833f, 4.530433f)
+        lineTo(3.252767f, 4.529625f)
+        lineTo(3.189292f, 4.520667f)
+        cubicTo(3.111833f, 4.513925f, 2.980409f, 4.512533f, 2.68555f, 4.512533f)
+        lineTo(1.905108f, 4.512533f)
+        close()
+        moveTo(14.39775f, 4.512533f)
+        cubicTo(14.1015f, 4.512533f, 13.970667f, 4.514775f, 13.894833f, 4.521483f)
+        lineTo(13.89325f, 4.521483f)
+        lineTo(13.833833f, 4.528808f)
+        lineTo(13.830584f, 4.529625f)
+        cubicTo(13.516001f, 4.592292f, 13.260751f, 4.815775f, 13.154334f, 5.111491f)
+        lineTo(13.153501f, 5.114742f)
+        lineTo(13.119334f, 5.238442f)
+        lineTo(13.118501f, 5.2417f)
+        cubicTo(13.104251f, 5.313366f, 13.101418f, 5.415616f, 13.101418f, 5.808916f)
+        cubicTo(13.101418f, 6.202308f, 13.104251f, 6.304475f, 13.118501f, 6.376141f)
+        cubicTo(13.190001f, 6.735475f, 13.471251f, 7.016642f, 13.830584f, 7.088226f)
+        lineTo(13.833833f, 7.089059f)
+        lineTo(13.89325f, 7.096392f)
+        lineTo(13.894833f, 7.096392f)
+        cubicTo(13.970667f, 7.103059f, 14.1015f, 7.105308f, 14.39775f, 7.105308f)
+        lineTo(15.179f, 7.105308f)
+        cubicTo(15.550584f, 7.105308f, 15.662084f, 7.101975f, 15.733251f, 7.089809f)
+        lineTo(15.772334f, 7.083308f)
+        lineTo(15.772334f, 4.950358f)
+        cubicTo(15.772334f, 4.879575f, 15.772084f, 4.810134f, 15.771501f, 4.74365f)
+        cubicTo(15.771001f, 4.6857f, 15.770751f, 4.628942f, 15.770668f, 4.573567f)
+        lineTo(15.770668f, 4.533692f)
+        lineTo(15.730835f, 4.527183f)
+        cubicTo(15.659668f, 4.515408f, 15.54625f, 4.512533f, 15.179f, 4.512533f)
+        lineTo(14.39775f, 4.512533f)
+        close()
+        moveTo(3.923342f, 1.3151f)
+        cubicTo(3.556792f, 1.319491f, 3.261109f, 1.32865f, 3.008625f, 1.349283f)
+        cubicTo(2.572375f, 1.384983f, 2.3852f, 1.447542f, 2.274575f, 1.503908f)
+        cubicTo(1.942767f, 1.673083f, 1.673067f, 1.94275f, 1.503908f, 2.274575f)
+        cubicTo(1.447542f, 2.385208f, 1.384975f, 2.57235f, 1.349283f, 3.008625f)
+        cubicTo(1.347233f, 3.033742f, 1.345108f, 3.059925f, 1.343583f, 3.085933f)
+        cubicTo(1.34265f, 3.101983f, 1.3421f, 3.113533f, 1.34115f, 3.12825f)
+        lineTo(1.338708f, 3.173825f)
+        lineTo(1.383467f, 3.178708f)
+        cubicTo(1.412858f, 3.181891f, 1.446742f, 3.185033f, 1.485192f, 3.187658f)
+        cubicTo(1.675425f, 3.200642f, 1.92245f, 3.2015f, 2.294925f, 3.2015f)
+        cubicTo(2.667558f, 3.2015f, 2.915175f, 3.200642f, 3.105467f, 3.187658f)
+        cubicTo(3.289134f, 3.175108f, 3.372475f, 3.15315f, 3.42285f, 3.132325f)
+        lineTo(3.425292f, 3.131508f)
+        lineTo(3.501792f, 3.094892f)
+        lineTo(3.504233f, 3.094075f)
+        cubicTo(3.687742f, 2.995717f, 3.8331f, 2.836433f, 3.913575f, 2.642417f)
+        lineTo(3.9152f, 2.636717f)
+        lineTo(3.943683f, 2.537433f)
+        lineTo(3.9445f, 2.534175f)
+        cubicTo(3.95425f, 2.48405f, 3.962617f, 2.416442f, 3.968917f, 2.324217f)
+        cubicTo(3.981884f, 2.133942f, 3.981933f, 1.88705f, 3.981933f, 1.514483f)
+        cubicTo(3.981933f, 1.4586f, 3.9767f, 1.405758f, 3.970542f, 1.356608f)
+        lineTo(3.965658f, 1.3151f)
+        lineTo(3.923342f, 1.3151f)
+        close()
+        moveTo(13.116834f, 1.3151f)
+        lineTo(13.112f, 1.356608f)
+        cubicTo(13.10575f, 1.406258f, 13.101418f, 1.459042f, 13.101418f, 1.514483f)
+        cubicTo(13.101418f, 1.887033f, 13.101418f, 2.133942f, 13.114418f, 2.324217f)
+        cubicTo(13.126918f, 2.507717f, 13.148917f, 2.591158f, 13.16975f, 2.6416f)
+        cubicTo(13.261667f, 2.863508f, 13.438666f, 3.040308f, 13.6605f, 3.132325f)
+        lineTo(13.666168f, 3.134767f)
+        lineTo(13.764666f, 3.162433f)
+        lineTo(13.76875f, 3.16325f)
+        cubicTo(13.818833f, 3.173f, 13.886501f, 3.181367f, 13.978668f, 3.187658f)
+        cubicTo(14.168918f, 3.200617f, 14.416f, 3.2015f, 14.788417f, 3.2015f)
+        cubicTo(15.160917f, 3.2015f, 15.407917f, 3.200633f, 15.598167f, 3.187658f)
+        cubicTo(15.635917f, 3.185083f, 15.669334f, 3.181866f, 15.698251f, 3.178708f)
+        lineTo(15.743833f, 3.173825f)
+        lineTo(15.740584f, 3.12825f)
+        cubicTo(15.739501f, 3.111192f, 15.738834f, 3.094675f, 15.738084f, 3.076167f)
+        cubicTo(15.737251f, 3.053742f, 15.735833f, 3.030825f, 15.734083f, 3.008625f)
+        cubicTo(15.70725f, 2.6814f, 15.665585f, 2.494425f, 15.622585f, 2.374675f)
+        lineTo(15.62175f, 2.372233f)
+        lineTo(15.581084f, 2.277017f)
+        lineTo(15.580251f, 2.274575f)
+        lineTo(15.520834f, 2.167967f)
+        cubicTo(15.374751f, 1.924583f, 15.171834f, 1.7198f, 14.930001f, 1.57145f)
+        lineTo(14.929168f, 1.570633f)
+        lineTo(14.810416f, 1.504716f)
+        lineTo(14.808751f, 1.503908f)
+        lineTo(14.708667f, 1.460775f)
+        cubicTo(14.588834f, 1.4178f, 14.401751f, 1.376033f, 14.074668f, 1.349283f)
+        cubicTo(13.822001f, 1.328642f, 13.526167f, 1.319491f, 13.159167f, 1.3151f)
+        lineTo(13.116834f, 1.3151f)
+        close()
+    } }
+    const val ChatBubblePartsIconsFileViewBox = 20f
+    const val ChatBubblePartsIconsFileX = 1.459147f
+    const val ChatBubblePartsIconsFileY = 2.678223f
+    // Shared contour: transform the canvas, never mutate this path.
+    val ChatBubblePartsIconsFilePath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(5.57536f, 0.000009f)
+        cubicTo(5.948035f, -0.000066f, 6.204034f, -0.000442f, 6.452634f, 0.038258f)
+        cubicTo(6.970268f, 0.118858f, 7.460935f, 0.322967f, 7.882518f, 0.633959f)
+        cubicTo(8.084935f, 0.783325f, 8.264935f, 0.964984f, 8.527018f, 1.229667f)
+        cubicTo(8.532602f, 1.235317f, 8.538268f, 1.241542f, 8.544101f, 1.247567f)
+        cubicTo(8.549851f, 1.253467f, 8.556018f, 1.259392f, 8.562018f, 1.265475f)
+        cubicTo(8.871018f, 1.577475f, 8.980435f, 1.685475f, 9.095018f, 1.770025f)
+        cubicTo(9.352685f, 1.960008f, 9.652768f, 2.08535f, 9.969101f, 2.134608f)
+        cubicTo(10.109684f, 2.156458f, 10.263018f, 2.1574f, 10.701518f, 2.1574f)
+        lineTo(11.368852f, 2.1574f)
+        cubicTo(12.511852f, 2.157383f, 13.431601f, 2.15815f, 14.156935f, 2.2518f)
+        cubicTo(14.908601f, 2.348884f, 15.541601f, 2.555642f, 16.054685f, 3.036308f)
+        cubicTo(16.105851f, 3.084275f, 16.156435f, 3.134859f, 16.204435f, 3.186042f)
+        cubicTo(16.685102f, 3.69915f, 16.891851f, 4.33215f, 16.988934f, 5.083833f)
+        cubicTo(17.082601f, 5.809125f, 17.083351f, 6.728876f, 17.083351f, 7.871876f)
+        lineTo(17.083351f, 8.824875f)
+        cubicTo(17.083351f, 10.018292f, 17.083019f, 10.978125f, 16.981602f, 11.732625f)
+        cubicTo(16.876352f, 12.515625f, 16.651352f, 13.171874f, 16.131185f, 13.692207f)
+        cubicTo(15.610852f, 14.212457f, 14.954518f, 14.438125f, 14.171518f, 14.543459f)
+        cubicTo(13.417185f, 14.644875f, 12.457102f, 14.644375f, 11.263852f, 14.644375f)
+        lineTo(5.819501f, 14.644375f)
+        cubicTo(4.62586f, 14.644375f, 3.665501f, 14.644875f, 2.910968f, 14.543459f)
+        cubicTo(2.127776f, 14.438125f, 1.471743f, 14.212624f, 0.951335f, 13.692207f)
+        cubicTo(0.430985f, 13.171791f, 0.206201f, 12.515792f, 0.100909f, 11.732625f)
+        cubicTo(-0.000491f, 10.978125f, -0.000024f, 10.018292f, 0.000001f, 8.824875f)
+        lineTo(0.000001f, 5.122083f)
+        cubicTo(-0.000007f, 4.258808f, -0.000599f, 3.563992f, 0.054526f, 3.006192f)
+        cubicTo(0.111409f, 2.430717f, 0.231734f, 1.932784f, 0.516759f, 1.490084f)
+        cubicTo(0.767993f, 1.0999f, 1.099893f, 0.767992f, 1.490068f, 0.516775f)
+        cubicTo(1.932768f, 0.231742f, 2.430701f, 0.111417f, 3.006185f, 0.054534f)
+        cubicTo(3.563976f, -0.000583f, 4.258818f, 0f, 5.122068f, 0.000009f)
+        lineTo(5.57536f, 0.000009f)
+        close()
+    } }
+    const val ChatBubblePartsIconsImageViewBox = 20f
+    const val ChatBubblePartsIconsImageX = 1.460775f
+    const val ChatBubblePartsIconsImageY = 2.242839f
+    // Shared contour: transform the canvas, never mutate this path.
+    val ChatBubblePartsIconsImagePath by lazy { androidx.compose.ui.graphics.Path().apply {
+        moveTo(12.135547f, 0f)
+        lineTo(13.29363f, 0.005692f)
+        lineTo(13.655713f, 0.013833f)
+        cubicTo(14.458297f, 0.040175f, 14.976131f, 0.117033f, 15.404631f, 0.335283f)
+        cubicTo(15.982881f, 0.629992f, 16.453464f, 1.100558f, 16.748214f, 1.678875f)
+        cubicTo(16.914214f, 2.004883f, 16.998963f, 2.383517f, 17.04113f, 2.9012f)
+        cubicTo(17.08338f, 3.419517f, 17.083464f, 4.073042f, 17.083464f, 4.947917f)
+        lineTo(17.083464f, 10.5664f)
+        lineTo(17.077797f, 11.724483f)
+        lineTo(17.072047f, 11.929483f)
+        lineTo(17.072881f, 11.935234f)
+        cubicTo(17.078964f, 11.993651f, 17.077381f, 12.052067f, 17.068048f, 12.1094f)
+        lineTo(17.068048f, 12.1159f)
+        cubicTo(17.040798f, 12.901316f, 16.963714f, 13.4114f, 16.748964f, 13.833817f)
+        lineTo(16.629381f, 14.047066f)
+        cubicTo(16.334298f, 14.528066f, 15.911631f, 14.920317f, 15.406214f, 15.178234f)
+        lineTo(15.278463f, 15.237651f)
+        cubicTo(14.926963f, 15.388401f, 14.50913f, 15.45715f, 13.929963f, 15.488316f)
+        lineTo(13.29363f, 15.50865f)
+        lineTo(12.135547f, 15.514317f)
+        lineTo(4.956197f, 15.514317f)
+        lineTo(3.798155f, 15.50865f)
+        cubicTo(2.868205f, 15.493983f, 2.282097f, 15.438901f, 1.813297f, 15.237651f)
+        lineTo(1.685531f, 15.178234f)
+        cubicTo(1.243356f, 14.952567f, 0.864272f, 14.6244f, 0.578755f, 14.22365f)
+        lineTo(0.462381f, 14.047066f)
+        lineTo(0.342755f, 13.833817f)
+        cubicTo(0.12513f, 13.40565f, 0.048422f, 12.88815f, 0.022114f, 12.086566f)
+        lineTo(0.01398f, 11.724483f)
+        lineTo(0.013164f, 11.530733f)
+        lineTo(0.011539f, 11.522651f)
+        cubicTo(-0.00417f, 11.441567f, -0.00352f, 11.357817f, 0.011539f, 11.276817f)
+        lineTo(0.011539f, 11.2679f)
+        lineTo(0.00828f, 10.5664f)
+        lineTo(0.00828f, 4.947917f)
+        cubicTo(0.00828f, 4.127683f, 0.008347f, 3.501883f, 0.043272f, 2.999675f)
+        cubicTo(0.078156f, 2.498192f, 0.147231f, 2.123258f, 0.284164f, 1.8042f)
+        lineTo(0.284972f, 1.805008f)
+        lineTo(0.343564f, 1.678875f)
+        cubicTo(0.601422f, 1.172875f, 0.993331f, 0.748617f, 1.474756f, 0.453283f)
+        lineTo(1.687156f, 0.335283f)
+        cubicTo(2.176831f, 0.085858f, 2.783355f, 0.021667f, 3.798155f, 0.005692f)
+        lineTo(4.956197f, 0f)
+        lineTo(12.135547f, 0f)
+        close()
+        moveTo(6.122372f, 6.247567f)
+        cubicTo(5.684764f, 6.23465f, 5.256506f, 6.36815f, 4.905739f, 6.624316f)
+        lineTo(4.904114f, 6.625984f)
+        lineTo(4.762514f, 6.740734f)
+        lineTo(4.760889f, 6.742317f)
+        lineTo(1.333964f, 9.7884f)
+        cubicTo(1.323805f, 9.797484f, 1.318506f, 9.81065f, 1.318506f, 9.824233f)
+        lineTo(1.318506f, 10.5664f)
+        cubicTo(1.318506f, 11.013233f, 1.318505f, 11.384734f, 1.323389f, 11.700068f)
+        cubicTo(1.328305f, 12.017568f, 1.33818f, 12.279983f, 1.356747f, 12.507316f)
+        cubicTo(1.39243f, 12.9434f, 1.454197f, 13.130734f, 1.510555f, 13.241401f)
+        cubicTo(1.67968f, 13.573067f, 1.949514f, 13.8429f, 2.281231f, 14.012067f)
+        lineTo(2.284489f, 14.012817f)
+        lineTo(2.378889f, 14.053567f)
+        lineTo(2.381331f, 14.0544f)
+        cubicTo(2.501047f, 14.097317f, 2.688272f, 14.139066f, 3.015281f, 14.165816f)
+        cubicTo(3.467747f, 14.202816f, 4.059681f, 14.204067f, 4.956197f, 14.204067f)
+        lineTo(6.679014f, 14.204067f)
+        cubicTo(6.69788f, 14.2039f, 6.714697f, 14.192984f, 6.722147f, 14.17565f)
+        cubicTo(6.753989f, 14.099817f, 6.801098f, 14.028401f, 6.862939f, 13.966484f)
+        lineTo(10.69838f, 10.130234f)
+        cubicTo(10.707297f, 10.121234f, 10.712214f, 10.10865f, 10.712214f, 10.096067f)
+        cubicTo(10.712214f, 10.083483f, 10.707214f, 10.071567f, 10.69838f, 10.06265f)
+        lineTo(7.455381f, 6.82615f)
+        cubicTo(7.454214f, 6.82465f, 7.453547f, 6.82265f, 7.45213f, 6.821317f)
+        cubicTo(7.098214f, 6.467484f, 6.622455f, 6.2624f, 6.122372f, 6.247567f)
+        close()
+        moveTo(12.83463f, 10.0529f)
+        cubicTo(12.756463f, 10.056567f, 12.679965f, 10.076317f, 12.610798f, 10.11065f)
+        lineTo(12.54488f, 10.149733f)
+        lineTo(12.540797f, 10.152984f)
+        lineTo(12.467631f, 10.213234f)
+        lineTo(8.558048f, 14.123567f)
+        cubicTo(8.544631f, 14.137067f, 8.540297f, 14.157151f, 8.547547f, 14.174817f)
+        cubicTo(8.55488f, 14.192567f, 8.572297f, 14.204067f, 8.591464f, 14.204067f)
+        lineTo(12.135547f, 14.204067f)
+        cubicTo(13.031797f, 14.204067f, 13.623214f, 14.202816f, 14.075631f, 14.165816f)
+        cubicTo(14.511964f, 14.13015f, 14.699881f, 14.0684f, 14.810548f, 14.012067f)
+        lineTo(14.812131f, 14.011234f)
+        lineTo(14.930131f, 13.944483f)
+        lineTo(14.931798f, 13.94365f)
+        cubicTo(15.207881f, 13.774233f, 15.433214f, 13.531651f, 15.581214f, 13.241401f)
+        lineTo(15.582047f, 13.23815f)
+        lineTo(15.622714f, 13.143733f)
+        lineTo(15.623547f, 13.141233f)
+        cubicTo(15.666464f, 13.021566f, 15.708214f, 12.8344f, 15.735048f, 12.507316f)
+        cubicTo(15.739964f, 12.446816f, 15.744298f, 12.383484f, 15.748048f, 12.317734f)
+        cubicTo(15.748881f, 12.30265f, 15.743298f, 12.287483f, 15.731715f, 12.277816f)
+        lineTo(13.217131f, 10.181483f)
+        lineTo(13.213881f, 10.179067f)
+        lineTo(13.135715f, 10.125317f)
+        lineTo(13.136547f, 10.124483f)
+        lineTo(13.131631f, 10.122067f)
+        cubicTo(13.041465f, 10.071984f, 12.938463f, 10.04815f, 12.83463f, 10.0529f)
+        close()
+        moveTo(11.613131f, 2.761225f)
+        cubicTo(10.552714f, 2.761658f, 9.692797f, 3.621392f, 9.692547f, 4.6818f)
+        cubicTo(9.692547f, 5.742417f, 10.553464f, 6.602734f, 11.613881f, 6.60315f)
+        cubicTo(12.674547f, 6.602984f, 13.534463f, 5.742525f, 13.534463f, 4.6818f)
+        cubicTo(13.534213f, 3.621284f, 12.673631f, 2.761458f, 11.613131f, 2.761225f)
+        close()
+    } }
     const val ChatBubbleRadius = 16f
     const val ChatBubblePaddingX = 16f
     const val ChatBubblePaddingY = 12f
@@ -1198,4 +2200,25 @@ internal object LabComponents {
         lineTo(9.291202f, 0.28917f)
         close()
     } }
+    val AlertDialogS = LabAlertDialogMetrics(384f, 24f, 24f)
+    val AlertDialogM = LabAlertDialogMetrics(480f, 36f, 36f)
+    val AlertDialogL = LabAlertDialogMetrics(640f, 40f, 36f)
+    const val AlertDialogRadius = 24f
+    const val AlertDialogCornerSmoothing = 0.6f
+    const val AlertDialogStrokeWidth = 1f
+    val AlertDialogMaterial get() = LabMaterials.elevated
+    val AlertDialogShadow = emptyList<LabShadowLayer>()
+    const val AlertDialogLabelsGap = 12f
+    const val AlertDialogActionsGap = 8f
+    const val AlertDialogTitleFontSize = 20f
+    const val AlertDialogTitleLineHeight = 20f
+    const val AlertDialogTitleFontWeight = 600f
+    const val AlertDialogTitleLetterSpacing = -0.33f
+    const val AlertDialogDescriptionFontSize = 16f
+    const val AlertDialogDescriptionLineHeight = 24f
+    const val AlertDialogDescriptionFontWeight = 400f
+    const val AlertDialogDescriptionLetterSpacing = -0.25f
+    const val AlertDialogRolesLabel = "label-primary"
+    const val AlertDialogRolesDescription = "label-secondary"
+    const val AlertDialogRolesBorder = "border-base"
 }

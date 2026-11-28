@@ -5,6 +5,10 @@
  */
 :root {
   /* Typography — exact authored text roles (text-styles.json) */
+  --lab-text-title-xl-font-size: 1.5rem;
+  --lab-text-title-xl-line-height: 1.5rem;
+  --lab-text-title-xl-font-weight: 500;
+  --lab-text-title-xl-letter-spacing: -0.03125rem;
   --lab-text-body-font-size: 1rem;
   --lab-text-body-line-height: 1.5rem;
   --lab-text-body-font-weight: 400;

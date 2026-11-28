@@ -15,9 +15,15 @@ const limits = {
 };
 const root = requiredElement('#lit-root');
 root.innerHTML =
-  '<h2>Core</h2><form data-testid="lit-upload"><label><input type="checkbox" data-accept> Accept changes</label><fieldset><legend>Documents</legend></fieldset><button type="reset">Reset form</button><output data-request></output></form>';
+  '<h2>Core</h2><form data-testid="lit-upload"><label><input type="checkbox" data-accept> Accept changes</label><label>Layout<select data-layout><option>dropzone</option><option>input</option></select></label><label>Size<select data-size><option>s</option><option selected>m</option><option>l</option></select></label><fieldset><legend>Documents</legend></fieldset><button type="reset">Reset form</button><output data-request></output></form>';
 const element = document.createElement('lab-file-upload');
 Object.assign(element, limits, { value: [] });
+requiredElement<HTMLSelectElement>('[data-layout]', root).addEventListener('change', (event) => {
+  element.setAttribute('variant', (event.currentTarget as HTMLSelectElement).value);
+});
+requiredElement<HTMLSelectElement>('[data-size]', root).addEventListener('change', (event) => {
+  element.setAttribute('size', (event.currentTarget as HTMLSelectElement).value);
+});
 const checkbox = requiredElement<HTMLInputElement>('[data-accept]', root);
 const output = requiredElement('[data-request]', root);
 element.addEventListener('value-change', (event) => {
@@ -40,10 +46,43 @@ function Harness() {
   const [value, setValue] = useState<File[]>([]);
   const [accept, setAccept] = useState(false);
   const [request, setRequest] = useState<string[]>([]);
+  const [variant, setVariant] = useState<'dropzone' | 'input'>('dropzone');
+  const [size, setSize] = useState<'s' | 'm' | 'l'>('m');
   return (
     <>
       <h2>React</h2>
       <form data-testid="react-upload">
+        <label>
+          Layout
+          <select
+            value={variant}
+            onChange={(event) =>
+              setVariant(event.currentTarget.value === 'input' ? 'input' : 'dropzone')
+            }
+          >
+            <option>dropzone</option>
+            <option>input</option>
+          </select>
+        </label>
+        <label>
+          Size
+          <select
+            value={size}
+            onChange={(event) =>
+              setSize(
+                event.currentTarget.value === 's'
+                  ? 's'
+                  : event.currentTarget.value === 'l'
+                    ? 'l'
+                    : 'm',
+              )
+            }
+          >
+            <option>s</option>
+            <option>m</option>
+            <option>l</option>
+          </select>
+        </label>
         <label>
           <input
             type="checkbox"
@@ -56,6 +95,8 @@ function Harness() {
           <legend>Documents</legend>
           <FileUpload
             {...limits}
+            variant={variant}
+            size={size}
             value={value}
             onValueChange={(detail) => {
               setRequest(detail.value.map((file) => file.name));

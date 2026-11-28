@@ -2,7 +2,8 @@
   "version": 1,
   "source": {
     "fileKey": "LuaiBd4anRi4DMZayKAnY2",
-    "evidence": "docs/evidence/materials-20261117/figma-source.json"
+    "evidence": "docs/evidence/materials-20261117/figma-source.json",
+    "overlays": "docs/evidence/source-scopes-20261128/source.json"
   },
   "paints": {
     "normalRole": "bg-material-{tier}-01",
@@ -17,6 +18,13 @@
     "size": 0.2,
     "density": 1
   },
+  "overlayFallbackRole": "bg-primary",
+  "overlays": {
+    "base": { "paintRole": "bg-overlay-base", "radius": 24 },
+    "soft": { "paintRole": "bg-overlay-soft", "radius": 12 },
+    "strong": { "paintRole": "bg-overlay-strong", "radius": 128 },
+    "ghost": { "paintRole": "bg-overlay-ghost", "progressive": "overlay-ghost" }
+  },
   "compositions": {
     "sheet": {
       "source": "docs/evidence/materials-20261117/figma-sheet-source.json",
@@ -26,10 +34,9 @@
         "stroke": { "role": "border-base", "width": 1, "align": "outside" }
       },
       "ghost": {
-        "profile": "overlay-ghost",
+        "overlay": "ghost",
         "direction": "bottom",
-        "overlap": 32,
-        "paintRole": "bg-overlay-ghost"
+        "overlap": 32
       }
     }
   },

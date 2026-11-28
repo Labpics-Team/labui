@@ -1,6 +1,5 @@
 package pics.lab.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,13 +8,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.vinceglb.filekit.dialogs.FileKitMode
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
@@ -25,11 +20,13 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+public enum class LabFileUploadVariant { Dropzone, Input }
+
 @Immutable
 public data class LabFileUploadStrings(
     val choose: String, val remove: String, val clear: String, val description: String,
     val empty: String, val invalid: String, val invalidType: String, val tooLarge: String,
-    val tooSmall: String, val tooMany: String, val duplicate: String,
+    val tooSmall: String, val tooMany: String, val duplicate: String, val or: String = "or",
 ) {
     internal fun error(value: LabFileError): String = when (value) {
         LabFileError.InvalidType -> invalidType; LabFileError.TooLarge -> tooLarge; LabFileError.TooSmall -> tooSmall
@@ -39,7 +36,7 @@ public data class LabFileUploadStrings(
         public val English: LabFileUploadStrings = LabFileUploadStrings("Choose files", "Remove", "Clear files", "Choose files on your device.",
             "No files selected.", "This file cannot be read.", "File type is not accepted.", "File is too large.", "File is too small.", "Too many files.", "File is already selected.")
         public val Russian: LabFileUploadStrings = LabFileUploadStrings("Выбрать файлы", "Удалить", "Очистить", "Выберите файлы на устройстве.",
-            "Файлы не выбраны.", "Не удалось прочитать файл.", "Недопустимый тип файла.", "Файл слишком большой.", "Файл слишком маленький.", "Превышено число файлов.", "Файл уже выбран.")
+            "Файлы не выбраны.", "Не удалось прочитать файл.", "Недопустимый тип файла.", "Файл слишком большой.", "Файл слишком маленький.", "Превышено число файлов.", "Файл уже выбран.", "или")
     }
 }
 private data class FileUploadState(val value: List<LabUploadFile>, val limits: LabFileLimits, val enabled: Boolean,
@@ -55,6 +52,8 @@ public fun LabFileUpload(
     strings: LabFileUploadStrings = LabFileUploadStrings.English,
     onRejected: ((List<LabFileRejection>) -> Unit)? = null,
     onPickerError: ((Throwable) -> Unit)? = null,
+    variant: LabFileUploadVariant = LabFileUploadVariant.Dropzone,
+    size: LabControlSize = LabControlSize.Medium,
 ) {
     val scope = rememberCoroutineScope()
     val accepted = limits.accepted(value)
@@ -96,16 +95,10 @@ public fun LabFileUpload(
     val colors = LocalLabTheme.current.colors
     val caption = LabType.caption().copy(color = colors["label-secondary"])
     Column(modifier, verticalArrangement = Arrangement.spacedBy(LabComponents.CardGap.dp)) {
-        Column(Modifier.fillMaxWidth().border(LabComponents.CardStrokeWidth.dp, colors["border-base"], RoundedCornerShape(LabComponents.CardRadius.dp))
-            .background(colors["bg-primary"], RoundedCornerShape(LabComponents.CardRadius.dp)).padding(LabComponents.CardPadding.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(LabComponents.CardGap.dp)) {
-            LabText(label + if (required) " *" else "", Modifier.semantics { heading() },
-                LabType.body().withTypography(fontSize = LabComponents.CardTextTitleFontSize.sp,
-                    lineHeight = LabComponents.CardTextTitleLineHeight.sp, fontWeight = FontWeight(LabComponents.CardTextTitleFontWeight.toInt())))
-            LabText(description ?: strings.description, style = caption.copy(textAlign = TextAlign.Center))
-            LabButton(strings.choose, { busy = true; pickerError = false; launcher.launch() },
-                intent = LabIntent.Neutral, kind = LabButtonKind.Border, enabled = enabled, loading = busy)
-        }
+        if (description != null) LabText(description, style = caption)
+        FileUploadControl(accepted.joinToString { it.name }, label, required, enabled, disabled, busy,
+            invalid = !error.isNullOrEmpty(), variant = variant, size = size, strings = strings,
+            browse = { busy = true; pickerError = false; launcher.launch() })
         for (file in accepted) key(file.key) {
             Row(Modifier.fillMaxWidth().border(1.dp, colors["border-base"], RoundedCornerShape(LabComponents.InputM.radius.dp)).padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(LabComponents.CardGap.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -118,8 +111,7 @@ public fun LabFileUpload(
                     kind = LabButtonKind.Ghost, size = LabControlSize.Small, enabled = enabled)
             }
         }
-        if (accepted.isEmpty()) LabText(strings.empty, style = caption)
-        else LabButton(strings.clear, { onValueChange(emptyList()); rejection = emptyList() }, intent = LabIntent.Neutral,
+        if (accepted.isNotEmpty()) LabButton(strings.clear, { onValueChange(emptyList()); rejection = emptyList() }, intent = LabIntent.Neutral,
             kind = LabButtonKind.Ghost, size = LabControlSize.Small, enabled = enabled)
         val messages = rejection.map { "${it.file.name}: ${it.errors.joinToString(" ") { code -> strings.error(code) }}" } +
             listOfNotNull(error, if (pickerError) strings.invalid else null)

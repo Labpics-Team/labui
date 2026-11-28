@@ -1,7 +1,8 @@
 /** Centered task surface. Native top layer owns modality and composed-tree focus;
  * Lit owns the slots, so framework updates and reconnection preserve their nodes.
  */
-import { type TemplateResult, css, html } from 'lit';
+import { materialCss } from '@labpics/ui-materials/css';
+import { type PropertyDeclarations, type TemplateResult, css, html, unsafeCSS } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { litVar } from '../../css.js';
 import { LabElement } from '../../lit/lab-element.js';
@@ -32,7 +33,6 @@ export const dialogFloatingStyles = css`
   .backdrop {
     position: fixed;
     inset: 0;
-    background-color: ${litVar('--lab-bg-overlay-base')};
     z-index: ${litVar('--lab-z-modal-underlay', '1100')};
   }
   .backdrop[hidden] {
@@ -133,7 +133,7 @@ export const dialogFloatingStyles = css`
 `;
 
 export class LabDialog extends LabElement {
-  static override properties = {
+  static override properties: PropertyDeclarations = {
     size: { reflect: true },
     modal: {
       reflect: true,
@@ -196,7 +196,12 @@ export class LabDialog extends LabElement {
     return this.open ?? (this.initialized ? this.localOpen : this.defaultOpen);
   }
 
-  private changeOpen(open: boolean): void {
+  /** The alert role always denotes a modal decision, including before hydration. */
+  protected get isModal(): boolean {
+    return this.dialogRole === 'alertdialog' || this.modal;
+  }
+
+  protected changeOpen(open: boolean): void {
     if (open === this.currentOpen) return;
     if (this.open === null) this.localOpen = open;
     this.requestUpdate();
@@ -209,7 +214,24 @@ export class LabDialog extends LabElement {
     );
   }
 
+  protected requestDismiss(): void {
+    this.changeOpen(false);
+  }
+
+  protected initialFocus(): HTMLElement | null {
+    return null;
+  }
+
+  protected get panelClass(): string {
+    return 'content';
+  }
+
+  protected renderDialogBody(): TemplateResult {
+    return html`<div class="body" part="body"><slot name="content"></slot></div>`;
+  }
+
   static override styles = [
+    unsafeCSS(materialCss),
     dialogFloatingStyles,
     css`
     :host { display: inline-flex; vertical-align: middle; }
@@ -256,10 +278,11 @@ export class LabDialog extends LabElement {
     this.boundary ??= mountNativeDialog(dialog, {
       content: () => this.renderRoot.querySelector('.content'),
       trigger: () => this.triggerBinding.target,
+      initialFocus: () => this.initialFocus(),
       closeOnInteractOutside: () => this.dialogRole !== 'alertdialog',
-      onDismiss: () => this.changeOpen(false),
+      onDismiss: () => this.requestDismiss(),
     });
-    this.boundary.update(this.currentOpen, this.modal, this.currentOpen);
+    this.boundary.update(this.currentOpen, this.isModal, this.currentOpen);
   }
 
   override render(): TemplateResult {
@@ -272,20 +295,22 @@ export class LabDialog extends LabElement {
       </slot>
       <dialog class="plane" id=${`${prefix}-dialog`} role=${this.dialogRole}
         data-state=${state} data-scope="dialog" data-part="content"
-        aria-modal=${String(this.modal)}
+        aria-modal=${String(this.isModal)}
         aria-label=${ifDefined(this.ariaLabel ?? (this.heading ? undefined : 'Dialog'))}
         aria-labelledby=${ifDefined(this.heading ? `${prefix}-heading` : undefined)}
         aria-describedby=${ifDefined(this.description ? `${prefix}-description` : undefined)}>
-        ${this.modal ? html`<div class="backdrop" part="backdrop" aria-hidden="true"></div>` : null}
+        ${this.isModal ? html`<div class="backdrop" part="backdrop" data-overlay="base" aria-hidden="true"></div>` : null}
         <div class="positioner" part="positioner">
-          <div class="content" part="content" tabindex="-1" data-state=${state}>
-            ${this.heading ? html`<h2 class="heading" part="heading" id=${`${prefix}-heading`}>${this.heading}</h2>` : null}
-            ${this.description ? html`<p class="description" part="description" id=${`${prefix}-description`}>${this.description}</p>` : null}
-            <div class="body" part="body"><slot name="content"></slot></div>
+          <div class=${this.panelClass} part="content" tabindex="-1" data-state=${state} data-size=${this.size}>
+            <div class="labels">
+              ${this.heading ? html`<h2 class="heading" part="heading" id=${`${prefix}-heading`}>${this.heading}</h2>` : null}
+              ${this.description ? html`<p class="description" part="description" id=${`${prefix}-description`}>${this.description}</p>` : null}
+            </div>
+            ${this.renderDialogBody()}
             ${
               this.closable
                 ? html`<button class="close" type="button" part="close-trigger" aria-label="Close"
-              ?autofocus=${this.dialogRole === 'alertdialog'} @click=${() => this.changeOpen(false)}>×</button>`
+              ?autofocus=${this.dialogRole === 'alertdialog'} @click=${() => this.requestDismiss()}>×</button>`
                 : null
             }
           </div>

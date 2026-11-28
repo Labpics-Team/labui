@@ -92,8 +92,14 @@ describe('анализатор ядра → манифест', () => {
       'description',
       'open',
       'defaultOpen',
+      'confirmLabel',
+      'cancelLabel',
+      'danger',
+      'busy',
     ]);
     expect(alert.events).toContain('open-change');
+    expect(alert.events).toContain('confirm');
+    expect(alert.events).toContain('cancel');
   });
 
   it('события собираются из new CustomEvent', () => {

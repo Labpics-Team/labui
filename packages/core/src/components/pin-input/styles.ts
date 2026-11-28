@@ -10,7 +10,8 @@ export const pinInputCss = `
   --_pin-border: ${role(p.roles.border)};
   --_pin-active: ${role(p.roles.active)};
   --_pin-label: ${role(p.roles.label)};
-  display: flex; flex-direction: column; gap: .5rem; min-inline-size: 0; font: inherit;
+  --_pin-radius: calc(${rem(p.cell.radius)} * var(--_pin-density));
+  display: flex; flex-direction: column; gap: var(--lab-space-sm); min-inline-size: 0; font: inherit;
 }
 [data-lab-pin-input][data-size="s"] { --_pin-density: .875; }
 [data-lab-pin-input][data-size="l"] { --_pin-density: 1.125; }
@@ -33,7 +34,7 @@ export const pinInputCss = `
   font-weight: ${p.text.fontWeight}; line-height: ${p.text.lineHeight / p.text.fontSize}; letter-spacing: ${rem(p.text.letterSpacing)};
   color: var(--_pin-label); background-color: ${role(p.roles.background)};
   background-image: linear-gradient(var(--_pin-hover), var(--_pin-hover));
-  border: ${rem(p.cell.stroke)} solid var(--_pin-border); border-radius: calc(${rem(p.cell.radius)} * var(--_pin-density));
+  border: ${rem(p.cell.stroke)} solid var(--_pin-border); border-radius: var(--_pin-radius);
   transition: border-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing), background-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
 }
 [data-lab-pin-input] .lab-pin-input-segment[data-filled] { border-color: var(--_pin-active); }
@@ -48,6 +49,6 @@ export const pinInputCss = `
   background-size: calc(${rem(p.cell.dot)} * var(--_pin-density)) calc(${rem(p.cell.dot)} * var(--_pin-density)), auto;
   background-position: center; background-repeat: no-repeat;
 }
-[data-lab-pin-input] .lab-field-helper, [data-lab-pin-input] .lab-field-error { font: 400 .75rem/1rem var(--lab-font-family); color: var(--lab-label-secondary); }
+[data-lab-pin-input] .lab-field-helper, [data-lab-pin-input] .lab-field-error { font: var(--lab-font-weight-input-label) var(--lab-font-size-input-label)/var(--lab-line-height-input-label) var(--lab-font-family); color: var(--lab-label-secondary); }
 [data-lab-pin-input] .lab-field-error { color: ${role(p.roles.danger)}; }
 `;

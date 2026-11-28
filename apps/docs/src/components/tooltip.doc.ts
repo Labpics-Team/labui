@@ -25,7 +25,7 @@ export const tooltipDoc: ComponentDoc = {
   tag: 'lab-tooltip',
   title: 'Tooltip',
   summary:
-    'A passive hint that appears on hover or focus, positioned against its trigger. Runs the @zag-js/tooltip machine through the LabUI seam: the machine owns the open lifecycle, openDelay/closeDelay, Escape-to-dismiss, role="tooltip" + aria-describedby, and dynamic positioning (Floating UI). The element only paints with semantic --lab-* roles.',
+    'Краткая подсказка по наведению и клавиатурному фокусу. Авторские Neutral/Inverted/Accent и хвосты Chevron/Bubble используют общий профиль Lit, React и Compose. Подсказка следует за элементом при прокрутке и переворачивается у края окна; Escape закрывает её, сохраняя фокус.',
   status: { kind: 'stable' },
 
   statesMatrix: {
@@ -34,19 +34,23 @@ export const tooltipDoc: ComponentDoc = {
         name: 'Placement',
         attribute: 'placement',
         options: [
+          { label: 'Top start', value: 'top-start' },
           { label: 'Top', value: 'top' },
+          { label: 'Top end', value: 'top-end' },
           { label: 'Right', value: 'right' },
+          { label: 'Bottom start', value: 'bottom-start' },
           { label: 'Bottom', value: 'bottom' },
+          { label: 'Bottom end', value: 'bottom-end' },
           { label: 'Left', value: 'left' },
         ],
       },
       {
-        name: 'Size',
-        attribute: 'size',
+        name: 'Type',
+        attribute: 'type',
         options: [
-          { label: 'S', value: 's' },
-          { label: 'M', value: 'm' },
-          { label: 'L', value: 'l' },
+          { label: 'Neutral', value: 'neutral' },
+          { label: 'Inverted', value: 'inverted' },
+          { label: 'Accent', value: 'accent' },
         ],
       },
     ],
@@ -76,7 +80,7 @@ export const tooltipDoc: ComponentDoc = {
       index: 4,
       name: 'Arrow',
       description:
-        'The optional Zag arrow + tip. The tip inherits --arrow-background (the same inverted surface role), so it reads as one shape pointing at the trigger.',
+        'Авторские Chevron/Bubble используют точные контуры, ширину 28 px и вылет 8/15 px. Цвет совпадает с поверхностью; хвост поворачивается вместе с фактическим положением подсказки.',
     },
   ],
 
@@ -124,11 +128,43 @@ export const tooltipDoc: ComponentDoc = {
         ],
       },
       { kind: 'toggle', label: 'Disabled', attribute: 'disabled' },
+      {
+        kind: 'select',
+        label: 'Type',
+        attribute: 'type',
+        options: [
+          { label: 'Neutral', value: 'neutral' },
+          { label: 'Inverted', value: 'inverted' },
+          { label: 'Accent', value: 'accent' },
+        ],
+      },
+      {
+        kind: 'select',
+        label: 'Tail',
+        attribute: 'tail',
+        options: [
+          { label: 'Chevron', value: 'chevron' },
+          { label: 'Bubble', value: 'bubble' },
+        ],
+      },
     ],
   },
 
   api: {
     props: [
+      {
+        name: 'type',
+        type: "'neutral' | 'inverted' | 'accent'",
+        default: "'inverted'",
+        description: 'Авторские цветовые типы; surface и label получаются из общего профиля.',
+      },
+      {
+        name: 'tail',
+        type: "'chevron' | 'bubble'",
+        default: "'chevron'",
+        description:
+          'Точный контур Tail: ширина 28 px, вылет 8 или 15 px. Поворот следует фактической стороне после flip. Compose: tail и логические placement/alignment с поддержкой RTL.',
+      },
       {
         name: 'open',
         type: 'boolean | null',

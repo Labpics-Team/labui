@@ -150,6 +150,30 @@ class AdvancedFieldsRenderTest {
         } finally { scene.close() }
     }
 
+    @Test fun delayedTagsAcceptancePreservesNewDraftAndFocus() {
+        var values by mutableStateOf(listOf("Design"))
+        var requested = values
+        val input = TextFieldState()
+        val other = TextFieldState()
+        val scene = ImageComposeScene(420, 280) { LabTheme(theme()) {
+            Column {
+                LabTagsInput(values, { requested = it }, "Tags", Modifier.width(380.dp), inputState = input)
+                LabInput(other, "Other field", Modifier.width(380.dp))
+            }
+        } }
+        try {
+            settle(scene)
+            named(scene, "Tags").config[SemanticsActions.RequestFocus].action!!.invoke(); settle(scene)
+            enter(scene, "Tags", "QA"); press(scene, Key.Enter)
+            assertEquals(listOf("Design", "QA"), requested)
+            enter(scene, "Tags", "Release")
+            named(scene, "Other field").config[SemanticsActions.RequestFocus].action!!.invoke(); settle(scene)
+            values = requested; settle(scene)
+            assertEquals("Release", input.text.toString())
+            assertTrue(named(scene, "Other field").config.getOrNull(SemanticsProperties.Focused) == true)
+        } finally { scene.close() }
+    }
+
     @Test fun comboboxSearchKeepsAcceptedKeysAndClosesWhenDisabled() {
         var values by mutableStateOf(listOf("design"))
         var request = values

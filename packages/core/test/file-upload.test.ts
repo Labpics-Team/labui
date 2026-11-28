@@ -25,7 +25,19 @@ describe('File Upload contract', () => {
     expect(out).toMatch(/<input[^>]*type="file"[^>]*disabled/);
     expect(out).toContain('aria-disabled="true"');
     expect(out).toContain('accept=".pdf"');
+    expect(out).toContain('Choose files');
+    expect(out).toContain('data-variant="dropzone"');
+  });
+  it('renders the compact picker with its authored size before hydration', () => {
+    const out = renderToString(
+      html`<lab-file-upload variant="input" size="s" label="Attachments" accept=".txt" required></lab-file-upload>`,
+    );
+    expect(out).toContain('data-variant="input"');
+    expect(out).toContain('data-size="s"');
+    expect(out).toMatch(/<button[^>]*class="lab-file-compact"/);
     expect(out).toContain('No files selected.');
+    expect(out).toContain('accept=".txt"');
+    expect(out).not.toContain('class="lab-file-art"');
   });
   it('rejects non-serializable file objects at the server/client boundary', () => {
     expect(() =>

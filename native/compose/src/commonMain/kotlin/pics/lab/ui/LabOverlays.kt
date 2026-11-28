@@ -81,6 +81,54 @@ internal class LabOverlayPosition(
     }
 }
 
+/** One platform modal executor; the component supplies its panel composition. */
+@Composable
+private fun LabModalPanel(
+    open: Boolean,
+    title: String,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier,
+    maximumWidth: Dp,
+    material: LabMaterial,
+    shape: androidx.compose.ui.graphics.Shape,
+    shadows: List<LabShadowLayer>,
+    strokeWidth: Dp,
+    strokeRole: String,
+    dismissible: Boolean,
+    closeOnInteractOutside: Boolean,
+    returnFocus: FocusRequester?,
+    initialFocus: FocusRequester?,
+    strokeAlignment: LabStrokeAlignment = LabStrokeAlignment.Outside,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    require(title.isNotBlank()) { "Dialog requires a visible title" }
+    val colors = LocalLabTheme.current.colors
+    var wasOpen by remember { mutableStateOf(false) }
+    val panelFocus = remember { FocusRequester() }
+    val dismiss = { if (dismissible) onDismissRequest() }
+    LaunchedEffect(open) {
+        if (!open && wasOpen) { withFrameNanos {}; returnFocus?.requestFocus() }
+        wasOpen = open
+    }
+    if (!open) return
+    LabModal(dismiss) {
+        LaunchedEffect(Unit) { withFrameNanos {}; (initialFocus ?: panelFocus).requestFocus() }
+        Box(Modifier.fillMaxSize().onPreviewKeyEvent {
+            if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) { dismiss(); true } else false
+        }) {
+            LabOverlayLayer(LabOverlayRecipes.base, Modifier.matchParentSize()
+                .pointerInput(dismissible, onDismissRequest, closeOnInteractOutside) { detectTapGestures { if (closeOnInteractOutside) dismiss() } }
+                .clearAndSetSemantics {})
+            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(LabTokens.Space6.dp), contentAlignment = Alignment.Center) {
+                LabSurface(LabMaterials.elevated,
+                    modifier.widthIn(max = maximumWidth).fillMaxWidth().heightIn(max = maxHeight)
+                        .focusRequester(panelFocus).focusable().semantics { paneTitle = title; isTraversalGroup = true },
+                    material, shape, shadows, strokeWidth, colors[strokeRole], strokeAlignment, content)
+            }
+        }
+    }
+}
+
 /** Platform modal owns focus containment, IME and back handling. Open state belongs to the caller. */
 @Composable
 public fun LabDialog(
@@ -99,48 +147,26 @@ public fun LabDialog(
     initialFocus: FocusRequester? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    require(title.isNotBlank()) { "Dialog requires a visible title" }
     val colors = LocalLabTheme.current.colors
-    var wasOpen by remember { mutableStateOf(false) }
-    val panelFocus = remember { FocusRequester() }
-    val dismiss = { if (dismissible) onDismissRequest() }
-    LaunchedEffect(open) {
-        if (!open && wasOpen) { withFrameNanos {}; returnFocus?.requestFocus() }
-        wasOpen = open
-    }
-    if (!open) return
-    LabModal(dismiss) {
-        LaunchedEffect(Unit) { withFrameNanos {}; (initialFocus ?: panelFocus).requestFocus() }
-        Box(Modifier.fillMaxSize().onPreviewKeyEvent {
-            if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) { dismiss(); true } else false
-        }) {
-            Box(Modifier.matchParentSize().background(colors["bg-overlay-base"])
-                .pointerInput(dismissible, onDismissRequest, closeOnInteractOutside) { detectTapGestures { if (closeOnInteractOutside) dismiss() } }
-                .clearAndSetSemantics {})
-            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(LabTokens.Space6.dp), contentAlignment = Alignment.Center) {
-                val width = when (size) { LabOverlaySize.S -> LabTokens.SizeOverlay24; LabOverlaySize.M -> LabTokens.SizeOverlay32; LabOverlaySize.L -> LabTokens.SizeOverlay40 }.dp
-                val padding = when (size) { LabOverlaySize.S -> LabTokens.Space4; LabOverlaySize.M -> LabTokens.Space6; LabOverlaySize.L -> LabTokens.Space8 }.dp
-                LabSurface(LabMaterials.elevated, modifier.widthIn(max = width).fillMaxWidth().heightIn(max = maxHeight)
-                    .focusRequester(panelFocus).focusable().semantics { paneTitle = title; isTraversalGroup = true },
-                    material, RoundedCornerShape(LabTokens.RadiusM.dp), LabShadows.modal,
-                    1.dp, colors["border-soft"]) {
-                    Column(Modifier.verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(LabTokens.Space4.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(LabTokens.Space2.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LabTokens.Space2.dp)) {
-                                LabText(title, Modifier.semantics { heading() }, LabType.title())
-                                if (description.isNotEmpty()) LabText(description, style = LabType.body().withTypography(color = colors["label-secondary"]))
-                            }
-                            if (showClose) LabButton(dismissLabel, dismiss, size = LabControlSize.Small, kind = LabButtonKind.Ghost, intent = LabIntent.Neutral)
-                        }
-                        content()
-                    }
+    val width = when (size) { LabOverlaySize.S -> LabTokens.SizeOverlay24; LabOverlaySize.M -> LabTokens.SizeOverlay32; LabOverlaySize.L -> LabTokens.SizeOverlay40 }.dp
+    val padding = when (size) { LabOverlaySize.S -> LabTokens.Space4; LabOverlaySize.M -> LabTokens.Space6; LabOverlaySize.L -> LabTokens.Space8 }.dp
+    LabModalPanel(open, title, onDismissRequest, modifier, width, material,
+        RoundedCornerShape(LabTokens.RadiusM.dp), LabShadows.modal, 1.dp, "border-soft",
+        dismissible, closeOnInteractOutside, returnFocus, initialFocus) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(padding), verticalArrangement = Arrangement.spacedBy(LabTokens.Space4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(LabTokens.Space2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(LabTokens.Space2.dp)) {
+                    LabText(title, Modifier.semantics { heading() }, LabType.title())
+                    if (description.isNotEmpty()) LabText(description, style = LabType.body().withTypography(color = colors["label-secondary"]))
                 }
+                if (showClose) LabButton(dismissLabel, { if (dismissible) onDismissRequest() }, size = LabControlSize.Small, kind = LabButtonKind.Ghost, intent = LabIntent.Neutral)
             }
+            content()
         }
     }
 }
 
-/** Confirmation never accepts itself: the caller closes after accepting confirm/cancel. */
+/** Authored M composition. Confirmation never accepts itself; open belongs to the caller. */
 @Composable
 public fun LabAlertDialog(
     open: Boolean,
@@ -154,15 +180,42 @@ public fun LabAlertDialog(
     danger: Boolean = false,
     busy: Boolean = false,
     returnFocus: FocusRequester? = null,
+    size: LabOverlaySize = LabOverlaySize.M,
+    material: LabMaterial = LabMaterial.Solid,
 ) {
+    val colors = LocalLabTheme.current.colors
     val cancelFocus = remember { FocusRequester() }
-    LabDialog(open, title, { if (!busy) onCancel() }, modifier, description,
-        size = LabOverlaySize.S, dismissible = !busy, showClose = false, closeOnInteractOutside = false, returnFocus = returnFocus, initialFocus = if (busy) null else cancelFocus) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LabTokens.Space2.dp, Alignment.End)) {
-            LabButton(cancelLabel, onCancel, Modifier.focusRequester(cancelFocus), intent = LabIntent.Neutral,
-                kind = LabButtonKind.Border, enabled = !busy)
-            LabButton(confirmLabel, onConfirm, intent = if (danger) LabIntent.Danger else LabIntent.Accent,
-                loading = busy, enabled = !busy)
+    val metrics = when (size) { LabOverlaySize.S -> LabComponents.AlertDialogS; LabOverlaySize.M -> LabComponents.AlertDialogM; LabOverlaySize.L -> LabComponents.AlertDialogL }
+    val shape = remember { LabSmoothCornerShape(LabComponents.AlertDialogRadius.dp, LabComponents.AlertDialogCornerSmoothing) }
+    LabModalPanel(open, title, onCancel, modifier, metrics.width.dp, material, shape,
+        LabComponents.AlertDialogShadow, LabComponents.AlertDialogStrokeWidth.dp, LabComponents.AlertDialogRolesBorder,
+        !busy, false, returnFocus, if (busy) null else cancelFocus, LabStrokeAlignment.Center) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(metrics.padding.dp),
+            verticalArrangement = Arrangement.spacedBy(metrics.sectionGap.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LabComponents.AlertDialogLabelsGap.dp)) {
+                LabText(title, Modifier.semantics { heading() }, LabType.title().withTypography(
+                    color = colors[LabComponents.AlertDialogRolesLabel],
+                    fontSize = LabComponents.AlertDialogTitleFontSize.sp,
+                    lineHeight = LabComponents.AlertDialogTitleLineHeight.sp,
+                    fontWeight = FontWeight(LabComponents.AlertDialogTitleFontWeight.toInt()),
+                    letterSpacing = LabComponents.AlertDialogTitleLetterSpacing.sp))
+                if (description.isNotEmpty()) LabText(description, style = LabType.body().withTypography(
+                    color = colors[LabComponents.AlertDialogRolesDescription],
+                    fontSize = LabComponents.AlertDialogDescriptionFontSize.sp,
+                    lineHeight = LabComponents.AlertDialogDescriptionLineHeight.sp,
+                    fontWeight = FontWeight(LabComponents.AlertDialogDescriptionFontWeight.toInt()),
+                    letterSpacing = LabComponents.AlertDialogDescriptionLetterSpacing.sp))
+            }
+            FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 2,
+                horizontalArrangement = Arrangement.spacedBy(LabComponents.AlertDialogActionsGap.dp),
+                verticalArrangement = Arrangement.spacedBy(LabComponents.AlertDialogActionsGap.dp)) {
+                LabButton(confirmLabel, { if (!busy) onConfirm() }, Modifier.weight(1f),
+                    intent = if (danger) LabIntent.Danger else LabIntent.Neutral,
+                    kind = LabButtonKind.Fill, size = LabControlSize.Medium, loading = busy, enabled = !busy)
+                LabButton(cancelLabel, { if (!busy) onCancel() }, Modifier.weight(1f).focusRequester(cancelFocus),
+                    intent = LabIntent.Neutral, kind = LabButtonKind.Tinted,
+                    size = LabControlSize.Medium, enabled = !busy)
+            }
         }
     }
 }

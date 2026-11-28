@@ -229,7 +229,7 @@ export const dataTableDoc: ComponentDoc = {
         type: 'boolean',
         default: 'false',
         description:
-          'busy сохраняет строки, выставляет aria-busy и временно блокирует запросы. stickyHeader закрепляет заголовки в ограниченной через --lab-data-table-max-height области.',
+          'busy сохраняет строки, выставляет aria-busy и временно блокирует запросы. stickyHeader закрепляет заголовки внутри прокрутки. Ограничьте размер таблицы обычным max-block-size на lab-data-table или style={{ maxBlockSize }} в React; панели остаются за областью прокрутки.',
       },
       {
         name: 'renderCell',

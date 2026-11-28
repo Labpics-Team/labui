@@ -4,6 +4,35 @@ Compose renders these fields with Foundation primitives, the shared Lab Input,
 selection and Chip components, and the authored component profiles. No Material
 widget supplies their visual design.
 
+## Input composition
+
+`LabInput` keeps the native `TextFieldState` editor while its decoration changes.
+Its `leading` composable receives `LabInputIconScope.color` and `size`: the current
+caption role (including focus, error and disabled state) and the authored 16 dp icon.
+The field reserves the source's 32 dp side slot, with 12 dp outside and 4 dp inside;
+the editor and caption start at 36 dp. Without an icon they retain their 20 dp start.
+Logical start/end mirror in RTL. S/M/L retain their 36/48/56 dp control heights.
+
+```kotlin
+LabInput(
+    state = query,
+    label = "Search",
+    leading = { Icon(search, tint = color, size = size) },
+)
+```
+
+The icon composable comes from the application's icon package; Lab UI does not
+depend on a particular provider. Use a decorative icon when the field label already
+names its purpose. `trailing` keeps its own composable actions and dimensions.
+`prefixContent` remains a separate row above the editor, for example the accepted
+chips in TagsInput; it does not become a leading icon. A leading slot on multiline
+`LabInput` is an API extension to the authored Textarea profile.
+
+[Source Left-content](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2?node-id=6045-8082),
+[recorded measurements](../../native/compose/evidence/input-leading-source.json)
+and `InputAdornmentRenderTest` cover the side-slot geometry, real text displacement,
+RTL, both themes, retained selection/focus and coexistence with prefix/trailing content.
+
 ## State and acceptance
 
 `LabCombobox`, `LabTagsInput` and `LabSlider` receive the accepted `value` and an

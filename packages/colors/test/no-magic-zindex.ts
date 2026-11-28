@@ -33,6 +33,7 @@ import { type CssDeclaration, analyzeCssSource } from './css-source.js';
 import { repoRoot } from './no-literal-colour-fallback.js';
 import {
   canonicalTokens,
+  componentFiles,
   fallbackSurfaceFiles,
   normalizeLit,
   stripComments,
@@ -343,31 +344,34 @@ export function zLevelsByComponent(): {
     }
   };
 
-  for (const rel of zSurfaceFiles()) {
-    const coreMatch = /packages\/core\/src\/components\/([^/]+)\//.exec(rel);
-    const reactMatch = /packages\/react\/src\/([^/]+)\.css$/.exec(rel);
-    const target = coreMatch
-      ? { name: coreMatch[1] as string, bucket: core }
-      : reactMatch
-        ? { name: reactMatch[1] as string, bucket: react }
-        : null;
-    if (target) add(target.bucket, target.name, readNormalized(rel));
-
-    const renderer = /packages\/react\/src\/([^/]+)\.tsx$/.exec(rel);
-    if (!renderer) continue;
-    for (const { fileName } of ts.preProcessFile(readFileSync(resolve(repoRoot, rel), 'utf8'))
-      .importedFiles) {
-      const imported = /^@labpics\/ui-core\/(.+\.css)$/.exec(fileName);
-      if (!imported) continue;
-      // Follow the actual artifact producer, including renamed export/source pairs.
-      // A new shared CSS import must resolve; it cannot silently vanish from parity.
-      const source = shared.get(imported[1] as string);
-      if (!source) throw new Error(`${rel}: no CSS producer for ${fileName}`);
-      const path = relative(
-        repoRoot,
-        resolve(repoRoot, dirname(producer), source.replace(/\.js$/, '.ts')),
-      ).replaceAll('\\', '/');
-      add(react, renderer[1] as string, readNormalized(path));
+  const names = zSurfaceFiles().flatMap((rel) => {
+    const entry = /packages\/core\/src\/components\/([^/]+)\/lab-\1\.ts$/.exec(rel);
+    return entry ? [entry[1] as string] : [];
+  });
+  for (const name of names) {
+    for (const rel of componentFiles(name)) {
+      if (rel.startsWith('packages/core/')) {
+        add(core, name, readNormalized(rel));
+        continue;
+      }
+      if (rel.endsWith('.css')) {
+        add(react, name, readNormalized(rel));
+        continue;
+      }
+      for (const { fileName } of ts.preProcessFile(readFileSync(resolve(repoRoot, rel), 'utf8'))
+        .importedFiles) {
+        const imported = /^@labpics\/ui-core\/(.+\.css)$/.exec(fileName);
+        if (!imported) continue;
+        // Follow the actual artifact producer, including renamed export/source pairs.
+        // A new shared CSS import must resolve; it cannot silently vanish from parity.
+        const source = shared.get(imported[1] as string);
+        if (!source) throw new Error(`${rel}: no CSS producer for ${fileName}`);
+        const path = relative(
+          repoRoot,
+          resolve(repoRoot, dirname(producer), source.replace(/\.js$/, '.ts')),
+        ).replaceAll('\\', '/');
+        add(react, name, readNormalized(path));
+      }
     }
   }
   return { core, react };

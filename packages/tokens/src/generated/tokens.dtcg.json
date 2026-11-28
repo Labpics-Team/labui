@@ -1,5 +1,27 @@
 {
   "typography": {
+    "title-xl": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontSize": {
+          "value": 24,
+          "unit": "px"
+        },
+        "fontWeight": 500,
+        "letterSpacing": {
+          "value": -0.5,
+          "unit": "px"
+        },
+        "lineHeight": 1
+      },
+      "$extensions": {
+        "com.labpics.ui-tokens": {
+          "sourceNode": "6178:10069",
+          "sourceTextStyle": "S:b9442b24017feddb72894b2eaecd82d342afe6d9,"
+        }
+      }
+    },
     "body": {
       "$type": "typography",
       "$value": {

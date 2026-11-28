@@ -56,6 +56,7 @@ export default libraryPreset({
     'src/components/charts/contract.ts',
     'src/components/charts/layout.ts',
     'src/components/alert/contract.ts',
+    'src/components/alert-dialog/runtime.ts',
     'src/components/timeline/contract.ts',
     'src/components/chat-bubble/contract.ts',
     'src/components/tooltip/contract.ts',

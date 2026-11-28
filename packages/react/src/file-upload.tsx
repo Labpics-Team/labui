@@ -4,6 +4,8 @@ import {
   type LabFileLimits,
   type LabFileRejection,
   type LabFileUploadMessages,
+  type LabFileUploadSize,
+  type LabFileUploadVariant,
   acceptedFileValue,
   fileChangeHandlers,
   fileErrorText,
@@ -16,11 +18,14 @@ import * as fileUpload from '@zag-js/file-upload';
 import type { CSSProperties, ReactNode } from 'react';
 import { useId, useRef, useState } from 'react';
 import { Button } from './button.js';
+import { FileArtwork, FileDropBorder, FileGlyph } from './components/file-artwork.js';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/file-upload.css';
 
 export interface FileUploadProps extends LabFileLimits {
+  variant?: LabFileUploadVariant;
+  size?: LabFileUploadSize;
   value?: readonly File[];
   defaultValue?: readonly File[];
   onValueChange?: (details: LabFileChangeDetails) => void;
@@ -41,6 +46,8 @@ export interface FileUploadProps extends LabFileLimits {
   style?: CSSProperties;
 }
 export function FileUpload({
+  variant = 'dropzone',
+  size = 'm',
   value,
   defaultValue = [],
   onValueChange,
@@ -133,12 +140,16 @@ export function FileUpload({
     );
   });
   const { role: _dropRole, ...dropProps } = api.getDropzoneProps({ disableClick: true });
+  const names = files.map((file) => file.name).join(', ');
+  const triggerLabel = `${text.choose}: ${label}${names ? `. ${names}` : ''}`;
   return (
     <div
       id={id}
       className={className}
       style={style}
       data-lab-file-upload=""
+      data-variant={variant}
+      data-size={size}
       data-disabled={effectiveDisabled || undefined}
     >
       <input
@@ -154,37 +165,93 @@ export function FileUpload({
         }}
         onFocus={() => trigger.current?.focus()}
       />
+      <span className="lab-file-a11y" id={labelId}>
+        {label}
+        {required ? ' *' : ''}
+      </span>
+      <p className={description ? 'lab-file-description' : 'lab-file-a11y'} id={descriptionId}>
+        {description || text.drop}
+      </p>
       <fieldset
-        {...dropProps}
-        className="lab-file-zone"
-        aria-label={undefined}
-        onDrop={(event) => {
-          if (!allowDrop || effectiveDisabled || readOnly) return;
-          event.preventDefault();
-          event.stopPropagation();
-          api.setClipboardFiles(event.dataTransfer);
-          dropProps.onDragLeave?.(event);
-        }}
+        className="lab-file-group"
         aria-labelledby={labelId}
         aria-describedby={descriptionId}
-        data-invalid={invalid || undefined}
+        aria-disabled={effectiveDisabled || readOnly || undefined}
       >
-        <h3 className="lab-file-label" id={labelId}>
-          {label}
-          {required ? ' *' : ''}
-        </h3>
-        <p className="lab-file-description" id={descriptionId}>
-          {description || text.drop}
-        </p>
-        <Button
-          ref={trigger}
-          type="neutral"
-          kind="border"
-          disabled={effectiveDisabled || readOnly}
-          onClick={() => api.openFilePicker()}
+        <div
+          {...dropProps}
+          className="lab-file-zone"
+          aria-label={undefined}
+          onDrop={(event) => {
+            if (!allowDrop || effectiveDisabled || readOnly) return;
+            event.preventDefault();
+            event.stopPropagation();
+            api.setClipboardFiles(event.dataTransfer);
+            dropProps.onDragLeave?.(event);
+          }}
+          aria-labelledby={undefined}
+          aria-describedby={undefined}
+          data-invalid={invalid || undefined}
+          data-has-files={files.length > 0 || undefined}
+          data-disabled={effectiveDisabled || undefined}
+          aria-disabled={effectiveDisabled || readOnly || undefined}
         >
-          {text.choose}
-        </Button>
+          <FileDropBorder />
+          {variant === 'input' ? (
+            <button
+              ref={trigger}
+              type="button"
+              className="lab-file-compact"
+              data-file-trigger=""
+              aria-label={triggerLabel}
+              disabled={effectiveDisabled || readOnly}
+              onClick={() => api.openFilePicker()}
+            >
+              {files.length ? (
+                <FileGlyph />
+              ) : (
+                <span className="lab-file-choice">{text.choose}</span>
+              )}
+              <span className="lab-file-summary" title={names}>
+                {names || text.empty}
+              </span>
+            </button>
+          ) : files.length ? (
+            <button
+              ref={trigger}
+              type="button"
+              className="lab-file-selected"
+              data-file-trigger=""
+              aria-label={triggerLabel}
+              disabled={effectiveDisabled || readOnly}
+              onClick={() => api.openFilePicker()}
+            >
+              <FileArtwork id={machineId} />
+              <span className="lab-file-label">{names}</span>
+            </button>
+          ) : (
+            <>
+              <FileArtwork id={machineId} />
+              <h3 className="lab-file-label">
+                {label}
+                {required ? ' *' : ''}
+              </h3>
+              <p className="lab-file-or">{text.or}</p>
+              <Button
+                ref={trigger}
+                className="lab-file-browse"
+                data-file-trigger=""
+                type="accent"
+                kind="fill"
+                size="l"
+                disabled={effectiveDisabled || readOnly}
+                onClick={() => api.openFilePicker()}
+              >
+                {text.choose}
+              </Button>
+            </>
+          )}
+        </div>
       </fieldset>
       <ul className="lab-file-list" aria-label={label}>
         {files.map((file) => (
@@ -216,9 +283,7 @@ export function FileUpload({
         >
           {text.clear}
         </Button>
-      ) : (
-        <p className="lab-file-empty">{text.empty}</p>
-      )}
+      ) : null}
       <output className="lab-file-errors">
         {rejections.map((rejection) => (
           <span key={fileUploadKey(rejection.file)} className="lab-file-rejection">

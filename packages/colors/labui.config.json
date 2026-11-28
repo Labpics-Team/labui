@@ -693,7 +693,9 @@
     "fx-glow-info-bloom-core": {
       "anchor": "info",
       "opacity": 1
-    }
+    },
+    "fill-neutral": "@bg-inverted",
+    "label-on-neutral": "@label-inverted-primary"
   },
   "themes": {
     "light": {
@@ -855,14 +857,6 @@
       },
       "control-bg": {
         "anchor": "paper",
-        "opacity": 1
-      },
-      "fill-neutral": {
-        "anchor": "control-light",
-        "opacity": 1
-      },
-      "label-on-neutral": {
-        "anchor": "ink",
         "opacity": 1
       },
       "fx-glow-neutral-alpha": 0,
@@ -1053,14 +1047,6 @@
       "control-bg": {
         "anchor": "neutral-fill",
         "opacity": 0.361
-      },
-      "fill-neutral": {
-        "anchor": "control-dark",
-        "opacity": 1
-      },
-      "label-on-neutral": {
-        "anchor": "paper-text",
-        "opacity": 1
       },
       "fx-glow-neutral-alpha": 0.0188,
       "fx-glow-neutral-subtle-alpha": 0.0063,

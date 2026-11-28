@@ -1,3 +1,14 @@
+export type LabFileUploadVariant = 'dropzone' | 'input';
+export type LabFileUploadSize = 's' | 'm' | 'l';
+export {
+  fileArtworkSvg,
+  fileIconSvg,
+  fileArtworkTree,
+  fileDropBorderSvg,
+  fileDropBorderTree,
+  fileIconTree,
+  type FileArtworkNode,
+} from './artwork.js';
 export interface LabFileLimits {
   accept?: string;
   minFileSize?: number;
@@ -45,6 +56,7 @@ export function fileChangeHandlers(
 }
 export interface LabFileUploadMessages {
   choose: string;
+  or: string;
   remove: string;
   clear: string;
   drop: string;
@@ -65,6 +77,7 @@ export function fileUploadMessages(
     ...(locale.toLowerCase().startsWith('ru')
       ? {
           choose: 'Выбрать файлы',
+          or: 'или',
           remove: 'Удалить',
           clear: 'Очистить',
           drop: 'Перетащите файлы сюда или выберите на устройстве.',
@@ -79,6 +92,7 @@ export function fileUploadMessages(
         }
       : {
           choose: 'Choose files',
+          or: 'or',
           remove: 'Remove',
           clear: 'Clear files',
           drop: 'Drop files here or choose them on your device.',

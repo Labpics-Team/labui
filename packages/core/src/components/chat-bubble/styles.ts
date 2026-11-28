@@ -8,10 +8,11 @@ const tailMask = (source: typeof p.tail.fill) =>
   )}")`;
 const deliveryMask = (source: typeof p.delivery.single) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.viewBox} ${source.viewBox}"><path transform="translate(${source.x} ${source.y})" d="${source.data}"/></svg>`)}")`;
-export const chatBubbleCss = `${chatPartsCss}
+export const chatBubbleCss = [
+  `${chatPartsCss}
 [data-lab-chat-bubble] { box-sizing: border-box; display: flex; justify-content: flex-start; min-inline-size: 0; padding-inline: ${rem(p.tail.overhang)}; font-family: var(--lab-font-family); color: var(--lab-${p.roles.label}); }
 [data-lab-chat-bubble][data-direction="outgoing"] { justify-content: flex-end; }
-.lab-chat-surface { box-sizing: border-box; position: relative; min-inline-size: 0; max-inline-size: min(100%, ${rem(p.maxWidth)}); padding: ${rem(p.paddingY)} ${rem(p.paddingX)}; border-radius: ${rem(p.radius)}; background: var(--lab-${p.roles.incoming}); box-shadow: inset 0 0 0 1px var(--lab-${p.roles.border}); }
+.lab-chat-surface { box-sizing: border-box; position: relative; min-inline-size: 0; max-inline-size: min(100%, ${rem(p.maxWidth)}); padding: ${rem(p.paddingY)} ${rem(p.paddingX)}; border-radius: ${rem(p.radius)}; background: var(--lab-${p.roles.incoming}); outline: var(--lab-stroke-hairline) solid var(--lab-${p.roles.border}); outline-offset: calc(-1 * var(--lab-stroke-hairline)); }
 [data-tail] .lab-chat-surface::before, [data-tail] .lab-chat-surface::after { content: ""; position: absolute; pointer-events: none; inset-block-end: 0; inset-inline-start: ${rem(-p.tail.overhang)}; inline-size: ${rem(p.tail.width)}; block-size: ${rem(p.tail.height)}; transform: scaleX(-1); }
 [data-tail] .lab-chat-surface::before { background: inherit; mask: ${tailMask(p.tail.fill)} center / contain no-repeat; }
 [data-tail] .lab-chat-surface::after { background: var(--lab-${p.roles.border}); mask: ${tailMask(p.tail.border)} center / contain no-repeat; }
@@ -42,5 +43,8 @@ export const chatBubbleCss = `${chatPartsCss}
 .lab-chat-actions { display: flex; flex-wrap: wrap; gap: ${rem(p.gap)}; }
 .lab-chat-actions:empty { display: none; }
 .lab-chat-media + .lab-chat-body { margin-block-start: ${rem(p.gap)}; }
+`,
+  `
 @media (forced-colors: active) { .lab-chat-surface { border: 1px solid CanvasText; } .lab-chat-quote { border-color: CanvasText; } }
-`;
+`,
+].join('');

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -56,12 +57,12 @@ public data class LabMaterialRecipe(
 )
 
 internal val LocalLabCapture =
-    staticCompositionLocalOf<HazeState> { error("Wrap surfaces in LabScene") }
+    staticCompositionLocalOf<HazeState?> { null }
 
 /** Only a material that samples its background needs a retained scene source. */
 @Composable
 private fun sceneInput(): HazeInput {
-    val capture = LocalLabCapture.current
+    val capture = requireNotNull(LocalLabCapture.current) { "Wrap Acrylic and Glass surfaces in LabScene" }
     return remember(capture) { HazeInput.Sources(capture) }
 }
 
@@ -105,10 +106,11 @@ internal fun LabSurface(
     recipe: LabMaterialRecipe,
     modifier: Modifier,
     material: LabMaterial,
-    shape: RoundedCornerShape,
+    shape: Shape,
     shadows: List<LabShadowLayer> = emptyList(),
     strokeWidth: Dp = 0.dp,
     strokeColor: Color = Color.Unspecified,
+    strokeAlignment: LabStrokeAlignment = LabStrokeAlignment.Outside,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val theme = LocalLabTheme.current
@@ -121,61 +123,70 @@ internal fun LabSurface(
         else LabMaterials.darkPaintBlend
     val density = LocalDensity.current.density
     val reduced = theme.preferences.reducedTransparency
-    val glass =
-        remember(recipe, shape, density) {
-            GlassStyle {
-                shape(shape)
-                backgroundColor(Color.Transparent)
-                tint(Color.Transparent)
-                optics(
-                    GlassOptics(
-                        refractionStrength = recipe.refraction,
-                        refractionHeightFraction = 1f,
-                        refractionDisplacement = recipe.depth.dp,
-                        depth = OpticalSizeValue.Fixed(1f),
-                        blurRadius = OpticalSizeValue.Fixed(hazeRadius(recipe.frost, density).dp),
-                        refractionFoldStrength = 0f,
-                        refractionDetailIntensity = 0f,
-                        refractionProfile = RefractionProfile.Surface,
+    // Haze 2.1.0 Glass accepts circular rounded rectangles only. Preserve an authored
+    // arbitrary contour with Acrylic until continuous-corner optics has an official release.
+    val glassShape = shape as? RoundedCornerShape
+    val effectiveMaterial = when {
+        reduced -> LabMaterial.Solid
+        material == LabMaterial.Glass && glassShape == null -> LabMaterial.Acrylic
+        else -> material
+    }
+    val shadowed = modifier.labShadow(shape, shadows).labStroke(shape, strokeWidth, strokeColor, strokeAlignment)
+    val painted = when (effectiveMaterial) {
+        LabMaterial.Solid -> shadowed.background(solid, shape)
+        LabMaterial.Glass -> {
+            requireNotNull(glassShape) { "Glass requires a contour supported by Haze" }
+            val glass = remember(recipe, glassShape, density) {
+                GlassStyle {
+                    shape(glassShape)
+                    backgroundColor(Color.Transparent)
+                    tint(Color.Transparent)
+                    optics(
+                        GlassOptics(
+                            refractionStrength = recipe.refraction,
+                            refractionHeightFraction = 1f,
+                            refractionDisplacement = recipe.depth.dp,
+                            depth = OpticalSizeValue.Fixed(1f),
+                            blurRadius = OpticalSizeValue.Fixed(hazeRadius(recipe.frost, density).dp),
+                            refractionFoldStrength = 0f,
+                            refractionDetailIntensity = 0f,
+                            refractionProfile = RefractionProfile.Surface,
+                        )
                     )
-                )
-                surfaceProfile(SurfaceProfile.Squircle)
-                specularIntensity(recipe.lightIntensity)
-                ambientResponse(0f)
-                edgeShadow(Color.Transparent)
-                edgeSoftness(0.dp)
-                chromaticAberrationStrength(recipe.dispersion)
-                lightPosition(
-                    BiasAlignment(
-                        cos(recipe.lightAngle * PI / 180).toFloat(),
-                        sin(recipe.lightAngle * PI / 180).toFloat(),
+                    surfaceProfile(SurfaceProfile.Squircle)
+                    specularIntensity(recipe.lightIntensity)
+                    ambientResponse(0f)
+                    edgeShadow(Color.Transparent)
+                    edgeSoftness(0.dp)
+                    chromaticAberrationStrength(recipe.dispersion)
+                    lightPosition(
+                        BiasAlignment(
+                            cos(recipe.lightAngle * PI / 180).toFloat(),
+                            sin(recipe.lightAngle * PI / 180).toFloat(),
+                        )
                     )
-                )
-                contrast(0f)
-                whitePoint(0f)
-                chromaMultiplier(1f)
-                contentNormalBlend(0f)
-                // No Haze interaction blocks: Lab Motion exclusively executes interaction effects.
+                    contrast(0f)
+                    whitePoint(0f)
+                    chromaMultiplier(1f)
+                    contentNormalBlend(0f)
+                    // No Haze interaction blocks: Lab Motion exclusively executes interaction effects.
+                }
             }
+            shadowed.hazeGlass(sceneInput(), glass)
         }
-    val acrylic =
-        remember(recipe, density) {
-            HazeBlurStyle {
-                blurRadius(hazeRadius(recipe.backdropRadius, density).dp)
-                noiseFactor(0f)
-                backgroundColor(Color.Transparent)
+        LabMaterial.Acrylic -> {
+            val acrylic = remember(recipe, density) {
+                HazeBlurStyle {
+                    blurRadius(hazeRadius(recipe.backdropRadius, density).dp)
+                    noiseFactor(0f)
+                    backgroundColor(Color.Transparent)
+                }
             }
+            shadowed.clip(shape).hazeBlur(sceneInput(), acrylic)
         }
-    val shadowed =
-        modifier.labShadow(shape, shadows).labOutsideStroke(shape, strokeWidth, strokeColor)
-    val painted =
-        when {
-            reduced || material == LabMaterial.Solid -> shadowed.background(solid, shape)
-            material == LabMaterial.Glass -> shadowed.hazeGlass(sceneInput(), glass)
-            else -> shadowed.hazeBlur(sceneInput(), acrylic)
-        }
+    }
     val paints =
-        if (reduced || material == LabMaterial.Solid) painted.clip(shape)
+        if (effectiveMaterial == LabMaterial.Solid) painted.clip(shape)
         else
             painted.clip(shape).drawWithContent {
                 drawRect(tint)
@@ -183,7 +194,7 @@ internal fun LabSurface(
                 drawContent()
             }
     Box(paints) {
-        if (!reduced && material != LabMaterial.Solid) Box(Modifier.matchParentSize().labNoise())
+        if (effectiveMaterial != LabMaterial.Solid) Box(Modifier.matchParentSize().labNoise())
         content()
     }
 }

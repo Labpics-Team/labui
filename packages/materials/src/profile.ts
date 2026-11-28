@@ -8,6 +8,7 @@ export const materialProfile = source;
 // Public aliases refer to the inferred public object. Keeping the JSON import
 // out of the declaration graph lets declaration bundlers emit types only.
 export type MaterialTier = keyof typeof materialProfile.tiers;
+export type OverlayKind = keyof typeof materialProfile.overlays;
 export type ThemeName = keyof typeof materialProfile.paints.blendMode;
 export type MaterialBlendMode = 'color-dodge' | 'overlay';
 export const MATERIAL_TIERS = Object.keys(source.tiers) as MaterialTier[];

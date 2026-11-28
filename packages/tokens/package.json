@@ -26,18 +26,12 @@
     "./motion.dtcg.json": "./dist/motion.dtcg.json",
     "./package.json": "./package.json"
   },
-  "files": [
-    "dist",
-    "LICENSE"
-  ],
-  "sideEffects": [
-    "./dist/tokens.css",
-    "./dist/motion.css"
-  ],
+  "files": ["dist", "LICENSE"],
+  "sideEffects": ["./dist/tokens.css", "./dist/motion.css"],
   "scripts": {
     "generate": "node --import tsx scripts/build-tokens.ts && node --import tsx scripts/build-motion.ts",
     "check-generated": "node --import tsx scripts/build-tokens.ts && node --import tsx scripts/build-motion.ts && git diff --exit-code src/generated/tokens.css src/generated/tokens.dtcg.json src/generated/tokens.ts src/generated/motion.css src/generated/motion.dtcg.json src/generated/motion.ts",
-    "build": "pnpm run generate && tsup && node --import tsx scripts/copy-artifacts.ts",
+    "build": "pnpm run generate && node ../../scripts/packages/bundle.mjs && node --import tsx scripts/copy-artifacts.ts && node ../../scripts/packages/dual-entry.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test": "vitest run",
     "test:watch": "vitest",

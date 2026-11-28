@@ -96,16 +96,20 @@ public object LabVeils {
     )
 }
 
+public object LabOverlayRecipes {
+    internal const val fallbackRole = "bg-primary"
+    public val base = LabOverlayRecipe("bg-overlay-base", listOf(LabVeilPass(24f, 24f, 0.04f)))
+    public val soft = LabOverlayRecipe("bg-overlay-soft", listOf(LabVeilPass(12f, 12f, 0.04f)))
+    public val strong = LabOverlayRecipe("bg-overlay-strong", listOf(LabVeilPass(128f, 128f, 0.04f)))
+    public val ghost = LabOverlayRecipe("bg-overlay-ghost", LabVeils.overlayGhost)
+}
+
 internal object LabSheetMaterial {
     val body = LabMaterials.elevated
     val shadow = LabShadows.modal
     const val strokeRole = "border-base"
     const val strokeWidth = 1f
-    val ghost = LabVeils.overlayGhost
+    val ghost = LabOverlayRecipes.ghost
+    val ghostEdge = LabOverlayEdge.Bottom
     const val ghostOverlap = 32f
-    const val ghostPaintRole = "bg-overlay-ghost"
-    const val ghostStartX = 0.5f
-    const val ghostStartY = 0f
-    const val ghostEndX = 0.5f
-    const val ghostEndY = 1f
 }

@@ -10,6 +10,7 @@ import { resolveTextStyles } from '../src/resolve-text-styles.mjs';
 const sourceText = [
   '../../../docs/evidence/typography-20261119/source-text.json',
   '../../../docs/evidence/segmented-20261119/source-text.json',
+  '../../../docs/evidence/file-upload-20261128/source-text.json',
 ].flatMap((path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).text);
 
 describe('authored text roles', () => {

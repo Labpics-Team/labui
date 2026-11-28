@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { compileProgramWire } from '@labpics/colors';
 import { beforeAll, describe, expect, it } from 'vitest';
+import neutralFillSource from '../../../docs/evidence/source-scopes-20261128/alert-button-colors.json' with {
+  type: 'json',
+};
 import { initializeNodeColors } from '../engine.mjs';
 import config from '../labui.config.json' with { type: 'json' };
 import { themeProfile } from '../profile.mjs';
@@ -83,8 +86,16 @@ describe('LabUI profile over the published Colors Program', () => {
           reference,
         )[1];
         for (const [, name, value] of body.matchAll(/--lab-([a-z0-9-]+):\s*(rgb\([^;]+\));/g)) {
-          // FX has a separate stack; materials use the live variable snapshot below.
-          if (name.startsWith('fx-') || name.startsWith('bg-material-')) continue;
+          // FX and materials have separate source snapshots. The two neutral
+          // provisional colors in the frozen 2026-07-02 stub are superseded by
+          // the authored button variable bindings verified below.
+          if (
+            name.startsWith('fx-') ||
+            name.startsWith('bg-material-') ||
+            name === 'fill-neutral' ||
+            name === 'label-on-neutral'
+          )
+            continue;
           expect(resolved(values, name), name).toBe(value);
         }
         expect(resolved(values, 'label-on-accent')).toBe('rgb(255 255 255)');
@@ -94,6 +105,42 @@ describe('LabUI profile over the published Colors Program', () => {
       }
     });
   }
+
+  it('uses the authored inverted surface and label for Neutral Fill in every mode', () => {
+    const bindings = [
+      ['fill-neutral', 'bg-inverted', 'Backgrounds/Neutral/Inverted', neutralFillSource.paints[0]],
+      [
+        'label-on-neutral',
+        'label-inverted-primary',
+        'Labels/Neutral/Inverted/Primary',
+        neutralFillSource.paints[1],
+      ],
+    ];
+    for (const [role, semantic, name, node] of bindings) {
+      const paint = node.fills.find((fill) => fill.type === 'SOLID' && fill.visible);
+      const variable = neutralFillSource.variables.find(
+        (item) => item.id === paint.boundVariables.color.id,
+      );
+      expect(variable.name).toBe(name);
+      expect(variable.modes).toHaveLength(4);
+      for (const theme of ['light', 'dark']) {
+        for (const contrast of ['normal', 'more']) {
+          const program = createThemeProgram(theme, contrast);
+          try {
+            const values = program.update();
+            expect(values[`--lab-${role}`]).toBe(`var(--lab-${semantic})`);
+            expect(resolved(values, role)).toBe(resolved(values, semantic));
+            if (theme === 'light' && contrast === 'normal') {
+              const rgb = ['r', 'g', 'b'].map((channel) => Math.round(paint.color[channel] * 255));
+              expect(resolved(values, role)).toBe(`rgb(${rgb.join(' ')})`);
+            }
+          } finally {
+            program.dispose();
+          }
+        }
+      }
+    }
+  });
 
   it('preserves material opacity variables from live Figma without 8-bit quantization', () => {
     const alphas = new Map(
@@ -193,6 +240,7 @@ describe('LabUI profile over the published Colors Program', () => {
         name.split('-').includes('brand') &&
         !name.includes('-on-') &&
         name !== 'badge-label-brand' &&
+        name !== 'label-brand-readable' &&
         Array.isArray(value)
       ) {
         expect(value.slice(0, 3), name).toEqual([10, 90, 240]);
@@ -202,8 +250,24 @@ describe('LabUI profile over the published Colors Program', () => {
     expect(after.resolve('fill-accent').slice(0, 3)).toEqual([10, 90, 240]);
     expect(after.resolve('badge-label-on-brand')).toEqual(before.resolve('badge-label-on-brand'));
     expect(after.resolve('label-danger-primary')).toEqual(before.resolve('label-danger-primary'));
+    expect(after.resolve('label-brand-readable')).toEqual(before.resolve('label-brand-readable'));
     expect(themeProfile('dark', 'normal', changed).resolve('label-brand-primary')).toEqual(
       themeProfile('dark').resolve('label-brand-primary'),
+    );
+  });
+
+  it('small brand text follows the stronger light anchor and the current dark anchor', () => {
+    const changed = structuredClone(config);
+    changed.anchors.brand.increased.light = [10, 40, 150];
+    changed.anchors.brand.dark = [100, 170, 255];
+    expect(themeProfile('light', 'normal', changed).resolve('label-brand-readable')).toEqual([
+      10, 40, 150, 1,
+    ]);
+    expect(themeProfile('dark', 'normal', changed).resolve('label-brand-readable')).toEqual([
+      100, 170, 255, 1,
+    ]);
+    expect(themeProfile('light', 'normal', changed).resolve('fill-accent')).toEqual(
+      themeProfile('light').resolve('fill-accent'),
     );
   });
 });

@@ -1,0 +1,126 @@
+{
+  "source": "Read-only Figma Plugin API",
+  "measuredAt": "2026-11-28",
+  "svg": {
+    "body": "<svg width=\"84\" height=\"120\" viewBox=\"0 0 84 120\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M36 0C47.7819 1.64939e-05 57.3328 9.5511 57.333 21.333C57.333 23.3505 57.3335 24.3596 57.4023 24.6533C57.722 26.0171 57.9829 26.278 59.3467 26.5977C59.6404 26.6665 60.6495 26.667 62.667 26.667C74.2647 26.6672 83.701 35.9218 83.9932 47.4492L84 48V96C84 107.314 84.0001 112.971 80.4854 116.485C76.9706 120 71.3137 120 60 120H24C12.6863 120 7.02937 120 3.51465 116.485C-6.93798e-05 112.971 0 107.314 0 96V24C0 12.6863 -7.00951e-05 7.02937 3.51465 3.51465C7.02937 -6.98975e-05 12.6863 0 24 0H36ZM80.6484 12.3311C80.7825 12.6198 80.9106 12.9145 81.0342 13.2148C80.9106 12.9145 80.7825 12.6198 80.6484 12.3311ZM70.7852 2.96582C71.0855 3.08938 71.3802 3.21749 71.6689 3.35156C71.3802 3.21749 71.0855 3.08938 70.7852 2.96582Z\" fill=\"white\"/>\n</svg>\n",
+    "lines": "<svg width=\"60\" height=\"42\" viewBox=\"0 0 60 42\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path opacity=\"0.5\" d=\"M57 36C58.6569 36 60 37.3431 60 39C59.9999 40.6568 58.6568 42 57 42H3C1.34331 41.9999 0.000117494 40.6567 0 39C0 37.3432 1.34324 36.0001 3 36H57ZM57 24C58.6569 24 60 25.3431 60 27C59.9998 28.6567 58.6568 30 57 30H3C1.34331 29.9999 0.000159751 28.6567 0 27C0 25.3432 1.34322 24.0001 3 24H57ZM57 12C58.6569 12 60 13.3431 60 15C59.9999 16.6567 58.6568 18 57 18H3C1.34331 17.9999 0.000147384 16.6567 0 15C0 13.3432 1.34322 12.0001 3 12H57ZM27 0C28.6569 0 30 1.34315 30 3C29.9998 4.65666 28.6567 6 27 6H3C1.34337 5.9999 0.000222611 4.6566 0 3C0 1.34321 1.34323 0.000102059 3 0L27 0Z\" fill=\"#787880\" fill-opacity=\"0.2\"/>\n</svg>\n",
+    "fold": "<svg width=\"27\" height=\"27\" viewBox=\"0 0 27 27\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M0 0C3.51444 3.13119 7.69931 7.38453 12.8594 12.6299L16.5498 16.3809C20.3746 20.2689 23.6285 23.5792 26.2529 26.4551C22.2916 23.3493 17.2999 21.4971 11.876 21.4971C11.1913 21.4971 10.5135 21.5271 9.84375 21.585C7.75884 21.765 5.77903 19.7851 5.95898 17.7002C6.01682 17.0303 6.0459 16.3518 6.0459 15.667C6.04579 9.6362 3.75695 4.13984 0 0Z\" fill=\"url(#paint0_linear_7676_766)\"/>\n<defs>\n<linearGradient id=\"paint0_linear_7676_766\" x1=\"5.31522\" y1=\"22.1203\" x2=\"14.2383\" y2=\"13.5439\" gradientUnits=\"userSpaceOnUse\">\n<stop offset=\"0.883035\" stop-color=\"white\"/>\n<stop offset=\"1\" stop-color=\"#F7F8FA\"/>\n</linearGradient>\n</defs>\n</svg>\n"
+  },
+  "activeText": {
+    "fontSize": 24,
+    "lineHeight": {
+      "unit": "PIXELS",
+      "value": 24
+    },
+    "weight": {
+      "family": "Geist",
+      "style": "Medium",
+      "variationSettings": {
+        "wght": 500
+      }
+    },
+    "style": "S:b9442b24017feddb72894b2eaecd82d342afe6d9,"
+  },
+  "dragTexts": [
+    {
+      "id": "6460:158977",
+      "characters": "Drag and drop files here",
+      "fontSize": 24,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 24
+      },
+      "textStyleId": "S:b9442b24017feddb72894b2eaecd82d342afe6d9,"
+    },
+    {
+      "id": "6460:158978",
+      "characters": "or",
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 12
+      },
+      "textStyleId": "S:bffa87999c7355701a6f1fda0d105129598809ad,"
+    }
+  ],
+  "button": {
+    "props": {
+      "Left-icon#4047:25": {
+        "type": "INSTANCE_SWAP",
+        "value": "6413:151",
+        "preferredValues": [
+          {
+            "type": "COMPONENT",
+            "key": "323dad62f1acb72b1352e9b824f2973655d5688b"
+          }
+        ]
+      },
+      "Loader#6011:0": {
+        "type": "INSTANCE_SWAP",
+        "value": "6009:2853",
+        "preferredValues": [
+          {
+            "type": "COMPONENT",
+            "key": "41b81236ab47d904dcb86041f5aea84ebf2eb4dd"
+          }
+        ]
+      },
+      "Show Right-icon#6227:0": {
+        "type": "BOOLEAN",
+        "value": false
+      },
+      "Show Left-icon#6227:866": {
+        "type": "BOOLEAN",
+        "value": false
+      },
+      "Show Description#4045:5": {
+        "type": "BOOLEAN",
+        "value": false
+      },
+      "Right-icon#6227:1299": {
+        "type": "INSTANCE_SWAP",
+        "value": "6413:151",
+        "preferredValues": [
+          {
+            "type": "COMPONENT",
+            "key": "5a5fd5442b69acdbd1642af08befd934161fe997"
+          }
+        ]
+      },
+      "Description#4045:4": {
+        "type": "TEXT",
+        "value": "Description"
+      },
+      "Label#4045:3": {
+        "type": "TEXT",
+        "value": "Browse files"
+      },
+      "Type": {
+        "value": "accent",
+        "type": "VARIANT",
+        "boundVariables": {}
+      },
+      "Kind": {
+        "value": "fill",
+        "type": "VARIANT",
+        "boundVariables": {}
+      },
+      "Icon-button": {
+        "value": "false",
+        "type": "VARIANT",
+        "boundVariables": {}
+      },
+      "Size": {
+        "value": "large",
+        "type": "VARIANT",
+        "boundVariables": {}
+      },
+      "State": {
+        "value": "default",
+        "type": "VARIANT",
+        "boundVariables": {}
+      }
+    }
+  },
+  "dragGradient": []
+}

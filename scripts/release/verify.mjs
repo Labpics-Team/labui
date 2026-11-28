@@ -201,9 +201,13 @@ const invalid:Theme='solarized';void invalid;
   const rendererTypes = `
 import {createElement,createRef} from 'react';
 import {Button,type ButtonProps} from '@labpics/ui/react/button';
+import {AlertDialog,type AlertDialogProps} from '@labpics/ui/react/alert-dialog';
 import * as Vue from '@labpics/ui/vue';import * as Solid from '@labpics/ui/solid';
 createElement(Button,{type:'accent',size:'m',ref:createRef<HTMLButtonElement>()},'Save');
 const props:ButtonProps={size:'s',htmlType:'submit'};void props;void Vue.Button;void Solid.Button;
+createElement(AlertDialog,{heading:'Delete?',description:'Cannot be undone',modal:true});
+// @ts-expect-error an alert decision cannot opt out of native modality
+const nonmodalAlert:AlertDialogProps={modal:false};void nonmodalAlert;
 // @ts-expect-error the renderer retains the component's closed size union
 const invalid:ButtonProps={size:'giant'};void invalid;
 // @ts-expect-error the public ref belongs to the native button

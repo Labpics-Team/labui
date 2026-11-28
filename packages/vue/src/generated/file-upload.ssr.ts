@@ -10,7 +10,7 @@ import '@labpics/ui-core/file-upload';
 import type { LabFileUpload } from '@labpics/ui-core/file-upload';
 
 /** SSR-пропы <lab-file-upload> (атрибуты/свойства), взяты из класса ядра (LabFileUpload). */
-export type FileUploadSsrProps = Partial<Pick<LabFileUpload, 'value' | 'defaultValue' | 'accept' | 'maxFiles' | 'minFileSize' | 'maxFileSize' | 'allowDrop' | 'label' | 'description' | 'locale' | 'name' | 'messages' | 'disabled' | 'readonly' | 'required' | 'invalid' | 'error'>> & { 'aria-label'?: string; 'form'?: string };
+export type FileUploadSsrProps = Partial<Pick<LabFileUpload, 'value' | 'variant' | 'size' | 'defaultValue' | 'accept' | 'maxFiles' | 'minFileSize' | 'maxFileSize' | 'allowDrop' | 'label' | 'description' | 'locale' | 'name' | 'messages' | 'disabled' | 'readonly' | 'required' | 'invalid' | 'error'>> & { 'aria-label'?: string; 'form'?: string };
 /** SSR-слоты <lab-file-upload> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type FileUploadSsrSlots = Record<never, never>;
 
@@ -24,6 +24,8 @@ export function renderFileUpload(
 ): string {
   return renderToString(html`<lab-file-upload
       .value=${props.value === undefined ? noChange : props.value}
+      variant=${ifDefined(props.variant)}
+      size=${ifDefined(props.size)}
       .defaultValue=${props.defaultValue === undefined ? noChange : props.defaultValue}
       accept=${ifDefined(props.accept)}
       max-files=${ifDefined(props.maxFiles)}

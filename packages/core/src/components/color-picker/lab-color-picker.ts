@@ -27,6 +27,7 @@ import {
   type LabColorView,
   clamp,
   colorAlphaChange,
+  colorAlphaGradient,
   colorChannelChange,
   colorChannelGradient,
   colorChannels,
@@ -170,7 +171,7 @@ export class LabColorPicker extends LabFormElement {
     const hsl = this.currentFormat === 'hsl';
     const channels = hsl ? state.hsl : state.hsb;
     const color = colorPicker
-      .parse('#000')
+      .parse(defaultColor)
       .toFormat(hsl ? 'hsla' : 'hsba')
       .withChannelValue('hue', clamp(channels[0], 0, 360))
       .withChannelValue('saturation', clamp(channels[1], 0, 100))
@@ -391,7 +392,7 @@ export class LabColorPicker extends LabFormElement {
               )
             : nothing
       }
-        ${this.slider('alpha', state.alpha * 100, 100, 1, `linear-gradient(to right, transparent, ${colorAlphaChange(state, 1)}),repeating-conic-gradient(#ddd 0 25%,white 0 50%) 0 / 8px 8px`, (value) => this.change(colorAlphaChange(state, value / 100)))}
+        ${this.slider('alpha', state.alpha * 100, 100, 1, colorAlphaGradient(state), (value) => this.change(colorAlphaChange(state, value / 100)))}
       </div>
       <div class="lab-color-fields"><select class="lab-color-model" aria-label=${text.model} .value=${live(format)} ?disabled=${this.effectiveDisabled} @change=${this.chooseFormat}>
         ${colorFormats.map((value) => html`<option value=${value} ?selected=${value === format}>${value.toUpperCase()}</option>`)}</select>

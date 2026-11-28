@@ -9,7 +9,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
@@ -17,13 +16,11 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true,
-
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-
     "paths": {
       "@labpics/ui-core": ["./packages/core/src/index.ts"],
       "@labpics/ui-core/ssr": ["./packages/core/src/ssr/index.ts"],
@@ -42,7 +39,10 @@
       "@labpics/ui-materials": ["./packages/materials/src/index.ts"],
       "@labpics/ui-materials/css": ["./packages/materials/src/css.d.ts"],
       "@labpics/ui-shadow": ["./packages/shadow/src/index.ts"],
-      "@labpics/ui-tokens": ["./packages/tokens/src/index.ts"]
+      "@labpics/ui-tokens": ["./packages/tokens/src/index.ts"],
+      "@labpics/ui-core/alert-dialog/runtime": [
+        "./packages/core/src/components/alert-dialog/runtime.ts"
+      ]
     }
   }
 }

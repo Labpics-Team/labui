@@ -4,7 +4,8 @@ const rem = (value: number) => `${value / 16}rem`;
 const videoMinimum =
   p.play.hoverDiameter +
   2 * (p.video.padding * 2 + p.video.text.lineHeight * 2 + p.video.textGap + p.media.inset);
-export const chatPartsCss = `
+export const chatPartsCss = [
+  `
 [data-has-media] .lab-chat-surface { inline-size: 100%; }
 .lab-chat-media-grid { display: grid; grid-template-columns: repeat(var(--_chat-quantity), minmax(0, 1fr)); gap: ${rem(p.media.gap)}; overflow: auto hidden; border-radius: ${rem(chatBubbleProfile.previewRadius)}; margin-block-end: ${rem(chatBubbleProfile.gap)}; }
 .lab-chat-media-grid[data-has-video] { grid-template-columns: repeat(var(--_chat-quantity), minmax(min(100%, ${rem(videoMinimum)}), 1fr)); }
@@ -42,5 +43,8 @@ button.lab-chat-video-indicator { padding: ${rem(p.video.padding)}; font-family:
 .lab-chat-icon-button { flex: none; display: grid; place-items: center; inline-size: ${rem(p.iconButton.diameter)}; block-size: ${rem(p.iconButton.diameter)}; border-radius: 50%; color: var(--lab-${p.iconButton.labelRole}); background: linear-gradient(0deg, color-mix(in srgb, var(--lab-${p.iconButton.highlightRole}) ${p.iconButton.highlightOpacity * 100}%, transparent), transparent), var(--lab-${p.iconButton.fillRole}); }
 .lab-chat-icon-button svg { inline-size: ${rem(p.iconButton.icon)}; block-size: ${rem(p.iconButton.icon)}; }
 .lab-chat-play:focus-visible, .lab-chat-icon-button:focus-visible, .lab-chat-video-indicator:focus-visible, .lab-chat-media-open:focus-visible { outline: var(--lab-focus-ring-width) solid var(--lab-border-focus); outline-offset: calc(-1 * var(--lab-focus-ring-width)); }
+`,
+  `
 @media (forced-colors: active) { .lab-chat-play, .lab-chat-video-indicator, .lab-chat-icon-button { background: Canvas; color: CanvasText; outline: 1px solid ButtonText; } .lab-chat-video-secondary { color: CanvasText; } .lab-chat-progress { forced-color-adjust: auto; } }
-`;
+`,
+].join('');

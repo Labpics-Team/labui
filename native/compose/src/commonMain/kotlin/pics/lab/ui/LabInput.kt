@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,6 +22,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -27,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -48,10 +52,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
+
+/** The field supplies the authored icon size and its current caption paint. */
+@Immutable
+public data class LabInputIconScope(public val color: Color, public val size: Dp)
 
 /** State-based input keeps selection and IME composition through validation and theme changes. */
 @Composable
@@ -71,6 +80,7 @@ public fun LabInput(
     onKeyboardAction: KeyboardActionHandler? = null,
     editorModifier: Modifier = Modifier,
     prefixContent: (@Composable () -> Unit)? = null,
+    leading: (@Composable LabInputIconScope.() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalLabTheme.current.colors
@@ -85,9 +95,13 @@ public fun LabInput(
             LabControlSize.Large -> LabComponents.InputL
         }
     val shape = RoundedCornerShape((if (singleLine) metrics.radius else LabComponents.InputM.radius).dp)
-    // The no-icon side slot keeps its width; center content adds the label inset.
-    val contentStart = if (singleLine) metrics.paddingX + LabComponents.InputLabelPaddingX
-        else LabComponents.TextareaPaddingStart
+    // Caption and editor share the start of the center content. The authored
+    // leading slot is 32 dp with an icon, 16 dp without one; center adds 4 dp.
+    val contentStart = when {
+        leading != null -> LabComponents.InputAdornmentWidth + LabComponents.InputLabelPaddingX
+        singleLine -> metrics.paddingX + LabComponents.InputLabelPaddingX
+        else -> LabComponents.TextareaPaddingStart
+    }
     val contentEnd = if (singleLine) metrics.paddingX else LabComponents.TextareaPaddingEnd
     val contentTop = if (singleLine) metrics.paddingY else LabComponents.TextareaPaddingTop
     val contentBottom = if (singleLine) metrics.paddingY else LabComponents.TextareaPaddingBottom
@@ -122,6 +136,7 @@ public fun LabInput(
         fontSize = LabComponents.TextareaLabelFontSize.sp,
         lineHeight = LabComponents.TextareaLabelLineHeight.sp,
     )
+    val leadingScope = LabInputIconScope(caption.color, LabComponents.InputAdornmentIconSize.dp)
     val body =
         LabType.body()
             .withTypography(
@@ -204,7 +219,7 @@ public fun LabInput(
                         }
                         .defaultMinSize(minHeight = minimumHeight.dp + extraLabelHeight)
                         .padding(
-                            start = contentStart.dp,
+                            start = if (leading == null) contentStart.dp else 0.dp,
                             end = contentEnd.dp,
                             top = contentTop.dp + extraLabelHeight,
                             bottom = contentBottom.dp,
@@ -215,21 +230,41 @@ public fun LabInput(
                         },
                 decorator = { innerTextField ->
                     Column(verticalArrangement = Arrangement.spacedBy(LabComponents.InputHelperGap.dp)) {
-                        prefixContent?.invoke()
+                        if (prefixContent != null) Box(
+                            Modifier.padding(start = if (leading == null) 0.dp else contentStart.dp),
+                        ) { prefixContent() }
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(LabComponents.InputHelperGap.dp)) {
-                            Box(
-                                Modifier.weight(1f).defaultMinSize(minHeight = metrics.contentHeight.dp),
-                                contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+                            Row(
+                                Modifier.weight(1f),
+                                verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
                             ) {
-                                if (state.text.isEmpty() && placeholder != null)
-                                    LabText(
-                                        placeholder,
-                                        Modifier.clearAndSetSemantics {},
-                                        style = body.copy(color = colors[
-                                            if (!enabled && !singleLine) "label-quaternary" else "label-tertiary"]),
-                                    )
-                                innerTextField()
+                                if (leading != null) Box(
+                                    Modifier.width(LabComponents.InputAdornmentWidth.dp)
+                                        .defaultMinSize(minHeight = metrics.contentHeight.dp)
+                                        .padding(start = LabComponents.InputAdornmentPaddingOuter.dp,
+                                            end = LabComponents.InputAdornmentPaddingInner.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(Modifier.size(leadingScope.size), contentAlignment = Alignment.Center) {
+                                        leadingScope.leading()
+                                    }
+                                }
+                                Box(
+                                    Modifier.weight(1f)
+                                        .padding(start = if (leading == null) 0.dp else LabComponents.InputLabelPaddingX.dp)
+                                        .defaultMinSize(minHeight = metrics.contentHeight.dp),
+                                    contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+                                ) {
+                                    if (state.text.isEmpty() && placeholder != null)
+                                        LabText(
+                                            placeholder,
+                                            Modifier.clearAndSetSemantics {},
+                                            style = body.copy(color = colors[
+                                                if (!enabled && !singleLine) "label-quaternary" else "label-tertiary"]),
+                                        )
+                                    innerTextField()
+                                }
                             }
                             trailing?.invoke()
                         }

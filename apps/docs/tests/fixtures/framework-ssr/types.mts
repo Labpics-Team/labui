@@ -1,4 +1,5 @@
 import { renderButton as renderAstroButton } from '@labpics/ui-astro';
+import * as Colors from '@labpics/ui-colors/runtime';
 import type * as Core from '@labpics/ui-core';
 import { renderElementParts } from '@labpics/ui-core/element-ssr';
 import type { LabSelect } from '@labpics/ui-core/select';
@@ -18,7 +19,6 @@ import { renderButton as renderSvelteButton } from '@labpics/ui-svelte/ssr';
 import * as Tokens from '@labpics/ui-tokens';
 import * as Vue from '@labpics/ui-vue';
 import { renderButton as renderVueButton } from '@labpics/ui-vue/ssr';
-import * as Colors from '@labpics/ui-colors/runtime';
 
 const tier: MaterialTier = 'base';
 materialRoles(tier);

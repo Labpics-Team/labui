@@ -18,7 +18,7 @@ pnpm package:check
 
 Node.js — **22.19.0 или новее**; TypeScript — **5.8 или новее**, для Node-приложений `module` / `moduleResolution` — `NodeNext`. Браузерные сборщики могут использовать `Bundler`.
 
-У SDK одна ESM-реализация и один граф деклараций. Настоящие `.cjs`-входы используют штатный `require(ESM)` Node; `.d.cts` описывают этот же переход обычным импортом. Общий tsup preset выводит facades из conditional exports пакета. Поэтому ESM и CJS получают одинаковые классы и singleton-значения, а `HTMLElementTagNameMap` не объявляется двумя несовместимыми копиями классов.
+У SDK одна ESM-реализация и один граф деклараций. Настоящие `.cjs`-входы используют штатный `require(ESM)` Node; `.d.cts` описывают этот же переход обычным импортом. Общий финализатор `scripts/packages/dual-entry.mjs` выводит facades из conditional exports пакета после завершения tsup и копирования CSS/assets; `onSuccess` не используется для деклараций. Поэтому ESM и CJS получают одинаковые классы и singleton-значения, а `HTMLElementTagNameMap` не объявляется двумя несовместимыми копиями классов.
 
 Синхронные CJS-входы не допускают top-level await в своём графе. Это проверяется реальным `require()` и SSR обоих форматов в установленном приложении. Мы не используем `import type` для реэкспорта runtime-значений: старые версии TypeScript пропускали такой ошибочный мост, но это не поддерживаемый контракт.
 
@@ -52,9 +52,9 @@ pnpm package:generate
 
 ## Первый выпуск и доступ
 
-На 28 ноября 2026 года публичный npm registry возвращал 404 для `@labpics/ui`, всех `@labpics/ui-*`, `@labpics/fonts` и `@labpics/ui-colors`; GitHub Releases этого репозитория был пуст. Это означает отсутствие публичных версий, а не подтверждение прав на имена или scopes.
+Актуальные опубликованные версии проверяются в npm registry, а оформленные выпуски — в [GitHub Releases](https://github.com/Labpics-Team/labui/releases). Отсутствие публичной версии не подтверждает право на имя или scope.
 
-Первый выпуск требует авторизованного npm-аккаунта с правом публикации в `@labpics`. В рабочем окружении, где подготовлен этот путь, npm-авторизация отсутствовала. GitHub-доступ не заменяет npm-доступ.
+Первый выпуск требует авторизованного npm-аккаунта с правом публикации в `@labpics`. GitHub-доступ не заменяет npm-доступ.
 
 Первоначально публикуется полноценный проверенный набор через штатный npm login и `release:publish`; placeholder-пакеты не нужны. После появления пакетов настройте для каждого npm Trusted Publisher:
 
@@ -63,15 +63,15 @@ pnpm package:generate
 | Organization / user | `Labpics-Team` |
 | Repository | `labui` |
 | Workflow filename | `npm-release.yml` |
-| Allowed action | `npm publish` |
+| Allowed actions | **Allow npm publish** и **Allow npm dist-tag** |
 
-Настройка требует npm write-доступа и 2FA. npm позволяет настроить доверие только для существующего пакета. Новый trusted publisher должен выполнить первый успешный выпуск в течение указанного npm срока; на дату проверки это два дня.
+Настройка требует npm write-доступа и 2FA. Разрешения `npm publish` и `npm dist-tag` независимы: для продвижения уже опубликованного набора с `next` на `latest` нужны оба. npm позволяет настроить доверие только для существующего пакета. Новый trusted publisher должен выполнить первый успешный выпуск в течение указанного npm срока; на дату проверки это два дня.
 
 ## Последующие выпуски
 
 В GitHub Actions запустите **npm release** на `main`. По умолчанию `publish=false`: workflow собирает и проверяет архивы. Для выпуска выберите `publish=true` и тег `next` либо `latest`.
 
-Workflow использует GitHub-hosted runner, Node 24 и OIDC `id-token: write`. Новый npm token или GitHub secret не требуется. npm сам формирует provenance для публичного пакета из публичного репозитория. `npm whoami` не проверяет OIDC-разрешения: их проверяет операция публикации.
+Workflow использует GitHub-hosted runner, Node 24 и OIDC `id-token: write`. Отдельный шаг устанавливает точную официальную версию npm, указанную в `npm-release.yml`; версия, случайно поставленная вместе с Node, не определяет возможности выпуска. OIDC для dist-tags требует npm **11.21.0 или новее в ветке 11**, либо **12.2.0 или новее**. Скрипт проверяет это до обращения к registry. Новый npm token или GitHub secret не требуется. npm сам формирует provenance для публичного пакета из публичного репозитория. `npm whoami` не проверяет OIDC-разрешения: их проверяют операции публикации и изменения тега.
 
 Эквивалент после локальной подготовки и штатной npm-авторизации:
 
@@ -79,7 +79,18 @@ Workflow использует GitHub-hosted runner, Node 24 и OIDC `id-token: w
 pnpm release:publish --dir /tmp/labui-release --tag next
 ```
 
-Скрипт заранее проверяет конфликты неизменяемых версий, публикует зависимости перед потребителями и сверяет `dist.integrity` registry с SHA-512 проверенного архива. Повтор после частичного успеха пропускает уже опубликованные совпадающие архивы. Существующая версия с другими байтами останавливает выпуск; prerelease не публикуется под `latest`.
+Скрипт заранее проверяет конфликты неизменяемых версий, публикует зависимости перед потребителями и сверяет `dist.integrity` registry с SHA-512 проверенного архива. После этого он устанавливает выбранный dist-tag для **всех** пакетов набора и повторно читает его из registry. Уже совпадающие версии не публикуются повторно; уже правильные теги не изменяются. Существующая версия с другими байтами останавливает выпуск до первой публикации или смены тега. Неподтверждённый тег завершает команду ошибкой; prerelease не публикуется под `latest`.
+
+Для продвижения проверенного `next` в стабильный выпуск используйте тот же каталог архивов:
+
+```sh
+pnpm release:publish --dir /tmp/labui-release --tag latest --dry-run
+pnpm release:publish --dir /tmp/labui-release --tag latest
+```
+
+`--dry-run` проверяет набор и вызывает только `npm publish --dry-run` для отсутствующих версий; dist-tags не изменяются. Повтор реального запуска идемпотентен. npm не предоставляет атомарную смену тегов нескольких пакетов: после частичного сбоя повтор синхронизирует оставшиеся теги и подтверждает полный набор.
+
+Быстрая проверка этого пути — `node --test scripts/release/publish.test.mjs`. Она читает реальные временные архивы и подтверждение их байтов, а обращения к registry и npm заменяет изолированными I/O. Сеть, публикация и реальные dist-tags в проверке не используются.
 
 ## Первоисточники
 
@@ -90,4 +101,6 @@ pnpm release:publish --dir /tmp/labui-release --tag next
 - [pnpm: workspace-зависимости при pack / publish](https://pnpm.io/workspaces/).
 - [npm: optional peer dependencies](https://docs.npmjs.com/cli/configuring-npm/package-json#peerdependenciesmeta).
 - [npm: Trusted Publishing](https://docs.npmjs.com/trusted-publishers/).
+- [npm: dist-tags через Trusted Publishing, версии CLI и разрешения](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing).
+- [npm: штатная команда dist-tag](https://docs.npmjs.com/cli/v11/commands/npm-dist-tag/).
 - [npm: настройка trust через CLI и требования](https://docs.npmjs.com/cli/commands/npm-trust/).

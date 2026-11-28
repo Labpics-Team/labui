@@ -8,6 +8,7 @@ import {
   type LabColorView,
   clamp,
   colorAlphaChange,
+  colorAlphaGradient,
   colorChannelChange,
   colorChannelGradient,
   colorChannels,
@@ -294,7 +295,7 @@ export function ColorPicker({
   const hsl = currentFormat === 'hsl';
   const areaChannels = hsl ? state.hsl : state.hsb;
   const areaColor = colorPicker
-    .parse('#000')
+    .parse(defaultColor)
     .toFormat(hsl ? 'hsla' : 'hsba')
     .withChannelValue('hue', clamp(areaChannels[0], 0, 360))
     .withChannelValue('saturation', clamp(areaChannels[1], 0, 100))
@@ -530,13 +531,8 @@ export function ColorPicker({
                   ),
               )
             : null}
-        {slider(
-          'alpha',
-          state.alpha * 100,
-          100,
-          1,
-          `linear-gradient(to right, transparent, ${colorAlphaChange(state, 1)}),repeating-conic-gradient(#ddd 0 25%,white 0 50%) 0 / 8px 8px`,
-          (number) => change(colorAlphaChange(state, number / 100)),
+        {slider('alpha', state.alpha * 100, 100, 1, colorAlphaGradient(state), (number) =>
+          change(colorAlphaChange(state, number / 100)),
         )}
       </div>
       <div className="lab-color-fields">

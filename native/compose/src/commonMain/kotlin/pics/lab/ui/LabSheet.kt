@@ -81,7 +81,7 @@ public fun LabSheetHost(
     content: @Composable BoxScope.() -> Unit,
     sheet: @Composable ColumnScope.() -> Unit,
 ) {
-    val capture = LocalLabCapture.current
+    val capture = requireNotNull(LocalLabCapture.current) { "Wrap Sheet in LabScene" }
     val colors = LocalLabTheme.current.colors
     val motion = rememberLabMotion()
     val progress = remember(motion) { motion.value(if (open) 1f else 0f, "sheet.reveal") }

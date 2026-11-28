@@ -80,42 +80,39 @@ for (const [name, steps] of Object.entries(progressive.compositions)) {
   lines.push('    )');
 }
 lines.push('}', '');
+lines.push(
+  'public object LabOverlayRecipes {',
+  `    internal const val fallbackRole = ${JSON.stringify(profile.overlayFallbackRole)}`,
+);
+for (const [name, overlay] of Object.entries(profile.overlays)) {
+  const passes =
+    'radius' in overlay
+      ? `listOf(LabVeilPass(${overlay.radius}f, ${overlay.radius}f, ${profile.noise.opacity}f))`
+      : `LabVeils.${overlay.progressive.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}`;
+  if (!('radius' in overlay) && !progressive.compositions[overlay.progressive])
+    throw new Error(`Overlay ${name} references an unknown progressive composition`);
+  lines.push(
+    `    public val ${name} = LabOverlayRecipe(${JSON.stringify(overlay.paintRole)}, ${passes})`,
+  );
+}
+lines.push('}', '');
 const sheet = profile.compositions.sheet;
 if (!profile.tiers[sheet.body.tier] || !shadows.roles[sheet.body.shadow])
   throw new Error('Sheet references an unknown material or shadow');
 if (sheet.body.stroke.align !== 'outside') throw new Error('Unsupported Sheet stroke alignment');
-const orient = ([x, y], direction) => {
-  switch (direction) {
-    case 'top':
-      return [x, y];
-    case 'bottom':
-      return [1 - x, 1 - y];
-    case 'left':
-      return [y, x];
-    case 'right':
-      return [1 - y, 1 - x];
-    default:
-      throw new Error(`Unsupported veil direction: ${direction}`);
-  }
-};
-const start = orient(progressive.startOffset, sheet.ghost.direction);
-const end = orient(progressive.endOffset, sheet.ghost.direction);
-const ghost = sheet.ghost.profile.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
-if (!progressive.compositions[sheet.ghost.profile])
-  throw new Error('Sheet references an unknown veil');
+if (!profile.overlays[sheet.ghost.overlay]?.progressive)
+  throw new Error('Sheet references an unknown progressive overlay');
+if (!['top', 'bottom', 'left', 'right'].includes(sheet.ghost.direction))
+  throw new Error('Sheet references an unknown overlay edge');
 lines.push(
   'internal object LabSheetMaterial {',
   `    val body = LabMaterials.${sheet.body.tier}`,
   `    val shadow = LabShadows.${sheet.body.shadow}`,
   `    const val strokeRole = ${JSON.stringify(sheet.body.stroke.role)}`,
   `    const val strokeWidth = ${sheet.body.stroke.width}f`,
-  `    val ghost = LabVeils.${ghost}`,
+  `    val ghost = LabOverlayRecipes.${sheet.ghost.overlay}`,
+  `    val ghostEdge = LabOverlayEdge.${sheet.ghost.direction[0].toUpperCase() + sheet.ghost.direction.slice(1)}`,
   `    const val ghostOverlap = ${sheet.ghost.overlap}f`,
-  `    const val ghostPaintRole = ${JSON.stringify(sheet.ghost.paintRole)}`,
-  `    const val ghostStartX = ${start[0]}f`,
-  `    const val ghostStartY = ${start[1]}f`,
-  `    const val ghostEndX = ${end[0]}f`,
-  `    const val ghostEndY = ${end[1]}f`,
   '}',
   '',
 );

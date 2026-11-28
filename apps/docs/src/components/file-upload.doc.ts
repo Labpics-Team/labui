@@ -33,10 +33,18 @@ export const fileUploadDoc: ComponentDoc = {
   tag: 'lab-file-upload',
   title: 'File Upload',
   summary:
-    'Выбор настоящих файлов: системный диалог, перетаскивание, проверка ограничений и отправка через FormData.',
+    'Авторская большая зона с иллюстрацией и компактное поле 40/48/56 px. Общие системный диалог, перетаскивание, проверка ограничений и FormData.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [
+      {
+        name: 'Вид',
+        attribute: 'variant',
+        options: [
+          { label: 'Drag’n’drop', value: 'dropzone' },
+          { label: 'Input', value: 'input' },
+        ],
+      },
       {
         name: 'Состояние',
         attribute: 'disabled',
@@ -53,7 +61,7 @@ export const fileUploadDoc: ComponentDoc = {
       index: 1,
       name: 'Зона выбора',
       description:
-        'Композиция общих Card, Input и Button. Видимая кнопка открывает системный диалог; перетаскивание доступно на web.',
+        'Два вида из общего авторского профиля. Большая зона использует векторные листы и accent Button; компактная строка показывает выбор или принятое имя файла. Перетаскивание доступно на web.',
     },
     {
       index: 2,
@@ -82,9 +90,46 @@ export const fileUploadDoc: ComponentDoc = {
       'Не читайте большие файлы целиком ради отображения имени.',
     ],
   },
-  liveExample: { make: () => example(), controls: [] },
+  liveExample: {
+    make: () => {
+      const root = document.createElement('div');
+      const form = example();
+      const upload = form.querySelector('lab-file-upload');
+      if (!upload) throw new Error('FileUpload example is missing');
+      for (const [name, values] of [
+        ['Вид', ['dropzone', 'input']],
+        ['Размер поля', ['s', 'm', 'l']],
+      ] as const) {
+        const label = document.createElement('label');
+        label.append(`${name} `);
+        const select = document.createElement('select');
+        for (const value of values) {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = value;
+          select.append(option);
+        }
+        select.value = name === 'Вид' ? upload.variant : upload.size;
+        select.addEventListener('change', () =>
+          upload.setAttribute(name === 'Вид' ? 'variant' : 'size', select.value),
+        );
+        label.append(select);
+        root.append(label);
+      }
+      root.append(form);
+      return root;
+    },
+    controls: [],
+  },
   api: {
     props: [
+      {
+        name: 'variant / size',
+        type: "'dropzone' | 'input' / 's' | 'm' | 'l'",
+        default: 'dropzone / m',
+        description:
+          'Оба вида используют одни данные и действия. size задаёт высоту компактного поля 40/48/56 px; принятые файлы сохраняются при смене вида.',
+      },
       {
         name: 'value / defaultValue',
         type: 'readonly File[] | null',

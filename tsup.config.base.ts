@@ -1,5 +1,4 @@
 import { type Options, defineConfig } from 'tsup';
-import { writeCommonJSFacades } from './scripts/packages/dual-entry.js';
 
 /**
  * Shared tsup preset for LabUI library packages.
@@ -13,7 +12,6 @@ import { writeCommonJSFacades } from './scripts/packages/dual-entry.js';
  * Consumers' bundlers further minify; this cuts install/parse.
  */
 export function libraryPreset(overrides: Options = {}): Options {
-  const afterBuild = overrides.onSuccess;
   return {
     entry: ['src/index.ts'],
     dts: true,
@@ -28,11 +26,6 @@ export function libraryPreset(overrides: Options = {}): Options {
     },
     ...overrides,
     format: ['esm'],
-    async onSuccess() {
-      await writeCommonJSFacades();
-      if (typeof afterBuild === 'function') return afterBuild();
-      if (afterBuild) throw new Error('SDK after-build hooks must use the callback API');
-    },
   };
 }
 

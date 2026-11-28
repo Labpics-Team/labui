@@ -10,15 +10,15 @@ import '@labpics/ui-core/alert-dialog';
 import type { LabAlertDialog } from '@labpics/ui-core/alert-dialog';
 
 /** Пропы <lab-alert-dialog>, взятые прямо из класса ядра (LabAlertDialog). */
-export type AlertDialogProps = Pick<LabAlertDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description' | 'open' | 'defaultOpen'>;
+export type AlertDialogProps = Pick<LabAlertDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description' | 'open' | 'defaultOpen' | 'confirmLabel' | 'cancelLabel' | 'danger' | 'busy'>;
 
 /**
  * <AlertDialog> — тонкая Vue-обёртка над <lab-alert-dialog>.
- * События: onOpenChange.
+ * События: onCancel, onConfirm, onOpenChange.
  */
-export const AlertDialog: LabComponent<AlertDialogProps, 'open-change'> = createLabComponent<
+export const AlertDialog: LabComponent<AlertDialogProps, 'cancel' | 'confirm' | 'open-change'> = createLabComponent<
   AlertDialogProps,
-  'open-change'
+  'cancel' | 'confirm' | 'open-change'
 >('lab-alert-dialog', {
   specs: [
       { name: 'size', attr: 'size', kind: 'string' },
@@ -28,6 +28,10 @@ export const AlertDialog: LabComponent<AlertDialogProps, 'open-change'> = create
       { name: 'description', attr: 'description', kind: 'string' },
       { name: 'open', attr: 'open', kind: 'prop' },
       { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
+      { name: 'confirmLabel', attr: 'confirm-label', kind: 'string' },
+      { name: 'cancelLabel', attr: 'cancel-label', kind: 'string' },
+      { name: 'danger', attr: 'danger', kind: 'boolean' },
+      { name: 'busy', attr: 'busy', kind: 'boolean' },
   ],
-  events: ['open-change'],
+  events: ['cancel', 'confirm', 'open-change'],
 });

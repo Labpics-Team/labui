@@ -1,4 +1,5 @@
 import '@labpics/ui-core/chat-bubble';
+import { makeChatMediaExample } from '../examples/chat-media.js';
 import type { ComponentDoc } from '../template/component-doc.js';
 function make(attrs: Readonly<Record<string, string | boolean>> = {}) {
   const message = document.createElement('lab-chat-bubble');
@@ -76,7 +77,7 @@ export const chatBubbleDoc: ComponentDoc = {
       index: 2,
       name: 'Содержимое',
       description:
-        'Текст Geist 16/24. Реальные ссылки, медиа и кнопки передаются как содержимое; их состояние остаётся в приложении.',
+        'Текст Geist 16/24. mediaItems собирает 1–4 квадратных превью, Play 48/64 px, Video-indicator и Progress 2 px. attachment добавляет авторскую кнопку 44 px. Состояние остаётся у приложения.',
     },
     {
       index: 3,
@@ -100,19 +101,29 @@ export const chatBubbleDoc: ComponentDoc = {
     ],
   },
   liveExample: {
-    make: () => {
-      const message = make({ direction: 'outgoing' });
-      message.delivery = 'read';
-      message.quote = {
-        author: 'Дизайн',
-        text: 'Сохраним один источник размеров для всех платформ.',
-      };
-      return message;
-    },
+    make: makeChatMediaExample,
     controls: [],
   },
   api: {
     props: [
+      {
+        name: 'mediaItems',
+        type: 'readonly LabChatMediaItem[]',
+        description:
+          'До четырёх image/video с уникальными id, alt и posterSrc. Принятые playing/loading, duration/elapsed, sizeLabel и progress 0–100 показываются без собственного проигрывателя. Количество вычисляется из массива. На узкой ширине ряд с видео прокручивается, сохраняя место для управления.',
+      },
+      {
+        name: 'attachment',
+        type: 'LabChatAttachment',
+        description:
+          'id, title, description и kind: playback/document/video/file/image. Playback показывает play/pause по принятому playing; остальные части запрашивают open. progress задаёт компактный индикатор.',
+      },
+      {
+        name: 'mediaLabels',
+        type: 'Partial<LabChatMediaLabels>',
+        description:
+          'Подписи play/pause/download/open/loading/progress для локализации кнопок и прогресса.',
+      },
       {
         name: 'direction / kind',
         type: 'LabChatDirection / LabChatContentKind',
@@ -138,7 +149,13 @@ export const chatBubbleDoc: ComponentDoc = {
         description: 'Убирает хвостик для сгруппированных сообщений одного автора.',
       },
     ],
-    events: [],
+    events: [
+      {
+        name: 'media-action',
+        description:
+          '{ id, action: play | pause | download | open }. Запрос не меняет переданные данные. React: onMediaAction; Compose: onMediaAction и mediaPreview для изображения приложения.',
+      },
+    ],
     slots: [
       {
         name: 'default',

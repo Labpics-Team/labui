@@ -37,9 +37,8 @@ import * as numberInputMachine from '@zag-js/number-input';
  * styled control in the declarative shadow DOM before any JS upgrades it.
  */
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
-import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { rendererOwnedForm } from '../../behaviors/native-form.js';
-import { numberInputValidationMessage } from './validation.js';
+import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
 import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
@@ -52,6 +51,7 @@ import {
   fieldPartIds,
 } from '../field/field-a11y.js';
 import { fieldStyles } from '../field/field-styles.js';
+import { numberInputValidationMessage } from './validation.js';
 
 export type { LabFieldSize as LabNumberInputSize, LabFieldType as LabNumberInputType };
 
@@ -336,7 +336,7 @@ export class LabNumberInput extends LabFormElement {
       }
       .trigger:hover:not([data-disabled]) {
         background-color: ${litVar('--lab-fill-neutral')};
-        color: ${litVar('--lab-label-primary')};
+        color: ${litVar('--lab-label-on-neutral')};
       }
       .trigger[data-disabled] {
         cursor: not-allowed;

@@ -10,7 +10,7 @@ import '@labpics/ui-core/alert-dialog';
 import type { LabAlertDialog } from '@labpics/ui-core/alert-dialog';
 
 /** SSR-пропы <lab-alert-dialog> (атрибуты/свойства), взяты из класса ядра (LabAlertDialog). */
-export type AlertDialogSsrProps = Partial<Pick<LabAlertDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description' | 'open' | 'defaultOpen'>> & { 'aria-label'?: string; 'form'?: string };
+export type AlertDialogSsrProps = Partial<Pick<LabAlertDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description' | 'open' | 'defaultOpen' | 'confirmLabel' | 'cancelLabel' | 'danger' | 'busy'>> & { 'aria-label'?: string; 'form'?: string };
 /** SSR-слоты <lab-alert-dialog> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type AlertDialogSsrSlots = { default?: string; content?: string; trigger?: string };
 
@@ -31,6 +31,10 @@ export function renderAlertDialog(
       description=${ifDefined(props.description)}
       .open=${props.open === undefined ? noChange : props.open}
       .defaultOpen=${props.defaultOpen === undefined ? noChange : props.defaultOpen}
+      confirm-label=${ifDefined(props.confirmLabel)}
+      cancel-label=${ifDefined(props.cancelLabel)}
+      .danger=${props.danger === undefined ? noChange : props.danger}
+      .busy=${props.busy === undefined ? noChange : props.busy}
       aria-label=${ifDefined(props['aria-label'])}
       form=${ifDefined(props['form'])}
     >${slots.content ? html`<span slot="content">${unsafeHTML(slots.content)}</span>` : ''}${slots.trigger ? html`<span slot="trigger">${unsafeHTML(slots.trigger)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-alert-dialog>`);

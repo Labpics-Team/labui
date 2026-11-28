@@ -45,6 +45,7 @@ export function useNativeDialog(
           boundary: mountNativeDialog(node, {
             content: () => current.current.content(),
             trigger: () => current.current.trigger(),
+            initialFocus: () => current.current.initialFocus?.() ?? null,
             closeOnInteractOutside: () => current.current.closeOnInteractOutside?.() ?? true,
             closeOnFocusOutside: () => current.current.closeOnFocusOutside?.() ?? false,
             onDismiss: () => current.current.onDismiss(),

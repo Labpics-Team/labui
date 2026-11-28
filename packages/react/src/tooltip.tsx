@@ -9,10 +9,15 @@ import type {
   LabTooltipTail,
   LabTooltipType,
 } from '@labpics/ui-core/tooltip';
-import { tooltipArrowTipStyle, tooltipGutter } from '@labpics/ui-core/tooltip/contract';
+import {
+  type LabTooltipDirection,
+  tooltipArrowTipStyle,
+  tooltipGutter,
+  watchTooltipDirection,
+} from '@labpics/ui-core/tooltip/contract';
 import { tooltipProfile } from '@labpics/ui-tokens';
 import * as tooltipMachine from '@zag-js/tooltip';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useEffect, useId, useLayoutEffect, useState } from 'react';
 import { type ModalTrigger, useModalTrigger } from './components/modal-trigger.js';
 import { useNativePopover } from './components/native-overlay.js';
 import { useZag } from './use-zag.js';
@@ -22,6 +27,7 @@ type TooltipSchema = SchemaOf<tooltipMachine.Service>;
 type TooltipApi = tooltipMachine.Api;
 
 const tooltipModule: MachineModule<TooltipSchema, TooltipApi> = nativeOverlayModule(tooltipMachine);
+const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export interface TooltipProps {
   /** Explicit open controls state; omit it for local state. */
@@ -37,6 +43,7 @@ export interface TooltipProps {
   size?: LabTooltipSize;
   type?: LabTooltipType;
   tail?: LabTooltipTail;
+  dir?: LabTooltipDirection;
   /** Delay in ms before the tooltip opens on hover/focus. */
   openDelay?: number;
   /** Delay in ms before the tooltip closes. */
@@ -57,6 +64,7 @@ export function Tooltip({
   size = 'm',
   type = 'inverted',
   tail = 'chevron',
+  dir,
   openDelay = 400,
   closeDelay = 150,
   disabled = false,
@@ -73,11 +81,20 @@ export function Tooltip({
     children,
     'tooltip',
   );
+  const [inheritedDirection, setInheritedDirection] = useState<LabTooltipDirection>('ltr');
+  useClientLayoutEffect(() => {
+    if (dir) return;
+    const trigger = triggerEl();
+    if (trigger)
+      return watchTooltipDirection(trigger.parentElement ?? trigger, setInheritedDirection);
+  }, [dir, triggerEl]);
   const api = useZag(tooltipModule, {
     id: useId(),
+    dir: dir ?? inheritedDirection,
     open,
     defaultOpen: open === undefined ? defaultOpen : undefined,
     interactive: true,
+    closeOnScroll: false,
     openDelay,
     closeDelay,
     disabled,

@@ -1,8 +1,8 @@
 /** Popover keeps consumer slots in place and floats through the native top layer. */
 import * as popoverMachine from '@zag-js/popover';
 import { type TemplateResult, css, html } from 'lit';
-import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { nativeOverlayModule } from '../../behaviors/native-overlay.js';
+import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
 import { LabElement } from '../../lit/lab-element.js';
 import { OverlayTrigger } from '../../lit/overlay-trigger.js';

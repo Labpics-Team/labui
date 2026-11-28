@@ -27,6 +27,8 @@ const SMOKE_SPECS = [
   'file-upload.spec.ts',
   'color-picker.spec.ts',
   'chat-parts.spec.ts',
+  'slider-variants.spec.ts',
+  'overlay-layers.spec.ts',
 ];
 
 const smoke = process.env.E2E_SMOKE === '1';
@@ -60,7 +62,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: /(?:material-lifecycle|optical-[\w-]+)\.spec\.ts$/,
+      testMatch: /(?:material-lifecycle|overlay-layers|optical-[\w-]+)\.spec\.ts$/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

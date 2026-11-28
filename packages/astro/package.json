@@ -32,17 +32,10 @@
     "./*.astro": "./src/astro/*.astro",
     "./package.json": "./package.json"
   },
-  "files": [
-    "dist",
-    "src/astro",
-    "LICENSE"
-  ],
-  "sideEffects": [
-    "**/*.astro",
-    "**/*.css"
-  ],
+  "files": ["dist", "src/astro", "LICENSE"],
+  "sideEffects": ["**/*.astro", "**/*.css"],
   "scripts": {
-    "build": "tsup",
+    "build": "node ../../scripts/packages/bundle.mjs && node ../../scripts/packages/dual-entry.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test": "vitest run",
     "prepack": "node ../../scripts/packages/prepare.mjs"

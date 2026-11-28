@@ -49,7 +49,7 @@ export const sliderDoc: ComponentDoc = {
       index: 1,
       name: 'Label',
       description:
-        'Names every interactive thumb. Large places the visible label inside the track; its two painted copies are decorative and do not duplicate the accessible name.',
+        'A readable label above every variant names each interactive thumb. Large also retains the author’s two-tone text inside the track; these extra painted copies do not duplicate the accessible name. The external label remains legible across the entire range.',
     },
     {
       index: 2,
@@ -75,6 +75,7 @@ export const sliderDoc: ComponentDoc = {
       'Adjust a bounded quantity directly. The visual variant is independent of orientation: orientation chooses the linear axis and keyboard axis; Circular always paints clockwise from the top. Use Number Input when exact typed values are the primary task.',
     dos: [
       'Supply an accessible label and meaningful min, max and step.',
+      'Keep the visible external label: the authored text inside Large is too faint to serve as the only readable label.',
       'Pass value only when the application owns accepted values; accept a request by supplying the new value.',
       'Use default-value for an uncontrolled form field. Reset restores its initial values without emitting a user change.',
       'Use variant="large" for the authored large track; size="l" is only a linear density extension.',

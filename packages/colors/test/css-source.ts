@@ -370,7 +370,12 @@ export function readsRuntimeData(node: ts.Node): boolean {
     return readsRuntimeData(node.expression);
   if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
     return readsRuntimeData(node.expression);
-  if (ts.isCallExpression(node)) return node.arguments.some(readsRuntimeData);
+  if (ts.isCallExpression(node))
+    return (
+      node.arguments.some(readsRuntimeData) ||
+      (ts.isPropertyAccessExpression(node.expression) &&
+        readsRuntimeData(node.expression.expression))
+    );
   if (ts.isBinaryExpression(node))
     return readsRuntimeData(node.left) || readsRuntimeData(node.right);
   if (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node))

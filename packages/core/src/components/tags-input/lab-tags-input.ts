@@ -51,8 +51,8 @@ import * as tagsInputMachine from '@zag-js/tags-input';
  * any JS upgrades it.
  */
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
-import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { rendererOwnedForm } from '../../behaviors/native-form.js';
+import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
 import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
@@ -457,8 +457,9 @@ export class LabTagsInput extends LabFormElement {
         cursor: pointer;
         transition: color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing), background-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
       }
+      .item[data-highlighted] .item-delete { color: inherit; }
       .item-delete:hover:not([data-disabled]) {
-        color: ${litVar('--lab-label-primary')};
+        color: ${litVar('--lab-label-on-neutral')};
         background-color: ${litVar('--lab-fill-neutral')};
       }
       .item-delete:focus-visible {

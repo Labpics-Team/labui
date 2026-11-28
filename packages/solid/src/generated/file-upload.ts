@@ -10,7 +10,7 @@ import '@labpics/ui-core/file-upload';
 import type { LabFileUpload } from '@labpics/ui-core/file-upload';
 
 /** Пропы <lab-file-upload>, взятые прямо из класса ядра (LabFileUpload). */
-export type FileUploadProps = Pick<LabFileUpload, 'value' | 'defaultValue' | 'accept' | 'maxFiles' | 'minFileSize' | 'maxFileSize' | 'allowDrop' | 'label' | 'description' | 'locale' | 'name' | 'messages' | 'disabled' | 'readonly' | 'required' | 'invalid' | 'error'>;
+export type FileUploadProps = Pick<LabFileUpload, 'value' | 'variant' | 'size' | 'defaultValue' | 'accept' | 'maxFiles' | 'minFileSize' | 'maxFileSize' | 'allowDrop' | 'label' | 'description' | 'locale' | 'name' | 'messages' | 'disabled' | 'readonly' | 'required' | 'invalid' | 'error'>;
 
 /** <FileUpload> — тонкая Solid-обёртка над <lab-file-upload>. */
 export const FileUpload: LabSolidComponent<FileUploadProps, 'value-change'> = createLabComponent<
@@ -19,6 +19,8 @@ export const FileUpload: LabSolidComponent<FileUploadProps, 'value-change'> = cr
 >('lab-file-upload', {
   specs: [
     { name: 'value', attr: 'value', kind: 'prop' },
+    { name: 'variant', attr: 'variant', kind: 'string' },
+    { name: 'size', attr: 'size', kind: 'string' },
     { name: 'defaultValue', attr: 'defaultValue', kind: 'prop' },
     { name: 'accept', attr: 'accept', kind: 'string' },
     { name: 'maxFiles', attr: 'max-files', kind: 'string' },

@@ -23,7 +23,14 @@ const kotlinString = (value) => JSON.stringify(value).replaceAll('$', '\\$');
 // Authored component contours use explicit absolute commands. Reject unsupported
 // input at generation time instead of parsing or silently losing it at mount.
 function authoredPath(prefix, data) {
-  const commands = { M: ['moveTo', 2], L: ['lineTo', 2], C: ['cubicTo', 6], Z: ['close', 0] };
+  const commands = {
+    M: ['moveTo', 2],
+    L: ['lineTo', 2],
+    H: ['lineTo', 1],
+    V: ['lineTo', 1],
+    C: ['cubicTo', 6],
+    Z: ['close', 0],
+  };
   const tokens = [];
   let end = 0;
   for (const match of data.matchAll(/[A-Za-z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g)) {
@@ -35,14 +42,23 @@ function authoredPath(prefix, data) {
   if (!/^[\s,]*$/.test(data.slice(end)) || tokens[0] !== 'M' || tokens.at(-1) !== 'Z')
     throw new Error(`${prefix}: expected a closed absolute path`);
   const body = [];
+  let point = [0, 0];
+  let subpath = point;
   for (let index = 0; index < tokens.length; ) {
     const command = tokens[index++];
     const operation = commands[command];
     if (!operation) throw new Error(`${prefix}: unsupported path command ${command}`);
     const [method, count] = operation;
-    const values = tokens.slice(index, index + count).map(Number);
+    let values = tokens.slice(index, index + count).map(Number);
     if (values.length !== count || values.some((value) => !Number.isFinite(Math.fround(value))))
       throw new Error(`${prefix}: invalid operands for ${command}`);
+    if (command === 'H') values = [values[0], point[1]];
+    if (command === 'V') values = [point[0], values[0]];
+    if (command === 'Z') point = subpath;
+    else {
+      point = values.slice(-2);
+      if (command === 'M') subpath = point;
+    }
     body.push(`        ${method}(${values.map((value) => `${value}f`).join(', ')})`);
     index += count;
   }

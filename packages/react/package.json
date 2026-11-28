@@ -31,15 +31,10 @@
     },
     "./package.json": "./package.json"
   },
-  "files": [
-    "dist",
-    "LICENSE"
-  ],
-  "sideEffects": [
-    "**/*.css"
-  ],
+  "files": ["dist", "LICENSE"],
+  "sideEffects": ["**/*.css"],
   "scripts": {
-    "build": "tsup",
+    "build": "node ../../scripts/packages/bundle.mjs && node ../../scripts/packages/dual-entry.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test": "node --test test/*.test.mjs",
     "prepack": "node ../../scripts/packages/prepare.mjs"

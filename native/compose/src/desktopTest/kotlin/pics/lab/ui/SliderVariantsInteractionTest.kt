@@ -74,7 +74,8 @@ class SliderVariantsInteractionTest {
         } } }
         val track = compose.onNodeWithTag("large")
         val thumb = compose.onNodeWithContentDescription("Volume")
-        track.assertHeightIsEqualTo(56.dp)
+        // The 56 dp track retains a visible 12 dp caption and an 8 dp field gap.
+        track.assertHeightIsEqualTo(76.dp)
         thumb.assertWidthIsEqualTo(3.dp).assertHeightIsEqualTo(16.dp)
         track.performTouchInput { click(Offset(width / 2f - width * 13.5f / 320f, centerY)) }
         compose.runOnIdle { assertEquals(listOf(50f), value); value = listOf(25f); direction = LayoutDirection.Rtl }
@@ -82,9 +83,12 @@ class SliderVariantsInteractionTest {
         compose.runOnIdle { assertEquals(listOf(26f), value) }
         track.performTouchInput { click(Offset(1f, centerY)) }
         compose.runOnIdle { assertEquals(listOf(100f), value); orientation = LabSliderOrientation.Vertical; direction = LayoutDirection.Ltr }
-        track.assertHeightIsEqualTo(240.dp)
+        track.assertHeightIsEqualTo(260.dp)
         thumb.assertWidthIsEqualTo(16.dp).assertHeightIsEqualTo(3.dp)
-        track.performTouchInput { click(Offset(centerX, height / 2f + height * 13.5f / 240f)) }
+        track.performTouchInput {
+            val paintedHeight = width * 240f / 56f
+            click(Offset(centerX, height - paintedHeight / 2f + paintedHeight * 13.5f / 240f))
+        }
         compose.runOnIdle { assertEquals(listOf(50f), value) }
         thumb.performKeyInput { pressKey(Key.DirectionUp) }
         compose.runOnIdle { assertEquals(listOf(51f), value) }

@@ -2,6 +2,7 @@ import * as fileUpload from '@zag-js/file-upload';
 import { VanillaMachine, normalizeProps } from '@zag-js/vanilla';
 import { type TemplateResult, css, html, isServer, nothing, unsafeCSS } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type { SchemaOf } from '../../behaviors/types.js';
 import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
@@ -10,21 +11,31 @@ import {
   type LabFileChangeDetails,
   type LabFileRejection,
   type LabFileUploadMessages,
+  type LabFileUploadSize,
+  type LabFileUploadVariant,
   acceptedFileValue,
+  fileArtworkSvg,
   fileChangeHandlers,
+  fileDropBorderSvg,
   fileErrorText,
+  fileIconSvg,
   fileLimitsValid,
   fileUploadKey,
   fileUploadMessages,
   syncFileInput,
 } from './contract.js';
 import { fileUploadCss } from './styles.js';
+const artwork = fileArtworkSvg('lab-file');
+const fileGlyph = fileIconSvg();
+const dropBorder = fileDropBorderSvg();
 
 type Schema = SchemaOf<fileUpload.Service>;
 /** File selection and constraints; uploading belongs to the application's transport. */
 export class LabFileUpload extends LabFormElement {
   static override properties = {
     value: { attribute: false },
+    variant: { reflect: true },
+    size: { reflect: true },
     defaultValue: { attribute: false },
     accept: {},
     maxFiles: { type: Number, attribute: 'max-files' },
@@ -45,6 +56,8 @@ export class LabFileUpload extends LabFormElement {
     rejections: { state: true },
   };
   declare value: readonly File[] | null;
+  declare variant: LabFileUploadVariant;
+  declare size: LabFileUploadSize;
   declare defaultValue: readonly File[];
   declare accept: string;
   declare maxFiles: number;
@@ -72,6 +85,8 @@ export class LabFileUpload extends LabFormElement {
   constructor() {
     super();
     this.value = null;
+    this.variant = 'dropzone';
+    this.size = 'm';
     this.defaultValue = [];
     this.accept = '';
     this.maxFiles = 1;
@@ -183,14 +198,31 @@ export class LabFileUpload extends LabFormElement {
     const text = this.text;
     const api = this.api;
     const disabled = this.effectiveDisabled;
-    return html`<div data-lab-file-upload ?data-disabled=${disabled}>
+    const names = files.map((file) => file.name).join(', ');
+    const triggerLabel = `${text.choose}: ${this.label}${names ? `. ${names}` : ''}`;
+    return html`<div data-lab-file-upload data-variant=${this.variant} data-size=${this.size} ?data-disabled=${disabled}>
       <input id="lab-file-input" class="lab-file-input" type="file" tabindex="-1" aria-hidden="true"
         accept=${this.accept} ?multiple=${this.maxFiles > 1} ?disabled=${disabled} ?required=${this.required && !this.readonly}>
+      <span class="lab-file-a11y" id="lab-file-label">${this.label}${this.required ? ' *' : ''}</span>
+      <p class=${this.description ? 'lab-file-description' : 'lab-file-a11y'} id="lab-file-description">${this.description || text.drop}</p>
       <div class="lab-file-zone" role="group" aria-labelledby="lab-file-label" aria-describedby="lab-file-description" ?data-invalid=${this.invalid}
-        aria-disabled=${disabled || this.readonly ? 'true' : nothing}>
-        <h3 class="lab-file-label" id="lab-file-label">${this.label}${this.required ? ' *' : ''}</h3>
-        <p class="lab-file-description" id="lab-file-description">${this.description || text.drop}</p>
-        <lab-button type="neutral" kind="border" ?disabled=${disabled || this.readonly} @click=${() => api.openFilePicker()}>${text.choose}</lab-button>
+        ?data-has-files=${files.length > 0} ?data-disabled=${disabled} aria-disabled=${disabled || this.readonly ? 'true' : nothing}>
+        ${unsafeHTML(dropBorder)}
+        ${
+          this.variant === 'input'
+            ? html`<button type="button" class="lab-file-compact" data-file-trigger aria-label=${triggerLabel}
+          ?disabled=${disabled || this.readonly} @click=${() => api.openFilePicker()}>
+          ${files.length ? unsafeHTML(fileGlyph) : html`<span class="lab-file-choice">${text.choose}</span>`}
+          <span class="lab-file-summary" title=${names}>${names || text.empty}</span></button>`
+            : files.length
+              ? html`<button type="button" class="lab-file-selected" data-file-trigger aria-label=${triggerLabel}
+            ?disabled=${disabled || this.readonly} @click=${() => api.openFilePicker()}>
+            ${unsafeHTML(artwork)}<span class="lab-file-label">${names}</span></button>`
+              : html`${unsafeHTML(artwork)}<h3 class="lab-file-label">${this.label}${this.required ? ' *' : ''}</h3>
+            <p class="lab-file-or">${text.or}</p>
+            <lab-button class="lab-file-browse" data-file-trigger type="accent" kind="fill" size="l" ?disabled=${disabled || this.readonly}
+              @click=${() => api.openFilePicker()}>${text.choose}</lab-button>`
+        }
       </div>
       <ul class="lab-file-list" aria-label=${this.label}>${repeat(
         files,
@@ -201,7 +233,7 @@ export class LabFileUpload extends LabFormElement {
           @click=${() => api.deleteFile(file)}>${text.remove}</lab-button>
       </li>`,
       )}</ul>
-      ${files.length ? html`<lab-button type="neutral" kind="ghost" size="s" ?disabled=${disabled || this.readonly} @click=${() => this.clear()}>${text.clear}</lab-button>` : html`<p class="lab-file-empty">${text.empty}</p>`}
+      ${files.length ? html`<lab-button type="neutral" kind="ghost" size="s" ?disabled=${disabled || this.readonly} @click=${() => this.clear()}>${text.clear}</lab-button>` : nothing}
       <output class="lab-file-errors">${this.rejections.map((rejection) => html`<span class="lab-file-rejection">${rejection.file.name}: ${rejection.errors.map((error) => fileErrorText(error, text)).join(' ')}</span>`)}</output>
       ${this.invalid ? html`<p class="lab-file-errors" role="alert">${this.error || text.invalid}</p>` : nothing}
     </div>`;
@@ -220,7 +252,7 @@ export class LabFileUpload extends LabFormElement {
         event.stopPropagation();
         if (this.readonly) event.preventDefault();
       },
-      onFocus: () => this.renderRoot.querySelector<HTMLElement>('lab-button')?.focus(),
+      onFocus: () => this.renderRoot.querySelector<HTMLElement>('[data-file-trigger]')?.focus(),
     });
     const dropProps = api.getDropzoneProps({ disableClick: true });
     this.controller.spread(zone, {
@@ -248,7 +280,7 @@ export class LabFileUpload extends LabFormElement {
       : !this.readonly && this.required && !files.length
         ? this.text.required
         : '';
-    const trigger = this.renderRoot.querySelector<HTMLElement>('lab-button');
+    const trigger = this.renderRoot.querySelector<HTMLElement>('[data-file-trigger]');
     this.internals?.setValidity(
       error && !this.effectiveDisabled && !this.readonly ? { customError: true } : {},
       error,

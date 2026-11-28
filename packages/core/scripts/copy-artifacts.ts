@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { accordionCss } from '../src/components/accordion/styles.js';
+import { alertDialogCss } from '../src/components/alert-dialog/styles.js';
 import { alertCss } from '../src/components/alert/styles.js';
 import { avatarCss } from '../src/components/avatar/styles.js';
 import { badgeCss } from '../src/components/badge/styles.js';
@@ -98,6 +99,7 @@ function main(): void {
   writeFileSync(join(dist, 'drag-button.css'), dragButtonCss);
   writeFileSync(join(dist, 'charts.css'), chartsCss);
   writeFileSync(join(dist, 'alert.css'), alertCss);
+  writeFileSync(join(dist, 'alert-dialog.css'), alertDialogCss);
   writeFileSync(join(dist, 'timeline.css'), timelineCss);
   writeFileSync(join(dist, 'chat-bubble.css'), chatBubbleCss);
   writeFileSync(join(dist, 'tooltip.css'), tooltipCss);

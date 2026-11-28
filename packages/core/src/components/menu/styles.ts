@@ -2,12 +2,13 @@ import { menubarProfile as bar, contextMenuProfile as p } from '@labpics/ui-toke
 
 const rem = (px: number) => `${px / 16}rem`;
 
-export const actionMenuCss = `
+export const actionMenuCss = [
+  `
 .lab-action-menu-positioner { z-index: var(--lab-z-dropdown, 900); margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; }
 .lab-action-menu {
   --lab-surface-stroke-width: ${rem(p.stroke)};
   --lab-surface-stroke-color: var(--lab-${p.roles.border});
-  box-sizing: border-box; inline-size: var(--lab-menu-width, ${rem(p.width)});
+  box-sizing: border-box; inline-size: ${rem(p.width)};
   max-inline-size: calc(100vw - 1rem); max-block-size: min(var(--available-height, 100vh), 32rem);
   overflow-y: auto; overscroll-behavior: contain;
   margin: 0; padding: ${rem(p.padding)}; border: 0; border-radius: ${rem(p.radius)};
@@ -64,8 +65,11 @@ export const actionMenuCss = `
 .lab-menubar-item:hover:not(:disabled) { background: var(--lab-${bar.roles.hover}); }
 .lab-menubar-item[aria-expanded="true"] { border-radius: ${rem(bar.item.activeRadius)}; background: var(--lab-${bar.roles.active}); color: var(--lab-${bar.roles.activeLabel}); }
 .lab-menubar-item:disabled { color: var(--lab-${bar.roles.disabled}); cursor: default; }
+`,
+  `
 @media (forced-colors: active) {
   .lab-action-menu, .lab-menubar { outline: 1px solid CanvasText; }
   .lab-action-menu-item[data-highlighted], .lab-menubar-item[aria-expanded="true"] { outline: 1px solid Highlight; }
 }
-`;
+`,
+].join('');

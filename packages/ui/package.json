@@ -8,15 +8,8 @@
   "main": "./dist/lit/index.cjs",
   "module": "./dist/lit/index.js",
   "types": "./dist/lit/index.d.ts",
-  "files": [
-    "dist",
-    "LICENSE"
-  ],
-  "sideEffects": [
-    "**/*.css",
-    "**/*.astro",
-    "./dist/lit/**"
-  ],
+  "files": ["dist", "LICENSE"],
+  "sideEffects": ["**/*.css", "**/*.astro", "./dist/lit/**"],
   "scripts": {
     "generate": "node scripts/build.mjs --manifest",
     "check-generated": "node scripts/build.mjs --check",
@@ -1072,6 +1065,28 @@
     },
     "./lit/pin-input.css": "./dist/lit/pin-input.css",
     "./pin-input.css": "./dist/lit/pin-input.css",
+    "./lit/alert-dialog.css": "./dist/lit/alert-dialog.css",
+    "./alert-dialog.css": "./dist/lit/alert-dialog.css",
+    "./lit/alert-dialog/runtime": {
+      "import": {
+        "types": "./dist/lit/alert-dialog/runtime.d.ts",
+        "default": "./dist/lit/alert-dialog/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/alert-dialog/runtime.d.cts",
+        "default": "./dist/lit/alert-dialog/runtime.cjs"
+      }
+    },
+    "./alert-dialog/runtime": {
+      "import": {
+        "types": "./dist/lit/alert-dialog/runtime.d.ts",
+        "default": "./dist/lit/alert-dialog/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/alert-dialog/runtime.d.cts",
+        "default": "./dist/lit/alert-dialog/runtime.cjs"
+      }
+    },
     "./materials": {
       "import": {
         "types": "./dist/materials/index.d.ts",

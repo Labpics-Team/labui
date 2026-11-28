@@ -34,15 +34,15 @@ import {
   fieldPartIds,
 } from '@labpics/ui-core';
 import {
-  rendererOwnedForm,
-  numberInputValidationMessage,
   type MachineModule,
   type SchemaOf,
+  numberInputValidationMessage,
+  rendererOwnedForm,
 } from '@labpics/ui-core';
 import * as numberInputMachine from '@zag-js/number-input';
 import { type ReactNode, useId, useRef, useState } from 'react';
-import { useZag } from './use-zag.js';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
+import { useZag } from './use-zag.js';
 import './number-input.css';
 
 export type { LabFieldSize as LabNumberInputSize, LabFieldType as LabNumberInputType };

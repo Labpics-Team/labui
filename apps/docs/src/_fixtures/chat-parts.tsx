@@ -9,6 +9,7 @@ import { ChatBubble } from '@labpics/ui-react/chat-bubble';
 import { Tooltip } from '@labpics/ui-react/tooltip';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { makeChatMediaExample } from '../examples/chat-media.js';
 import { requiredElement } from './required-element';
 
 const poster = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 560 560"><rect width="560" height="560" fill="#16272e"/><circle cx="365" cy="175" r="150" fill="#246060"/><path d="M0 430L180 250L365 470L560 340V560H0Z" fill="#26504d"/></svg>')}`;
@@ -69,8 +70,8 @@ requiredElement('.message', root).append(message);
 const tooltip = document.createElement('lab-tooltip');
 tooltip.textContent = 'Подсказка';
 tooltip.content = 'Действие обрабатывает приложение';
-tooltip.type = 'neutral';
-tooltip.placement = 'top';
+tooltip.type = 'inverted';
+tooltip.placement = 'top-start';
 tooltip.openDelay = 0;
 requiredElement('.tooltip-example', root).append(tooltip);
 requiredElement<HTMLSelectElement>('[data-quantity]', root).addEventListener('change', (event) => {
@@ -84,6 +85,7 @@ requiredElement('[data-progress]', root).addEventListener('click', () => {
 });
 requiredElement('[data-rtl]', root).addEventListener('click', () => {
   message.dir = message.dir === 'rtl' ? 'ltr' : 'rtl';
+  requiredElement<HTMLElement>('.tooltip-example', root).dir = message.dir;
 });
 requiredElement('[data-tail]', root).addEventListener('click', () => {
   tooltip.tail = tooltip.tail === 'chevron' ? 'bubble' : 'chevron';
@@ -174,12 +176,12 @@ function Harness() {
         />
       </div>
       <output data-request="">{request}</output>
-      <div className="tooltip-example" data-edge={edge ? '' : undefined}>
+      <div className="tooltip-example" data-edge={edge ? '' : undefined} dir={rtl ? 'rtl' : 'ltr'}>
         <Tooltip
           content="Действие обрабатывает приложение"
-          type="neutral"
+          type="inverted"
           tail={bubble ? 'bubble' : 'chevron'}
-          placement="top"
+          placement="top-start"
           openDelay={0}
         >
           Подсказка
@@ -189,3 +191,4 @@ function Harness() {
   );
 }
 createRoot(requiredElement('#react-root')).render(<Harness />);
+requiredElement('#documented-example').append(makeChatMediaExample());

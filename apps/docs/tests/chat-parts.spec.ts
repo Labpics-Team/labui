@@ -1,4 +1,8 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+const artifactDirectory = process.env.LABUI_CHAT_ARTIFACTS;
+if (artifactDirectory) mkdirSync(artifactDirectory, { recursive: true });
 
 for (const renderer of ['lit', 'react']) {
   test.describe(`${renderer} authored chat parts and tooltip`, () => {
@@ -31,6 +35,10 @@ for (const renderer of ['lit', 'react']) {
       const play = root.locator('.lab-chat-play');
       await expect(play).toHaveCSS('width', '48px');
       await expect(play.locator('svg')).toHaveCSS('width', '20px');
+      if (artifactDirectory)
+        await root
+          .locator('.message')
+          .screenshot({ path: join(artifactDirectory, `${renderer}-media.png`) });
       await play.hover();
       await expect(play).toHaveCSS('width', '64px');
       await expect(play.locator('svg')).toHaveCSS('width', '32px');
@@ -90,7 +98,6 @@ for (const renderer of ['lit', 'react']) {
     test('renders the authored tooltip tail and preserves focus on Escape', async ({ page }) => {
       const root = page.locator(`#${renderer}-root`);
       const trigger = root.getByRole('button', { name: 'Подсказка', exact: true });
-      await trigger.scrollIntoViewIfNeeded();
       await page.keyboard.press('Tab');
       await trigger.focus();
       const content = root.getByRole('tooltip');
@@ -101,9 +108,38 @@ for (const renderer of ['lit', 'react']) {
       await expect(content).toHaveCSS('font-size', '16px');
       await expect(content.locator('.lab-tooltip-arrow')).toHaveCSS('width', '28px');
       await expect(content.locator('.lab-tooltip-arrow-tip')).toHaveCSS('height', '29px');
+      if (artifactDirectory) {
+        const box = await content.boundingBox();
+        const viewport = page.viewportSize();
+        if (box && viewport) {
+          const x = Math.max(0, box.x - 24);
+          const y = Math.max(0, box.y - 24);
+          await page.screenshot({
+            path: join(artifactDirectory, `${renderer}-tooltip.png`),
+            clip: {
+              x,
+              y,
+              width: Math.min(box.width + 48, viewport.width - x),
+              height: Math.min(box.height + 48, viewport.height - y),
+            },
+          });
+        }
+      }
       await trigger.press('Escape');
       await expect(content).toBeHidden();
       await expect(trigger).toBeFocused();
+    });
+    test('follows an inherited direction scope after a dynamic RTL change', async ({ page }) => {
+      const root = page.locator(`#${renderer}-root`);
+      await root.getByRole('button', { name: 'RTL', exact: true }).click();
+      await page.keyboard.press('Tab');
+      await root.getByRole('button', { name: 'Подсказка', exact: true }).focus();
+      await expect(root.getByRole('tooltip')).toHaveAttribute('dir', 'rtl');
+      await expect(root.getByRole('tooltip')).toHaveAttribute('data-placement', 'top-start');
+      await root.getByRole('button', { name: 'RTL', exact: true }).click();
+      await page.keyboard.press('Tab');
+      await root.getByRole('button', { name: 'Подсказка', exact: true }).focus();
+      await expect(root.getByRole('tooltip')).toHaveAttribute('dir', 'ltr');
     });
     test('flips the Bubble tail with the positioned surface at the viewport edge', async ({
       page,
@@ -127,3 +163,26 @@ for (const renderer of ['lit', 'react']) {
     });
   });
 }
+test('the documented media example accepts application requests and exposes all attachment parts', async ({
+  page,
+}) => {
+  await page.goto('/_fixtures/chat-parts.html');
+  const root = page.locator('#documented-example');
+  await root.getByLabel('Количество вложений').selectOption('4');
+  await expect(root.locator('.lab-chat-media-item')).toHaveCount(4);
+  await root.getByRole('button', { name: 'Воспроизвести: Обновление макета' }).click();
+  await expect(
+    root.getByRole('button', { name: 'Приостановить: Обновление макета' }),
+  ).toBeVisible();
+  const paths = new Set<string>();
+  for (const kind of ['document', 'video', 'file', 'image']) {
+    await root.getByLabel('Тип вложения').selectOption(kind);
+    const button = root.getByRole('button', { name: 'Открыть: Комментарий дизайнера' });
+    await button.click();
+    await expect(root.locator('output')).toContainText('запрос открытия');
+    const path = await button.locator('svg path').getAttribute('d');
+    if (!path) throw new Error('Missing authored attachment icon');
+    paths.add(path);
+  }
+  expect(paths.size).toBe(4);
+});

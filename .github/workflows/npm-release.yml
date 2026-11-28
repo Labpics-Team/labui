@@ -49,6 +49,12 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
+      - name: Install npm with Trusted Publishing dist-tag support
+        run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
+
+      - name: Verify publication and promotion without network effects
+        run: node --test scripts/release/publish.test.mjs
+
       - name: Install the recorded dependencies
         run: pnpm install --frozen-lockfile
 

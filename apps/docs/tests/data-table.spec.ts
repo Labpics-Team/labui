@@ -5,6 +5,29 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const renderer of ['lit', 'react']) {
+  test(`${renderer}: ordinary CSS size bounds the viewport while the header stays fixed`, async ({
+    page,
+  }) => {
+    const host = page.getByTestId(renderer);
+    const root = host.locator(renderer === 'lit' ? 'lab-data-table' : '[data-lab-data-table]');
+    await root.evaluate((element, renderer) => {
+      (element as HTMLElement).style.maxBlockSize = '180px';
+      element.setAttribute(renderer === 'lit' ? 'sticky-header' : 'data-sticky-header', '');
+    }, renderer);
+    const viewport = host.getByRole('region', { name: 'Счета участников' });
+    await expect
+      .poll(() => viewport.evaluate((el) => el.scrollHeight > el.clientHeight))
+      .toBe(true);
+    expect(await root.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThanOrEqual(181);
+    const header = viewport.locator('thead th').first();
+    const before = await header.evaluate((el) => el.getBoundingClientRect().top);
+    await viewport.evaluate((el) => {
+      el.scrollTop = 80;
+    });
+    await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await header.evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(before, 1);
+  });
+
   test(`${renderer}: controlled selection, mixed state and page changes preserve record identity`, async ({
     page,
   }) => {

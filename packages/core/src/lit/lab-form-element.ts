@@ -1,5 +1,5 @@
-import { LabElement } from './lab-element.js';
 import type { PropertyDeclarations } from 'lit';
+import { LabElement } from './lab-element.js';
 
 /** The browser owns form association, disabled fieldsets and cancelled resets.
  * Each field projects its accepted value/validity and restores its own state.

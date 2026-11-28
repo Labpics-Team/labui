@@ -14,6 +14,7 @@ import {
   type LabTooltipType,
   tooltipArrowTipStyle,
   tooltipGutter,
+  watchTooltipDirection,
 } from './contract.js';
 import { tooltipCss } from './styles.js';
 export type { LabTooltipTail, LabTooltipType } from './contract.js';
@@ -50,6 +51,7 @@ export class LabTooltip extends LabElement {
     size: { reflect: true },
     type: { reflect: true },
     tail: { reflect: true },
+    resolvedDirection: { state: true },
     /** Tooltip body text (the simple case). For rich content use slot="content". */
     content: {},
     /** Delay in ms before the tooltip opens on hover/focus. */
@@ -70,6 +72,8 @@ export class LabTooltip extends LabElement {
   declare size: LabTooltipSize;
   declare type: LabTooltipType;
   declare tail: LabTooltipTail;
+  private declare resolvedDirection: 'ltr' | 'rtl';
+  private stopDirection?: () => void;
   declare content: string;
   declare openDelay: number;
   declare closeDelay: number;
@@ -89,6 +93,7 @@ export class LabTooltip extends LabElement {
     this.size = 'm';
     this.type = 'inverted';
     this.tail = 'chevron';
+    this.resolvedDirection = 'ltr';
     this.content = '';
     this.openDelay = 400;
     this.closeDelay = 150;
@@ -99,9 +104,12 @@ export class LabTooltip extends LabElement {
     // ancestors with the content staying inside the shadow root (no portal).
     this.machineCtl = this.runMachine(tooltipModule, () => ({
       id: this.machineId,
+      dir: this.resolvedDirection,
       open: this.open ?? undefined,
       defaultOpen: this.open === null ? (this.resumeOpen ?? this.defaultOpen) : undefined,
       interactive: true,
+      // Keyboard focus may scroll the trigger into view; keep that description open.
+      closeOnScroll: false,
       openDelay: this.openDelay,
       closeDelay: this.closeDelay,
       disabled: this.disabled,
@@ -146,7 +154,15 @@ export class LabTooltip extends LabElement {
       return this.open ?? this.defaultOpen;
     }
   }
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.stopDirection = watchTooltipDirection(this, (direction) => {
+      this.resolvedDirection = direction;
+    });
+  }
   override disconnectedCallback(): void {
+    this.stopDirection?.();
+    this.stopDirection = undefined;
     if (this.open === null) this.resumeOpen = this.machineCtl.api.open;
     this.boundary?.dispose();
     this.boundary = undefined;

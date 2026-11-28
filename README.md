@@ -11,7 +11,7 @@
 Цвет вычисляет [Lab Colors](https://github.com/Labpics-Team/lab-colors),
 движение исполняет [Lab Motion](https://github.com/Labpics-Team/lab-motion).
 
-[Живой каталог компонентов](https://labpics-team.github.io/labui/components.html) ·
+[Живой каталог компонентов](https://ui.lab.pics/components.html) ·
 [Web SDK и установка](docs/how-to/use-components.md) ·
 [Compose SDK](native/compose/DISTRIBUTION.md)
 

@@ -7,18 +7,23 @@ const glyph = (direction?: 'ascending' | 'descending') => {
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${g.viewBox} ${g.viewBox}"><path transform="translate(${g.x} ${g.y})" d="${data}"/></svg>`)}")`;
 };
 
+const structuralCss = `
+.lab-data-table-scroll { isolation: isolate; }
+.lab-data-table-scroll thead th { z-index: 1; }
+`;
+
 /** One cell geometry and typography for Lit, React and their composed content. */
-export const dataTableCss = `
+export const dataTableCss = [
+  `${structuralCss}
 [data-lab-data-table] {
   --_table-height: ${rem(p.sizes.m.height)};
   display: flex; flex-direction: column; gap: ${rem(p.gap)};
-  min-inline-size: 0; max-inline-size: 100%;
+  min-inline-size: 0; max-inline-size: 100%; min-block-size: 0;
   color: var(--lab-${p.roles.label}); font-family: var(--lab-font-family);
 }
 [data-lab-data-table][data-size="s"] { --_table-height: ${rem(p.sizes.s.height)}; }
 .lab-data-table-scroll {
-  min-inline-size: 0; max-inline-size: 100%; overflow: auto;
-  max-block-size: var(--lab-data-table-max-height, none);
+  min-inline-size: 0; max-inline-size: 100%; min-block-size: 0; overflow: auto;
   overscroll-behavior: contain;
   border: ${rem(p.strokeWidth)} solid var(--lab-${p.roles.border});
   border-radius: ${rem(p.radius)}; background: var(--lab-${p.roles.primary});
@@ -46,7 +51,7 @@ export const dataTableCss = `
   line-height: ${p.cell.caption.lineHeight / p.cell.caption.fontSize};
   font-weight: ${p.cell.caption.fontWeight}; letter-spacing: ${rem(p.cell.caption.letterSpacing)};
 }
-[data-lab-data-table][data-sticky-header] thead th { position: sticky; inset-block-start: 0; z-index: 1; }
+[data-lab-data-table][data-sticky-header] thead th { position: sticky; inset-block-start: 0; }
 .lab-data-table-table tbody [data-level="primary"] { --_table-level: var(--lab-${p.roles.primary}); }
 .lab-data-table-table tbody [data-level="secondary"] { --_table-level: var(--lab-${p.roles.secondary}); }
 .lab-data-table-table tbody [data-level="tertiary"] { --_table-level: var(--lab-${p.roles.tertiary}); }
@@ -93,9 +98,12 @@ export const dataTableCss = `
 .lab-data-table-bar:empty { display: none; }
 .lab-data-table-summary { margin: 0; }
 .lab-data-table-empty { padding: ${rem(p.gap)} !important; text-align: center !important; color: var(--lab-${p.roles.caption}); font-size: ${rem(p.cell.label.fontSize)}; line-height: ${p.cell.label.lineHeight / p.cell.label.fontSize}; }
+`,
+  `
 @media (forced-colors: active) {
   .lab-data-table-scroll, .lab-data-table-table :is(th, td) { border-color: CanvasText; }
   .lab-data-table-sort-glyph { forced-color-adjust: none; background: ButtonText; }
   .lab-data-table-scroll:focus-visible, .lab-data-table-sort:focus-visible { outline-color: Highlight; }
 }
-`;
+`,
+].join('');

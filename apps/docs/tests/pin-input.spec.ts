@@ -91,7 +91,7 @@ test('authored cells share 48×56 geometry, 12px gap and an 8px masked dot', asy
       reactSegment(page, 'react-neutral', 0),
       reactSegment(page, 'react-masked', 0),
     ],
-  ]) {
+  ] as const) {
     await expect(segment).toBeVisible();
     const shape = await segment.evaluate((element) => {
       const rect = element.getBoundingClientRect();

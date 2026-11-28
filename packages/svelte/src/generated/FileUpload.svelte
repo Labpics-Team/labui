@@ -13,6 +13,8 @@
   /** Пропы <lab-file-upload> — типы взяты прямо из класса ядра (LabFileUpload). */
   interface Props {
     value?: LabFileUpload['value'];
+    variant?: LabFileUpload['variant'];
+    size?: LabFileUpload['size'];
     defaultValue?: LabFileUpload['defaultValue'];
     accept?: LabFileUpload['accept'];
     maxFiles?: LabFileUpload['maxFiles'];
@@ -35,10 +37,12 @@
     [key: string]: unknown;
   }
 
-  let { value: labInput0, defaultValue: labInput1, accept: labInput2, maxFiles: labInput3, minFileSize: labInput4, maxFileSize: labInput5, allowDrop: labInput6, label: labInput7, description: labInput8, locale: labInput9, name: labInput10, messages: labInput11, disabled: labInput12, readonly: labInput13, required: labInput14, invalid: labInput15, error: labInput16, onValueChange: labInput17, children: labInput18, slots: labInput19, ...rest }: Props = $props();
+  let { value: labInput0, variant: labInput1, size: labInput2, defaultValue: labInput3, accept: labInput4, maxFiles: labInput5, minFileSize: labInput6, maxFileSize: labInput7, allowDrop: labInput8, label: labInput9, description: labInput10, locale: labInput11, name: labInput12, messages: labInput13, disabled: labInput14, readonly: labInput15, required: labInput16, invalid: labInput17, error: labInput18, onValueChange: labInput19, children: labInput20, slots: labInput21, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'value', attr: 'value', kind: 'prop' },
+    { name: 'variant', attr: 'variant', kind: 'string' },
+    { name: 'size', attr: 'size', kind: 'string' },
     { name: 'defaultValue', attr: 'defaultValue', kind: 'prop' },
     { name: 'accept', attr: 'accept', kind: 'string' },
     { name: 'maxFiles', attr: 'max-files', kind: 'string' },
@@ -58,17 +62,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-file-upload', {
-    specs, props: { value: labInput0, defaultValue: labInput1, accept: labInput2, maxFiles: labInput3, minFileSize: labInput4, maxFileSize: labInput5, allowDrop: labInput6, label: labInput7, description: labInput8, locale: labInput9, name: labInput10, messages: labInput11, disabled: labInput12, readonly: labInput13, required: labInput14, invalid: labInput15, error: labInput16 }, attributes: rest,
+    specs, props: { value: labInput0, variant: labInput1, size: labInput2, defaultValue: labInput3, accept: labInput4, maxFiles: labInput5, minFileSize: labInput6, maxFileSize: labInput7, allowDrop: labInput8, label: labInput9, description: labInput10, locale: labInput11, name: labInput12, messages: labInput13, disabled: labInput14, readonly: labInput15, required: labInput16, invalid: labInput17, error: labInput18 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput19 });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput21 });
 
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'value-change': labInput17 }));
+  $effect(() => forwardEvents(el, { 'value-change': labInput19 }));
 </script>
 
-<lab-file-upload bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { value: labInput0, defaultValue: labInput1, accept: labInput2, maxFiles: labInput3, minFileSize: labInput4, maxFileSize: labInput5, allowDrop: labInput6, label: labInput7, description: labInput8, locale: labInput9, name: labInput10, messages: labInput11, disabled: labInput12, readonly: labInput13, required: labInput14, invalid: labInput15, error: labInput16 } } }}>
+<lab-file-upload bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { value: labInput0, variant: labInput1, size: labInput2, defaultValue: labInput3, accept: labInput4, maxFiles: labInput5, minFileSize: labInput6, maxFileSize: labInput7, allowDrop: labInput8, label: labInput9, description: labInput10, locale: labInput11, name: labInput12, messages: labInput13, disabled: labInput14, readonly: labInput15, required: labInput16, invalid: labInput17, error: labInput18 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

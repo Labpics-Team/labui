@@ -43,12 +43,12 @@ import {
   fieldErrorIsActive,
   fieldPartIds,
 } from '@labpics/ui-core';
+import { rendererOwnedForm } from '@labpics/ui-core';
 import { tagsInputTranslations } from '@labpics/ui-core/tags-input';
 import * as tagsInputMachine from '@zag-js/tags-input';
-import { rendererOwnedForm } from '@labpics/ui-core';
 import { type ReactNode, useId, useRef, useState } from 'react';
-import { useZag } from './use-zag.js';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
+import { useZag } from './use-zag.js';
 import '@labpics/ui-core/control-geometry.css';
 import './tags-input.css';
 

@@ -15,6 +15,9 @@ fun FileUploadExample() {
             limits = LabFileLimits(accept = listOf(".pdf", "image/*"), maxFiles = 3, maxFileSize = 10 * 1024 * 1024),
             description = "До трёх PDF или изображений, не более 10 МБ каждый.",
             strings = LabFileUploadStrings.Russian)
+        LabFileUpload(files, { files = it }, "Те же материалы в компактном поле",
+            limits = LabFileLimits(accept = listOf(".pdf", "image/*"), maxFiles = 3, maxFileSize = 10 * 1024 * 1024),
+            strings = LabFileUploadStrings.Russian, variant = LabFileUploadVariant.Input, size = LabControlSize.Medium)
         LabText(if (files.isEmpty()) "Файлы не выбраны" else "Готово к отправке: ${files.joinToString { it.name }}")
     }
 }

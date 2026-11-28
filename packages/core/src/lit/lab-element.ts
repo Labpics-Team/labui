@@ -18,8 +18,8 @@ import type { MachineSchema } from '@zag-js/core';
 import { type CSSResultGroup, type CSSResultOrNative, LitElement, css, unsafeCSS } from 'lit';
 import { LAB_INPUTS_PROPERTY, type LabInputBinding, forwardDeclared } from '../adapter-runtime.js';
 import type { MachineModule, MachineProps } from '../behaviors/types.js';
-import { LAB_ELEMENT_BRAND, SSR_INPUTS_ATTRIBUTE, parseSsrInputs } from './ssr-inputs.js';
 import { controlGeometryCss } from '../control-geometry.js';
+import { LAB_ELEMENT_BRAND, SSR_INPUTS_ATTRIBUTE, parseSsrInputs } from './ssr-inputs.js';
 import { ZagController } from './zag-controller.js';
 
 /** Process-wide counter backing {@link LabElement.uid} — stable per instance. */

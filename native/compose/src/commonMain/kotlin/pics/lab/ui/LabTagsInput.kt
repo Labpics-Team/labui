@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
 
+private data class PendingTagsRequest(val values: List<String>, val editor: TextFieldState, val draft: String?)
+
 /** Accepted tags are controlled; the query is an IME-safe draft and clears only after acceptance. */
 @Composable
 public fun LabTagsInput(
@@ -56,8 +58,7 @@ public fun LabTagsInput(
     var editing by remember { mutableStateOf<Int?>(null) }
     var original by remember { mutableStateOf<String?>(null) }
     var validation by remember { mutableStateOf<String?>(null) }
-    var pending by remember { mutableStateOf<List<String>?>(null) }
-    var clearWhenAccepted by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<PendingTagsRequest?>(null) }
     var lastAccepted by remember { mutableStateOf(value) }
     var silentText by remember { mutableStateOf<String?>(null) }
     val inputChanged by rememberUpdatedState(onInputValueChange)
@@ -71,8 +72,10 @@ public fun LabTagsInput(
     fun finishDraft() { writeText(""); editing = null; original = null; validation = null }
     fun request(next: List<String>, clearDraft: Boolean) {
         if (!writable) return
-        if (next == value) { if (clearDraft) finishDraft(); return }
-        pending = next; clearWhenAccepted = clearDraft; onValueChange(next)
+        if (next == value) { pending = null; if (clearDraft) finishDraft(); return }
+        pending = PendingTagsRequest(next, state, if (clearDraft) state.text.toString() else null)
+        onValueChange(next)
+        if (!clearDraft) inputFocus.requestFocus()
     }
     fun commit(text: String = state.text.toString()) {
         if (!writable || state.composition != null || text.isBlank()) return
@@ -90,10 +93,10 @@ public fun LabTagsInput(
     fun remove(index: Int) { request(value.filterIndexed { current, _ -> current != index }, clearDraft = false) }
     val submit by rememberUpdatedState<(String) -> Unit>({ commit(it) })
     LaunchedEffect(value) {
-        if (pending == value) {
-            if (clearWhenAccepted) finishDraft()
+        val accepted = pending?.takeIf { it.values == value }
+        if (accepted != null) {
+            if (accepted.editor === state && accepted.draft == state.text.toString()) finishDraft()
             pending = null
-            inputFocus.requestFocus()
         } else if (value != lastAccepted) pending = null
         if (editing != null && value.getOrNull(editing ?: -1) != original) { editing = null; original = null }
         lastAccepted = value
@@ -106,7 +109,11 @@ public fun LabTagsInput(
             previous = text
             val silent = silentText == text
             silentText = null
-            if (changed) { inputChanged?.invoke(text); validation = null }
+            if (changed) {
+                val requested = pending
+                if (requested != null && requested.editor === state && requested.draft != null && requested.draft != text) pending = null
+                inputChanged?.invoke(text); validation = null
+            }
             if (canWrite && committed && !silent && (text.endsWith(separator) && !pasted || bulkPaste && pasted && text.contains(separator))) submit(text)
         }
     }

@@ -80,13 +80,13 @@ export const pinInputDoc: ComponentDoc = {
       index: 3,
       name: 'Segment',
       description:
-        'One single-character <input>, keyed by data-index. The machine spreads the value, the roving tabindex (0 on the active box, -1 on the rest), per-box aria-invalid, inputmode, and type=password when masked. When the field is required, each visible textbox segment carries aria-required=true. THIS is the painted field surface (border / focus ring / sentiment) — reused from the shared field-styles.',
+        'One single-character <input>, keyed by data-index. The machine spreads the value, roving tabindex, per-box aria-invalid, inputmode and type=password when masked. Required validation belongs to the visible cells. The shared authored profile paints a 48×56 M cell, 12 px radius, 2 px border and 8 px masking dot; S/L are density extensions.',
     },
     {
       index: 4,
       name: 'Hidden input',
       description:
-        'Машина записывает объединённое значение в визуально скрытый input. В React он участвует в отправке и нативной проверке формы. У Lit input находится в shadow DOM, а элемент пока не связан с формой: отправку значения и проверку нужно связать явно.',
+        'Машина объединяет символы в одно значение. React отправляет его через скрытый input, а Lit — через ElementInternals. Оба варианта участвуют в FormData, required-проверке, reset и disabled fieldset; отдельный обработчик отправки не требуется.',
     },
     {
       index: 5,
@@ -221,7 +221,7 @@ export const pinInputDoc: ComponentDoc = {
         name: 'name',
         type: 'string',
         description:
-          'Имя скрытого input машины. В React оно попадает в FormData; Lit-элемент пока не связан с нативной формой.',
+          'Имя объединённого значения в FormData. Работает с нативной формой в Lit и React.',
       },
       {
         name: 'label',

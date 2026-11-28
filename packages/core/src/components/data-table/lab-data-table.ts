@@ -117,7 +117,7 @@ export class LabDataTable extends LabElement {
   }
 
   static override styles = [
-    css`:host { display: block; min-inline-size: 0; max-inline-size: 100%; } slot { display: contents; }`,
+    css`:host { display: block; min-inline-size: 0; max-inline-size: 100%; } :host > [data-lab-data-table] { max-block-size: inherit; } slot { display: contents; }`,
     unsafeCSS(dataTableCss),
   ];
 

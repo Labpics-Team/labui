@@ -70,6 +70,9 @@ jobs:
       - name: Keep browser verification independent of artifact storage
         run: node --test scripts/ci/artifact-storage-contract.mjs
 
+      - name: Verify publication and promotion without network effects
+        run: node --test scripts/release/publish.test.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 

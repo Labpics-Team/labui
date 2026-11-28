@@ -170,12 +170,34 @@
           "name": "defaultOpen",
           "attr": "default-open",
           "kind": "boolean"
+        },
+        {
+          "name": "confirmLabel",
+          "attr": "confirm-label",
+          "kind": "string"
+        },
+        {
+          "name": "cancelLabel",
+          "attr": "cancel-label",
+          "kind": "string"
+        },
+        {
+          "name": "danger",
+          "attr": "danger",
+          "kind": "boolean"
+        },
+        {
+          "name": "busy",
+          "attr": "busy",
+          "kind": "boolean"
         }
       ],
       "nativeAttributes": [
         "aria-label"
       ],
       "events": [
+        "cancel",
+        "confirm",
         "open-change"
       ],
       "slots": {
@@ -1597,6 +1619,16 @@
           "name": "value",
           "attr": "value",
           "kind": "prop"
+        },
+        {
+          "name": "variant",
+          "attr": "variant",
+          "kind": "string"
+        },
+        {
+          "name": "size",
+          "attr": "size",
+          "kind": "string"
         },
         {
           "name": "defaultValue",

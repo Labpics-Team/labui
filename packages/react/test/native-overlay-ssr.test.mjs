@@ -7,6 +7,34 @@ import { renderToString } from 'react-dom/server';
 const require = createRequire(import.meta.url);
 for (const format of ['esm', 'cjs']) {
   const load = format === 'esm' ? (name) => import(name) : (name) => require(name);
+  test(`alert decisions retain modality and busy actions before hydration (${format})`, async () => {
+    const { AlertDialog } = await load('@labpics/ui-react/alert-dialog');
+    const output = renderToString(
+      h(
+        AlertDialog,
+        {
+          heading: 'Delete project?',
+          description: 'This cannot be undone.',
+          open: true,
+          modal: false,
+          busy: true,
+          confirmLabel: 'Delete',
+          cancelLabel: 'Keep',
+        },
+        'Open alert',
+      ),
+    );
+    const dialog = output.match(/<dialog\b[^>]*>/)?.[0] ?? '';
+    assert.match(dialog, /role="alertdialog"/);
+    assert.match(dialog, /aria-modal="true"/);
+    assert.match(dialog, /aria-labelledby="[^"]+"/);
+    assert.match(dialog, /aria-describedby="[^"]+"/);
+    const buttons = output.match(/<button\b[^>]*>/g) ?? [];
+    assert.equal(buttons.filter((button) => /\sdisabled(?:=|\s|>)/.test(button)).length, 2);
+    assert.doesNotMatch(output, /aria-label="Close"/);
+    assert.match(output, /Delete/);
+    assert.match(output, /Keep/);
+  });
   test(`native overlays retain nested server DOM and controlled state (${format})`, async () => {
     const { Dialog } = await load('@labpics/ui-react/dialog');
     const { Popover } = await load('@labpics/ui-react/popover');

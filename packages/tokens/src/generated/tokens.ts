@@ -8,6 +8,13 @@
 
 /** Complete authored styles. Fluid scale steps below are a separate API. */
 export const textStyle = {
+  'title-xl': {
+    fontFamily: 'var(--lab-font-family)',
+    fontSize: 'var(--lab-text-title-xl-font-size)',
+    lineHeight: 'var(--lab-text-title-xl-line-height)',
+    fontWeight: 'var(--lab-text-title-xl-font-weight)',
+    letterSpacing: 'var(--lab-text-title-xl-letter-spacing)',
+  },
   body: {
     fontFamily: 'var(--lab-font-family)',
     fontSize: 'var(--lab-text-body-font-size)',

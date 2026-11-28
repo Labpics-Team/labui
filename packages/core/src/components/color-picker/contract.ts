@@ -1,3 +1,4 @@
+import { colorPickerProfile } from '@labpics/ui-tokens';
 import {
   type ColorObject,
   ColorSpace,
@@ -149,7 +150,9 @@ export function readColor(value: string): ColorState | null {
     return null;
   }
 }
-export const defaultColor = '#1f6ded';
+/** Initial selected color data, independent of theme paint roles. */
+/** Initial editable data; component chrome always uses semantic colour roles. */
+export const defaultColor = colorPickerProfile.defaultValue;
 /** Parse authored constants at their boundary; editable text uses readColor instead. */
 export function requireColor(value: string): ColorState {
   const state = readColor(value);
@@ -271,6 +274,10 @@ export function colorChannelChange(
 }
 export function colorAlphaChange(state: ColorState, alpha: number): string {
   return serialize({ ...parse(state.css), alpha: clamp(alpha) }, { precision: 8 });
+}
+/** Alpha over a theme-independent checker made from the shared static color roles. */
+export function colorAlphaGradient(state: ColorState): string {
+  return `linear-gradient(to right, transparent, ${colorAlphaChange(state, 1)}),repeating-conic-gradient(var(--lab-fill-static-dark-tertiary) 0 25%,transparent 0 50%) 0 / var(--lab-space-2) var(--lab-space-2),var(--lab-bg-static-light)`;
 }
 export function colorChannelGradient(
   state: ColorState,
