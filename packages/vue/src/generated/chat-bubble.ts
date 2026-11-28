@@ -10,7 +10,7 @@ import '@labpics/ui-core/chat-bubble';
 import type { LabChatBubble } from '@labpics/ui-core/chat-bubble';
 
 /** Пропы <lab-chat-bubble>, взятые прямо из класса ядра (LabChatBubble). */
-export type ChatBubbleProps = Pick<LabChatBubble, 'direction' | 'kind' | 'author' | 'text' | 'timestamp' | 'dateTime' | 'delivery' | 'deliveryLabel' | 'quote' | 'hideTail' | 'mediaItems' | 'attachment' | 'mediaLabels'>;
+export type ChatBubbleProps = Pick<LabChatBubble, 'direction' | 'kind' | 'color' | 'author' | 'text' | 'timestamp' | 'dateTime' | 'delivery' | 'deliveryLabel' | 'quote' | 'hideTail' | 'mediaItems' | 'attachment' | 'mediaLabels'>;
 
 /**
  * <ChatBubble> — тонкая Vue-обёртка над <lab-chat-bubble>.
@@ -23,6 +23,7 @@ export const ChatBubble: LabComponent<ChatBubbleProps, 'media-action'> = createL
   specs: [
       { name: 'direction', attr: 'direction', kind: 'string' },
       { name: 'kind', attr: 'kind', kind: 'string' },
+      { name: 'color', attr: 'color', kind: 'string' },
       { name: 'author', attr: 'author', kind: 'string' },
       { name: 'text', attr: 'text', kind: 'string' },
       { name: 'timestamp', attr: 'timestamp', kind: 'string' },

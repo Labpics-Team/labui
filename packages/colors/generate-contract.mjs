@@ -64,7 +64,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     Object.entries(taxonomy.groups)
       .filter(
         ([name]) =>
-          !['AuthoredBadge', 'AuthoredAvatar', 'AuthoredCharts', 'ReadableText'].includes(name),
+          ![
+            'AuthoredBadge',
+            'AuthoredAvatar',
+            'AuthoredCharts',
+            'AuthoredChat',
+            'ReadableText',
+          ].includes(name),
       )
       .flatMap(([, roles]) => roles),
   );
@@ -78,6 +84,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     .filter((role) => !existing.has(role));
   taxonomy.groups.AuthoredCharts = Object.keys(themeProfile().roles)
     .filter((role) => role.startsWith('chart-series-'))
+    .map((role) => `--lab-${role}`)
+    .filter((role) => !existing.has(role));
+  taxonomy.groups.AuthoredChat = Object.keys(themeProfile().roles)
+    .filter((role) => role.startsWith('chat-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
   taxonomy.groups.ReadableText = Object.keys(themeProfile().roles)

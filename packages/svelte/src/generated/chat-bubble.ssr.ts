@@ -10,7 +10,7 @@ import '@labpics/ui-core/chat-bubble';
 import type { LabChatBubble } from '@labpics/ui-core/chat-bubble';
 
 /** SSR-пропы <lab-chat-bubble> (атрибуты/свойства), взяты из класса ядра (LabChatBubble). */
-export type ChatBubbleSsrProps = Partial<Pick<LabChatBubble, 'direction' | 'kind' | 'author' | 'text' | 'timestamp' | 'dateTime' | 'delivery' | 'deliveryLabel' | 'quote' | 'hideTail' | 'mediaItems' | 'attachment' | 'mediaLabels'>> & { 'aria-label'?: string; 'form'?: string };
+export type ChatBubbleSsrProps = Partial<Pick<LabChatBubble, 'direction' | 'kind' | 'color' | 'author' | 'text' | 'timestamp' | 'dateTime' | 'delivery' | 'deliveryLabel' | 'quote' | 'hideTail' | 'mediaItems' | 'attachment' | 'mediaLabels'>> & { 'aria-label'?: string; 'form'?: string };
 /** SSR-слоты <lab-chat-bubble> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type ChatBubbleSsrSlots = { default?: string; actions?: string; media?: string; status?: string };
 
@@ -26,6 +26,7 @@ export function renderChatBubble(
   return renderToString(html`<lab-chat-bubble
       direction=${ifDefined(props.direction)}
       kind=${ifDefined(props.kind)}
+      color=${ifDefined(props.color)}
       author=${ifDefined(props.author)}
       text=${ifDefined(props.text)}
       timestamp=${ifDefined(props.timestamp)}

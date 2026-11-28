@@ -3,7 +3,9 @@ import {
   type LabChatMediaAction,
   type LabChatMediaItem,
   type LabChatMediaLabels,
+  chatMediaAspectRatio,
   chatProgress,
+  chatVideoAspectRatio,
 } from '@labpics/ui-core/chat-bubble/contract';
 import { chatBubbleProfile } from '@labpics/ui-tokens';
 import type { CSSProperties } from 'react';
@@ -43,10 +45,20 @@ export function ChatMedia({
       className="lab-chat-media-grid"
       data-quantity={items.length}
       data-has-video={items.some((item) => item.kind === 'video') ? '' : undefined}
-      style={{ '--_chat-quantity': items.length } as CSSProperties}
+      style={
+        {
+          '--_chat-quantity': items.length,
+          '--_chat-video-ratio': chatVideoAspectRatio(items),
+        } as CSSProperties
+      }
     >
       {items.map((item) => (
-        <div className="lab-chat-media-item" data-media-id={item.id} key={item.id}>
+        <div
+          className="lab-chat-media-item"
+          data-media-id={item.id}
+          key={item.id}
+          style={{ '--_chat-ratio': chatMediaAspectRatio(item) } as CSSProperties}
+        >
           {item.kind === 'image' ? (
             <button
               type="button"

@@ -88,15 +88,23 @@ for (const [component, definition] of Object.entries(profile)) {
       Object.keys(definition.colors).some((name) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(upper(name))))
   )
     throw new Error(`${component}: colors must define named enum entries`);
-  if (definition.colors)
+  if (definition.colors) {
+    const paints = Object.values(definition.colors);
+    const hasLabelRole = paints.some((paint) => paint.labelRole !== undefined);
+    if (hasLabelRole && paints.some((paint) => typeof paint.labelRole !== 'string'))
+      throw new Error(`${component}: every color must define its labelRole`);
     lines.push(
       '',
-      `public enum class Lab${upper(component)}Color(internal val role: String) { ${Object.entries(
+      `public enum class Lab${upper(component)}Color(internal val role: String${hasLabelRole ? ', internal val labelRole: String' : ''}) { ${Object.entries(
         definition.colors,
       )
-        .map(([name, paint]) => `${upper(name)}(${kotlinString(paint.role ?? name)})`)
+        .map(
+          ([name, paint]) =>
+            `${upper(name)}(${kotlinString(paint.role ?? name)}${hasLabelRole ? `, ${kotlinString(paint.labelRole)}` : ''})`,
+        )
         .join(', ')} }`,
     );
+  }
   if (definition.statuses)
     lines.push(
       '',

@@ -28,6 +28,8 @@ public enum class LabAvatarColor(internal val role: String) { Red("avatar-fill-r
 
 public enum class LabAvatarStatus(internal val role: String?, internal val label: String) { None(null, ""), Online("label-info-primary", "В сети"), Offline("label-quaternary", "Не в сети"), Away("label-warning-primary", "Нет на месте"), Dnd("label-danger-primary", "Не беспокоить") }
 
+public enum class LabChatBubbleColor(internal val role: String, internal val labelRole: String) { Orange("chat-accent-orange", "chat-label-orange"), Blue("chat-accent-blue", "chat-label-blue"), Mint("chat-accent-mint", "chat-label-mint"), Green("chat-accent-green", "chat-label-green"), Indigo("chat-accent-indigo", "chat-label-indigo"), Purple("chat-accent-purple", "chat-label-purple"), Pink("chat-accent-pink", "chat-label-pink") }
+
 internal object LabComponents {
     const val PinInputGap = 12f
     const val PinInputCellWidth = 48f
@@ -2079,6 +2081,8 @@ internal object LabComponents {
         cubicTo(13.534213f, 3.621284f, 12.673631f, 2.761458f, 11.613131f, 2.761225f)
         close()
     } }
+    const val ChatBubblePartsPlaceholderRadius = 2f
+    const val ChatBubblePartsPlaceholderDefaultAspectRatio = 1f
     const val ChatBubbleRadius = 16f
     const val ChatBubblePaddingX = 16f
     const val ChatBubblePaddingY = 12f
@@ -2200,6 +2204,35 @@ internal object LabComponents {
         lineTo(9.291202f, 0.28917f)
         close()
     } }
+    val ChatBubbleDefaultColor = LabChatBubbleColor.Blue
+    const val ChatBubbleAdditionalGap = 4f
+    const val ChatBubbleAdditionalPaddingBottom = 8f
+    const val ChatBubbleAdditionalRadius = 8f
+    const val ChatBubbleAdditionalBorderWidth = 2f
+    const val ChatBubbleAdditionalTextGap = -4f
+    const val ChatBubbleAdditionalThumbnailSize = 44f
+    const val ChatBubbleAdditionalThumbnailRadius = 2f
+    const val ChatBubbleAdditionalTintOpacity = 0.12f
+    const val ChatBubbleAdditionalLabelPrimaryMixNormalLight = 0.45f
+    const val ChatBubbleAdditionalLabelPrimaryMixNormalDark = 0.3f
+    const val ChatBubbleAdditionalLabelPrimaryMixMoreLight = 0.55f
+    const val ChatBubbleAdditionalLabelPrimaryMixMoreDark = 0.5f
+    const val ChatBubbleAdditionalReplyGap = 8f
+    const val ChatBubbleStatusGap = 0f
+    const val ChatBubbleStatusTimeMinWidth = 48f
+    const val ChatBubbleStatusMinHeight = 16f
+    const val ChatBubbleStatusOverlayPadding = 8f
+    const val ChatBubbleStatusOverlayRadius = 12f
+    const val ChatBubbleStatusOverlayInset = 4f
+    const val ChatBubbleStatusOverlayPaintBaseRole = "bg-static-dark"
+    const val ChatBubbleStatusOverlayPaintOpacityNormal = 0.6f
+    const val ChatBubbleStatusOverlayPaintOpacityMore = 0.7f
+    const val ChatBubbleStatusRolesTime = "label-secondary"
+    const val ChatBubbleStatusRolesSent = "label-secondary"
+    const val ChatBubbleStatusRolesReceived = "label-info-primary"
+    const val ChatBubbleStatusRolesOverlay = "label-static-light-primary"
+    const val ChatBubbleStatusRolesOverlaySent = "label-static-light-secondary"
+    const val ChatBubbleStatusRolesOverlayFill = "chat-status-overlay-fill"
     val AlertDialogS = LabAlertDialogMetrics(384f, 24f, 24f)
     val AlertDialogM = LabAlertDialogMetrics(480f, 36f, 36f)
     val AlertDialogL = LabAlertDialogMetrics(640f, 40f, 36f)

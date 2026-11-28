@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +44,7 @@ public data class LabChatMediaItem(
     public val playing: Boolean = false, public val loading: Boolean = false,
     public val duration: String = "", public val elapsed: String = "", public val sizeLabel: String = "",
     public val progress: Float? = null,
+    public val aspectRatio: Float = LabComponents.ChatBubblePartsPlaceholderDefaultAspectRatio,
 )
 @Immutable
 public data class LabChatAttachment(
@@ -58,6 +60,7 @@ public data class LabChatMediaLabels(
 
 internal fun validateChatContent(items: List<LabChatMediaItem>, attachment: LabChatAttachment?) {
     require(items.size <= LabComponents.ChatBubblePartsMediaMaxQuantity.toInt()) { "ChatBubble accepts at most four media items per message" }
+    require(items.all { it.aspectRatio.isFinite() && it.aspectRatio > 0f }) { "ChatBubble media aspect ratios must be finite and positive" }
     val ids = items.map { it.id } + listOfNotNull(attachment?.id)
     require(ids.all { it.isNotBlank() } && ids.distinct().size == ids.size) { "ChatBubble attachment ids must be non-empty and unique" }
 }
@@ -172,21 +175,23 @@ private fun ChatVideoIndicator(item: LabChatMediaItem, labels: LabChatMediaLabel
     }
 }
 
-/** One to four square previews. A video keeps room for its controls on narrow screens. */
+/** One to four previews retaining their width/height ratios. Narrow videos scroll to keep controls usable. */
 @Composable
 internal fun ChatMediaContent(items: List<LabChatMediaItem>, labels: LabChatMediaLabels, action: (LabChatMediaAction) -> Unit,
     preview: (@Composable BoxScope.(LabChatMediaItem) -> Unit)?) {
     if (items.isEmpty()) return
     val colors = LocalLabTheme.current.colors
     val gap = LabComponents.ChatBubblePartsMediaGap.dp
-    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(LabComponents.ChatBubblePreviewRadius.dp))) {
+    val fontScale = LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(LabComponents.ChatBubblePartsPlaceholderRadius.dp))) {
         val controls = LabComponents.ChatBubblePartsPlayHoverDiameter + 2 * (LabComponents.ChatBubblePartsVideoPadding * 2 +
-            LabComponents.ChatBubblePartsVideoTextLineHeight * 2 + LabComponents.ChatBubblePartsVideoTextGap + LabComponents.ChatBubblePartsMediaInset)
+            LabComponents.ChatBubblePartsVideoTextLineHeight * fontScale * 2 + LabComponents.ChatBubblePartsVideoTextGap + LabComponents.ChatBubblePartsMediaInset)
         val ideal = (maxWidth - gap * (items.size - 1)) / items.size
-        val cell = if (items.any { it.kind == LabChatMediaKind.Video }) ideal.coerceAtLeast(controls.dp.coerceAtMost(maxWidth)) else ideal
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        val videoRatio = items.maxOf { if (it.kind == LabChatMediaKind.Video) it.aspectRatio else 0f }
+        val cell = if (videoRatio > 0f) ideal.coerceAtLeast((controls * videoRatio.coerceAtLeast(1f)).dp) else ideal
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             for (item in items) key(item.id) {
-                Box(Modifier.width(cell).aspectRatio(1f).clip(RoundedCornerShape(0.dp)).background(colors[LabComponents.ChatBubbleRolesPreview])) {
+                Box(Modifier.width(cell).aspectRatio(item.aspectRatio).clip(RoundedCornerShape(LabComponents.ChatBubblePartsPlaceholderRadius.dp)).background(colors[LabComponents.ChatBubbleRolesPreview])) {
                     val modifier = Modifier.matchParentSize().then(if (item.kind == LabChatMediaKind.Image) Modifier.clickable(role = Role.Button,
                         onClick = { action(LabChatMediaAction(item.id, LabChatAction.Open)) }).semantics { contentDescription = "${labels.open}: ${item.alt}" } else Modifier)
                     Box(modifier, contentAlignment = Alignment.Center) {

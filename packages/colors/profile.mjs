@@ -1,4 +1,9 @@
-import { authoredAvatarRoles, authoredBadgeRoles, authoredChartRoles } from './authored-paints.mjs';
+import {
+  authoredAvatarRoles,
+  authoredBadgeRoles,
+  authoredChartRoles,
+  authoredChatRoles,
+} from './authored-paints.mjs';
 import config from './labui.config.json' with { type: 'json' };
 
 export const THEMES = Object.freeze(Object.keys(config.themes));
@@ -56,6 +61,7 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
     authoredBadgeRoles(theme, contrast, source),
     authoredAvatarRoles(theme, contrast, source),
     authoredChartRoles(theme, contrast, source),
+    authoredChatRoles(theme, contrast, source, resolve),
   );
   return { theme, contrast, roles, resolve, background: resolve('bg-primary').slice(0, 3) };
 }

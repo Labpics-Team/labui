@@ -683,6 +683,11 @@
           "kind": "string"
         },
         {
+          "name": "color",
+          "attr": "color",
+          "kind": "string"
+        },
+        {
           "name": "author",
           "attr": "author",
           "kind": "string"

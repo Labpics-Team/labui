@@ -14,6 +14,7 @@
   interface Props {
     direction?: LabChatBubble['direction'];
     kind?: LabChatBubble['kind'];
+    color?: LabChatBubble['color'];
     author?: LabChatBubble['author'];
     text?: LabChatBubble['text'];
     timestamp?: LabChatBubble['timestamp'];
@@ -34,11 +35,12 @@
     [key: string]: unknown;
   }
 
-  let { direction: labInput0, kind: labInput1, author: labInput2, text: labInput3, timestamp: labInput4, dateTime: labInput5, delivery: labInput6, deliveryLabel: labInput7, quote: labInput8, hideTail: labInput9, mediaItems: labInput10, attachment: labInput11, mediaLabels: labInput12, onMediaAction: labInput13, children: labInput14, slots: labInput15, actions: labInput16, media: labInput17, status: labInput18, ...rest }: Props = $props();
+  let { direction: labInput0, kind: labInput1, color: labInput2, author: labInput3, text: labInput4, timestamp: labInput5, dateTime: labInput6, delivery: labInput7, deliveryLabel: labInput8, quote: labInput9, hideTail: labInput10, mediaItems: labInput11, attachment: labInput12, mediaLabels: labInput13, onMediaAction: labInput14, children: labInput15, slots: labInput16, actions: labInput17, media: labInput18, status: labInput19, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'direction', attr: 'direction', kind: 'string' },
     { name: 'kind', attr: 'kind', kind: 'string' },
+    { name: 'color', attr: 'color', kind: 'string' },
     { name: 'author', attr: 'author', kind: 'string' },
     { name: 'text', attr: 'text', kind: 'string' },
     { name: 'timestamp', attr: 'timestamp', kind: 'string' },
@@ -53,21 +55,21 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-chat-bubble', {
-    specs, props: { direction: labInput0, kind: labInput1, author: labInput2, text: labInput3, timestamp: labInput4, dateTime: labInput5, delivery: labInput6, deliveryLabel: labInput7, quote: labInput8, hideTail: labInput9, mediaItems: labInput10, attachment: labInput11, mediaLabels: labInput12 }, attributes: rest,
+    specs, props: { direction: labInput0, kind: labInput1, color: labInput2, author: labInput3, text: labInput4, timestamp: labInput5, dateTime: labInput6, delivery: labInput7, deliveryLabel: labInput8, quote: labInput9, hideTail: labInput10, mediaItems: labInput11, attachment: labInput12, mediaLabels: labInput13 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'actions': labInput16, 'media': labInput17, 'status': labInput18, ...labInput15 });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'actions': labInput17, 'media': labInput18, 'status': labInput19, ...labInput16 });
 
   const slotWrappers: Readonly<Record<string, string>> = {"media":"lab-chat-media"};
 
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'media-action': labInput13 }));
+  $effect(() => forwardEvents(el, { 'media-action': labInput14 }));
 </script>
 
-<lab-chat-bubble bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { direction: labInput0, kind: labInput1, author: labInput2, text: labInput3, timestamp: labInput4, dateTime: labInput5, delivery: labInput6, deliveryLabel: labInput7, quote: labInput8, hideTail: labInput9, mediaItems: labInput10, attachment: labInput11, mediaLabels: labInput12 } } }}>
+<lab-chat-bubble bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { direction: labInput0, kind: labInput1, color: labInput2, author: labInput3, text: labInput4, timestamp: labInput5, dateTime: labInput6, delivery: labInput7, deliveryLabel: labInput8, quote: labInput9, hideTail: labInput10, mediaItems: labInput11, attachment: labInput12, mediaLabels: labInput13 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render labInput14?.()}
+  {@render labInput15?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}{@const wrapperServer = slotWrappers[name] ? renderElementParts(slotWrappers[name], { specs: [], props: {} }) : undefined}<svelte:element this={slotWrappers[name] ?? "div"} {...{ slot: name }} style={slotWrappers[name] ? undefined : "display:contents"}>{@html wrapperServer?.shadowHtml ?? ""}{@render content()}</svelte:element>{/if}
   {/each}

@@ -10,11 +10,14 @@ import pics.lab.ui.*
 /** The example accepts requests; a production player supplies the same accepted state. */
 @Composable
 fun ChatMediaExample(theme: LabThemeState) {
-    var clip by remember { mutableStateOf(LabChatMediaItem("clip", LabChatMediaKind.Video, "Обновление макета", duration = "00:10", sizeLabel = "12.0 KB", progress = 30f)) }
+    var clip by remember { mutableStateOf(LabChatMediaItem("clip", LabChatMediaKind.Video, "Обновление макета", duration = "00:10", sizeLabel = "12.0 KB", progress = 30f, aspectRatio = 16f / 9f)) }
     var request by remember { mutableStateOf("") }
     LabTheme(theme) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            LabChatBubble("Макет готов к проверке", author = "Дизайн", timestamp = "12:40", mediaItems = listOf(clip),
+            LabChatBubble("Макет готов к проверке", kind = LabChatContentKind.ContentedText, color = LabChatBubbleColor.Mint,
+                author = "Дизайн", quote = LabChatQuote("Команда", "Покажем обновлённую композицию"),
+                quotePreview = { Box(Modifier.fillMaxSize().background(theme.colors["fill-accent"])) },
+                timestamp = "12:40", delivery = LabChatDelivery.Delivered, mediaItems = listOf(clip),
                 onMediaAction = {
                     request = "${it.id}: ${it.action}"
                     if (it.action == LabChatAction.Play || it.action == LabChatAction.Pause)

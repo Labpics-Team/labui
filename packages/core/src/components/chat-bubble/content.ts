@@ -8,7 +8,9 @@ import {
   type LabChatMediaAction,
   type LabChatMediaItem,
   type LabChatMediaLabels,
+  chatMediaAspectRatio,
   chatProgress,
+  chatVideoAspectRatio,
 } from './contract.js';
 
 const p = chatBubbleProfile.parts;
@@ -32,11 +34,13 @@ export function renderChatMedia(
   action: Action,
 ) {
   return items.length
-    ? html`<div class="lab-chat-media-grid" data-quantity=${items.length} ?data-has-video=${items.some((item) => item.kind === 'video')} style=${styleMap({ '--_chat-quantity': items.length })}>
+    ? html`<div class="lab-chat-media-grid" data-quantity=${items.length} ?data-has-video=${items.some((item) => item.kind === 'video')} style=${styleMap({ '--_chat-quantity': items.length, '--_chat-video-ratio': chatVideoAspectRatio(items) })}>
     ${repeat(
       items,
       (item) => item.id,
-      (item) => html`<div class="lab-chat-media-item" data-media-id=${item.id}>
+      (
+        item,
+      ) => html`<div class="lab-chat-media-item" data-media-id=${item.id} style=${styleMap({ '--_chat-ratio': chatMediaAspectRatio(item) })}>
       ${
         item.kind === 'image'
           ? html`<button type="button" class="lab-chat-media-open" aria-label=${`${labels.open}: ${item.alt}`} @click=${() => action({ id: item.id, action: 'open' })}>${item.posterSrc ? html`<img src=${item.posterSrc} alt=${item.alt}>` : html`<span>${item.alt}</span>`}</button>`

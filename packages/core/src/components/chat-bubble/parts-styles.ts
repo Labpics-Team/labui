@@ -6,10 +6,10 @@ const videoMinimum =
   2 * (p.video.padding * 2 + p.video.text.lineHeight * 2 + p.video.textGap + p.media.inset);
 export const chatPartsCss = [
   `
-[data-has-media] .lab-chat-surface { inline-size: 100%; }
+[data-has-media] .lab-chat-message { inline-size: 100%; }
 .lab-chat-media-grid { display: grid; grid-template-columns: repeat(var(--_chat-quantity), minmax(0, 1fr)); gap: ${rem(p.media.gap)}; overflow: auto hidden; border-radius: ${rem(chatBubbleProfile.previewRadius)}; margin-block-end: ${rem(chatBubbleProfile.gap)}; }
-.lab-chat-media-grid[data-has-video] { grid-template-columns: repeat(var(--_chat-quantity), minmax(min(100%, ${rem(videoMinimum)}), 1fr)); }
-.lab-chat-media-item { position: relative; min-inline-size: 0; aspect-ratio: 1; overflow: clip; background: var(--lab-${chatBubbleProfile.roles.preview}); }
+.lab-chat-media-grid[data-has-video] { grid-template-columns: repeat(var(--_chat-quantity), minmax(calc(${rem(videoMinimum)} * var(--_chat-video-ratio)), 1fr)); }
+.lab-chat-media-item { position: relative; min-inline-size: 0; aspect-ratio: var(--_chat-ratio); align-self: start; border-radius: ${rem(p.placeholder.radius)}; overflow: clip; background: var(--lab-${chatBubbleProfile.roles.preview}); }
 .lab-chat-media-item > .lab-chat-poster, .lab-chat-media-open img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .lab-chat-media-open { display: block; inline-size: 100%; block-size: 100%; }
 .lab-chat-media-open, .lab-chat-play, button.lab-chat-video-indicator, .lab-chat-icon-button { box-sizing: border-box; margin: 0; border: 0; padding: 0; font: inherit; cursor: pointer; }

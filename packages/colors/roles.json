@@ -332,6 +332,23 @@
     ],
     "ReadableText": [
       "--lab-label-brand-readable"
+    ],
+    "AuthoredChat": [
+      "--lab-chat-accent-orange",
+      "--lab-chat-accent-blue",
+      "--lab-chat-accent-mint",
+      "--lab-chat-accent-green",
+      "--lab-chat-accent-indigo",
+      "--lab-chat-accent-purple",
+      "--lab-chat-accent-pink",
+      "--lab-chat-label-orange",
+      "--lab-chat-label-blue",
+      "--lab-chat-label-mint",
+      "--lab-chat-label-green",
+      "--lab-chat-label-indigo",
+      "--lab-chat-label-purple",
+      "--lab-chat-label-pink",
+      "--lab-chat-status-overlay-fill"
     ]
   },
   "aliases": []
