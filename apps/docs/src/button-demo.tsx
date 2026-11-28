@@ -31,12 +31,12 @@ createRoot(mount).render(
       data-testid="react-anatomy"
       description="Description"
       iconSlot={
-        <svg viewBox="0 0 24 24" fill="#ed3c4a" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)" aria-hidden="true">
           <circle cx="12" cy="12" r="8" />
         </svg>
       }
       iconEnd={
-        <svg viewBox="0 0 24 24" fill="#ed3c4a" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)" aria-hidden="true">
           <circle cx="12" cy="12" r="8" />
         </svg>
       }
@@ -48,12 +48,12 @@ createRoot(mount).render(
       description="Description"
       loading
       iconSlot={
-        <svg viewBox="0 0 24 24" fill="#ed3c4a" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)" aria-hidden="true">
           <circle cx="12" cy="12" r="8" />
         </svg>
       }
       iconEnd={
-        <svg viewBox="0 0 24 24" fill="#ed3c4a" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)" aria-hidden="true">
           <circle cx="12" cy="12" r="8" />
         </svg>
       }

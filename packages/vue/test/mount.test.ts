@@ -60,13 +60,13 @@ describe('Vue mount (проброс на <lab-*>)', () => {
     );
     const button = host.querySelector('lab-button');
     for (const name of ['icon', 'icon-end']) {
-      const box = button?.querySelector(`[slot="${name}"]`);
+      const box = button?.querySelector<HTMLElement>(`[slot="${name}"]`);
       expect(box?.localName).toBe('lab-button-icon');
       expect(box?.querySelector('svg')).toBeTruthy();
-      expect(box?.getAttribute('style') ?? '').not.toContain('display:contents');
+      expect(box?.style.display).not.toBe('contents');
     }
-    expect(button?.querySelector('[slot="description"]')?.getAttribute('style')).toContain(
-      'display: contents',
+    expect(button?.querySelector<HTMLElement>('[slot="description"]')?.style.display).toBe(
+      'contents',
     );
   });
 

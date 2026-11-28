@@ -93,17 +93,19 @@ test('button: exterior text and icon edges follow geometry without changing inte
                 expect(measured.labelStart, context).toBeCloseTo(textEdge, 1);
               if (variant === 'text' || variant === 'start')
                 expect(measured.labelEnd, context).toBeCloseTo(textEdge, 1);
-              if (measured.leadingStart !== null) {
+              if (variant === 'start' || variant === 'both' || variant === 'icon') {
+                expect(measured.leadingStart, context).not.toBeNull();
                 expect(measured.leadingStart, context).toBeCloseTo(iconEdge, 1);
                 expect(measured.leadingTop, context).toBeCloseTo(iconEdge, 1);
               }
-              if (measured.trailingEnd !== null) {
+              if (variant === 'end' || variant === 'both') {
+                expect(measured.trailingEnd, context).not.toBeNull();
                 expect(measured.trailingEnd, context).toBeCloseTo(iconEdge, 1);
                 expect(measured.trailingTop, context).toBeCloseTo(iconEdge, 1);
               }
-              if (measured.leadingGap !== null)
+              if (variant === 'start' || variant === 'both')
                 expect(measured.leadingGap, context).toBeCloseTo(8 * scale, 1);
-              if (measured.trailingGap !== null)
+              if (variant === 'end' || variant === 'both')
                 expect(measured.trailingGap, context).toBeCloseTo(8 * scale, 1);
               measurements.push(measured);
             }
@@ -148,15 +150,26 @@ test('button: live corner shape uses its own area, with a round fallback', async
 test('button: custom icon size stays centered and long text grows without clipping', async ({
   page,
 }) => {
-  for (const iconSize of [16, 32]) {
-    await page.evaluate((value) => {
-      document.documentElement.style.setProperty('--lab-size-button-m-icon', `${value}px`);
-    }, iconSize);
-    for (const renderer of renderers) {
-      const measured = await metrics(specimen(page, renderer, 'm', 'both').control);
-      expect(measured.leadingStart).toBeCloseTo((measured.height - iconSize) / 2, 1);
-      expect(measured.trailingEnd).toBeCloseTo((measured.height - iconSize) / 2, 1);
-      expect(measured.leadingTop).toBeCloseTo(measured.leadingStart ?? -1, 1);
+  for (const size of sizes) {
+    for (const iconSize of [16, 32]) {
+      await page.evaluate(
+        ({ size, iconSize }) => {
+          document.documentElement.style.setProperty(
+            `--lab-size-button-${size}-icon`,
+            `${iconSize}px`,
+          );
+        },
+        { size, iconSize },
+      );
+      for (const renderer of renderers) {
+        const measured = await metrics(specimen(page, renderer, size, 'both').control);
+        const context = `${renderer}/${size}/icon-size=${iconSize}`;
+        const iconEdge = (measured.height - iconSize) / 2;
+        expect(measured.leadingStart, context).toBeCloseTo(iconEdge, 1);
+        expect(measured.trailingEnd, context).toBeCloseTo(iconEdge, 1);
+        expect(measured.leadingTop, context).toBeCloseTo(iconEdge, 1);
+        expect(measured.trailingTop, context).toBeCloseTo(iconEdge, 1);
+      }
     }
   }
   for (const renderer of renderers) {
