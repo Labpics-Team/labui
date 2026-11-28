@@ -1,0 +1,689 @@
+{
+  "observedAt": "2026-11-28T19:05:57.338Z",
+  "source": "https://www.figma.com/community/file/1527814209910933331",
+  "alertDialog": {
+    "root": [
+      {
+        "id": "6109:3720",
+        "name": "Alert Dialog"
+      }
+    ],
+    "geometry": {
+      "width": 480,
+      "height": 260,
+      "layoutMode": "VERTICAL",
+      "paddingTop": 36,
+      "paddingRight": 36,
+      "paddingBottom": 36,
+      "paddingLeft": 36,
+      "itemSpacing": 36,
+      "cornerRadius": 24,
+      "effects": [],
+      "strokes": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 0.1599999964237213,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 0.47058823704719543,
+            "g": 0.47058823704719543,
+            "b": 0.501960813999176
+          },
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4033:1085"
+            }
+          }
+        }
+      ],
+      "strokeWeight": 1
+    },
+    "frames": [
+      {
+        "id": "I6900:40216;7095:5344",
+        "name": "Light",
+        "layoutMode": "NONE",
+        "itemSpacing": 0,
+        "paddingTop": 0,
+        "paddingRight": 0,
+        "paddingBottom": 0,
+        "paddingLeft": 0
+      },
+      {
+        "id": "I6900:40216;7098:2611",
+        "name": "Backdrop",
+        "layoutMode": "NONE",
+        "itemSpacing": 0,
+        "paddingTop": 0,
+        "paddingRight": 0,
+        "paddingBottom": 0,
+        "paddingLeft": 0
+      },
+      {
+        "id": "6109:3683",
+        "name": "Labels",
+        "layoutMode": "VERTICAL",
+        "itemSpacing": 12,
+        "paddingTop": 0,
+        "paddingRight": 0,
+        "paddingBottom": 0,
+        "paddingLeft": 0
+      },
+      {
+        "id": "6109:3686",
+        "name": "Contols",
+        "layoutMode": "HORIZONTAL",
+        "itemSpacing": 8,
+        "paddingTop": 0,
+        "paddingRight": 0,
+        "paddingBottom": 0,
+        "paddingLeft": 0
+      },
+      {
+        "id": "I6389:2171;6227:9525",
+        "name": "Label",
+        "layoutMode": "HORIZONTAL",
+        "itemSpacing": 8,
+        "paddingTop": 0,
+        "paddingRight": 8,
+        "paddingBottom": 0,
+        "paddingLeft": 8
+      },
+      {
+        "id": "I6389:2222;6227:9819",
+        "name": "Label",
+        "layoutMode": "HORIZONTAL",
+        "itemSpacing": 8,
+        "paddingTop": 0,
+        "paddingRight": 8,
+        "paddingBottom": 0,
+        "paddingLeft": 8
+      }
+    ],
+    "texts": [
+      {
+        "id": "6109:3684",
+        "characters": "Are you absolutely sure?",
+        "fontName": {
+          "family": "Geist",
+          "style": "SemiBold",
+          "variationSettings": {
+            "wght": 600
+          }
+        },
+        "fontSize": 20,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 20
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": -0.33000001311302185
+        },
+        "textAlignHorizontal": "LEFT",
+        "fills": [
+          {
+            "type": "SOLID",
+            "visible": true,
+            "opacity": 1,
+            "blendMode": "NORMAL",
+            "color": {
+              "r": 0.062745101749897,
+              "g": 0.062745101749897,
+              "b": 0.07058823853731155
+            },
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6005:69"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6109:3685",
+        "characters": "This action cannot be undone. This will permanently delete your account and remove your data from our servers.",
+        "fontName": {
+          "family": "Geist",
+          "style": "Regular",
+          "variationSettings": {
+            "wght": 400
+          }
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 24
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": -0.25
+        },
+        "textAlignHorizontal": "LEFT",
+        "fills": [
+          {
+            "type": "SOLID",
+            "visible": true,
+            "opacity": 0.7200000286102295,
+            "blendMode": "NORMAL",
+            "color": {
+              "r": 0.23529411852359772,
+              "g": 0.23529411852359772,
+              "b": 0.26274511218070984
+            },
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6005:68"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "I6389:2171;6227:9526",
+        "characters": "Continue",
+        "fontName": {
+          "family": "Geist",
+          "style": "Medium",
+          "variationSettings": {
+            "wght": 500
+          }
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 24
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textAlignHorizontal": "CENTER",
+        "fills": [
+          {
+            "type": "SOLID",
+            "visible": true,
+            "opacity": 1,
+            "blendMode": "NORMAL",
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1
+            },
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6009:3903"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "I6389:2222;6227:9820",
+        "characters": "Cancel",
+        "fontName": {
+          "family": "Geist",
+          "style": "Medium",
+          "variationSettings": {
+            "wght": 500
+          }
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 24
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textAlignHorizontal": "CENTER",
+        "fills": [
+          {
+            "type": "SOLID",
+            "visible": true,
+            "opacity": 1,
+            "blendMode": "NORMAL",
+            "color": {
+              "r": 0.062745101749897,
+              "g": 0.062745101749897,
+              "b": 0.07058823853731155
+            },
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6005:69"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "primary": {
+      "width": 200,
+      "height": 48,
+      "properties": {
+        "Left-icon#4047:25": {
+          "type": "INSTANCE_SWAP",
+          "value": "6413:151",
+          "preferredValues": [
+            {
+              "type": "COMPONENT",
+              "key": "323dad62f1acb72b1352e9b824f2973655d5688b"
+            }
+          ]
+        },
+        "Show Description#4045:5": {
+          "type": "BOOLEAN",
+          "value": false
+        },
+        "Show Right-icon#6227:0": {
+          "type": "BOOLEAN",
+          "value": false
+        },
+        "Right-icon#6227:1299": {
+          "type": "INSTANCE_SWAP",
+          "value": "6413:151",
+          "preferredValues": [
+            {
+              "type": "COMPONENT",
+              "key": "5a5fd5442b69acdbd1642af08befd934161fe997"
+            }
+          ]
+        },
+        "Description#4045:4": {
+          "type": "TEXT",
+          "value": "Description"
+        },
+        "Show Left-icon#6227:866": {
+          "type": "BOOLEAN",
+          "value": false
+        },
+        "Loader#6011:0": {
+          "type": "INSTANCE_SWAP",
+          "value": "6009:2853",
+          "preferredValues": [
+            {
+              "type": "COMPONENT",
+              "key": "41b81236ab47d904dcb86041f5aea84ebf2eb4dd"
+            }
+          ]
+        },
+        "Label#4045:3": {
+          "type": "TEXT",
+          "value": "Continue"
+        },
+        "Type": {
+          "value": "neutral",
+          "type": "VARIANT",
+          "boundVariables": {}
+        },
+        "Kind": {
+          "value": "fill",
+          "type": "VARIANT",
+          "boundVariables": {}
+        },
+        "Icon-button": {
+          "value": "false",
+          "type": "VARIANT",
+          "boundVariables": {}
+        },
+        "Size": {
+          "value": "medium",
+          "type": "VARIANT",
+          "boundVariables": {}
+        },
+        "State": {
+          "value": "default",
+          "type": "VARIANT",
+          "boundVariables": {}
+        }
+      }
+    },
+    "secondary": {
+      "width": 200,
+      "height": 48,
+      "properties": {
+        "Loader#6011:0": {
+          "type": "INSTANCE_SWAP",
+          "value": "6009:2853",
+          "preferredValues": [
+            {
+              "type": "COMPONENT",
+              "key": "41b81236ab47d904dcb86041f5aea84ebf2eb4dd"
+            }
+          ]
+        },
+        "Left-icon#4047:25": {
+          "type": "INSTANCE_SWAP",
+          "value": "6413:151",
+          "preferredValues": [
+            {
+              "type": "COMPONENT",
+              "key": "323dad62f1acb72b1352e9b824f2973655d5688b"
+            }
+          ]
+        },
+        "Show Left-icon#6227:866": {
+          "type": "BOOLEAN",
+          "value": false
+        },
+        "Show Description#4045:5": {
+          "type": "BOOLEAN",
+          "value": false
+        },
+        "Right-icon#6227:1299": {
+          "type": "INSTANCE_SWAP",
+          "value": "6413:151",
+          "preferredValues": [
+            {
+              "type": "COMPONENT",
+              "key": "5a5fd5442b69acdbd1642af08befd934161fe997"
+            }
+          ]
+        },
+        "Show Right-icon#6227:0": {
+          "type": "BOOLEAN",
+          "value": false
+        },
+        "Description#4045:4": {
+          "type": "TEXT",
+          "value": "Description"
+        },
+        "Label#4045:3": {
+          "type": "TEXT",
+          "value": "Cancel"
+        },
+        "Type": {
+          "value": "neutral",
+          "type": "VARIANT",
+          "boundVariables": {}
+        },
+        "Kind": {
+          "value": "tinted",
+          "type": "VARIANT",
+          "boundVariables": {}
+        },
+        "Icon-button": {
+          "value": "false",
+          "type": "VARIANT",
+          "boundVariables": {}
+        },
+        "Size": {
+          "value": "medium",
+          "type": "VARIANT",
+          "boundVariables": {}
+        },
+        "State": {
+          "value": "default",
+          "type": "VARIANT",
+          "boundVariables": {}
+        }
+      }
+    }
+  },
+  "overlayLayers": [
+    {
+      "id": "7533:2238",
+      "name": "Ghost",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 0.00009999999747378752,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 1,
+            "g": 1,
+            "b": 1
+          },
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4083:5520"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "type": "BACKGROUND_BLUR",
+          "visible": true,
+          "radius": 24,
+          "boundVariables": {
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2018"
+            }
+          },
+          "blurType": "PROGRESSIVE",
+          "startRadius": 0,
+          "startOffset": {
+            "x": 0.5,
+            "y": 1
+          },
+          "endOffset": {
+            "x": 0.5,
+            "y": 0
+          }
+        },
+        {
+          "type": "NOISE",
+          "visible": true,
+          "boundVariables": {},
+          "noiseSize": 0.20000000298023224,
+          "noiseSizeVector": {
+            "x": 0.20000000298023224,
+            "y": 0.20000000298023224
+          },
+          "noiseType": "MONOTONE",
+          "color": {
+            "r": 0.003921568859368563,
+            "g": 0.007843137718737125,
+            "b": 0.019607843831181526,
+            "a": 0.05999999865889549
+          },
+          "density": 1
+        }
+      ],
+      "aliases": [
+        {
+          "id": "VariableID:4083:5520",
+          "name": "Backgrounds/Overlay/Ghost"
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "7533:2239",
+      "name": "Soft",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 0.20000000298023224,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 1,
+            "g": 1,
+            "b": 1
+          },
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4014:566"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "type": "BACKGROUND_BLUR",
+          "visible": true,
+          "radius": 12,
+          "boundVariables": {
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2016"
+            }
+          },
+          "blurType": "NORMAL"
+        },
+        {
+          "type": "NOISE",
+          "visible": true,
+          "boundVariables": {},
+          "noiseSize": 0.20000000298023224,
+          "noiseSizeVector": {
+            "x": 0.20000000298023224,
+            "y": 0.20000000298023224
+          },
+          "noiseType": "MONOTONE",
+          "color": {
+            "r": 0.003921568859368563,
+            "g": 0.007843137718737125,
+            "b": 0.019607843831181526,
+            "a": 0.03999999910593033
+          },
+          "density": 1
+        }
+      ],
+      "aliases": [
+        {
+          "id": "VariableID:4014:566",
+          "name": "Backgrounds/Overlay/Soft"
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "7533:2241",
+      "name": "Base",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 0.47999998927116394,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 1,
+            "g": 1,
+            "b": 1
+          },
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4014:567"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "type": "BACKGROUND_BLUR",
+          "visible": true,
+          "radius": 24,
+          "boundVariables": {
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2018"
+            }
+          },
+          "blurType": "NORMAL"
+        },
+        {
+          "type": "NOISE",
+          "visible": true,
+          "boundVariables": {},
+          "noiseSize": 0.20000000298023224,
+          "noiseSizeVector": {
+            "x": 0.20000000298023224,
+            "y": 0.20000000298023224
+          },
+          "noiseType": "MONOTONE",
+          "color": {
+            "r": 0.003921568859368563,
+            "g": 0.007843137718737125,
+            "b": 0.019607843831181526,
+            "a": 0.03999999910593033
+          },
+          "density": 1
+        }
+      ],
+      "aliases": [
+        {
+          "id": "VariableID:4014:567",
+          "name": "Backgrounds/Overlay/Base"
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "7533:2240",
+      "name": "Strong",
+      "fills": [
+        {
+          "type": "SOLID",
+          "visible": true,
+          "opacity": 0.800000011920929,
+          "blendMode": "NORMAL",
+          "color": {
+            "r": 1,
+            "g": 1,
+            "b": 1
+          },
+          "boundVariables": {
+            "color": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4014:568"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "type": "BACKGROUND_BLUR",
+          "visible": true,
+          "radius": 128,
+          "boundVariables": {
+            "radius": {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4048:810"
+            }
+          },
+          "blurType": "NORMAL"
+        },
+        {
+          "type": "NOISE",
+          "visible": true,
+          "boundVariables": {},
+          "noiseSize": 0.20000000298023224,
+          "noiseSizeVector": {
+            "x": 0.20000000298023224,
+            "y": 0.20000000298023224
+          },
+          "noiseType": "MONOTONE",
+          "color": {
+            "r": 0.003921568859368563,
+            "g": 0.007843137718737125,
+            "b": 0.019607843831181526,
+            "a": 0.03999999910593033
+          },
+          "density": 1
+        }
+      ],
+      "aliases": [
+        {
+          "id": "VariableID:4014:568",
+          "name": "Backgrounds/Overlay/Strong"
+        }
+      ],
+      "children": []
+    }
+  ]
+}

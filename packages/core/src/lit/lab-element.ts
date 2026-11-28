@@ -15,10 +15,11 @@ import type { MachineSchema } from '@zag-js/core';
  * Theming is invisible here by design: the element reads semantic `--lab-*`
  * roles in its own styles and never branches on the active theme/material.
  */
-import { type CSSResultGroup, type CSSResultOrNative, LitElement, css } from 'lit';
+import { type CSSResultGroup, type CSSResultOrNative, LitElement, css, unsafeCSS } from 'lit';
 import { LAB_INPUTS_PROPERTY, type LabInputBinding, forwardDeclared } from '../adapter-runtime.js';
 import type { MachineModule, MachineProps } from '../behaviors/types.js';
 import { LAB_ELEMENT_BRAND, SSR_INPUTS_ATTRIBUTE, parseSsrInputs } from './ssr-inputs.js';
+import { controlGeometryCss } from '../control-geometry.js';
 import { ZagController } from './zag-controller.js';
 
 /** Process-wide counter backing {@link LabElement.uid} — stable per instance. */
@@ -38,6 +39,8 @@ const cornerShapeStyles = css`
     corner-shape: superellipse(var(--lab-radius-corner-k, 1.1));
   }
 `;
+
+const controlGeometryStyles = unsafeCSS(controlGeometryCss);
 
 export class LabElement extends LitElement {
   static readonly [LAB_ELEMENT_BRAND] = true;
@@ -78,7 +81,7 @@ export class LabElement extends LitElement {
   /** Форма угла — всем наследникам, поверх их собственных styles. */
   protected static override finalizeStyles(styles?: CSSResultGroup): Array<CSSResultOrNative> {
     // biome-ignore lint/complexity/noThisInStatic: super в статик-переопределении — точный механизм цепочки Lit (имя класса сломало бы промежуточных наследников)
-    return [cornerShapeStyles, ...super.finalizeStyles(styles)];
+    return [cornerShapeStyles, controlGeometryStyles, ...super.finalizeStyles(styles)];
   }
 
   static override shadowRootOptions: ShadowRootInit = {
@@ -101,12 +104,12 @@ export class LabElement extends LitElement {
    * ignoring nodes assigned to a NAMED slot (decorative icons) and whitespace.
    * Used to decide the accessible-name source: a default-slot label feeds the
    * machine's `aria-labelledby`; without one, the control is named via
-   * `aria-label`. Element children with a `slot=` attribute and whitespace-only
-   * text nodes do not count.
+   * `aria-label`. Element children with a non-empty `slot=` attribute and
+   * whitespace-only text nodes do not count; `slot=""` is the default slot.
    */
   protected hasDefaultSlotContent(): boolean {
     // SSR-safety: under @lit-labs/ssr the element instance has no traversable light
-    // DOM, and the global DOM shim's `childNodes` is not iterable — iterating it
+    // DOM, and `childNodes` is absent or not iterable — iterating it
     // throws. We cannot know the slotted content at server render time, so assume the
     // common case (a visible default-slot label is present) and let client hydration
     // resolve the icon-only edge case. Client behaviour (iterable childNodes) is
@@ -117,7 +120,7 @@ export class LabElement extends LitElement {
       if (node.nodeType === Node.TEXT_NODE) {
         if (node.textContent?.trim()) return true;
       } else if (node.nodeType === Node.ELEMENT_NODE) {
-        if (!(node as Element).hasAttribute('slot')) return true;
+        if (!(node as Element).getAttribute('slot')) return true;
       }
     }
     return false;

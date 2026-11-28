@@ -37,7 +37,7 @@
     [key: string]: unknown;
   }
 
-  let { type, size, placement, multiple, disabled, readonly, required, invalid, name, placeholder, label, labelHidden, helper, error, value, defaultValue, items, onInputValueChange, onOpenChange, onValueChange, children, slots, ...rest }: Props = $props();
+  let { type: labInput0, size: labInput1, placement: labInput2, multiple: labInput3, disabled: labInput4, readonly: labInput5, required: labInput6, invalid: labInput7, name: labInput8, placeholder: labInput9, label: labInput10, labelHidden: labInput11, helper: labInput12, error: labInput13, value: labInput14, defaultValue: labInput15, items: labInput16, onInputValueChange: labInput17, onOpenChange: labInput18, onValueChange: labInput19, children: labInput20, slots: labInput21, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'type', attr: 'type', kind: 'string' },
@@ -60,16 +60,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-combobox', {
-    specs, props: { type, size, placement, multiple, disabled, readonly, required, invalid, name, placeholder, label, labelHidden, helper, error, value, defaultValue, items }, attributes: rest,
+    specs, props: { type: labInput0, size: labInput1, placement: labInput2, multiple: labInput3, disabled: labInput4, readonly: labInput5, required: labInput6, invalid: labInput7, name: labInput8, placeholder: labInput9, label: labInput10, labelHidden: labInput11, helper: labInput12, error: labInput13, value: labInput14, defaultValue: labInput15, items: labInput16 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput21 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'input-value-change': onInputValueChange, 'open-change': onOpenChange, 'value-change': onValueChange }));
+  $effect(() => forwardEvents(el, { 'input-value-change': labInput17, 'open-change': labInput18, 'value-change': labInput19 }));
 </script>
 
-<lab-combobox bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type, size, placement, multiple, disabled, readonly, required, invalid, name, placeholder, label, labelHidden, helper, error, value, defaultValue, items } } }}>
+<lab-combobox bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type: labInput0, size: labInput1, placement: labInput2, multiple: labInput3, disabled: labInput4, readonly: labInput5, required: labInput6, invalid: labInput7, name: labInput8, placeholder: labInput9, label: labInput10, labelHidden: labInput11, helper: labInput12, error: labInput13, value: labInput14, defaultValue: labInput15, items: labInput16 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

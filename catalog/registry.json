@@ -56,7 +56,15 @@
       "title": "Drag Button",
       "group": "actions",
       "kind": "control",
-      "summary": "Подтверждение действия перетаскиванием."
+      "summary": "Подтверждение действия перетаскиванием.",
+      "web": {
+        "subpath": "drag-button",
+        "reactExport": "DragButton"
+      },
+      "native": {
+        "symbol": "LabDragButton"
+      },
+      "profile": "dragButton"
     },
     {
       "slug": "input",
@@ -157,6 +165,9 @@
       "web": {
         "subpath": "combobox",
         "reactExport": "Combobox"
+      },
+      "native": {
+        "symbol": "LabCombobox"
       }
     },
     {
@@ -168,6 +179,9 @@
       "web": {
         "subpath": "number-input",
         "reactExport": "NumberInput"
+      },
+      "native": {
+        "symbol": "LabNumberInput"
       }
     },
     {
@@ -179,6 +193,9 @@
       "web": {
         "subpath": "tags-input",
         "reactExport": "TagsInput"
+      },
+      "native": {
+        "symbol": "LabTagsInput"
       }
     },
     {
@@ -190,7 +207,11 @@
       "web": {
         "subpath": "pin-input",
         "reactExport": "PinInput"
-      }
+      },
+      "native": {
+        "symbol": "LabPinInput"
+      },
+      "profile": "pinInput"
     },
     {
       "slug": "slider",
@@ -201,7 +222,11 @@
       "web": {
         "subpath": "slider",
         "reactExport": "Slider"
-      }
+      },
+      "native": {
+        "symbol": "LabSlider"
+      },
+      "profile": "slider"
     },
     {
       "slug": "chip",
@@ -238,7 +263,15 @@
       "title": "Color Picker",
       "group": "input",
       "kind": "control",
-      "summary": "Выбор и точная настройка цвета."
+      "summary": "Авторские Grid, Spectrum и Sliders; HSB, HSL, LCH, RGB, HEX и прозрачность.",
+      "web": {
+        "subpath": "color-picker",
+        "reactExport": "ColorPicker"
+      },
+      "native": {
+        "symbol": "LabColorPicker"
+      },
+      "profile": "colorPicker"
     },
     {
       "slug": "segmented-control",
@@ -260,14 +293,44 @@
       "title": "File Upload",
       "group": "input",
       "kind": "composition",
-      "summary": "Добавление файлов через поле или область переноса."
+      "summary": "Выбор файлов, реальные ограничения, удаление и отправка в форме.",
+      "web": {
+        "subpath": "file-upload",
+        "reactExport": "FileUpload"
+      },
+      "native": {
+        "symbol": "LabFileUpload"
+      }
     },
     {
       "slug": "calendar",
       "title": "Calendar",
       "group": "input",
       "kind": "composition",
-      "summary": "Выбор даты в календарной сетке."
+      "summary": "Выбор календарной даты или непрерывного диапазона с границами и недоступными днями.",
+      "web": {
+        "subpath": "calendar",
+        "reactExport": "Calendar"
+      },
+      "native": {
+        "symbol": "LabCalendar"
+      },
+      "profile": "calendar"
+    },
+    {
+      "slug": "date-picker",
+      "title": "Date Picker",
+      "group": "input",
+      "kind": "composition",
+      "summary": "Ввод даты ISO и выбор через тот же авторский Calendar.",
+      "web": {
+        "subpath": "date-picker",
+        "reactExport": "DatePicker"
+      },
+      "native": {
+        "symbol": "LabDatePicker"
+      },
+      "profile": "calendar"
     },
     {
       "slug": "tabs",
@@ -323,6 +386,9 @@
       "web": {
         "subpath": "menu",
         "reactExport": "Menu"
+      },
+      "native": {
+        "symbol": "LabMenu"
       }
     },
     {
@@ -330,28 +396,60 @@
       "title": "Context Menu",
       "group": "navigation",
       "kind": "composition",
-      "summary": "Действия над объектом в контекстном меню."
+      "summary": "Действия над объектом: контекстный вызов, вложенные меню и управляемые отметки.",
+      "web": {
+        "subpath": "context-menu",
+        "reactExport": "ContextMenu"
+      },
+      "native": {
+        "symbol": "LabContextMenu"
+      },
+      "profile": "contextMenu"
     },
     {
       "slug": "menubar",
       "title": "Menubar",
       "group": "navigation",
       "kind": "composition",
-      "summary": "Горизонтальная группа связанных меню."
+      "summary": "Горизонтальные группы команд с одним входом клавиатуры и общей панелью Menu.",
+      "web": {
+        "subpath": "menubar",
+        "reactExport": "Menubar"
+      },
+      "native": {
+        "symbol": "LabMenubar"
+      },
+      "profile": "menubar"
     },
     {
       "slug": "dock",
       "title": "Dock",
       "group": "navigation",
       "kind": "composition",
-      "summary": "Плавающая панель основных направлений."
+      "summary": "Основные направления и команды: текущий раздел, нативные ссылки и увеличение при наведении/фокусе.",
+      "web": {
+        "subpath": "dock",
+        "reactExport": "Dock"
+      },
+      "native": {
+        "symbol": "LabDock"
+      },
+      "profile": "dock"
     },
     {
       "slug": "alert",
       "title": "Alert",
       "group": "feedback",
       "kind": "composition",
-      "summary": "Сообщение рядом с содержанием без модального диалога."
+      "summary": "Сообщение рядом с содержанием без модального диалога.",
+      "web": {
+        "subpath": "alert",
+        "reactExport": "Alert"
+      },
+      "native": {
+        "symbol": "LabAlert"
+      },
+      "profile": "alert"
     },
     {
       "slug": "alert-dialog",
@@ -362,6 +460,9 @@
       "web": {
         "subpath": "alert-dialog",
         "reactExport": "AlertDialog"
+      },
+      "native": {
+        "symbol": "LabAlertDialog"
       }
     },
     {
@@ -411,6 +512,7 @@
     },
     {
       "slug": "tooltip",
+      "profile": "tooltip",
       "title": "Tooltip",
       "group": "feedback",
       "kind": "composition",
@@ -418,6 +520,9 @@
       "web": {
         "subpath": "tooltip",
         "reactExport": "Tooltip"
+      },
+      "native": {
+        "symbol": "LabTooltip"
       }
     },
     {
@@ -445,7 +550,9 @@
         "subpath": "avatar",
         "reactExport": "Avatar"
       },
-      "native": { "symbol": "LabAvatar" },
+      "native": {
+        "symbol": "LabAvatar"
+      },
       "profile": "avatar"
     },
     {
@@ -483,28 +590,60 @@
       "title": "Charts",
       "group": "data",
       "kind": "composition",
-      "summary": "Восемь представлений данных с общими графическими частями."
+      "summary": "Девять представлений данных с общей палитрой и доступным чтением каждого значения.",
+      "web": {
+        "subpath": "charts",
+        "reactExport": "Charts"
+      },
+      "native": {
+        "symbol": "LabCharts"
+      },
+      "profile": "charts"
     },
     {
       "slug": "data-table",
       "title": "Data Table",
       "group": "data",
       "kind": "composition",
-      "summary": "Табличные данные с общей анатомией ячеек."
+      "summary": "Табличные данные с общей анатомией ячеек, выбранностью по ключам и запросами сортировки.",
+      "web": {
+        "subpath": "data-table",
+        "reactExport": "DataTable"
+      },
+      "native": {
+        "symbol": "LabDataTable"
+      },
+      "profile": "dataTable"
     },
     {
       "slug": "chat-bubble",
       "title": "Chat Bubble",
       "group": "data",
       "kind": "composition",
-      "summary": "Сообщение с текстом, медиа и состоянием доставки."
+      "summary": "Сообщение с текстом, медиа и состоянием доставки.",
+      "web": {
+        "subpath": "chat-bubble",
+        "reactExport": "ChatBubble"
+      },
+      "native": {
+        "symbol": "LabChatBubble"
+      },
+      "profile": "chatBubble"
     },
     {
       "slug": "timeline",
       "title": "Timeline",
       "group": "data",
       "kind": "composition",
-      "summary": "Последовательность событий по вертикали или горизонтали."
+      "summary": "Последовательность событий по вертикали или горизонтали.",
+      "web": {
+        "subpath": "timeline",
+        "reactExport": "Timeline"
+      },
+      "native": {
+        "symbol": "LabTimeline"
+      },
+      "profile": "timeline"
     },
     {
       "slug": "card",
@@ -545,6 +684,9 @@
       "web": {
         "subpath": "dialog",
         "reactExport": "Dialog"
+      },
+      "native": {
+        "symbol": "LabDialog"
       }
     },
     {
@@ -556,6 +698,9 @@
       "web": {
         "subpath": "popover",
         "reactExport": "Popover"
+      },
+      "native": {
+        "symbol": "LabPopover"
       }
     },
     {
@@ -609,7 +754,13 @@
       "uses": [
         {
           "family": "alert",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Инлайн-уведомление: общий профиль padding 16/radius 24/icon 24; tone, priority, стопка 1–3, управляемое и локальное закрытие без таймера."
+          },
+          "native": {
+            "scope": "Инлайн-уведомление: общий профиль padding 16/radius 24/icon 24; tone, priority, стопка 1–3, управляемое закрытие без таймера."
+          }
         }
       ]
     },
@@ -622,7 +773,10 @@
           "family": "alert-dialog",
           "role": "root",
           "web": {
-            "scope": "Публичный API семейства; все авторские варианты ещё не сверены."
+            "scope": "LabAlertDialog/AlertDialog реализуют alertdialog: заголовок, описание, проецируемые действия, modal focus/return, controlled/defaultOpen, Escape; внешний клик не закрывает. Авторская композиция 480 px, padding/gap 36, radius 24 и две равные кнопки 48 px пока не перенесена: используется общий Dialog S/M/L."
+          },
+          "native": {
+            "scope": "LabAlertDialog: controlled open, title/description, confirm/cancel, danger/busy, начальный фокус отмены и возврат фокуса; внешний клик не закрывает. Сейчас используется Small Solid Dialog 384 dp, а не авторская композиция 480 dp с padding/gap 36, radius 24 и равными кнопками 48 dp."
           }
         }
       ]
@@ -636,7 +790,13 @@
           "family": "avatar",
           "role": "root",
           "web": {
-            "scope": "Публичный API семейства; все авторские варианты ещё не сверены."
+            "props": {
+              "size": "m"
+            },
+            "scope": "Авторский M 32 px, круг, 10 цветов и текстурные fallback; initials и src с загрузкой, ошибкой и восстановлением. S 24/L 48 — расширения API. Вместо SF Pro Rounded используется Sunghyun Sans ExtraBold; контуры букв не объявлены идентичными источнику."
+          },
+          "native": {
+            "scope": "LabAvatar: авторский Medium 32 dp, 10 LabAvatarColor, Initials/Texture и src с загрузкой/ошибкой; общий профиль и растровые текстуры. Small 24/Large 48 — расширения; шрифт Sunghyun Sans ExtraBold вместо SF Pro Rounded."
           }
         }
       ]
@@ -651,9 +811,13 @@
           "role": "part",
           "web": {
             "props": {
+              "size": "m",
               "status": "online"
             },
-            "scope": "Индикатор состояния через status."
+            "scope": "Все четыре авторских состояния Online/Offline/Away/DND: status online/offline/away/dnd, диск 8 px на Avatar M и прозрачный вырез 12 px, RTL-зеркалирование. None и размеры 6/12 px для S/L — расширения; statusLabel входит в доступное имя."
+          },
+          "native": {
+            "scope": "LabAvatarStatus.Online/Offline/Away/Dnd: авторский диск 8 dp и прозрачный вырез 12 dp на Medium, RTL-зеркалирование и statusLabel. None и пропорциональные индикаторы Small/Large — расширения API."
           }
         }
       ]
@@ -701,7 +865,13 @@
           "family": "breadcrumb",
           "role": "root",
           "web": {
-            "scope": "Публичный API семейства; все авторские варианты ещё не сверены."
+            "props": {
+              "size": "m"
+            },
+            "scope": "Авторская цепочка Home / … / Services / Design: M Geist Medium 14/12, gap 8, glyph 16, chevron и ellipsis из источника. Ссылки, текущая страница, группирующий текст, раскрытие скрытой середины, перенос и RTL. S/L — расширения, отдельного набора separator/size в источнике нет."
+          },
+          "native": {
+            "scope": "LabBreadcrumb Medium: общий авторский профиль 14/12, gap 8, glyph 16; callback-навигация, selected текущий пункт, группирующий текст, inline-раскрытие середины, перенос, RTL и fontScale. Small/Large — расширения API."
           }
         }
       ]
@@ -730,7 +900,23 @@
       "uses": [
         {
           "family": "calendar",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Small и Medium: геометрия Calendar/Mini и материал Base; single/range, min/max и клавиатура."
+          },
+          "native": {
+            "scope": "Compose Foundation с теми же метриками; date-only LocalDate, навигация и выбранность."
+          }
+        },
+        {
+          "family": "date-picker",
+          "role": "part",
+          "web": {
+            "scope": "Calendar в верхнем слое с общим Input для даты ISO."
+          },
+          "native": {
+            "scope": "Тот же Calendar в платформенной модальности и поля LabInput."
+          }
         }
       ]
     },
@@ -741,7 +927,13 @@
       "uses": [
         {
           "family": "calendar",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Состояния дня, выбранность и непрерывная полоса диапазона в Small/Medium."
+          },
+          "native": {
+            "scope": "Те же радиусы, типографика и состояния диапазона."
+          }
         }
       ]
     },
@@ -752,7 +944,13 @@
       "uses": [
         {
           "family": "calendar",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Количество 0–5, диаметр 4 px, контраст выбранного дня."
+          },
+          "native": {
+            "scope": "Та же геометрия и 0–5; количество включено в доступное имя дня."
+          }
         }
       ]
     },
@@ -780,7 +978,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Вертикальные столбцы шириной 8, signed values и явные пропуски; палитра, сетка, подписи, legend и чтение значений."
+          },
+          "native": {
+            "scope": "Вертикальные столбцы шириной 8, signed values и явные пропуски; палитра, сетка, подписи, legend и чтение значений."
+          }
         }
       ]
     },
@@ -791,7 +995,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "OHLC: тело 4, полупрозрачные high/low, положительное и отрицательное направление, именованные записи."
+          },
+          "native": {
+            "scope": "OHLC: тело 4, полупрозрачные high/low, положительное и отрицательное направление, именованные записи."
+          }
         }
       ]
     },
@@ -802,7 +1012,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Геометрия тела и high/low выводится из OHLC; некорректный диапазон отклоняется."
+          },
+          "native": {
+            "scope": "Геометрия тела и high/low выводится из OHLC; некорректный диапазон отклоняется."
+          }
         }
       ]
     },
@@ -813,7 +1029,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Индикатор legend 12 с точкой 4; семантический цвет совпадает с рядом."
+          },
+          "native": {
+            "scope": "Индикатор legend 12 с точкой 4; семантический цвет совпадает с рядом."
+          }
         }
       ]
     },
@@ -824,7 +1046,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Диапазон lower/upper шириной 8; muted и обычное состояние."
+          },
+          "native": {
+            "scope": "Диапазон lower/upper шириной 8; muted и обычное состояние."
+          }
         }
       ]
     },
@@ -835,7 +1063,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Диапазоны lower/upper с общей сеткой, легендой и полной таблицей значений."
+          },
+          "native": {
+            "scope": "Диапазоны lower/upper с общей сеткой, легендой и полной таблицей значений."
+          }
         }
       ]
     },
@@ -846,7 +1080,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Выбранная запись: точка/сегмент и полное текстовое значение; клавиатурная навигация и объявление."
+          },
+          "native": {
+            "scope": "Выбранная запись: точка/сегмент и полное текстовое значение; клавиатурная навигация и объявление."
+          }
         }
       ]
     },
@@ -857,7 +1097,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Доли pie/donut, внутренний радиус donut 0.75, полный круг из одной доли и необязательное значение в центре."
+          },
+          "native": {
+            "scope": "Доли pie/donut, внутренний радиус donut 0.75, полный круг из одной доли и необязательное значение в центре."
+          }
         }
       ]
     },
@@ -868,7 +1114,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Сетка 20, stroke 1; общие семантические роли в обеих темах."
+          },
+          "native": {
+            "scope": "Сетка 20, stroke 1; общие семантические роли в обеих темах."
+          }
         }
       ]
     },
@@ -879,7 +1131,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Именованные ряды, цвета и общий gap 24; подписи сохраняют полный текст."
+          },
+          "native": {
+            "scope": "Именованные ряды, цвета и общий gap 24; подписи сохраняют полный текст."
+          }
         }
       ]
     },
@@ -890,7 +1148,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Индикатор и caption-s с gap 12; связь с фактическим рядом."
+          },
+          "native": {
+            "scope": "Индикатор и caption-s с gap 12; связь с фактическим рядом."
+          }
         }
       ]
     },
@@ -901,7 +1165,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Линия 2; последующие ряды dashed/opacity 0.5; пропуски разрывают геометрию."
+          },
+          "native": {
+            "scope": "Линия 2; последующие ряды dashed/opacity 0.5; пропуски разрывают геометрию."
+          }
         }
       ]
     },
@@ -912,7 +1182,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Линейные ряды, опциональная заливка/точки, активная точка и именованные пропуски."
+          },
+          "native": {
+            "scope": "Линейные ряды, опциональная заливка/точки, активная точка и именованные пропуски."
+          }
         }
       ]
     },
@@ -923,7 +1199,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Точка 4 и активная точка 6 с отдельным stroke; цвет связан с рядом."
+          },
+          "native": {
+            "scope": "Точка 4 и активная точка 6 с отдельным stroke; цвет связан с рядом."
+          }
         }
       ]
     },
@@ -934,7 +1216,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Радиальные оси с индивидуальными максимумами; сетка, ряды и доступное чтение."
+          },
+          "native": {
+            "scope": "Радиальные оси с индивидуальными максимумами; сетка, ряды и доступное чтение."
+          }
         }
       ]
     },
@@ -945,7 +1233,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Радиальная диаграмма по именованным осям; линии, заливка, точки и legend."
+          },
+          "native": {
+            "scope": "Радиальная диаграмма по именованным осям; линии, заливка, точки и legend."
+          }
         }
       ]
     },
@@ -956,7 +1250,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Независимые кольца value/max, толщина 37.5, полный круг при достижении максимума."
+          },
+          "native": {
+            "scope": "Независимые кольца value/max, толщина 37.5, полный круг при достижении максимума."
+          }
         }
       ]
     },
@@ -967,7 +1267,13 @@
       "uses": [
         {
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Настоящие X/Y, отдельные числовые оси и доступное чтение каждой точки."
+          },
+          "native": {
+            "scope": "Настоящие X/Y, отдельные числовые оси и доступное чтение каждой точки."
+          }
         }
       ]
     },
@@ -1158,7 +1464,13 @@
       "uses": [
         {
           "family": "color-picker",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Shared authored geometry, palette, typography and icons across the fifteen variants; supported Zag pointer behavior and Color.js D50/gamut conversion."
+          },
+          "native": {
+            "scope": "Shared authored profile and Compose ColorSpaces; native keyboard, semantics and precision-preserving color value."
+          }
         }
       ]
     },
@@ -1169,7 +1481,13 @@
       "uses": [
         {
           "family": "context-menu",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Объект с right click, long press и Shift+F10; общий авторский Menu tree, клавиатура, закрытие и возврат фокуса."
+          },
+          "native": {
+            "scope": "LabContextMenu: объект, right click/long press/Shift+F10 и accessibility action, общий MenuPopup."
+          }
         }
       ]
     },
@@ -1180,7 +1498,13 @@
       "uses": [
         {
           "family": "context-menu",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Пункт 40, top 2, leading 16, label, Kbd, danger/disabled, Separate, вложенность и управляемые checkbox/radio."
+          },
+          "native": {
+            "scope": "LabMenuItem и MenuRow: общий профиль, Kbd, leading, разделитель, вложенные команды и принятые отметки."
+          }
         }
       ]
     },
@@ -1191,7 +1515,13 @@
       "uses": [
         {
           "family": "data-table",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Размеры s/m, уровни primary/secondary/tertiary, разделитель, label/caption и составное содержимое renderDataTableCell / DataTableCell."
+          },
+          "native": {
+            "scope": "LabDataTableCell с label/caption и боковым содержимым; общий профиль размеров, уровней и разделителей."
+          }
         }
       ]
     },
@@ -1202,7 +1532,13 @@
       "uses": [
         {
           "family": "data-table",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Боковое содержимое ячейки в авторских размерах 16/20/24 через contentSize."
+          },
+          "native": {
+            "scope": "Leading/trailing содержимое LabDataTableCell; LabDataTableContentSize Small/Medium/Large."
+          }
         }
       ]
     },
@@ -1213,7 +1549,13 @@
       "uses": [
         {
           "family": "data-table",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Semantic table, верхняя/нижняя панели, ключи строк и столбцов, запрос сортировки, выбранность и пустое состояние."
+          },
+          "native": {
+            "scope": "Управляемые строковые ключи, выбранность и запрос сортировки; collection semantics, общие ширины колонок и горизонтальная прокрутка."
+          }
         }
       ]
     },
@@ -1224,7 +1566,13 @@
       "uses": [
         {
           "family": "drag-button",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Дорожка 56, рукоятка 48, padding 4, radius 20/16; drag/keyboard activation, отмена, RTL и принятые состояния idle/loading/success/error."
+          },
+          "native": {
+            "scope": "Дорожка 56, рукоятка 48, padding 4, radius 20/16; drag/keyboard activation, отмена, RTL и принятые состояния idle/loading/success/error."
+          }
         }
       ]
     },
@@ -1275,7 +1623,13 @@
       "uses": [
         {
           "family": "menu",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Общий Menu: Elevated, ширина 256, padding 4/radius 12; обычный trigger, подменю, Escape, outside dismissal и восстановление фокуса."
+          },
+          "native": {
+            "scope": "LabMenu: общий профиль панели и пунктов; popup, подменю, клавиатурная навигация, закрытие и выбор."
+          }
         }
       ]
     },
@@ -1286,7 +1640,13 @@
       "uses": [
         {
           "family": "menu",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Строка 40, padding 12/8, leading icon, label, shortcut, submenu chevron; action/checkbox/radio, hover/focus/disabled."
+          },
+          "native": {
+            "scope": "LabMenuItem: та же строка и типографика, leading content, shortcut, submenu, checked/radio/separator и disabled."
+          }
         }
       ]
     },
@@ -1297,7 +1657,13 @@
       "uses": [
         {
           "family": "dock",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Soft80, padding16/gap12/radius28; навигация, команды, текущий раздел, локальная прокрутка и Lab Motion."
+          },
+          "native": {
+            "scope": "LabDock: та же геометрия и current value, локальная прокрутка и Lab Motion."
+          }
         }
       ]
     },
@@ -1308,7 +1674,13 @@
       "uses": [
         {
           "family": "dock",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Rest48/Neighbor56/Active80, icon24/32, image, label, disabled и обычные ссылки/кнопки."
+          },
+          "native": {
+            "scope": "LabDockItem и icon scope: размеры48/56/80, иконка24/32 или содержимое изображения, подпись, disabled/current."
+          }
         }
       ]
     },
@@ -1319,11 +1691,23 @@
       "uses": [
         {
           "family": "input",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Нативный однострочный редактор внутри общей Caption-рамки: placeholder/value, S/M/L, focus/error/readonly/disabled, IME и формы."
+          },
+          "native": {
+            "scope": "LabInput/BasicTextField: TextFieldState, авторские S/M/L и Caption, placeholder/value, IME, focus/error/readonly/disabled."
+          }
         },
         {
           "family": "textarea",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Нативный многострочный редактор, профиль Textarea, placeholder/value, rows/autoresize, IME и формы."
+          },
+          "native": {
+            "scope": "LabInput singleLine=false: нативное многострочное редактирование с профилем Textarea и переносом подписи."
+          }
         }
       ]
     },
@@ -1351,11 +1735,23 @@
       "uses": [
         {
           "family": "input",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Leading slot и пустой боковой отступ в общей рамке Input; размер иконки следует размеру поля."
+          },
+          "native": {
+            "scope": "Пустой левый отступ и inset подписи следуют профилю Input; отдельный leading-icon slot не реализован."
+          }
         },
         {
           "family": "textarea",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Авторский левый inset многострочного текста и подписи; отдельного leading slot у Textarea нет."
+          },
+          "native": {
+            "scope": "Авторский TextareaPaddingStart общего LabInput; отдельного leading-icon slot нет."
+          }
         }
       ]
     },
@@ -1366,11 +1762,23 @@
       "uses": [
         {
           "family": "input",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Trailing slot и пустой боковой отступ общей рамки Input; размер SVG/иконки следует S/M/L."
+          },
+          "native": {
+            "scope": "Общий правый inset и trailing composable в LabInput; содержимое trailing предоставляет приложение."
+          }
         },
         {
           "family": "textarea",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Авторский правый inset нативного textarea; отдельного trailing slot нет."
+          },
+          "native": {
+            "scope": "TextareaPaddingEnd и необязательный trailing composable общего LabInput; отдельные авторские варианты правого содержимого не выделены."
+          }
         }
       ]
     },
@@ -1404,6 +1812,9 @@
           "role": "root",
           "web": {
             "scope": "Публичный API семейства; все авторские варианты ещё не сверены."
+          },
+          "native": {
+            "scope": "Один native-редактор с 4/6 авторскими ячейками; paste, IME, маскирование, OTP autofill и завершение кода."
           }
         }
       ]
@@ -1415,7 +1826,13 @@
       "uses": [
         {
           "family": "pin-input",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Нативный сегмент ввода: empty/filled, masking, focus, invalid, readonly и disabled; авторская геометрия 48×56 пока не применена к web-ячейке."
+          },
+          "native": {
+            "scope": "Общий профиль: ячейка 48×56, radius 12, stroke 2, dot 8; filled, focus, hover, danger и disabled."
+          }
         }
       ]
     },
@@ -1443,7 +1860,13 @@
       "uses": [
         {
           "family": "materials",
-          "role": "material"
+          "role": "material",
+          "web": {
+            "scope": "Только цвет Backgrounds/Overlay/Base через --lab-bg-overlay-base в modal backdrop. Авторский NORMAL background blur 24 и noise 0.04 этого overlay-компонента пока не собраны в отдельный рецепт; это не material tier Base."
+          },
+          "native": {
+            "scope": "Только цвет bg-overlay-base в LabDialog/LabAlertDialog. Авторский обычный background blur 24 и noise 0.04 не исполняются; LabMaterials.base — другой, поверхностный рецепт."
+          }
         }
       ]
     },
@@ -1456,10 +1879,10 @@
           "family": "materials",
           "role": "material",
           "web": {
-            "scope": "Уровень в общем materialProfile; визуальные варианты требуют проверки."
+            "scope": "Material tier base: Light/Dark, normal + theme blend paints и общий noise; solid/acrylic/glass. Acrylic radius 48, Glass frost 20/depth 60/refraction 0.8/dispersion 0.6/intensity 0.2. Это набор материала, не одноимённый overlay-компонент."
           },
           "native": {
-            "scope": "Рецепт в LabMaterials; визуальные варианты требуют проверки."
+            "scope": "LabMaterials.base через LabCard: Solid/Acrylic/Glass, Light/Dark, общие paint роли/noise и параметры 48/20/60/0.8/0.6/0.2. Acrylic/Glass используют LabScene; reducedTransparency выбирает Solid. Полное пиксельное равенство Figma не утверждается."
           }
         }
       ]
@@ -1488,7 +1911,13 @@
       "uses": [
         {
           "family": "materials",
-          "role": "material"
+          "role": "material",
+          "web": {
+            "scope": "Backgrounds/Overlay/Ghost и профиль overlay-ghost: один прогрессивный проход 0→24 с noise 0.06, data-veil с направлением оси; применяется в Sheet. Это не progressive style ghost 0→4 и не двухпроходный strong."
+          },
+          "native": {
+            "scope": "LabVeils.overlayGhost хранит один проход 0→24/noise 0.06; LabSheet исполняет его с направлением своего края и bg-overlay-ghost. Отдельного публичного произвольного overlay-компонента нет."
+          }
         }
       ]
     },
@@ -1516,7 +1945,13 @@
       "uses": [
         {
           "family": "materials",
-          "role": "material"
+          "role": "material",
+          "web": {
+            "scope": "Доступен цвет --lab-bg-overlay-soft. Авторский NORMAL background blur 12 и noise 0.04 пока не собраны в overlay-рецепт; material tier soft и progressive style soft имеют другие параметры и не заменяют этот компонент."
+          },
+          "native": {
+            "scope": "Доступен цвет bg-overlay-soft через LabTheme. Авторский обычный blur 12/noise 0.04 пока не исполняется отдельным overlay; LabMaterials.soft и LabVeils.soft описывают другие эффекты."
+          }
         }
       ]
     },
@@ -1529,10 +1964,10 @@
           "family": "materials",
           "role": "material",
           "web": {
-            "scope": "Уровень в общем materialProfile; визуальные варианты требуют проверки."
+            "scope": "Material tier soft: Light/Dark, normal + theme blend paints и общий noise; solid/acrylic/glass. Acrylic radius 24, Glass frost 12/depth 60/refraction 0.8/dispersion 0.6/intensity 0.1. Отдельный overlay Soft сюда не входит."
           },
           "native": {
-            "scope": "Рецепт в LabMaterials; визуальные варианты требуют проверки."
+            "scope": "LabMaterials.soft через LabCard: Solid/Acrylic/Glass, Light/Dark, общий профиль 24/12/60/0.8/0.6/0.1; Acrylic/Glass в LabScene, reducedTransparency — Solid. Это набор поверхностного материала, не overlay Soft."
           }
         }
       ]
@@ -1544,7 +1979,13 @@
       "uses": [
         {
           "family": "materials",
-          "role": "material"
+          "role": "material",
+          "web": {
+            "scope": "Доступен цвет --lab-bg-overlay-strong. Авторский NORMAL background blur 128 и noise 0.04 пока не собраны в overlay-рецепт. Двухпроходный progressive strong 0→24 — другой источник и не подтверждает этот компонент."
+          },
+          "native": {
+            "scope": "Доступен цвет bg-overlay-strong через LabTheme; отдельного исполнения обычного blur 128/noise 0.04 пока нет. LabVeils.strong с двумя прогрессивными проходами 0→24 не соответствует этому overlay-компоненту."
+          }
         }
       ]
     },
@@ -1589,7 +2030,13 @@
       "uses": [
         {
           "family": "menubar",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Авторские inactive/hover/active/disabled, пункт40, roving focus и переключение меню стрелками."
+          },
+          "native": {
+            "scope": "LabMenuGroup: авторские состояния, FocusRequester и один вход клавиатуры."
+          }
         }
       ]
     },
@@ -1600,7 +2047,13 @@
       "uses": [
         {
           "family": "menubar",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Soft48, padding4/radius20, группы команд и общий Menu tree; локальная прокрутка на узком экране."
+          },
+          "native": {
+            "scope": "LabMenubar: Soft, те же группы и общий MenuPopup с клавиатурным переключением."
+          }
         }
       ]
     },
@@ -1779,7 +2232,16 @@
       "uses": [
         {
           "family": "slider",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "props": {
+              "variant": "circular"
+            },
+            "scope": "Author 96px ring, 4px track and 12px thumbs; clockwise polar drag, bounds, step, range, keyboard, controlled and form state."
+          },
+          "native": {
+            "scope": "Shared Circular profile; polar drag, ordered values, step, keyboard and accessibility setProgress."
+          }
         }
       ]
     },
@@ -1790,7 +2252,16 @@
       "uses": [
         {
           "family": "slider",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "props": {
+              "variant": "large"
+            },
+            "scope": "Author 56px track, radius 16, clipped label and gradient fill, 3×16 drag indicator; independent orientation and shared Slider behavior."
+          },
+          "native": {
+            "scope": "Shared Large profile; author track, label reveal, drag indicator, gradient, horizontal/vertical, ordered values and native interaction semantics."
+          }
         }
       ]
     },
@@ -1804,9 +2275,13 @@
           "role": "variant",
           "web": {
             "props": {
+              "variant": "linear",
               "orientation": "horizontal"
             },
             "scope": "Линейная шкала: horizontal и vertical."
+          },
+          "native": {
+            "scope": "Авторская линейная шкала track 4/thumb 12/stroke 3; horizontal/vertical, несколько упорядоченных значений, клавиатура, drag и accessibility setProgress."
           }
         }
       ]
@@ -1920,7 +2395,13 @@
       "uses": [
         {
           "family": "timeline",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Вертикальная запись: marker 12, connector, title/description/caption, complete/current/upcoming."
+          },
+          "native": {
+            "scope": "Вертикальная запись: marker 12, connector, title/description/caption, complete/current/upcoming."
+          }
         }
       ]
     },
@@ -1931,7 +2412,13 @@
       "uses": [
         {
           "family": "timeline",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Компактная горизонтальная последовательность; полный текст и порядок остаются доступны вспомогательным технологиям."
+          },
+          "native": {
+            "scope": "Компактная горизонтальная последовательность; полный текст и порядок остаются доступны вспомогательным технологиям."
+          }
         }
       ]
     },
@@ -1942,7 +2429,13 @@
       "uses": [
         {
           "family": "timeline",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Горизонтальная запись с теми же значениями и состояниями; общий профиль и сохранённый порядок чтения."
+          },
+          "native": {
+            "scope": "Горизонтальная запись с теми же значениями и состояниями; общий профиль и сохранённый порядок чтения."
+          }
         }
       ]
     },
@@ -1953,7 +2446,13 @@
       "uses": [
         {
           "family": "timeline",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Вертикальная упорядоченная последовательность, не более одного current, разделение элементов 24."
+          },
+          "native": {
+            "scope": "Вертикальная упорядоченная последовательность, не более одного current, разделение элементов 24."
+          }
         }
       ]
     },

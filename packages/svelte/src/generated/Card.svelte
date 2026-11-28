@@ -31,7 +31,7 @@
     [key: string]: unknown;
   }
 
-  let { variant, padding, interactive, image, imageAlt, heading, headingHint, description, caption, lowerCaption, children, slots, badge, footer, header, media, ...rest }: Props = $props();
+  let { variant: labInput0, padding: labInput1, interactive: labInput2, image: labInput3, imageAlt: labInput4, heading: labInput5, headingHint: labInput6, description: labInput7, caption: labInput8, lowerCaption: labInput9, children: labInput10, slots: labInput11, badge: labInput12, footer: labInput13, header: labInput14, media: labInput15, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'variant', attr: 'variant', kind: 'string' },
@@ -47,18 +47,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-card', {
-    specs, props: { variant, padding, interactive, image, imageAlt, heading, headingHint, description, caption, lowerCaption }, attributes: rest,
+    specs, props: { variant: labInput0, padding: labInput1, interactive: labInput2, image: labInput3, imageAlt: labInput4, heading: labInput5, headingHint: labInput6, description: labInput7, caption: labInput8, lowerCaption: labInput9 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'badge': badge, 'footer': footer, 'header': header, 'media': media, ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'badge': labInput12, 'footer': labInput13, 'header': labInput14, 'media': labInput15, ...labInput11 });
+
 
   let el: HTMLElement | undefined = $state();
 
   $effect(() => forwardEvents(el, {  }));
 </script>
 
-<lab-card bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { variant, padding, interactive, image, imageAlt, heading, headingHint, description, caption, lowerCaption } } }}>
+<lab-card bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { variant: labInput0, padding: labInput1, interactive: labInput2, image: labInput3, imageAlt: labInput4, heading: labInput5, headingHint: labInput6, description: labInput7, caption: labInput8, lowerCaption: labInput9 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput10?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

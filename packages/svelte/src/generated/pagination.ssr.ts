@@ -11,7 +11,7 @@ import type { LabPagination } from '@labpics/ui-core/pagination';
 
 /** SSR-пропы <lab-pagination> (атрибуты/свойства), взяты из класса ядра (LabPagination). */
 export type PaginationSsrProps = Partial<Pick<LabPagination, 'count' | 'pageSize' | 'page' | 'defaultPage' | 'siblingCount' | 'variant' | 'disabled' | 'ambient' | 'progress' | 'href' | 'label' | 'previousLabel' | 'nextLabel' | 'pageLabel'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-pagination> — предрендеренные строки контента. */
+/** SSR-слоты <lab-pagination> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type PaginationSsrSlots = Record<never, never>;
 
 /**

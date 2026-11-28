@@ -1,0 +1,431 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium, expect, webkit } from '@playwright/test';
+
+// A small source bundle isolates the contracts from docs content and package builds.
+const require = createRequire(import.meta.url);
+const viteRequire = createRequire(require.resolve('vite/package.json'));
+const { build } = await import(pathToFileURL(viteRequire.resolve('esbuild')).href);
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const families = ['number-input', 'pin-input', 'slider', 'tags-input', 'combobox'];
+const defaults = {
+  'number-input': '2',
+  'pin-input': ['1', '2'],
+  slider: [25],
+  'tags-input': ['one'],
+  combobox: ['a'],
+};
+const controlled = {
+  'number-input': '4',
+  'pin-input': ['3', '4'],
+  slider: [40],
+  'tags-input': ['two'],
+  combobox: ['b'],
+};
+const expected = {
+  'number-input': '2',
+  'pin-input': '12',
+  slider: '25',
+  'tags-input': 'one',
+  combobox: 'a',
+};
+const expectedControlled = {
+  'number-input': '4',
+  'pin-input': '34',
+  slider: '40',
+  'tags-input': 'two',
+  combobox: 'b',
+};
+const built = await build({
+  stdin: {
+    resolveDir: resolve(root, 'apps/docs'),
+    loader: 'jsx',
+    contents: `
+import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+import {NumberInput} from '@labpics/ui-react/number-input';
+import {PinInput} from '@labpics/ui-react/pin-input';
+import {Slider} from '@labpics/ui-react/slider';
+import {TagsInput} from '@labpics/ui-react/tags-input';
+import {Combobox} from '@labpics/ui-react/combobox';
+import {Dialog} from '@labpics/ui-react/dialog';
+import {Popover} from '@labpics/ui-react/popover';
+import {Tooltip} from '@labpics/ui-react/tooltip';
+import {Button} from '@labpics/ui-react/button';
+import '@labpics/ui-core/number-input';import '@labpics/ui-core/pin-input';import '@labpics/ui-core/slider';
+import '@labpics/ui-core/tags-input';import '@labpics/ui-core/combobox';
+import '@labpics/ui-core/dialog';import '@labpics/ui-core/alert-dialog';import '@labpics/ui-core/popover';
+import '@labpics/ui-core/tooltip';import '@labpics/ui-core/button';
+const components={'number-input':NumberInput,'pin-input':PinInput,slider:Slider,'tags-input':TagsInput,combobox:Combobox,dialog:Dialog,popover:Popover,tooltip:Tooltip};
+const items=[{value:'a',label:'Alpha'},{value:'b',label:'Beta'},{value:'c',label:'Disabled',disabled:true}];
+let reactRoot;let generation=0;window.requests=[];
+function Fixture({family,props}) {
+  const [current,setCurrent]=useState(props);window.patchReact=patch=>flushSync(()=>setCurrent(value=>({...value,...patch})));
+  const Component=components[family];const overlay=['dialog','popover','tooltip'].includes(family);
+  const control=overlay?<Component {...current} heading="Heading" content={<button type="button" data-body>Body</button>}
+    onOpenChange={open=>window.requests.push(open)} trigger={({props,ref})=><Button {...props} ref={ref}>Open</Button>}/>:
+    <Component label="Field" name="field" count={2} items={items} {...current}
+      onValueChange={value=>window.requests.push(value)}/>;
+  return <form id="form"><fieldset id="fieldset">{control}</fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>;
+}
+window.mountReact=(family,props)=>{
+  window.requests=[];if(reactRoot)flushSync(()=>reactRoot.unmount());
+  const mount=document.getElementById('mount');mount.replaceChildren();reactRoot=createRoot(mount);
+  flushSync(()=>reactRoot.render(<Fixture key={++generation} family={family} props={props}/>));
+};
+window.mountLit=(family,props)=>{
+  window.requests=[];if(reactRoot){flushSync(()=>reactRoot.unmount());reactRoot=undefined;}
+  const mount=document.getElementById('mount');mount.innerHTML='<form id="form"><fieldset id="fieldset"></fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>';
+  const element=document.createElement('lab-'+family);element.id='field';element.label='Field';element.name='field';element.count=2;element.items=items;
+  Object.assign(element,props);element.addEventListener('value-change',event=>window.requests.push(event.detail.value));
+  element.addEventListener('open-change',event=>window.requests.push(event.detail.open));
+  document.getElementById('fieldset').append(element);window.field=element;
+};window.ready=true;
+`,
+  },
+  tsconfig: resolve(root, 'tsconfig.base.json'),
+  bundle: true,
+  // Published entry annotations describe dist chunks; these probes import source.
+  ignoreAnnotations: true,
+  jsx: 'automatic',
+  loader: { '.css': 'empty' },
+  plugins: [
+    {
+      name: 'contract-css',
+      setup(build) {
+        build.onResolve({ filter: /\.css$/ }, (args) => ({
+          path: args.path,
+          namespace: 'contract-css',
+        }));
+        build.onLoad({ filter: /.*/, namespace: 'contract-css' }, () => ({
+          contents: '',
+          loader: 'js',
+        }));
+      },
+    },
+  ],
+  write: false,
+  format: 'esm',
+  logLevel: 'silent',
+});
+const server = createServer((request, response) => {
+  if (request.url === '/client.js')
+    response.setHeader('Content-Type', 'text/javascript').end(built.outputFiles[0].text);
+  else
+    response.end(
+      '<!doctype html><html><body><div id="mount"></div><script type="module" src="/client.js"></script></body></html>',
+    );
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+
+const formValue = (page) => page.locator('#form').evaluate((form) => [...new FormData(form)]);
+async function accepted(page, value) {
+  try {
+    await expect.poll(() => formValue(page)).toEqual([['field', value]]);
+  } catch (error) {
+    console.error(
+      await page.evaluate(() => ({
+        html: document.getElementById('form').outerHTML,
+        definition: window.field?.constructor.name,
+        shadow: window.field?.shadowRoot?.innerHTML.slice(-5000),
+        value: window.field?.currentValue,
+        associated: window.field?.constructor.formAssociated,
+      })),
+    );
+    throw error;
+  }
+}
+async function mount(page, renderer, family, props) {
+  await page.evaluate(
+    ({ renderer, family, props }) =>
+      window[renderer === 'lit' ? 'mountLit' : 'mountReact'](family, props),
+    { renderer, family, props },
+  );
+  await expect(page.locator('#form')).toBeVisible();
+}
+const selector = (renderer, family, part) =>
+  renderer === 'lit' ? `lab-${family} .${part}` : `.lab-${family}-${part}`;
+async function edit(page, renderer, family) {
+  if (family === 'number-input') await page.locator(selector(renderer, family, 'input')).fill('9');
+  if (family === 'pin-input')
+    await page
+      .locator(selector(renderer, family, 'segment'))
+      .first()
+      .fill('9');
+  if (family === 'slider')
+    await page
+      .locator(selector(renderer, family, 'thumb'))
+      .first()
+      .press('ArrowRight');
+  if (family === 'tags-input') {
+    const input = page.locator(selector(renderer, family, 'input'));
+    await input.fill('new');
+    await input.press('Enter');
+  }
+  if (family === 'combobox') {
+    const input = page.locator(selector(renderer, family, 'input'));
+    await input.fill('Alpha');
+    await page
+      .locator(selector(renderer, family, 'item'))
+      .filter({ hasText: 'Alpha' })
+      .click();
+  }
+}
+
+const results = [];
+try {
+  for (const [engine, kind] of Object.entries({ chromium, webkit })) {
+    if (process.env.LAB_TEST_ENGINE && process.env.LAB_TEST_ENGINE !== engine) continue;
+    const browser = await kind.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      const errors = [];
+      page.on('pageerror', (error) => {
+        errors.push(error.message);
+        console.error(error.message);
+      });
+      await page.goto(`http://127.0.0.1:${server.address().port}`);
+      await page.waitForFunction(() => window.ready);
+      for (const renderer of ['lit', 'react'])
+        for (const family of families) {
+          const props = { defaultValue: defaults[family], value: controlled[family] };
+          await mount(page, renderer, family, props);
+          await accepted(page, expectedControlled[family]);
+          await edit(page, renderer, family);
+          await expect.poll(() => page.evaluate(() => window.requests.length)).toBeGreaterThan(0);
+          await accepted(page, expectedControlled[family]);
+          if (family === 'number-input')
+            await expect(page.locator(selector(renderer, family, 'input'))).toHaveValue('4');
+          if (family === 'pin-input')
+            await expect(page.locator(selector(renderer, family, 'segment')).first()).toHaveValue(
+              '3',
+            );
+          if (family === 'combobox')
+            await expect(page.locator(selector(renderer, family, 'input'))).toHaveValue('Beta');
+          await page.getByRole('button', { name: 'Reset', exact: true }).click();
+          await accepted(page, expectedControlled[family]);
+          await page.evaluate(() => {
+            document.getElementById('fieldset').disabled = true;
+          });
+          await expect.poll(() => formValue(page)).toEqual([]);
+          await page.evaluate(() => {
+            document.getElementById('fieldset').disabled = false;
+          });
+          await accepted(page, expectedControlled[family]);
+
+          await mount(page, renderer, family, { defaultValue: defaults[family] });
+          await accepted(page, expected[family]);
+          // Combobox edits to Alpha; start with Beta to observe the transition.
+          if (family === 'combobox') await mount(page, renderer, family, { defaultValue: ['b'] });
+          await edit(page, renderer, family);
+          const changed = await formValue(page);
+          assert.notDeepEqual(changed, [['field', family === 'combobox' ? 'b' : expected[family]]]);
+          const requests = await page.evaluate(() => window.requests.length);
+          await page.evaluate(() => {
+            const form = document.getElementById('form');
+            form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+            form.reset();
+          });
+          await expect.poll(() => formValue(page)).toEqual(changed);
+          await page.getByRole('button', { name: 'Reset', exact: true }).click();
+          await accepted(page, family === 'combobox' ? 'b' : expected[family]);
+          assert.equal(
+            await page.evaluate(() => window.requests.length),
+            requests,
+            `${renderer} ${family}: reset must be silent; ${JSON.stringify(await page.evaluate(() => window.requests))}`,
+          );
+          results.push(
+            `${engine} ${renderer} ${family}: controlled, submit, fieldset, cancelled/silent reset`,
+          );
+        }
+
+      for (const renderer of ['lit', 'react'])
+        for (const family of families.filter((family) => family !== 'slider')) {
+          await mount(page, renderer, family, {
+            required: true,
+            defaultValue: family === 'number-input' ? '' : [],
+          });
+          await expect
+            .poll(() => page.locator('#form').evaluate((form) => form.checkValidity()))
+            .toBe(false);
+          await page.evaluate(() => {
+            document.getElementById('fieldset').disabled = true;
+          });
+          await expect
+            .poll(() => page.locator('#form').evaluate((form) => form.checkValidity()))
+            .toBe(true);
+        }
+
+      for (const renderer of ['lit', 'react'])
+        for (const family of families) {
+          await mount(page, renderer, family, { defaultValue: defaults[family] });
+          await accepted(page, expected[family]);
+          await page.evaluate((renderer) => {
+            document
+              .getElementById('mount')
+              .insertAdjacentHTML('beforeend', '<form id="external"></form>');
+            if (renderer === 'lit') window.field.setAttribute('form', 'external');
+            else window.patchReact({ form: 'external' });
+          }, renderer);
+          await expect
+            .poll(() => page.locator('#external').evaluate((form) => [...new FormData(form)]))
+            .toEqual([['field', expected[family]]]);
+          await expect.poll(() => formValue(page)).toEqual([]);
+          await page.evaluate((renderer) => {
+            if (renderer === 'lit') window.field.invalid = true;
+            else window.patchReact({ invalid: true });
+          }, renderer);
+          await expect
+            .poll(() => page.locator('#external').evaluate((form) => form.checkValidity()))
+            .toBe(false);
+          assert.equal(await page.locator('#form').evaluate((form) => form.checkValidity()), true);
+        }
+      for (const renderer of ['lit', 'react']) {
+        await mount(page, renderer, 'number-input', { value: '20', min: 0, max: 10 });
+        await expect
+          .poll(() => page.locator('#form').evaluate((form) => form.checkValidity()))
+          .toBe(false);
+        await page.evaluate((renderer) => {
+          if (renderer === 'lit') window.field.value = '5';
+          else window.patchReact({ value: '5' });
+        }, renderer);
+        await accepted(page, '5');
+        await expect
+          .poll(() => page.locator('#form').evaluate((form) => form.checkValidity()))
+          .toBe(true);
+      }
+
+      for (const family of ['dialog', 'popover']) {
+        await mount(page, 'lit', family, { heading: 'Heading', closable: true, modal: true });
+        await page.evaluate(() => {
+          const trigger = document.createElement('button');
+          trigger.type = 'button';
+          trigger.slot = 'trigger';
+          trigger.textContent = 'Open';
+          const body = document.createElement('button');
+          body.type = 'button';
+          body.slot = 'content';
+          body.textContent = 'Body';
+          body.id = 'body';
+          window.field.append(trigger, body);
+        });
+        await page.locator('#field > button[slot="trigger"]').click();
+        await expect(page.locator('#field dialog')).toHaveAttribute('open', '');
+        await page.evaluate(() => {
+          const node = document.createElement('input');
+          node.slot = 'content';
+          node.id = 'late';
+          window.field.append(node);
+        });
+        await expect(page.locator('#late')).toBeVisible();
+        assert.equal(
+          await page.evaluate(() => document.getElementById('body').parentElement === window.field),
+          true,
+        );
+        await page.locator('#late').focus();
+        for (let step = 0; step < 5; step++) {
+          await page.keyboard.press('Tab');
+          assert.equal(
+            await page.locator('#outside').evaluate((button) => button === document.activeElement),
+            false,
+          );
+        }
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#field dialog')).not.toHaveAttribute('open');
+        await page.evaluate(() => {
+          const parent = window.field.parentElement;
+          window.field.remove();
+          parent.append(window.field);
+        });
+        await expect(page.locator('#body')).toHaveCount(1);
+        await page.locator('#field > button[slot="trigger"]').click();
+        await expect(page.locator('#field dialog')).toHaveAttribute('open', '');
+        await page.keyboard.press('Escape');
+        results.push(`${engine} lit ${family}: native modal, dynamic slots, reconnect, focus`);
+      }
+
+      for (const renderer of ['lit', 'react'])
+        for (const family of ['dialog', 'popover']) {
+          await mount(page, renderer, family, { open: false, heading: 'Heading', closable: true });
+          if (renderer === 'lit')
+            await page.evaluate(() => {
+              window.field.innerHTML =
+                '<lab-button slot="trigger">Open</lab-button><button type="button" slot="content">Body</button>';
+            });
+          const trigger = page.getByRole('button', { name: 'Open', exact: true });
+          await trigger.click();
+          await expect.poll(() => page.evaluate(() => window.requests.at(-1))).toBe(true);
+          const panel =
+            renderer === 'lit'
+              ? page.locator('#field dialog')
+              : page.locator(`.lab-${family}-content`);
+          if (renderer === 'lit') await expect(panel).not.toHaveAttribute('open');
+          else await expect(panel).toBeHidden();
+          await page.evaluate((renderer) => {
+            if (renderer === 'lit') window.field.open = true;
+            else window.patchReact({ open: true });
+          }, renderer);
+          await expect(panel).toBeVisible();
+          if (renderer === 'lit' && family === 'popover') {
+            await expect
+              .poll(async () => {
+                const [anchor, surface] = await Promise.all([
+                  trigger.boundingBox(),
+                  panel.locator('.content').boundingBox(),
+                ]);
+                return (
+                  !!anchor &&
+                  !!surface &&
+                  surface.y >= anchor.y + anchor.height - 2 &&
+                  surface.y <= anchor.y + anchor.height + 24
+                );
+              })
+              .toBe(true);
+          }
+          await page.getByRole('button', { name: /^close$/i }).click();
+          await expect.poll(() => page.evaluate(() => window.requests.at(-1))).toBe(false);
+          await expect(panel).toBeVisible();
+          await page.evaluate((renderer) => {
+            if (renderer === 'lit') window.field.open = false;
+            else window.patchReact({ open: false });
+          }, renderer);
+          await expect(panel).toBeHidden();
+          results.push(
+            `${engine} ${renderer} ${family}: controlled open and actual Button trigger`,
+          );
+        }
+
+      await mount(page, 'lit', 'tooltip', { content: 'Description', openDelay: 0, closeDelay: 50 });
+      await page.evaluate(() => {
+        window.field.innerHTML = '<button type="button" slot="trigger">Hint</button>';
+      });
+      const tooltipTrigger = page.getByRole('button', { name: 'Hint', exact: true });
+      await tooltipTrigger.hover();
+      const tooltip = page.getByRole('tooltip');
+      await expect(tooltip).toBeVisible();
+      await expect(tooltipTrigger).toHaveAccessibleDescription('Description');
+      await page.evaluate(() => {
+        const content = document.createElement('span');
+        content.slot = 'content';
+        content.textContent = 'Updated description';
+        window.field.append(content);
+      });
+      await expect(tooltipTrigger).toHaveAccessibleDescription('Updated description');
+      await page.getByText('Updated description', { exact: true }).hover();
+      await page.waitForTimeout(80);
+      await expect(tooltip).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(tooltip).toBeHidden();
+      results.push(`${engine} tooltip: top-layer custom trigger, hoverable content, Escape`);
+      assert.deepEqual(errors, [], `${engine}: browser errors`);
+    } finally {
+      await browser.close();
+    }
+  }
+  console.info(JSON.stringify({ passed: results.length, results }, null, 2));
+} finally {
+  server.closeAllConnections();
+  await new Promise((done) => server.close(done));
+}

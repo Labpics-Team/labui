@@ -4,6 +4,8 @@ import { composedAncestors } from './focus.js';
 export interface NativeDialogOptions {
   content(): HTMLElement | null;
   trigger(): HTMLElement | null;
+  closeOnInteractOutside?(): boolean;
+  closeOnFocusOutside?(): boolean;
   onDismiss(): void;
 }
 
@@ -12,70 +14,193 @@ export interface NativeDialog {
   dispose(): void;
 }
 
-const scrollLocks = new WeakMap<Document, { count: number; value: string; priority: string }>();
-interface DialogBoundary {
-  dialog: HTMLDialogElement;
-  closeFromAncestor(): void;
+export interface NativePopover {
+  update(open: boolean): void;
+  dispose(): void;
 }
-const dialogBoundaries = new WeakMap<Document, Set<DialogBoundary>>();
+
+interface Boundary {
+  element: HTMLElement;
+  interactive: boolean;
+  order: number;
+  requested(): boolean;
+  dismiss(): void;
+  suspend(): void;
+  closeFromAncestor(): void;
+  reconcile(): void;
+}
+
+interface Boundaries {
+  entries: Set<Boundary>;
+  nextOrder: number;
+  dispose(): void;
+}
+
+interface DocumentState {
+  scope?: Boundaries;
+  scrollLock?: { count: number; value: string; priority: string };
+}
+
+// Separate CJS entries and independently bundled islands can contain copies of
+// this module. The document owns their one stack and scroll lock, not a bundle.
+const documentStateKey = Symbol.for('@labpics/ui/native-overlay:1');
+type OverlayDocument = Document & { [documentStateKey]?: DocumentState };
+
+function stateFor(document: Document): DocumentState {
+  const owner = document as OverlayDocument;
+  let state = owner[documentStateKey];
+  if (!state) {
+    state = {};
+    Object.defineProperty(owner, documentStateKey, { value: state, configurable: true });
+  }
+  return state;
+}
+
+function releaseState(document: Document, state: DocumentState): void {
+  if (!state.scope && !state.scrollLock) delete (document as OverlayDocument)[documentStateKey];
+}
+
+function latest(scope: Boundaries, interactiveOnly = false): Boundary | undefined {
+  let result: Boundary | undefined;
+  for (const entry of scope.entries) {
+    if (!entry.order || !entry.element.isConnected || (interactiveOnly && !entry.interactive))
+      continue;
+    if (!result || entry.order > result.order) result = entry;
+  }
+  return result;
+}
+
+function register(boundary: Boundary): { scope: Boundaries; dispose(): void } {
+  const document = boundary.element.ownerDocument;
+  const state = stateFor(document);
+  let scope = state.scope;
+  if (!scope) {
+    const entries = new Set<Boundary>();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      const current = state.scope;
+      if (!current) return;
+      const top = latest(current);
+      if (!top) return;
+      // A nested command surface retains its Zag keyboard contract. Its handler
+      // consumes Escape; the surrounding native modal remains open.
+      if (
+        event
+          .composedPath()
+          .some(
+            (node) =>
+              node instanceof HTMLElement &&
+              node.matches(':popover-open, dialog[open]') &&
+              !Array.from(entries).some((entry) => entry.element === node),
+          )
+      )
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      top.dismiss();
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    scope = {
+      entries,
+      nextOrder: 0,
+      dispose: () => document.removeEventListener('keydown', onKeyDown, true),
+    };
+    state.scope = scope;
+  }
+  scope.entries.add(boundary);
+  return {
+    scope,
+    dispose() {
+      scope.entries.delete(boundary);
+      if (!scope.entries.size) {
+        scope.dispose();
+        state.scope = undefined;
+        releaseState(document, state);
+      }
+    },
+  };
+}
+
+function descendants(scope: Boundaries, boundary: Boundary): Boundary[] {
+  return Array.from(scope.entries).filter(
+    (child) => child !== boundary && composedAncestors(child.element).includes(boundary.element),
+  );
+}
+
+function hasClosedAncestor(element: HTMLElement): boolean {
+  return composedAncestors(element)
+    .slice(1)
+    .some((parent) => parent.matches('dialog:not([open])'));
+}
 
 function lockScroll(document: Document): () => void {
   const style = document.documentElement.style;
-  let lock = scrollLocks.get(document);
+  const state = stateFor(document);
+  let lock = state.scrollLock;
   if (!lock) {
     lock = {
       count: 0,
       value: style.getPropertyValue('overflow'),
       priority: style.getPropertyPriority('overflow'),
     };
-    scrollLocks.set(document, lock);
+    state.scrollLock = lock;
     style.setProperty('overflow', 'hidden');
   }
   lock.count++;
   return () => {
     if (--lock.count > 0) return;
-    scrollLocks.delete(document);
+    state.scrollLock = undefined;
+    releaseState(document, state);
     if (style.getPropertyValue('overflow') !== 'hidden') return;
     if (lock.value) style.setProperty('overflow', lock.value, lock.priority);
     else style.removeProperty('overflow');
   };
 }
 
-/** Native top layer сохраняет CSS/слоты; exit завершается до снятия модальности. */
+/** The native top layer changes paint order, never DOM, theme or form ownership.
+ * Accepted state stays authoritative after close() and form method="dialog".
+ */
 export function mountNativeDialog(
   dialog: HTMLDialogElement,
   options: NativeDialogOptions,
 ): NativeDialog {
   let disposed = false;
+  let present = false;
+  let modal = true;
   let currentModal = true;
-  let closingEvents = 0;
-  let externallyClosed = false;
   let requestedOpen = false;
+  let closingEvents = 0;
   let unlock: (() => void) | undefined;
   let outsidePointer: number | undefined;
+  let externalFocus: HTMLElement | null = null;
   const listeners = new AbortController();
   const eventOptions = { signal: listeners.signal };
-  const boundaries = dialogBoundaries.get(dialog.ownerDocument) ?? new Set<DialogBoundary>();
-  dialogBoundaries.set(dialog.ownerDocument, boundaries);
-  const boundary: DialogBoundary = {
-    dialog,
+  const boundary: Boundary = {
+    element: dialog,
+    interactive: true,
+    order: 0,
+    requested: () => requestedOpen,
+    dismiss() {
+      if (!disposed && dialog.open) options.onDismiss();
+    },
     closeFromAncestor() {
-      externallyClosed = true;
       close(false);
       options.onDismiss();
     },
+    suspend() {
+      close(false, false);
+    },
+    reconcile,
   };
-  boundaries.add(boundary);
-  const closeDescendants = (): void => {
-    // Native top-layer membership survives hiding an ancestor. Close nested
-    // boundaries before that branch disappears, including through slots.
-    for (const child of boundaries) {
-      if (
-        child !== boundary &&
-        child.dialog.open &&
-        composedAncestors(child.dialog).includes(dialog)
-      )
-        child.closeFromAncestor();
+  const registration = register(boundary);
+  const { scope } = registration;
+
+  const closeDescendants = (notify = true): void => {
+    for (const child of descendants(scope, boundary).sort((a, b) => b.order - a.order)) {
+      if (child.order || child.requested()) {
+        if (notify) child.closeFromAncestor();
+        else child.suspend();
+      }
     }
   };
   const activeElement = (): Element | null => {
@@ -86,11 +211,9 @@ export function mountNativeDialog(
   const shouldRestoreFocus = (): boolean => {
     const active = activeElement();
     const ancestors = composedAncestors(active);
-    if (!currentModal) {
+    if (!currentModal)
       return ancestors.includes(dialog) || !active || active === dialog.ownerDocument.body;
-    }
     if (ancestors.includes(dialog)) return true;
-    // Закрытие старого modal не перехватывает фокус самостоятельного нового.
     const parents = composedAncestors(dialog);
     return !ancestors.some(
       (element) =>
@@ -101,32 +224,44 @@ export function mountNativeDialog(
     const content = options.content();
     return !!content && !event.composedPath().includes(content);
   };
-  const dismiss = (): void => {
-    if (!disposed && dialog.open) options.onDismiss();
-  };
   dialog.addEventListener(
     'cancel',
     (event) => {
+      if (event.target !== dialog) return;
       event.preventDefault();
-      dismiss();
+      boundary.dismiss();
     },
     eventOptions,
   );
-  // Non-modal popovers do not receive the native dialog cancel event.
-  dialog.addEventListener(
-    'keydown',
+  dialog.ownerDocument.addEventListener(
+    'focusin',
     (event) => {
-      if (!currentModal && event.key === 'Escape' && !event.defaultPrevented) {
-        event.preventDefault();
-        dismiss();
-      }
+      if (
+        !dialog.open ||
+        currentModal ||
+        !options.closeOnFocusOutside?.() ||
+        latest(scope, true) !== boundary
+      )
+        return;
+      const trigger = options.trigger();
+      if (
+        !event.composedPath().includes(dialog) &&
+        (!trigger || !event.composedPath().includes(trigger))
+      )
+        boundary.dismiss();
     },
     eventOptions,
   );
   dialog.ownerDocument.addEventListener(
     'pointerdown',
     (event) => {
-      if (!dialog.open || (currentModal && !event.composedPath().includes(dialog))) return;
+      if (
+        !dialog.open ||
+        latest(scope, true) !== boundary ||
+        options.closeOnInteractOutside?.() === false ||
+        (currentModal && !event.composedPath().includes(dialog))
+      )
+        return;
       const trigger = options.trigger();
       outsidePointer =
         event.isPrimary &&
@@ -143,7 +278,7 @@ export function mountNativeDialog(
     (event) => {
       const outside = event.pointerId === outsidePointer && isOutside(event);
       outsidePointer = undefined;
-      if (outside) dismiss();
+      if (outside && latest(scope, true) === boundary) boundary.dismiss();
     },
     eventOptions,
   );
@@ -155,31 +290,73 @@ export function mountNativeDialog(
     eventOptions,
   );
   dialog.addEventListener(
+    'submit',
+    (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      const submitter = (event as SubmitEvent).submitter;
+      const method = submitter?.getAttribute('formmethod') ?? form.method;
+      if (
+        method.toLowerCase() !== 'dialog' ||
+        form.closest('dialog') ||
+        composedAncestors(form).find((element) => element.matches('dialog')) !== dialog
+      )
+        return;
+      // Native form submission searches DOM ancestors, while a slotted form is a
+      // composed descendant. Complete that one missing native association after
+      // every submit listener has had its chance to cancel the default action.
+      queueMicrotask(() => {
+        if (
+          disposed ||
+          event.defaultPrevented ||
+          !dialog.open ||
+          !composedAncestors(form).includes(dialog)
+        )
+          return;
+        const value =
+          submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement
+            ? submitter.value
+            : '';
+        dialog.close(value);
+      });
+    },
+    eventOptions,
+  );
+  dialog.addEventListener(
+    'beforetoggle',
+    (event) => {
+      if ((event as ToggleEvent).newState !== 'closed' || closingEvents) return;
+      const active = activeElement();
+      externalFocus =
+        active instanceof HTMLElement && composedAncestors(active).includes(dialog) ? active : null;
+    },
+    eventOptions,
+  );
+  dialog.addEventListener(
     'close',
     () => {
       if (closingEvents) {
         closingEvents--;
         return;
       }
-      // form method="dialog" and close() are also observable state changes.
-      if (!disposed && !dialog.open) {
-        externallyClosed = true;
-        closeDescendants();
-        unlock?.();
-        unlock = undefined;
-        const trigger = options.trigger();
-        if (shouldRestoreFocus() && trigger?.isConnected && isFocusable(trigger))
-          trigger.focus({ preventScroll: true });
-        options.onDismiss();
-      }
+      if (disposed || dialog.open) return;
+      boundary.order = 0;
+      closeDescendants(false);
+      unlock?.();
+      unlock = undefined;
+      options.onDismiss();
+      // Rejection may produce no renderer commit. Accepted state is restored in
+      // that case; local acceptance updates the boundary before the next paint.
+      queueMicrotask(reconcile);
     },
     eventOptions,
   );
 
-  function close(restore: boolean): void {
+  function close(restore: boolean, notifyDescendants = true): void {
     const wasPresent = dialog.open || !!unlock;
     const restoreFocus = shouldRestoreFocus();
-    closeDescendants();
+    boundary.order = 0;
+    closeDescendants(notifyDescendants);
     if (dialog.open) {
       if (dialog.matches(':popover-open')) dialog.hidePopover();
       closingEvents++;
@@ -192,37 +369,101 @@ export function mountNativeDialog(
       trigger.focus({ preventScroll: true });
   }
 
+  function reconcile(): void {
+    if (disposed) return;
+    if (!present || hasClosedAncestor(dialog)) {
+      close(!present);
+      return;
+    }
+    if (dialog.open && modal !== currentModal) close(false);
+    currentModal = modal;
+    if (dialog.open || !dialog.isConnected) return;
+    if (modal) {
+      dialog.removeAttribute('popover');
+      dialog.showModal();
+      unlock = lockScroll(dialog.ownerDocument);
+    } else {
+      dialog.popover = 'manual';
+      dialog.show();
+      dialog.showPopover();
+    }
+    boundary.order = ++scope.nextOrder;
+    // React commits child effects first. Children wait for their native
+    // ancestor and then enter above it, following the actual composed tree.
+    for (const child of descendants(scope, boundary)) child.reconcile();
+    if (
+      requestedOpen &&
+      externalFocus?.isConnected &&
+      composedAncestors(externalFocus).includes(dialog)
+    )
+      externalFocus.focus({ preventScroll: true });
+    externalFocus = null;
+  }
+
   return {
-    update(present, modal, open) {
-      if (disposed) return;
-      if (open && !requestedOpen) externallyClosed = false;
+    update(nextPresent, nextModal, open) {
+      present = nextPresent;
+      modal = nextModal;
       requestedOpen = open;
-      if (dialog.open && modal !== currentModal) close(false);
-      currentModal = modal;
-      if (!present) {
-        externallyClosed = false;
-        close(true);
-        return;
-      }
-      if (externallyClosed || dialog.open || !dialog.isConnected) return;
-      if (modal) {
-        dialog.removeAttribute('popover');
-        dialog.showModal();
-        unlock = lockScroll(dialog.ownerDocument);
-      } else {
-        dialog.popover = 'manual';
-        dialog.show();
-        dialog.showPopover();
-      }
+      reconcile();
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       listeners.abort();
       close(dialog.isConnected);
-      boundaries.delete(boundary);
-      unlock?.();
-      unlock = undefined;
+      registration.dispose();
+    },
+  };
+}
+
+/** Hints and lists share the stack; their component retains its focus behavior. */
+export function mountNativePopover(
+  element: HTMLElement,
+  onDismiss: () => void,
+  options: { interactive?: boolean } = {},
+): NativePopover {
+  let disposed = false;
+  let requestedOpen = false;
+  const boundary: Boundary = {
+    element,
+    interactive: options.interactive ?? false,
+    order: 0,
+    requested: () => requestedOpen,
+    dismiss: onDismiss,
+    suspend: hide,
+    closeFromAncestor() {
+      hide();
+      onDismiss();
+    },
+    reconcile,
+  };
+  const registration = register(boundary);
+  element.popover = 'manual';
+  function hide(): void {
+    boundary.order = 0;
+    if (element.matches(':popover-open')) element.hidePopover();
+  }
+  function reconcile(): void {
+    if (disposed) return;
+    if (!requestedOpen || hasClosedAncestor(element)) {
+      hide();
+      return;
+    }
+    if (!element.isConnected || element.matches(':popover-open')) return;
+    element.showPopover();
+    boundary.order = ++registration.scope.nextOrder;
+  }
+  return {
+    update(open) {
+      requestedOpen = open;
+      reconcile();
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      hide();
+      registration.dispose();
     },
   };
 }

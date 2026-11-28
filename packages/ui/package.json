@@ -1,0 +1,1253 @@
+{
+  "name": "@labpics/ui",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Публичный вход Lab UI: Web Components, стили и отдельные привязки фреймворков.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/lit/index.cjs",
+  "module": "./dist/lit/index.js",
+  "types": "./dist/lit/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.css",
+    "**/*.astro",
+    "./dist/lit/**"
+  ],
+  "scripts": {
+    "generate": "node scripts/build.mjs --manifest",
+    "check-generated": "node scripts/build.mjs --check",
+    "build": "node scripts/build.mjs",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/ui"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "exports": {
+    "./fonts/fonts.css": "./dist/fonts/fonts.css",
+    "./fonts/fonts/*": "./dist/fonts/fonts/*",
+    "./astro": {
+      "import": {
+        "types": "./dist/astro/index.d.ts",
+        "default": "./dist/astro/index.js"
+      },
+      "require": {
+        "types": "./dist/astro/index.d.cts",
+        "default": "./dist/astro/index.cjs"
+      }
+    },
+    "./astro/ssr": {
+      "import": {
+        "types": "./dist/astro/ssr.d.ts",
+        "default": "./dist/astro/ssr.js"
+      },
+      "require": {
+        "types": "./dist/astro/ssr.d.cts",
+        "default": "./dist/astro/ssr.cjs"
+      }
+    },
+    "./astro/*.astro": "./dist/astro/*.astro",
+    "./colors/contract.css": "./dist/colors/contract.css",
+    "./colors/contract.min.css": "./dist/colors/contract.min.css",
+    "./colors/roles.json": "./dist/colors/roles.json",
+    "./colors/labui.config.json": "./dist/colors/labui.config.json",
+    "./colors/program-source": {
+      "types": "./dist/colors/program-source.d.mts",
+      "import": "./dist/colors/program-source.js"
+    },
+    "./colors/runtime": {
+      "types": "./dist/colors/runtime.d.mts",
+      "import": "./dist/colors/runtime.js"
+    },
+    "./lit/element-ssr": {
+      "browser": {
+        "import": {
+          "types": "./dist/lit/element-ssr.d.ts",
+          "default": "./dist/lit/element-ssr.js"
+        },
+        "require": {
+          "types": "./dist/lit/element-ssr.d.cts",
+          "default": "./dist/lit/element-ssr.cjs"
+        }
+      },
+      "import": {
+        "types": "./dist/lit/element-ssr.d.ts",
+        "default": "./dist/lit/element-ssr.js"
+      },
+      "require": {
+        "types": "./dist/lit/element-ssr.d.cts",
+        "default": "./dist/lit/element-ssr.cjs"
+      }
+    },
+    "./element-ssr": {
+      "browser": {
+        "import": {
+          "types": "./dist/lit/element-ssr.d.ts",
+          "default": "./dist/lit/element-ssr.js"
+        },
+        "require": {
+          "types": "./dist/lit/element-ssr.d.cts",
+          "default": "./dist/lit/element-ssr.cjs"
+        }
+      },
+      "import": {
+        "types": "./dist/lit/element-ssr.d.ts",
+        "default": "./dist/lit/element-ssr.js"
+      },
+      "require": {
+        "types": "./dist/lit/element-ssr.d.cts",
+        "default": "./dist/lit/element-ssr.cjs"
+      }
+    },
+    "./lit/adapter-runtime": {
+      "import": {
+        "types": "./dist/lit/adapter-runtime.d.ts",
+        "default": "./dist/lit/adapter-runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/adapter-runtime.d.cts",
+        "default": "./dist/lit/adapter-runtime.cjs"
+      }
+    },
+    "./adapter-runtime": {
+      "import": {
+        "types": "./dist/lit/adapter-runtime.d.ts",
+        "default": "./dist/lit/adapter-runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/adapter-runtime.d.cts",
+        "default": "./dist/lit/adapter-runtime.cjs"
+      }
+    },
+    "./lit": {
+      "import": {
+        "types": "./dist/lit/index.d.ts",
+        "default": "./dist/lit/index.js"
+      },
+      "require": {
+        "types": "./dist/lit/index.d.cts",
+        "default": "./dist/lit/index.cjs"
+      }
+    },
+    ".": {
+      "import": {
+        "types": "./dist/lit/index.d.ts",
+        "default": "./dist/lit/index.js"
+      },
+      "require": {
+        "types": "./dist/lit/index.d.cts",
+        "default": "./dist/lit/index.cjs"
+      }
+    },
+    "./lit/ssr": {
+      "import": {
+        "types": "./dist/lit/ssr.d.ts",
+        "default": "./dist/lit/ssr.js"
+      },
+      "require": {
+        "types": "./dist/lit/ssr.d.cts",
+        "default": "./dist/lit/ssr.cjs"
+      }
+    },
+    "./ssr": {
+      "import": {
+        "types": "./dist/lit/ssr.d.ts",
+        "default": "./dist/lit/ssr.js"
+      },
+      "require": {
+        "types": "./dist/lit/ssr.d.cts",
+        "default": "./dist/lit/ssr.cjs"
+      }
+    },
+    "./lit/proof": {
+      "import": {
+        "types": "./dist/lit/proof.d.ts",
+        "default": "./dist/lit/proof.js"
+      },
+      "require": {
+        "types": "./dist/lit/proof.d.cts",
+        "default": "./dist/lit/proof.cjs"
+      }
+    },
+    "./proof": {
+      "import": {
+        "types": "./dist/lit/proof.d.ts",
+        "default": "./dist/lit/proof.js"
+      },
+      "require": {
+        "types": "./dist/lit/proof.d.cts",
+        "default": "./dist/lit/proof.cjs"
+      }
+    },
+    "./lit/*": {
+      "import": {
+        "types": "./dist/lit/*.d.ts",
+        "default": "./dist/lit/*.js"
+      },
+      "require": {
+        "types": "./dist/lit/*.d.cts",
+        "default": "./dist/lit/*.cjs"
+      }
+    },
+    "./*": {
+      "import": {
+        "types": "./dist/lit/*.d.ts",
+        "default": "./dist/lit/*.js"
+      },
+      "require": {
+        "types": "./dist/lit/*.d.cts",
+        "default": "./dist/lit/*.cjs"
+      }
+    },
+    "./lit/theme.css": "./dist/lit/theme.css",
+    "./theme.css": "./dist/lit/theme.css",
+    "./lit/selection.css": "./dist/lit/selection.css",
+    "./selection.css": "./dist/lit/selection.css",
+    "./lit/shadow.css": "./dist/lit/shadow.css",
+    "./shadow.css": "./dist/lit/shadow.css",
+    "./lit/tokens.css": "./dist/lit/tokens.css",
+    "./tokens.css": "./dist/lit/tokens.css",
+    "./lit/sheet.css": "./dist/lit/sheet.css",
+    "./sheet.css": "./dist/lit/sheet.css",
+    "./lit/input.css": "./dist/lit/input.css",
+    "./input.css": "./dist/lit/input.css",
+    "./lit/snackbar.css": "./dist/lit/snackbar.css",
+    "./snackbar.css": "./dist/lit/snackbar.css",
+    "./lit/card.css": "./dist/lit/card.css",
+    "./card.css": "./dist/lit/card.css",
+    "./lit/switch.css": "./dist/lit/switch.css",
+    "./switch.css": "./dist/lit/switch.css",
+    "./lit/switch/runtime": {
+      "import": {
+        "types": "./dist/lit/switch/runtime.d.ts",
+        "default": "./dist/lit/switch/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/switch/runtime.d.cts",
+        "default": "./dist/lit/switch/runtime.cjs"
+      }
+    },
+    "./switch/runtime": {
+      "import": {
+        "types": "./dist/lit/switch/runtime.d.ts",
+        "default": "./dist/lit/switch/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/switch/runtime.d.cts",
+        "default": "./dist/lit/switch/runtime.cjs"
+      }
+    },
+    "./lit/dialog/shared": {
+      "import": {
+        "types": "./dist/lit/dialog/shared.d.ts",
+        "default": "./dist/lit/dialog/shared.js"
+      },
+      "require": {
+        "types": "./dist/lit/dialog/shared.d.cts",
+        "default": "./dist/lit/dialog/shared.cjs"
+      }
+    },
+    "./dialog/shared": {
+      "import": {
+        "types": "./dist/lit/dialog/shared.d.ts",
+        "default": "./dist/lit/dialog/shared.js"
+      },
+      "require": {
+        "types": "./dist/lit/dialog/shared.d.cts",
+        "default": "./dist/lit/dialog/shared.cjs"
+      }
+    },
+    "./lit/sheet/positions": {
+      "import": {
+        "types": "./dist/lit/sheet/positions.d.ts",
+        "default": "./dist/lit/sheet/positions.js"
+      },
+      "require": {
+        "types": "./dist/lit/sheet/positions.d.cts",
+        "default": "./dist/lit/sheet/positions.cjs"
+      }
+    },
+    "./sheet/positions": {
+      "import": {
+        "types": "./dist/lit/sheet/positions.d.ts",
+        "default": "./dist/lit/sheet/positions.js"
+      },
+      "require": {
+        "types": "./dist/lit/sheet/positions.d.cts",
+        "default": "./dist/lit/sheet/positions.cjs"
+      }
+    },
+    "./lit/motion/sheet": {
+      "import": {
+        "types": "./dist/lit/motion/sheet.d.ts",
+        "default": "./dist/lit/motion/sheet.js"
+      },
+      "require": {
+        "types": "./dist/lit/motion/sheet.d.cts",
+        "default": "./dist/lit/motion/sheet.cjs"
+      }
+    },
+    "./motion/sheet": {
+      "import": {
+        "types": "./dist/lit/motion/sheet.d.ts",
+        "default": "./dist/lit/motion/sheet.js"
+      },
+      "require": {
+        "types": "./dist/lit/motion/sheet.d.cts",
+        "default": "./dist/lit/motion/sheet.cjs"
+      }
+    },
+    "./lit/snackbar/runtime": {
+      "import": {
+        "types": "./dist/lit/snackbar/runtime.d.ts",
+        "default": "./dist/lit/snackbar/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/snackbar/runtime.d.cts",
+        "default": "./dist/lit/snackbar/runtime.cjs"
+      }
+    },
+    "./snackbar/runtime": {
+      "import": {
+        "types": "./dist/lit/snackbar/runtime.d.ts",
+        "default": "./dist/lit/snackbar/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/snackbar/runtime.d.cts",
+        "default": "./dist/lit/snackbar/runtime.cjs"
+      }
+    },
+    "./lit/card/runtime": {
+      "import": {
+        "types": "./dist/lit/card/runtime.d.ts",
+        "default": "./dist/lit/card/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/card/runtime.d.cts",
+        "default": "./dist/lit/card/runtime.cjs"
+      }
+    },
+    "./card/runtime": {
+      "import": {
+        "types": "./dist/lit/card/runtime.d.ts",
+        "default": "./dist/lit/card/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/card/runtime.d.cts",
+        "default": "./dist/lit/card/runtime.cjs"
+      }
+    },
+    "./lit/sheet/measure": {
+      "import": {
+        "types": "./dist/lit/sheet/measure.d.ts",
+        "default": "./dist/lit/sheet/measure.js"
+      },
+      "require": {
+        "types": "./dist/lit/sheet/measure.d.cts",
+        "default": "./dist/lit/sheet/measure.cjs"
+      }
+    },
+    "./sheet/measure": {
+      "import": {
+        "types": "./dist/lit/sheet/measure.d.ts",
+        "default": "./dist/lit/sheet/measure.js"
+      },
+      "require": {
+        "types": "./dist/lit/sheet/measure.d.cts",
+        "default": "./dist/lit/sheet/measure.cjs"
+      }
+    },
+    "./lit/badge.css": "./dist/lit/badge.css",
+    "./badge.css": "./dist/lit/badge.css",
+    "./lit/badge/contract": {
+      "import": {
+        "types": "./dist/lit/badge/contract.d.ts",
+        "default": "./dist/lit/badge/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/badge/contract.d.cts",
+        "default": "./dist/lit/badge/contract.cjs"
+      }
+    },
+    "./badge/contract": {
+      "import": {
+        "types": "./dist/lit/badge/contract.d.ts",
+        "default": "./dist/lit/badge/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/badge/contract.d.cts",
+        "default": "./dist/lit/badge/contract.cjs"
+      }
+    },
+    "./lit/selection/runtime": {
+      "import": {
+        "types": "./dist/lit/selection/runtime.d.ts",
+        "default": "./dist/lit/selection/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/selection/runtime.d.cts",
+        "default": "./dist/lit/selection/runtime.cjs"
+      }
+    },
+    "./selection/runtime": {
+      "import": {
+        "types": "./dist/lit/selection/runtime.d.ts",
+        "default": "./dist/lit/selection/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/selection/runtime.d.cts",
+        "default": "./dist/lit/selection/runtime.cjs"
+      }
+    },
+    "./lit/selection-controls.css": "./dist/lit/selection-controls.css",
+    "./selection-controls.css": "./dist/lit/selection-controls.css",
+    "./lit/kbd.css": "./dist/lit/kbd.css",
+    "./kbd.css": "./dist/lit/kbd.css",
+    "./lit/kbd/contract": {
+      "import": {
+        "types": "./dist/lit/kbd/contract.d.ts",
+        "default": "./dist/lit/kbd/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/kbd/contract.d.cts",
+        "default": "./dist/lit/kbd/contract.cjs"
+      }
+    },
+    "./kbd/contract": {
+      "import": {
+        "types": "./dist/lit/kbd/contract.d.ts",
+        "default": "./dist/lit/kbd/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/kbd/contract.d.cts",
+        "default": "./dist/lit/kbd/contract.cjs"
+      }
+    },
+    "./lit/progress/runtime": {
+      "import": {
+        "types": "./dist/lit/progress/runtime.d.ts",
+        "default": "./dist/lit/progress/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/progress/runtime.d.cts",
+        "default": "./dist/lit/progress/runtime.cjs"
+      }
+    },
+    "./progress/runtime": {
+      "import": {
+        "types": "./dist/lit/progress/runtime.d.ts",
+        "default": "./dist/lit/progress/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/progress/runtime.d.cts",
+        "default": "./dist/lit/progress/runtime.cjs"
+      }
+    },
+    "./lit/progress.css": "./dist/lit/progress.css",
+    "./progress.css": "./dist/lit/progress.css",
+    "./lit/textarea/runtime": {
+      "import": {
+        "types": "./dist/lit/textarea/runtime.d.ts",
+        "default": "./dist/lit/textarea/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/textarea/runtime.d.cts",
+        "default": "./dist/lit/textarea/runtime.cjs"
+      }
+    },
+    "./textarea/runtime": {
+      "import": {
+        "types": "./dist/lit/textarea/runtime.d.ts",
+        "default": "./dist/lit/textarea/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/textarea/runtime.d.cts",
+        "default": "./dist/lit/textarea/runtime.cjs"
+      }
+    },
+    "./lit/chip.css": "./dist/lit/chip.css",
+    "./chip.css": "./dist/lit/chip.css",
+    "./lit/data-table.css": "./dist/lit/data-table.css",
+    "./data-table.css": "./dist/lit/data-table.css",
+    "./lit/menu.css": "./dist/lit/menu.css",
+    "./menu.css": "./dist/lit/menu.css",
+    "./lit/dock.css": "./dist/lit/dock.css",
+    "./dock.css": "./dist/lit/dock.css",
+    "./lit/slider.css": "./dist/lit/slider.css",
+    "./slider.css": "./dist/lit/slider.css",
+    "./lit/slider/contract": {
+      "import": {
+        "types": "./dist/lit/slider/contract.d.ts",
+        "default": "./dist/lit/slider/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/slider/contract.d.cts",
+        "default": "./dist/lit/slider/contract.cjs"
+      }
+    },
+    "./slider/contract": {
+      "import": {
+        "types": "./dist/lit/slider/contract.d.ts",
+        "default": "./dist/lit/slider/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/slider/contract.d.cts",
+        "default": "./dist/lit/slider/contract.cjs"
+      }
+    },
+    "./lit/slider/runtime": {
+      "import": {
+        "types": "./dist/lit/slider/runtime.d.ts",
+        "default": "./dist/lit/slider/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/slider/runtime.d.cts",
+        "default": "./dist/lit/slider/runtime.cjs"
+      }
+    },
+    "./slider/runtime": {
+      "import": {
+        "types": "./dist/lit/slider/runtime.d.ts",
+        "default": "./dist/lit/slider/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/slider/runtime.d.cts",
+        "default": "./dist/lit/slider/runtime.cjs"
+      }
+    },
+    "./lit/menu/contract": {
+      "import": {
+        "types": "./dist/lit/menu/contract.d.ts",
+        "default": "./dist/lit/menu/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/menu/contract.d.cts",
+        "default": "./dist/lit/menu/contract.cjs"
+      }
+    },
+    "./menu/contract": {
+      "import": {
+        "types": "./dist/lit/menu/contract.d.ts",
+        "default": "./dist/lit/menu/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/menu/contract.d.cts",
+        "default": "./dist/lit/menu/contract.cjs"
+      }
+    },
+    "./lit/menu/runtime": {
+      "import": {
+        "types": "./dist/lit/menu/runtime.d.ts",
+        "default": "./dist/lit/menu/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/menu/runtime.d.cts",
+        "default": "./dist/lit/menu/runtime.cjs"
+      }
+    },
+    "./menu/runtime": {
+      "import": {
+        "types": "./dist/lit/menu/runtime.d.ts",
+        "default": "./dist/lit/menu/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/menu/runtime.d.cts",
+        "default": "./dist/lit/menu/runtime.cjs"
+      }
+    },
+    "./lit/dock/contract": {
+      "import": {
+        "types": "./dist/lit/dock/contract.d.ts",
+        "default": "./dist/lit/dock/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/dock/contract.d.cts",
+        "default": "./dist/lit/dock/contract.cjs"
+      }
+    },
+    "./dock/contract": {
+      "import": {
+        "types": "./dist/lit/dock/contract.d.ts",
+        "default": "./dist/lit/dock/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/dock/contract.d.cts",
+        "default": "./dist/lit/dock/contract.cjs"
+      }
+    },
+    "./lit/dock/runtime": {
+      "import": {
+        "types": "./dist/lit/dock/runtime.d.ts",
+        "default": "./dist/lit/dock/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/dock/runtime.d.cts",
+        "default": "./dist/lit/dock/runtime.cjs"
+      }
+    },
+    "./dock/runtime": {
+      "import": {
+        "types": "./dist/lit/dock/runtime.d.ts",
+        "default": "./dist/lit/dock/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/dock/runtime.d.cts",
+        "default": "./dist/lit/dock/runtime.cjs"
+      }
+    },
+    "./lit/calendar.css": "./dist/lit/calendar.css",
+    "./calendar.css": "./dist/lit/calendar.css",
+    "./lit/color-picker.css": "./dist/lit/color-picker.css",
+    "./color-picker.css": "./dist/lit/color-picker.css",
+    "./lit/color-picker/contract": {
+      "import": {
+        "types": "./dist/lit/color-picker/contract.d.ts",
+        "default": "./dist/lit/color-picker/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/color-picker/contract.d.cts",
+        "default": "./dist/lit/color-picker/contract.cjs"
+      }
+    },
+    "./color-picker/contract": {
+      "import": {
+        "types": "./dist/lit/color-picker/contract.d.ts",
+        "default": "./dist/lit/color-picker/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/color-picker/contract.d.cts",
+        "default": "./dist/lit/color-picker/contract.cjs"
+      }
+    },
+    "./lit/color-picker/runtime": {
+      "import": {
+        "types": "./dist/lit/color-picker/runtime.d.ts",
+        "default": "./dist/lit/color-picker/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/color-picker/runtime.d.cts",
+        "default": "./dist/lit/color-picker/runtime.cjs"
+      }
+    },
+    "./color-picker/runtime": {
+      "import": {
+        "types": "./dist/lit/color-picker/runtime.d.ts",
+        "default": "./dist/lit/color-picker/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/color-picker/runtime.d.cts",
+        "default": "./dist/lit/color-picker/runtime.cjs"
+      }
+    },
+    "./lit/file-upload.css": "./dist/lit/file-upload.css",
+    "./file-upload.css": "./dist/lit/file-upload.css",
+    "./lit/file-upload/contract": {
+      "import": {
+        "types": "./dist/lit/file-upload/contract.d.ts",
+        "default": "./dist/lit/file-upload/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/file-upload/contract.d.cts",
+        "default": "./dist/lit/file-upload/contract.cjs"
+      }
+    },
+    "./file-upload/contract": {
+      "import": {
+        "types": "./dist/lit/file-upload/contract.d.ts",
+        "default": "./dist/lit/file-upload/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/file-upload/contract.d.cts",
+        "default": "./dist/lit/file-upload/contract.cjs"
+      }
+    },
+    "./lit/calendar/contract": {
+      "import": {
+        "types": "./dist/lit/calendar/contract.d.ts",
+        "default": "./dist/lit/calendar/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/calendar/contract.d.cts",
+        "default": "./dist/lit/calendar/contract.cjs"
+      }
+    },
+    "./calendar/contract": {
+      "import": {
+        "types": "./dist/lit/calendar/contract.d.ts",
+        "default": "./dist/lit/calendar/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/calendar/contract.d.cts",
+        "default": "./dist/lit/calendar/contract.cjs"
+      }
+    },
+    "./lit/calendar/runtime": {
+      "import": {
+        "types": "./dist/lit/calendar/runtime.d.ts",
+        "default": "./dist/lit/calendar/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/calendar/runtime.d.cts",
+        "default": "./dist/lit/calendar/runtime.cjs"
+      }
+    },
+    "./calendar/runtime": {
+      "import": {
+        "types": "./dist/lit/calendar/runtime.d.ts",
+        "default": "./dist/lit/calendar/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/calendar/runtime.d.cts",
+        "default": "./dist/lit/calendar/runtime.cjs"
+      }
+    },
+    "./lit/data-table/contract": {
+      "import": {
+        "types": "./dist/lit/data-table/contract.d.ts",
+        "default": "./dist/lit/data-table/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/data-table/contract.d.cts",
+        "default": "./dist/lit/data-table/contract.cjs"
+      }
+    },
+    "./data-table/contract": {
+      "import": {
+        "types": "./dist/lit/data-table/contract.d.ts",
+        "default": "./dist/lit/data-table/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/data-table/contract.d.cts",
+        "default": "./dist/lit/data-table/contract.cjs"
+      }
+    },
+    "./lit/chip/contract": {
+      "import": {
+        "types": "./dist/lit/chip/contract.d.ts",
+        "default": "./dist/lit/chip/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/chip/contract.d.cts",
+        "default": "./dist/lit/chip/contract.cjs"
+      }
+    },
+    "./chip/contract": {
+      "import": {
+        "types": "./dist/lit/chip/contract.d.ts",
+        "default": "./dist/lit/chip/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/chip/contract.d.cts",
+        "default": "./dist/lit/chip/contract.cjs"
+      }
+    },
+    "./lit/tabs.css": "./dist/lit/tabs.css",
+    "./tabs.css": "./dist/lit/tabs.css",
+    "./lit/tabs/runtime": {
+      "import": {
+        "types": "./dist/lit/tabs/runtime.d.ts",
+        "default": "./dist/lit/tabs/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/tabs/runtime.d.cts",
+        "default": "./dist/lit/tabs/runtime.cjs"
+      }
+    },
+    "./tabs/runtime": {
+      "import": {
+        "types": "./dist/lit/tabs/runtime.d.ts",
+        "default": "./dist/lit/tabs/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/tabs/runtime.d.cts",
+        "default": "./dist/lit/tabs/runtime.cjs"
+      }
+    },
+    "./lit/breadcrumb.css": "./dist/lit/breadcrumb.css",
+    "./breadcrumb.css": "./dist/lit/breadcrumb.css",
+    "./lit/breadcrumb/contract": {
+      "import": {
+        "types": "./dist/lit/breadcrumb/contract.d.ts",
+        "default": "./dist/lit/breadcrumb/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/breadcrumb/contract.d.cts",
+        "default": "./dist/lit/breadcrumb/contract.cjs"
+      }
+    },
+    "./breadcrumb/contract": {
+      "import": {
+        "types": "./dist/lit/breadcrumb/contract.d.ts",
+        "default": "./dist/lit/breadcrumb/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/breadcrumb/contract.d.cts",
+        "default": "./dist/lit/breadcrumb/contract.cjs"
+      }
+    },
+    "./lit/pagination.css": "./dist/lit/pagination.css",
+    "./pagination.css": "./dist/lit/pagination.css",
+    "./lit/pagination/contract": {
+      "import": {
+        "types": "./dist/lit/pagination/contract.d.ts",
+        "default": "./dist/lit/pagination/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/pagination/contract.d.cts",
+        "default": "./dist/lit/pagination/contract.cjs"
+      }
+    },
+    "./pagination/contract": {
+      "import": {
+        "types": "./dist/lit/pagination/contract.d.ts",
+        "default": "./dist/lit/pagination/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/pagination/contract.d.cts",
+        "default": "./dist/lit/pagination/contract.cjs"
+      }
+    },
+    "./lit/accordion.css": "./dist/lit/accordion.css",
+    "./accordion.css": "./dist/lit/accordion.css",
+    "./lit/accordion/runtime": {
+      "types": "./dist/lit/accordion/runtime.d.ts",
+      "import": "./dist/lit/accordion/runtime.js",
+      "require": "./dist/lit/accordion/runtime.cjs"
+    },
+    "./accordion/runtime": {
+      "types": "./dist/lit/accordion/runtime.d.ts",
+      "import": "./dist/lit/accordion/runtime.js",
+      "require": "./dist/lit/accordion/runtime.cjs"
+    },
+    "./lit/segmented-control.css": "./dist/lit/segmented-control.css",
+    "./segmented-control.css": "./dist/lit/segmented-control.css",
+    "./lit/segmented-control/runtime": {
+      "import": {
+        "types": "./dist/lit/segmented-control/runtime.d.ts",
+        "default": "./dist/lit/segmented-control/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/segmented-control/runtime.d.cts",
+        "default": "./dist/lit/segmented-control/runtime.cjs"
+      }
+    },
+    "./segmented-control/runtime": {
+      "import": {
+        "types": "./dist/lit/segmented-control/runtime.d.ts",
+        "default": "./dist/lit/segmented-control/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/segmented-control/runtime.d.cts",
+        "default": "./dist/lit/segmented-control/runtime.cjs"
+      }
+    },
+    "./lit/select.css": "./dist/lit/select.css",
+    "./select.css": "./dist/lit/select.css",
+    "./lit/select/behavior": {
+      "import": {
+        "types": "./dist/lit/select/behavior.d.ts",
+        "default": "./dist/lit/select/behavior.js"
+      },
+      "require": {
+        "types": "./dist/lit/select/behavior.d.cts",
+        "default": "./dist/lit/select/behavior.cjs"
+      }
+    },
+    "./select/behavior": {
+      "import": {
+        "types": "./dist/lit/select/behavior.d.ts",
+        "default": "./dist/lit/select/behavior.js"
+      },
+      "require": {
+        "types": "./dist/lit/select/behavior.d.cts",
+        "default": "./dist/lit/select/behavior.cjs"
+      }
+    },
+    "./lit/avatar.css": "./dist/lit/avatar.css",
+    "./avatar.css": "./dist/lit/avatar.css",
+    "./lit/avatar/contract": {
+      "import": {
+        "types": "./dist/lit/avatar/contract.d.ts",
+        "default": "./dist/lit/avatar/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/avatar/contract.d.cts",
+        "default": "./dist/lit/avatar/contract.cjs"
+      }
+    },
+    "./avatar/contract": {
+      "import": {
+        "types": "./dist/lit/avatar/contract.d.ts",
+        "default": "./dist/lit/avatar/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/avatar/contract.d.cts",
+        "default": "./dist/lit/avatar/contract.cjs"
+      }
+    },
+    "./lit/control-geometry.css": "./dist/lit/control-geometry.css",
+    "./control-geometry.css": "./dist/lit/control-geometry.css",
+    "./lit/alert.css": "./dist/lit/alert.css",
+    "./alert.css": "./dist/lit/alert.css",
+    "./lit/alert/contract": {
+      "import": {
+        "types": "./dist/lit/alert/contract.d.ts",
+        "default": "./dist/lit/alert/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/alert/contract.d.cts",
+        "default": "./dist/lit/alert/contract.cjs"
+      }
+    },
+    "./alert/contract": {
+      "import": {
+        "types": "./dist/lit/alert/contract.d.ts",
+        "default": "./dist/lit/alert/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/alert/contract.d.cts",
+        "default": "./dist/lit/alert/contract.cjs"
+      }
+    },
+    "./lit/timeline.css": "./dist/lit/timeline.css",
+    "./timeline.css": "./dist/lit/timeline.css",
+    "./lit/timeline/contract": {
+      "import": {
+        "types": "./dist/lit/timeline/contract.d.ts",
+        "default": "./dist/lit/timeline/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/timeline/contract.d.cts",
+        "default": "./dist/lit/timeline/contract.cjs"
+      }
+    },
+    "./timeline/contract": {
+      "import": {
+        "types": "./dist/lit/timeline/contract.d.ts",
+        "default": "./dist/lit/timeline/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/timeline/contract.d.cts",
+        "default": "./dist/lit/timeline/contract.cjs"
+      }
+    },
+    "./lit/chat-bubble.css": "./dist/lit/chat-bubble.css",
+    "./chat-bubble.css": "./dist/lit/chat-bubble.css",
+    "./lit/tooltip.css": "./dist/lit/tooltip.css",
+    "./tooltip.css": "./dist/lit/tooltip.css",
+    "./lit/tooltip/contract": {
+      "import": {
+        "types": "./dist/lit/tooltip/contract.d.ts",
+        "default": "./dist/lit/tooltip/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/tooltip/contract.d.cts",
+        "default": "./dist/lit/tooltip/contract.cjs"
+      }
+    },
+    "./tooltip/contract": {
+      "import": {
+        "types": "./dist/lit/tooltip/contract.d.ts",
+        "default": "./dist/lit/tooltip/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/tooltip/contract.d.cts",
+        "default": "./dist/lit/tooltip/contract.cjs"
+      }
+    },
+    "./lit/chat-bubble/contract": {
+      "import": {
+        "types": "./dist/lit/chat-bubble/contract.d.ts",
+        "default": "./dist/lit/chat-bubble/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/chat-bubble/contract.d.cts",
+        "default": "./dist/lit/chat-bubble/contract.cjs"
+      }
+    },
+    "./chat-bubble/contract": {
+      "import": {
+        "types": "./dist/lit/chat-bubble/contract.d.ts",
+        "default": "./dist/lit/chat-bubble/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/chat-bubble/contract.d.cts",
+        "default": "./dist/lit/chat-bubble/contract.cjs"
+      }
+    },
+    "./lit/drag-button.css": "./dist/lit/drag-button.css",
+    "./drag-button.css": "./dist/lit/drag-button.css",
+    "./lit/drag-button/contract": {
+      "import": {
+        "types": "./dist/lit/drag-button/contract.d.ts",
+        "default": "./dist/lit/drag-button/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/drag-button/contract.d.cts",
+        "default": "./dist/lit/drag-button/contract.cjs"
+      }
+    },
+    "./drag-button/contract": {
+      "import": {
+        "types": "./dist/lit/drag-button/contract.d.ts",
+        "default": "./dist/lit/drag-button/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/drag-button/contract.d.cts",
+        "default": "./dist/lit/drag-button/contract.cjs"
+      }
+    },
+    "./lit/drag-button/runtime": {
+      "import": {
+        "types": "./dist/lit/drag-button/runtime.d.ts",
+        "default": "./dist/lit/drag-button/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/drag-button/runtime.d.cts",
+        "default": "./dist/lit/drag-button/runtime.cjs"
+      }
+    },
+    "./drag-button/runtime": {
+      "import": {
+        "types": "./dist/lit/drag-button/runtime.d.ts",
+        "default": "./dist/lit/drag-button/runtime.js"
+      },
+      "require": {
+        "types": "./dist/lit/drag-button/runtime.d.cts",
+        "default": "./dist/lit/drag-button/runtime.cjs"
+      }
+    },
+    "./lit/charts.css": "./dist/lit/charts.css",
+    "./charts.css": "./dist/lit/charts.css",
+    "./lit/charts/contract": {
+      "import": {
+        "types": "./dist/lit/charts/contract.d.ts",
+        "default": "./dist/lit/charts/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/charts/contract.d.cts",
+        "default": "./dist/lit/charts/contract.cjs"
+      }
+    },
+    "./charts/contract": {
+      "import": {
+        "types": "./dist/lit/charts/contract.d.ts",
+        "default": "./dist/lit/charts/contract.js"
+      },
+      "require": {
+        "types": "./dist/lit/charts/contract.d.cts",
+        "default": "./dist/lit/charts/contract.cjs"
+      }
+    },
+    "./lit/charts/layout": {
+      "import": {
+        "types": "./dist/lit/charts/layout.d.ts",
+        "default": "./dist/lit/charts/layout.js"
+      },
+      "require": {
+        "types": "./dist/lit/charts/layout.d.cts",
+        "default": "./dist/lit/charts/layout.cjs"
+      }
+    },
+    "./charts/layout": {
+      "import": {
+        "types": "./dist/lit/charts/layout.d.ts",
+        "default": "./dist/lit/charts/layout.js"
+      },
+      "require": {
+        "types": "./dist/lit/charts/layout.d.cts",
+        "default": "./dist/lit/charts/layout.cjs"
+      }
+    },
+    "./lit/pin-input.css": "./dist/lit/pin-input.css",
+    "./pin-input.css": "./dist/lit/pin-input.css",
+    "./materials": {
+      "import": {
+        "types": "./dist/materials/index.d.ts",
+        "default": "./dist/materials/index.js"
+      },
+      "require": {
+        "types": "./dist/materials/index.d.cts",
+        "default": "./dist/materials/index.cjs"
+      }
+    },
+    "./materials/material.css": "./dist/materials/material.css",
+    "./materials/css": {
+      "import": {
+        "types": "./dist/materials/css.d.ts",
+        "default": "./dist/materials/css.js"
+      },
+      "require": {
+        "types": "./dist/materials/css.d.cts",
+        "default": "./dist/materials/css.cjs"
+      }
+    },
+    "./materials/profile.json": "./dist/materials/profile.json",
+    "./materials/noise.png": "./dist/materials/noise.png",
+    "./materials/veil-noise.png": "./dist/materials/veil-noise.png",
+    "./react": {
+      "import": {
+        "types": "./dist/react/index.d.ts",
+        "default": "./dist/react/index.js"
+      },
+      "require": {
+        "types": "./dist/react/index.d.cts",
+        "default": "./dist/react/index.cjs"
+      }
+    },
+    "./react/*": {
+      "import": {
+        "types": "./dist/react/*.d.ts",
+        "default": "./dist/react/*.js"
+      },
+      "require": {
+        "types": "./dist/react/*.d.cts",
+        "default": "./dist/react/*.cjs"
+      }
+    },
+    "./shadow": {
+      "import": {
+        "types": "./dist/shadow/index.d.ts",
+        "default": "./dist/shadow/index.js"
+      },
+      "require": {
+        "types": "./dist/shadow/index.d.cts",
+        "default": "./dist/shadow/index.cjs"
+      }
+    },
+    "./shadow/shadow.css": "./dist/shadow/shadow.css",
+    "./shadow/profile.json": "./dist/shadow/profile.json",
+    "./solid": {
+      "import": {
+        "types": "./dist/solid/index.d.ts",
+        "default": "./dist/solid/index.js"
+      },
+      "require": {
+        "types": "./dist/solid/index.d.cts",
+        "default": "./dist/solid/index.cjs"
+      }
+    },
+    "./solid/ssr": {
+      "import": {
+        "types": "./dist/solid/ssr.d.ts",
+        "default": "./dist/solid/ssr.js"
+      },
+      "require": {
+        "types": "./dist/solid/ssr.d.cts",
+        "default": "./dist/solid/ssr.cjs"
+      }
+    },
+    "./solid/*": {
+      "import": {
+        "types": "./dist/solid/*.d.ts",
+        "default": "./dist/solid/*.js"
+      },
+      "require": {
+        "types": "./dist/solid/*.d.cts",
+        "default": "./dist/solid/*.cjs"
+      }
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "svelte": "./dist/svelte/index.js",
+      "default": "./dist/svelte/index.js"
+    },
+    "./svelte/ssr": {
+      "types": "./dist/svelte/ssr.d.ts",
+      "import": "./dist/svelte/ssr.js"
+    },
+    "./tokens": {
+      "import": {
+        "types": "./dist/tokens/index.d.ts",
+        "default": "./dist/tokens/index.js"
+      },
+      "require": {
+        "types": "./dist/tokens/index.d.cts",
+        "default": "./dist/tokens/index.cjs"
+      }
+    },
+    "./tokens/tokens.css": "./dist/tokens/tokens.css",
+    "./tokens/components.json": "./dist/tokens/components.json",
+    "./tokens/tokens.dtcg.json": "./dist/tokens/tokens.dtcg.json",
+    "./tokens/motion.css": "./dist/tokens/motion.css",
+    "./tokens/motion.dtcg.json": "./dist/tokens/motion.dtcg.json",
+    "./vue": {
+      "import": {
+        "types": "./dist/vue/index.d.ts",
+        "default": "./dist/vue/index.js"
+      },
+      "require": {
+        "types": "./dist/vue/index.d.cts",
+        "default": "./dist/vue/index.cjs"
+      }
+    },
+    "./vue/ssr": {
+      "import": {
+        "types": "./dist/vue/ssr.d.ts",
+        "default": "./dist/vue/ssr.js"
+      },
+      "require": {
+        "types": "./dist/vue/ssr.d.cts",
+        "default": "./dist/vue/ssr.cjs"
+      }
+    },
+    "./vue/*": {
+      "import": {
+        "types": "./dist/vue/*.d.ts",
+        "default": "./dist/vue/*.js"
+      },
+      "require": {
+        "types": "./dist/vue/*.d.cts",
+        "default": "./dist/vue/*.cjs"
+      }
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@labpics/fonts": "workspace:*",
+    "@labpics/ui-colors": "workspace:*",
+    "@labpics/ui-core": "workspace:*",
+    "@labpics/ui-materials": "workspace:*",
+    "@labpics/ui-shadow": "workspace:*",
+    "@labpics/ui-tokens": "workspace:*"
+  },
+  "peerDependencies": {
+    "@labpics/ui-astro": "workspace:*",
+    "@labpics/ui-react": "workspace:*",
+    "@labpics/ui-solid": "workspace:*",
+    "@labpics/ui-svelte": "workspace:*",
+    "@labpics/ui-vue": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@labpics/ui-astro": {
+      "optional": true
+    },
+    "@labpics/ui-react": {
+      "optional": true
+    },
+    "@labpics/ui-solid": {
+      "optional": true
+    },
+    "@labpics/ui-svelte": {
+      "optional": true
+    },
+    "@labpics/ui-vue": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

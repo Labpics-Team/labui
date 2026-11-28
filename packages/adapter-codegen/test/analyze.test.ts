@@ -43,14 +43,27 @@ describe('анализатор ядра → манифест', () => {
       'loading',
       'disabled',
       'htmlType',
+      'name',
+      'value',
+      'formAction',
+      'formMethod',
+      'formEnctype',
+      'formTarget',
+      'formNoValidate',
     ]);
     // ariaLabel исключён (aria-* проходит нативным fall-through).
     expect(btn.props.find((p) => p.name === 'ariaLabel')).toBeUndefined();
+    expect(btn.nativeAttributes).toEqual(['aria-label']);
     // htmlType маппится на атрибут html-type.
     expect(btn.props.find((p) => p.name === 'htmlType')?.attr).toBe('html-type');
     expect(btn.events).toEqual([]);
     expect(btn.slots.default).toBe(true);
     expect(btn.slots.named).toEqual(['description', 'icon', 'icon-end']);
+    expect(btn.slots.wrappers).toEqual({
+      icon: 'lab-button-icon',
+      'icon-end': 'lab-button-icon',
+    });
+    expect(byTag('lab-card').slots.wrappers).toBeUndefined();
   });
 
   it('классификация видов: булев / строка / prop (массивы через converter/attribute:false)', () => {
@@ -77,6 +90,8 @@ describe('анализатор ядра → манифест', () => {
       'closable',
       'heading',
       'description',
+      'open',
+      'defaultOpen',
     ]);
     expect(alert.events).toContain('open-change');
   });

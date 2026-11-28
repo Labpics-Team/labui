@@ -11,7 +11,7 @@ import type { LabChoicebox } from '@labpics/ui-core/choicebox';
 
 /** SSR-пропы <lab-choicebox> (атрибуты/свойства), взяты из класса ядра (LabChoicebox). */
 export type ChoiceboxSsrProps = Partial<Pick<LabChoicebox, 'layout' | 'multiple' | 'value' | 'defaultValue' | 'controlled' | 'disabled' | 'required' | 'name' | 'label' | 'items'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-choicebox> — предрендеренные строки контента. */
+/** SSR-слоты <lab-choicebox> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type ChoiceboxSsrSlots = { default?: string; dynamic?: Readonly<Record<string, string>> };
 
 /**

@@ -1,12 +1,12 @@
 # Цветовой профиль LabUI
 
-`@labui/colors` задаёт палитру и отношения ролей Lab UI v2.1.
+`@labpics/ui-colors` задаёт палитру и отношения ролей Lab UI v2.1.
 Вычисление выполняет опубликованный `@labpics/colors@1.0.3`:
 `ProgramWireBuilderV2` → `compileProgramWire` → `updateObserved` →
 `outputRgb` / `outputOpacity`. Старый `LabColors.resolveTheme` не используется.
 API подтверждён установленным npm-пакетом, а не состоянием ветки main.
 
-`@labui/colors/program-source` предоставляет `prepareThemeProgram(theme, contrast)`
+`@labpics/ui-colors/program-source` предоставляет `prepareThemeProgram(theme, contrast)`
 для генераторов native: wire-байты ABI v2, соответствие `slot → role`, alias/scalar
 роли и исходный фон. Этот же граф компилирует web runtime. Подготовка не запускает
 WASM; каждый вызов возвращает отдельный буфер байтов и неизменяемые метаданные.
@@ -50,8 +50,8 @@ WCAG 2.2 SC 1.4.3 на всех переданных подложках. Это 
 ## Обновление области
 
 ```ts
-import '@labui/colors/contract.css';
-import { initializeColors, createThemeScope } from '@labui/colors/runtime';
+import '@labpics/ui-colors/contract.css';
+import { initializeColors, createThemeScope } from '@labpics/ui-colors/runtime';
 
 await initializeColors();
 const element = document.getElementById('theme-sample');

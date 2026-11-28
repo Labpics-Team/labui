@@ -27,7 +27,7 @@
     [key: string]: unknown;
   }
 
-  let { shape, value, defaultValue, name, label, dir, disabled, required, items, onValueChange, children, slots, ...rest }: Props = $props();
+  let { shape: labInput0, value: labInput1, defaultValue: labInput2, name: labInput3, label: labInput4, dir: labInput5, disabled: labInput6, required: labInput7, items: labInput8, onValueChange: labInput9, children: labInput10, slots: labInput11, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'shape', attr: 'shape', kind: 'string' },
@@ -42,18 +42,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-segmented-control', {
-    specs, props: { shape, value, defaultValue, name, label, dir, disabled, required, items }, attributes: rest,
+    specs, props: { shape: labInput0, value: labInput1, defaultValue: labInput2, name: labInput3, label: labInput4, dir: labInput5, disabled: labInput6, required: labInput7, items: labInput8 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput11 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'value-change': onValueChange }));
+  $effect(() => forwardEvents(el, { 'value-change': labInput9 }));
 </script>
 
-<lab-segmented-control bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { shape, value, defaultValue, name, label, dir, disabled, required, items } } }}>
+<lab-segmented-control bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { shape: labInput0, value: labInput1, defaultValue: labInput2, name: labInput3, label: labInput4, dir: labInput5, disabled: labInput6, required: labInput7, items: labInput8 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput10?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

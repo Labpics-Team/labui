@@ -381,6 +381,8 @@ export function scanSource(relPath: string, source: string): Violation[] {
       // A serializer receives every channel from computed data. Keep partially
       // literal colours visible to the scanner, including numeric alpha.
       if (!isCss && re === FUNCTIONAL_HEX_RE && isComputedRgb(text.slice(m.index))) continue;
+      // CSS functions such as tan() are not named colour values.
+      if (gated && text[m.index + m[0].length] === '(') continue;
       if (gated && !isColourValuePosition(text, m.index)) continue;
       out.push({
         file: relPath,

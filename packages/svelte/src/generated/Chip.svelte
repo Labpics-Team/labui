@@ -33,7 +33,7 @@
     [key: string]: unknown;
   }
 
-  let { mode, size, sharp, active, selected, defaultSelected, controlled, disabled, loading, showLeading, name, value, onAction, onRemove, onSelectedChange, children, slots, leading, ...rest }: Props = $props();
+  let { mode: labInput0, size: labInput1, sharp: labInput2, active: labInput3, selected: labInput4, defaultSelected: labInput5, controlled: labInput6, disabled: labInput7, loading: labInput8, showLeading: labInput9, name: labInput10, value: labInput11, onAction: labInput12, onRemove: labInput13, onSelectedChange: labInput14, children: labInput15, slots: labInput16, leading: labInput17, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'mode', attr: 'mode', kind: 'string' },
@@ -51,18 +51,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-chip', {
-    specs, props: { mode, size, sharp, active, selected, defaultSelected, controlled, disabled, loading, showLeading, name, value }, attributes: rest,
+    specs, props: { mode: labInput0, size: labInput1, sharp: labInput2, active: labInput3, selected: labInput4, defaultSelected: labInput5, controlled: labInput6, disabled: labInput7, loading: labInput8, showLeading: labInput9, name: labInput10, value: labInput11 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'leading': leading, ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'leading': labInput17, ...labInput16 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'action': onAction, 'remove': onRemove, 'selected-change': onSelectedChange }));
+  $effect(() => forwardEvents(el, { 'action': labInput12, 'remove': labInput13, 'selected-change': labInput14 }));
 </script>
 
-<lab-chip bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { mode, size, sharp, active, selected, defaultSelected, controlled, disabled, loading, showLeading, name, value } } }}>
+<lab-chip bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { mode: labInput0, size: labInput1, sharp: labInput2, active: labInput3, selected: labInput4, defaultSelected: labInput5, controlled: labInput6, disabled: labInput7, loading: labInput8, showLeading: labInput9, name: labInput10, value: labInput11 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput15?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

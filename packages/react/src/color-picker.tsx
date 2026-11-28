@@ -1,0 +1,612 @@
+'use client';
+import { rendererOwnedForm } from '@labpics/ui-core';
+import {
+  type ColorState,
+  type LabColorChangeDetails,
+  type LabColorFormat,
+  type LabColorPickerMessages,
+  type LabColorView,
+  clamp,
+  colorAlphaChange,
+  colorChannelChange,
+  colorChannelGradient,
+  colorChannels,
+  colorEditorChange,
+  colorEditorText,
+  colorFormats,
+  colorFromChannels,
+  colorHex,
+  colorInGamut,
+  colorNumber,
+  colorPickerMessages,
+  colorViews,
+  defaultColor,
+  defaultColorState,
+  readColor,
+  requireColor,
+} from '@labpics/ui-core/color-picker/contract';
+import {
+  colorPlaneKey,
+  colorPlanePointer,
+  paintColorPlane,
+  pickScreenColor,
+  supportsColorEyeDropper,
+} from '@labpics/ui-core/color-picker/runtime';
+import { mountMaterialRuntime } from '@labpics/ui-materials';
+import { colorPickerProfile } from '@labpics/ui-tokens';
+import * as colorPicker from '@zag-js/color-picker';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { SegmentedControl } from './segmented-control.js';
+import { Switch } from './switch.js';
+import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
+import { useZag } from './use-zag.js';
+import '@labpics/ui-core/color-picker.css';
+import '@labpics/ui-materials/material.css';
+
+const module = rendererOwnedForm(colorPicker);
+export interface ColorPickerProps {
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (detail: LabColorChangeDetails) => void;
+  format?: LabColorFormat;
+  defaultFormat?: LabColorFormat;
+  onFormatChange?: (format: LabColorFormat) => void;
+  view?: LabColorView;
+  defaultView?: LabColorView;
+  onViewChange?: (view: LabColorView) => void;
+  label?: string;
+  locale?: string;
+  messages?: Partial<LabColorPickerMessages>;
+  name?: string;
+  form?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  onClose?: () => void;
+  id?: string;
+  className?: string;
+  style?: CSSProperties;
+}
+function NumberField({
+  id,
+  value,
+  max,
+  step,
+  label,
+  disabled,
+  readOnly,
+  onCommit,
+}: {
+  id?: string;
+  value: number;
+  max: number;
+  step: number;
+  label: string;
+  disabled: boolean;
+  readOnly: boolean;
+  onCommit: (value: number) => void;
+}): ReactNode {
+  const [draft, setDraft] = useState(colorNumber(value));
+  useEffect(() => {
+    setDraft(colorNumber(value));
+  }, [value]);
+  return (
+    <input
+      id={id}
+      className="lab-color-field"
+      type="number"
+      aria-label={label}
+      min={0}
+      max={max}
+      step={step}
+      value={draft}
+      disabled={disabled}
+      readOnly={readOnly}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onBlur={(event) => {
+        if (
+          draft !== colorNumber(value) &&
+          event.currentTarget.value &&
+          event.currentTarget.validity.valid &&
+          !readOnly
+        )
+          onCommit(event.currentTarget.valueAsNumber);
+        setDraft(colorNumber(value));
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+function CssField({
+  value,
+  label,
+  disabled,
+  readOnly,
+  onCommit,
+}: {
+  value: string;
+  label: string;
+  disabled: boolean;
+  readOnly: boolean;
+  onCommit: (value: string) => void;
+}): ReactNode {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <input
+      className="lab-color-field lab-color-css"
+      aria-label={label}
+      value={draft}
+      disabled={disabled}
+      readOnly={readOnly}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onBlur={() => {
+        if (!readOnly && draft !== value) {
+          onCommit(draft);
+          if (readColor(draft)) setDraft(value);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+function ColorPlane({
+  state,
+  plane,
+  disabled,
+  readOnly,
+  text,
+  showP3,
+  showRec2020,
+  change,
+}: {
+  state: ColorState;
+  plane: 'lightness' | 'hue';
+  disabled: boolean;
+  readOnly: boolean;
+  text: LabColorPickerMessages;
+  showP3: boolean;
+  showRec2020: boolean;
+  change: (value: string | undefined) => void;
+}): ReactNode {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const max = plane === 'lightness' ? 100 : 360;
+  const x = state.lch[plane === 'lightness' ? 0 : 2];
+  useClientLayoutEffect(() => {
+    if (canvas.current) paintColorPlane(canvas.current, state, plane, showP3, showRec2020);
+  });
+  const pointer: React.PointerEventHandler<HTMLDivElement> = (event) => {
+    if (!disabled && !readOnly) change(colorPlanePointer(event, state, plane));
+  };
+  return (
+    <div className="lab-color-plane" onPointerDown={pointer} onPointerMove={pointer}>
+      <canvas ref={canvas} tabIndex={-1} aria-hidden="true" />
+      <div
+        className="lab-color-thumb"
+        role="slider"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={`${text[plane]} / ${text.chroma}`}
+        aria-roledescription="2d slider"
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={x}
+        aria-valuetext={`${text[plane]} ${colorNumber(x)}, ${text.chroma} ${colorNumber(state.lch[1])}`}
+        aria-disabled={disabled || undefined}
+        aria-readonly={readOnly || undefined}
+        style={{
+          left: `${clamp(x / max) * 100}%`,
+          top: `${(1 - clamp(state.lch[1] / 150)) * 100}%`,
+          background: state.css,
+        }}
+        onKeyDown={(event) => {
+          if (!disabled && !readOnly) change(colorPlaneKey(event, state, plane));
+        }}
+      />
+    </div>
+  );
+}
+export function ColorPicker({
+  value,
+  defaultValue = defaultColor,
+  onValueChange,
+  format,
+  defaultFormat = 'hsb',
+  onFormatChange,
+  view,
+  defaultView = 'spectrum',
+  onViewChange,
+  label = '',
+  locale = 'en-US',
+  messages = {},
+  name,
+  form,
+  disabled = false,
+  readOnly = false,
+  required = false,
+  invalid = false,
+  onClose,
+  id,
+  className,
+  style,
+}: ColorPickerProps): ReactNode {
+  const generated = useId();
+  const machineId = id || generated;
+  const root = useRef<HTMLFieldSetElement>(null);
+  const surface = useRef<HTMLSpanElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const initial = useRef(defaultValue);
+  const eyeRequest = useRef<AbortController>();
+  const [localValue, setLocalValue] = useState(defaultValue);
+  const [localFormat, setLocalFormat] = useState(defaultFormat);
+  const [localView, setLocalView] = useState(defaultView);
+  const [errorState, setErrorState] = useState<{ value: string; message: string } | null>(null);
+  const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [showP3, setShowP3] = useState(false);
+  const [showRec2020, setShowRec2020] = useState(false);
+  const [eyeAvailable, setEyeAvailable] = useState(false);
+  const [, setRevision] = useState(0);
+  const currentValue = value ?? localValue;
+  const error = errorState?.value === currentValue ? errorState.message : '';
+  const setError = (message: string) =>
+    setErrorState(message ? { value: currentValue, message } : null);
+  const parsed = useMemo(() => readColor(currentValue), [currentValue]);
+  const state = parsed ?? defaultColorState;
+  const currentFormat = colorFormats.includes(format ?? localFormat)
+    ? (format ?? localFormat)
+    : 'hsb';
+  const currentView = colorViews.includes(view ?? localView) ? (view ?? localView) : 'spectrum';
+  const text = colorPickerMessages(locale, messages);
+  const effectiveDisabled = disabled || fieldsetDisabled;
+  const blocked = effectiveDisabled || readOnly;
+  const change = (next: string | undefined) => {
+    if (next === undefined || blocked) return;
+    const accepted = readColor(next);
+    if (!accepted) {
+      setError(text.invalid);
+      return;
+    }
+    setError('');
+    setNotice('');
+    if (value === undefined) setLocalValue(accepted.css);
+    setRevision((revision) => revision + 1);
+    onValueChange?.({ value: accepted.css });
+  };
+  const hsl = currentFormat === 'hsl';
+  const areaChannels = hsl ? state.hsl : state.hsb;
+  const areaColor = colorPicker
+    .parse('#000')
+    .toFormat(hsl ? 'hsla' : 'hsba')
+    .withChannelValue('hue', clamp(areaChannels[0], 0, 360))
+    .withChannelValue('saturation', clamp(areaChannels[1], 0, 100))
+    .withChannelValue(hsl ? 'lightness' : 'brightness', clamp(areaChannels[2], 0, 100))
+    .withChannelValue('alpha', state.alpha);
+  const api = useZag(module, {
+    id: machineId,
+    inline: true,
+    format: hsl ? 'hsla' : 'hsba',
+    value: areaColor,
+    disabled: effectiveDisabled,
+    readOnly,
+    onValueChange: (detail) => {
+      const next = detail.value.toFormat(hsl ? 'hsla' : 'hsba');
+      change(
+        colorFromChannels(
+          hsl ? 'hsl' : 'hsb',
+          [
+            next.getChannelValue('hue'),
+            next.getChannelValue('saturation'),
+            next.getChannelValue(hsl ? 'lightness' : 'brightness'),
+          ],
+          next.getChannelValue('alpha'),
+        ),
+      );
+    },
+  });
+  useEffect(() => {
+    if (root.current) setEyeAvailable(supportsColorEyeDropper(root.current));
+    const dispose = surface.current ? mountMaterialRuntime(surface.current) : undefined;
+    return () => {
+      dispose?.();
+      eyeRequest.current?.abort();
+    };
+  }, []);
+  useNativeForm(
+    input,
+    () => {
+      if (value === undefined) setLocalValue(initial.current);
+      setError('');
+      setRevision((revision) => revision + 1);
+    },
+    setFieldsetDisabled,
+  );
+  useClientLayoutEffect(() => {
+    input.current?.setCustomValidity(
+      effectiveDisabled || readOnly
+        ? ''
+        : error || invalid || (currentValue && !parsed) || (required && !parsed)
+          ? error || text.invalid
+          : '',
+    );
+  });
+  const slider = (
+    key: keyof LabColorPickerMessages,
+    channelValue: number,
+    max: number,
+    step: number,
+    gradient: string,
+    commit: (value: number) => void,
+  ) => (
+    <div className="lab-color-slider" key={key}>
+      <span className="lab-color-slider-label">{text[key]}</span>
+      <div className="lab-color-slider-row">
+        <input
+          className="lab-color-range"
+          type="range"
+          aria-label={text[key]}
+          min={0}
+          max={max}
+          step={step}
+          value={clamp(channelValue, 0, max)}
+          disabled={blocked}
+          style={{ '--_color-gradient': gradient, '--_color-value': state.css } as CSSProperties}
+          onChange={(event) => commit(event.currentTarget.valueAsNumber)}
+        />
+        <NumberField
+          value={channelValue}
+          max={max}
+          step={step}
+          label={`${text[key]} ${currentFormat.toUpperCase()}`}
+          disabled={effectiveDisabled}
+          readOnly={readOnly}
+          onCommit={commit}
+        />
+      </div>
+    </div>
+  );
+  const channels = colorChannels(state, currentFormat);
+  return (
+    <fieldset
+      ref={root}
+      id={id}
+      className={className}
+      style={style}
+      data-lab-color-picker=""
+      aria-label={label || text.title}
+    >
+      <span
+        ref={surface}
+        className="lab-color-surface lab-material lab-material--elevated"
+        aria-hidden="true"
+      />
+      <input
+        ref={input}
+        className="lab-color-validation"
+        tabIndex={-1}
+        aria-hidden="true"
+        aria-label={label || text.title}
+        name={parsed ? name : undefined}
+        form={form}
+        value={parsed?.css ?? ''}
+        readOnly={readOnly}
+        disabled={effectiveDisabled}
+        onChange={() => {}}
+        onFocus={() => root.current?.querySelector<HTMLElement>('.lab-color-field')?.focus()}
+      />
+      <header className="lab-color-header">
+        <button
+          className="lab-color-icon lab-color-eye"
+          type="button"
+          aria-label={text.eyedrop}
+          title={eyeAvailable ? text.eyedrop : text.eyedropUnavailable}
+          disabled={blocked || !eyeAvailable}
+          onClick={async () => {
+            eyeRequest.current?.abort();
+            eyeRequest.current = new AbortController();
+            try {
+              if (root.current)
+                change(await pickScreenColor(root.current, eyeRequest.current.signal));
+            } catch {
+              setNotice(text.eyedropUnavailable);
+            }
+          }}
+        />
+        <h3 className="lab-color-title">{label || text.title}</h3>
+        {onClose ? (
+          <button
+            className="lab-color-icon lab-color-close"
+            type="button"
+            aria-label={text.close}
+            onClick={onClose}
+          />
+        ) : (
+          <span />
+        )}
+      </header>
+      <SegmentedControl
+        value={currentView}
+        items={colorViews.map((value) => ({ value, label: text[value] }))}
+        disabled={effectiveDisabled}
+        label={text.title}
+        onValueChange={(next) => {
+          if (view === undefined) setLocalView(next as LabColorView);
+          onViewChange?.(next as LabColorView);
+        }}
+      />
+      {currentView === 'grid' && (
+        <fieldset className="lab-color-grid" aria-label={text.grid}>
+          {colorPickerProfile.palette.map((swatch) => (
+            <button
+              key={swatch}
+              type="button"
+              className="lab-color-swatch"
+              style={{ '--_color-swatch': swatch } as CSSProperties}
+              aria-label={swatch}
+              aria-pressed={colorHex(state, false).toLowerCase() === swatch}
+              disabled={blocked}
+              onClick={() => change(colorAlphaChange(requireColor(swatch), state.alpha))}
+            />
+          ))}
+        </fieldset>
+      )}
+      {currentView === 'spectrum' &&
+        (currentFormat === 'lch' ? (
+          <div className="lab-color-planes">
+            {(['lightness', 'hue'] as const).map((plane) => (
+              <ColorPlane
+                key={plane}
+                state={state}
+                plane={plane}
+                disabled={effectiveDisabled}
+                readOnly={readOnly}
+                text={text}
+                showP3={showP3}
+                showRec2020={showRec2020}
+                change={change}
+              />
+            ))}
+          </div>
+        ) : (
+          <div {...api.getAreaProps()} className="lab-color-area">
+            <div {...api.getAreaBackgroundProps()} className="lab-color-area-bg" />
+            <div
+              {...api.getAreaThumbProps()}
+              className="lab-color-thumb"
+              aria-readonly={readOnly || undefined}
+              aria-label={`${text.saturation} / ${currentFormat === 'hsl' ? text.lightness : text.brightness}`}
+            />
+          </div>
+        ))}
+      <div className="lab-color-sliders">
+        {currentView === 'sliders'
+          ? channels.map((channel) =>
+              slider(
+                channel.key,
+                channel.value,
+                channel.max,
+                channel.step,
+                colorChannelGradient(state, currentFormat, channel.index),
+                (number) => change(colorChannelChange(state, currentFormat, channel.index, number)),
+              ),
+            )
+          : currentView === 'spectrum'
+            ? slider(
+                'hue',
+                currentFormat === 'lch' ? state.lch[2] : state.hsb[0],
+                360,
+                1,
+                colorChannelGradient(
+                  state,
+                  currentFormat === 'lch' ? 'lch' : 'hsb',
+                  currentFormat === 'lch' ? 2 : 0,
+                ),
+                (number) =>
+                  change(
+                    colorChannelChange(
+                      state,
+                      currentFormat === 'lch' ? 'lch' : 'hsb',
+                      currentFormat === 'lch' ? 2 : 0,
+                      number,
+                    ),
+                  ),
+              )
+            : null}
+        {slider(
+          'alpha',
+          state.alpha * 100,
+          100,
+          1,
+          `linear-gradient(to right, transparent, ${colorAlphaChange(state, 1)}),repeating-conic-gradient(#ddd 0 25%,white 0 50%) 0 / 8px 8px`,
+          (number) => change(colorAlphaChange(state, number / 100)),
+        )}
+      </div>
+      <div className="lab-color-fields">
+        <select
+          className="lab-color-model"
+          aria-label={text.model}
+          value={currentFormat}
+          disabled={effectiveDisabled}
+          onChange={(event) => {
+            const next = event.currentTarget.value as LabColorFormat;
+            setError('');
+            if (format === undefined) setLocalFormat(next);
+            onFormatChange?.(next);
+          }}
+        >
+          {colorFormats.map((format) => (
+            <option key={format} value={format}>
+              {format.toUpperCase()}
+            </option>
+          ))}
+        </select>
+        {currentFormat === 'hex' || currentFormat === 'lch' ? (
+          <CssField
+            value={colorEditorText(state, currentFormat)}
+            label={currentFormat.toUpperCase()}
+            disabled={effectiveDisabled}
+            readOnly={readOnly}
+            onCommit={(text) => change(colorEditorChange(state, text))}
+          />
+        ) : (
+          channels.map((channel) => (
+            <label key={channel.key} htmlFor={`${machineId}:field:${channel.key}`}>
+              {text[channel.key]}
+              <NumberField
+                id={`${machineId}:field:${channel.key}`}
+                value={channel.value}
+                max={channel.max}
+                step={channel.step}
+                label={text[channel.key]}
+                disabled={effectiveDisabled}
+                readOnly={readOnly}
+                onCommit={(number) =>
+                  change(colorChannelChange(state, currentFormat, channel.index, number))
+                }
+              />
+            </label>
+          ))
+        )}
+      </div>
+      {currentFormat === 'lch' && (
+        <div className="lab-color-gamuts">
+          <Switch checked={showP3} onCheckedChange={setShowP3} disabled={effectiveDisabled}>
+            {text.p3}
+          </Switch>
+          <Switch
+            checked={showRec2020}
+            onCheckedChange={setShowRec2020}
+            disabled={effectiveDisabled}
+          >
+            {text.rec2020}
+          </Switch>
+        </div>
+      )}
+      {!colorInGamut(state) && <output className="lab-color-message">{text.outsideSrgb}</output>}
+      {notice && <output className="lab-color-message">{notice}</output>}
+      {(error || invalid || (currentValue && !parsed)) && (
+        <p className="lab-color-message lab-color-error" role="alert">
+          {error || text.invalid}
+        </p>
+      )}
+    </fieldset>
+  );
+}

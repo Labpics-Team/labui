@@ -34,7 +34,7 @@ class TypographyRenderTest {
     @Test fun choiceboxLabelUsesTheCompleteResolvedComponentProfile() {
         val label = "Shared workspace and original project materials"
         val ready = AtomicBoolean(false)
-        val theme = LabThemeState(initialLabColors(LabPreferences(reducedMotion = true)))
+        val theme = LabPreferences(reducedMotion = true).let { LabThemeState(initialLabColors(it), it) }
         val scene = ImageComposeScene(820, 180) {
             val font = labFontFamily()
             val resolver = LocalFontFamilyResolver.current
@@ -83,7 +83,7 @@ class TypographyRenderTest {
         val report = StringBuilder()
         for (scale in listOf(1f, 2f)) {
             val ready = AtomicBoolean(false)
-            val theme = LabThemeState(initialLabColors(LabPreferences(reducedMotion = true)))
+            val theme = LabPreferences(reducedMotion = true).let { LabThemeState(initialLabColors(it), it) }
             val scene = ImageComposeScene(820, (370 * scale).toInt(), Density(1f, scale)) {
                 val font = labFontFamily()
                 val resolver = LocalFontFamilyResolver.current

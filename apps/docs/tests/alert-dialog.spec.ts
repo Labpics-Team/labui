@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { overlayFocus } from './overlay-focus';
 
 /**
  * Alert-Dialog suite — the stricter dialog, verified on BOTH renderers.
@@ -17,16 +18,16 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
  * the document-level listeners are armed before any key/click — no arbitrary sleep.
  */
 
-const PORTAL = (testid: string) => `[data-portal-for="${testid}"]`;
+const HOST = (testid: string) => `[data-testid="${testid}"]`;
 
 function litHost(page: Page, testid: string): Locator {
   return page.getByTestId(testid);
 }
 function litContent(page: Page, testid: string): Locator {
-  return page.locator(PORTAL(testid)).locator('.content');
+  return page.locator(HOST(testid)).locator('dialog');
 }
 function litBackdrop(page: Page, testid: string): Locator {
-  return page.locator(PORTAL(testid)).locator('.backdrop');
+  return page.locator(HOST(testid)).locator('.backdrop');
 }
 function litTrigger(page: Page, testid: string): Locator {
   return litHost(page, testid).locator('.trigger');
@@ -38,21 +39,26 @@ function reactTrigger(page: Page, testid: string): Locator {
   return reactWrap(page, testid).locator('.lab-dialog-trigger');
 }
 function reactOpenContent(page: Page): Locator {
-  return page.locator('.lab-dialog-content[data-state="open"]');
+  return page.locator('dialog.lab-native-dialog[data-scope="dialog"][data-state="open"]');
 }
 
 async function litFocusInDialog(page: Page, testid: string): Promise<void> {
   await expect
     .poll(() =>
       page
-        .locator(PORTAL(testid))
-        .evaluate((host) => host.shadowRoot?.activeElement?.closest('.content') != null),
+        .locator(HOST(testid))
+        .evaluate(overlayFocus)
+        .then((focus) => focus.inside),
     )
     .toBe(true);
 }
 async function reactFocusInDialog(page: Page): Promise<void> {
   await expect
-    .poll(() => page.evaluate(() => document.activeElement?.closest('.lab-dialog-content') != null))
+    .poll(() =>
+      page.evaluate(
+        () => document.activeElement?.closest('dialog.lab-native-dialog[open]') != null,
+      ),
+    )
     .toBe(true);
 }
 
@@ -144,24 +150,26 @@ test('Escape STILL cancels the alert-dialog and restores focus to the trigger (R
   await expect(reactTrigger(page, 'react-alert')).toBeFocused();
 });
 
-test('scroll-lock: an alert-dialog locks body scroll while open (machine)', async ({ page }) => {
-  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe('hidden');
+test('scroll-lock: an alert-dialog locks document scroll while open', async ({ page }) => {
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe(
+    'hidden',
+  );
   await litTrigger(page, 'lit-alert').click();
   await expect(litContent(page, 'lit-alert')).toBeVisible();
   await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
     .toBe('hidden');
   await litFocusInDialog(page, 'lit-alert');
   await page.keyboard.press('Escape');
   await expect(litContent(page, 'lit-alert')).toBeHidden();
   await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
     .not.toBe('hidden');
 });
 
 /**
  * REAL focus trap around the decision controls: the slotted confirm + cancel buttons are
- * relocated into the portal body, so they live inside the trap subtree. Tabbing stays in
+ * preserved in their slots and included by native modality. Tabbing stays in
  * the dialog and reaches the Confirm (Delete) button.
  */
 test('focus-trap: Tab stays inside the alert-dialog AND reaches the confirm control (Lit)', async ({
@@ -173,13 +181,8 @@ test('focus-trap: Tab stays inside the alert-dialog AND reaches the confirm cont
 
   let reachedConfirm = false;
   for (let i = 0; i < 8; i++) {
-    const probe = await page.locator(PORTAL('lit-alert')).evaluate((host) => {
-      const active = host.shadowRoot?.activeElement as HTMLElement | null | undefined;
-      return {
-        inContent: active?.closest('.content') != null,
-        onConfirm: active?.getAttribute('data-testid') === 'lit-alert-confirm',
-      };
-    });
+    const focus = await page.locator(HOST('lit-alert')).evaluate(overlayFocus);
+    const probe = { inContent: focus.inside, onConfirm: focus.onAction === 'lit-alert-confirm' };
     expect(probe.inContent, `Tab #${i}: focus stays inside the alert-dialog`).toBe(true);
     if (probe.onConfirm) reachedConfirm = true;
     await page.keyboard.press('Tab');
@@ -199,7 +202,9 @@ test('focus-trap: Tab stays inside the alert-dialog AND reaches the confirm cont
     const probe = await page.evaluate(() => {
       const active = document.activeElement as HTMLElement | null;
       return {
-        inContent: active?.closest('.lab-dialog-content') != null,
+        inContent:
+          active?.closest('dialog.lab-native-dialog[open]') != null ||
+          (active === document.body && !!document.querySelector('dialog.lab-native-dialog:modal')),
         onConfirm: active?.getAttribute('data-testid') === 'react-alert-confirm',
       };
     });
@@ -217,7 +222,7 @@ test('confirm/cancel dismiss: an explicit cancel click closes the alert-dialog (
   await expect(litContent(page, 'lit-alert')).toBeVisible();
   await litFocusInDialog(page, 'lit-alert');
   // The close button is the canonical cancel; the machine wires its CLOSE handler.
-  await page.locator(PORTAL('lit-alert')).locator('.close').click();
+  await page.locator(HOST('lit-alert')).locator('.close').click();
   await expect(litContent(page, 'lit-alert')).toBeHidden();
   await expect(litHost(page, 'lit-alert')).toBeFocused();
 });

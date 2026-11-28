@@ -69,7 +69,7 @@ class PaginationRenderTest {
         val output = File("build/pagination-render").apply { mkdirs() }
         for (appearance in LabAppearance.entries) for (scale in listOf(1f, 2f)) for (direction in LayoutDirection.entries) {
             val ready = AtomicBoolean(false)
-            val theme = LabThemeState(initialLabColors(LabPreferences(appearance = appearance)))
+            val theme = LabPreferences(appearance = appearance).let { LabThemeState(initialLabColors(it), it) }
             var page by mutableStateOf(3)
             var accept by mutableStateOf(false)
             var total by mutableStateOf(200)
@@ -109,7 +109,7 @@ class PaginationRenderTest {
         val output = File("build/pagination-render").apply { mkdirs() }
         for (appearance in LabAppearance.entries) for (scale in listOf(1f, 2f)) {
             val ready = AtomicBoolean(false)
-            val theme = LabThemeState(initialLabColors(LabPreferences(appearance = appearance)))
+            val theme = LabPreferences(appearance = appearance).let { LabThemeState(initialLabColors(it), it) }
             val scene = ImageComposeScene(360, 240, Density(1f, scale)) {
                 val font = labFontFamily(); val resolver = LocalFontFamilyResolver.current
                 LaunchedEffect(font) { resolver.preload(font); ready.set(true) }
@@ -188,7 +188,7 @@ class PaginationRenderTest {
     @Test fun chevronsUseTheAuthoredHoverRoleAndKeepDisabledColor() {
         for (appearance in LabAppearance.entries) {
             val ready = AtomicBoolean(false)
-            val theme = LabThemeState(initialLabColors(LabPreferences(appearance = appearance)))
+            val theme = LabPreferences(appearance = appearance).let { LabThemeState(initialLabColors(it), it) }
             var disabled by mutableStateOf(false)
             val scene = ImageComposeScene(2000, 300, Density(3f, 1f)) {
                 val font = labFontFamily(); val resolver = LocalFontFamilyResolver.current

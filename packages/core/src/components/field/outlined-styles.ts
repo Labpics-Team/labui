@@ -211,6 +211,31 @@ export const outlinedFieldCss = String.raw`
   color: var(--lab-label-danger);
 }
 
+/* Optical single-row geometry belongs to the full outline, including adornments.
+   Textarea retains its separately authored multiline layout. */
+[data-lab-input] .lab-input-frame[data-lab-optical] {
+  --_lab-optical-height: max(var(--_input-height), calc(var(--_input-font) * var(--_input-line) + 2 * var(--_input-pad-y)));
+  --_lab-optical-radius: var(--_input-radius);
+  --_lab-optical-inset: var(--_input-pad-x);
+  --_lab-optical-icon: var(--lab-size-input-icon);
+  --_lab-optical-min-inline: 0px;
+  --_input-start: var(--_lab-optical-text-edge);
+  padding: 0;
+  border-radius: var(--_lab-optical-used-radius);
+}
+[data-lab-input] .lab-field-control {
+  min-block-size: var(--_lab-optical-height);
+  padding-inline: var(--_lab-optical-text-edge);
+}
+[data-lab-input][data-leading] .lab-input-frame {
+  --_input-start: calc(var(--_lab-optical-icon-edge) + var(--lab-size-input-icon));
+}
+[data-lab-input][data-leading] .lab-field-control { padding-inline-start: var(--lab-space-input-label-x); }
+[data-lab-input][data-trailing] .lab-field-control { padding-inline-end: var(--lab-space-input-label-x); }
+[data-lab-input] .lab-input-adornment { inline-size: calc(var(--_lab-optical-icon-edge) + var(--lab-size-input-icon)); }
+[data-lab-input] .lab-input-leading { padding-inline: var(--_lab-optical-icon-edge) 0; }
+[data-lab-input] .lab-input-trailing { padding-inline: 0 var(--_lab-optical-icon-edge); }
+
 /* Textarea shares the outline. Its authored specimen has one multiline size;
    s/l retain the public Input family's typography as density extensions. */
 [data-lab-textarea] {

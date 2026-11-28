@@ -1,6 +1,6 @@
 import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
 import '@labpics/fonts/fonts.css';
-import '@labui/colors/contract.css';
+import '@labpics/ui-colors/contract.css';
 import '@labpics/ui-core/theme.css';
 import '@labpics/ui-core/tokens.css';
 import '@labpics/ui-core/chip';

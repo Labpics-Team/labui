@@ -1,10 +1,11 @@
 import components from '@labpics/ui-tokens/components.json' with { type: 'json' };
 
-/** Avatar tint is a palette role, independent of Badge paint and chosen per theme. */
-export function authoredAvatarRoles(theme, contrast, source) {
+/** Authored palettes share named anchors; components never duplicate colors. */
+function authoredPaletteRoles(palette, theme, contrast, source) {
   return Object.fromEntries(
-    Object.values(components.avatar.colors).map(({ anchor, role }) => {
+    Object.values(palette).map(({ anchor, role }) => {
       const definition = source.anchors[anchor];
+      if (!definition) throw new TypeError(`Missing palette anchor: ${anchor}`);
       const rgb =
         contrast === 'more' && definition.increased
           ? definition.increased[theme]
@@ -12,6 +13,12 @@ export function authoredAvatarRoles(theme, contrast, source) {
       return [role, [...rgb, 1]];
     }),
   );
+}
+export function authoredAvatarRoles(theme, contrast, source) {
+  return authoredPaletteRoles(components.avatar.colors, theme, contrast, source);
+}
+export function authoredChartRoles(theme, contrast, source) {
+  return authoredPaletteRoles(components.charts.colors, theme, contrast, source);
 }
 
 /** Figma's authored stack is resolved before Program compilation, once per theme.

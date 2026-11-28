@@ -37,7 +37,7 @@ test('Figma button metrics survive themes, text scaling and both renderers', asy
   // Figma 6227:8249 / 8347 / 8445. These are component metrics, not control-scale steps.
   for (const theme of ['light', 'dark']) {
     await page.getByTestId('theme-select').selectOption(theme);
-    for (const scale of [1, 2]) {
+    for (const scale of [1, 1.25, 1.5, 2]) {
       await page.evaluate((value) => {
         document.documentElement.style.fontSize = `${16 * value}px`;
       }, scale);

@@ -170,3 +170,45 @@ test('catalog fits a narrow viewport and every public family is reachable', asyn
     .click();
   await expect(page.locator('#doc-title')).toHaveText('Chip');
 });
+
+test('component detail keeps reading width while API tables scroll by keyboard', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  for (const slug of ['button', 'input', 'select', 'combobox']) {
+    await page.goto(`/components.html?component=${slug}`);
+    await expect(page.locator('#doc-title')).toBeInViewport();
+    await page.evaluate(() => document.fonts.ready);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, `${slug} must not widen the page`).toBeLessThanOrEqual(1);
+    await expect(page.locator('.live-stage').first()).toBeVisible();
+  }
+
+  const api = page.getByRole('group', {
+    name: 'Props / attributes, прокручиваемая таблица',
+    exact: true,
+  });
+  await api.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => api.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+});
+
+test('desktop component navigation remains reachable when its groups are expanded', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/components.html?component=input');
+  const nav = page.getByRole('navigation', { name: 'Компоненты', exact: true });
+  for (const group of await nav.locator('details').all()) {
+    if (!(await group.evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await group.locator('summary').click();
+    }
+  }
+  const last = nav.getByRole('link').last();
+  await last.focus();
+  await expect(last).toBeInViewport();
+  expect(await nav.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

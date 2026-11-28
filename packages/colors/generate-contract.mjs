@@ -28,7 +28,7 @@ export async function generateContract() {
   const moreLight = body('light', 'more');
   const moreDark = body('dark', 'more');
   return `/* Generated from labui.config.json through @labpics/colors Program API.
-   Run pnpm --filter @labui/colors generate. The same profile drives runtime scopes. */
+   Run pnpm --filter @labpics/ui-colors generate. The same profile drives runtime scopes. */
 :root,
 [data-theme="light"] {
 ${light}
@@ -62,7 +62,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const taxonomy = JSON.parse(await readFile(path, 'utf8'));
   const existing = new Set(
     Object.entries(taxonomy.groups)
-      .filter(([name]) => name !== 'AuthoredBadge' && name !== 'AuthoredAvatar')
+      .filter(
+        ([name]) =>
+          !['AuthoredBadge', 'AuthoredAvatar', 'AuthoredCharts', 'ReadableText'].includes(name),
+      )
       .flatMap(([, roles]) => roles),
   );
   taxonomy.groups.AuthoredBadge = Object.keys(themeProfile().roles)
@@ -71,6 +74,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     .filter((role) => !existing.has(role));
   taxonomy.groups.AuthoredAvatar = Object.keys(themeProfile().roles)
     .filter((role) => role.startsWith('avatar-'))
+    .map((role) => `--lab-${role}`)
+    .filter((role) => !existing.has(role));
+  taxonomy.groups.AuthoredCharts = Object.keys(themeProfile().roles)
+    .filter((role) => role.startsWith('chart-series-'))
+    .map((role) => `--lab-${role}`)
+    .filter((role) => !existing.has(role));
+  taxonomy.groups.ReadableText = Object.keys(themeProfile().roles)
+    .filter((role) => role.endsWith('-readable'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
   await writeFile(path, `${JSON.stringify(taxonomy, null, 2)}\n`);

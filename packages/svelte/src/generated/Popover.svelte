@@ -12,6 +12,8 @@
 
   /** Пропы <lab-popover> — типы взяты прямо из класса ядра (LabPopover). */
   interface Props {
+    open?: LabPopover['open'];
+    defaultOpen?: LabPopover['defaultOpen'];
     placement?: LabPopover['placement'];
     size?: LabPopover['size'];
     modal?: LabPopover['modal'];
@@ -21,14 +23,17 @@
     description?: LabPopover['description'];
     onOpenChange?: (event: CustomEvent) => void;
     content?: Snippet;
+    trigger?: Snippet;
     children?: Snippet;
     slots?: Readonly<Record<string, Snippet | undefined>>;
     [key: string]: unknown;
   }
 
-  let { placement, size, modal, closable, arrow, heading, description, onOpenChange, children, slots, content, ...rest }: Props = $props();
+  let { open: labInput0, defaultOpen: labInput1, placement: labInput2, size: labInput3, modal: labInput4, closable: labInput5, arrow: labInput6, heading: labInput7, description: labInput8, onOpenChange: labInput9, children: labInput10, slots: labInput11, content: labInput12, trigger: labInput13, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
+    { name: 'open', attr: 'open', kind: 'prop' },
+    { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
     { name: 'placement', attr: 'placement', kind: 'string' },
     { name: 'size', attr: 'size', kind: 'string' },
     { name: 'modal', attr: 'modal', kind: 'boolean' },
@@ -39,18 +44,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-popover', {
-    specs, props: { placement, size, modal, closable, arrow, heading, description }, attributes: rest,
+    specs, props: { open: labInput0, defaultOpen: labInput1, placement: labInput2, size: labInput3, modal: labInput4, closable: labInput5, arrow: labInput6, heading: labInput7, description: labInput8 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'content': content, ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'content': labInput12, 'trigger': labInput13, ...labInput11 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'open-change': onOpenChange }));
+  $effect(() => forwardEvents(el, { 'open-change': labInput9 }));
 </script>
 
-<lab-popover bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { placement, size, modal, closable, arrow, heading, description } } }}>
+<lab-popover bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { open: labInput0, defaultOpen: labInput1, placement: labInput2, size: labInput3, modal: labInput4, closable: labInput5, arrow: labInput6, heading: labInput7, description: labInput8 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput10?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

@@ -30,7 +30,7 @@
     [key: string]: unknown;
   }
 
-  let { type, size, variant, orientation, value, defaultValue, controlled, disabled, required, name, label, items, onValueChange, children, slots, ...rest }: Props = $props();
+  let { type: labInput0, size: labInput1, variant: labInput2, orientation: labInput3, value: labInput4, defaultValue: labInput5, controlled: labInput6, disabled: labInput7, required: labInput8, name: labInput9, label: labInput10, items: labInput11, onValueChange: labInput12, children: labInput13, slots: labInput14, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'type', attr: 'type', kind: 'string' },
@@ -48,18 +48,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-radio-group', {
-    specs, props: { type, size, variant, orientation, value, defaultValue, controlled, disabled, required, name, label, items }, attributes: rest,
+    specs, props: { type: labInput0, size: labInput1, variant: labInput2, orientation: labInput3, value: labInput4, defaultValue: labInput5, controlled: labInput6, disabled: labInput7, required: labInput8, name: labInput9, label: labInput10, items: labInput11 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput14 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'value-change': onValueChange }));
+  $effect(() => forwardEvents(el, { 'value-change': labInput12 }));
 </script>
 
-<lab-radio-group bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type, size, variant, orientation, value, defaultValue, controlled, disabled, required, name, label, items } } }}>
+<lab-radio-group bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type: labInput0, size: labInput1, variant: labInput2, orientation: labInput3, value: labInput4, defaultValue: labInput5, controlled: labInput6, disabled: labInput7, required: labInput8, name: labInput9, label: labInput10, items: labInput11 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput13?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

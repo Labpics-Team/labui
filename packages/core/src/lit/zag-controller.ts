@@ -34,7 +34,7 @@ export class ZagController<T extends MachineSchema, Api> implements ReactiveCont
   private machine?: VanillaMachine<T>;
   private unsubscribe?: () => void;
   /** Cleanups from each `spread()` call, run before the next paint to avoid leaks. */
-  private spreadCleanups: Array<() => void> = [];
+  private spreadCleanups = new Map<Element, () => void>();
   /**
    * Memoised `connect()` result for the CURRENT render. `connect()` rebuilds the
    * whole prop-getter API from the live service; it is a pure snapshot of the
@@ -92,6 +92,18 @@ export class ZagController<T extends MachineSchema, Api> implements ReactiveCont
     this.machine?.updateProps(() => this.machineProps());
   }
 
+  hostUpdated(): void {
+    // Removed list items must not remain reachable until the whole host disconnects.
+    // Keep the previous props of surviving nodes: spreadProps uses them to remove
+    // stale ARIA/state attributes and replace listeners without resetting its diff.
+    for (const [node, cleanup] of this.spreadCleanups) {
+      if (!node.isConnected) {
+        cleanup();
+        this.spreadCleanups.delete(node);
+      }
+    }
+  }
+
   hostDisconnected(): void {
     this.clearSpreads();
     this.unsubscribe?.();
@@ -113,6 +125,12 @@ export class ZagController<T extends MachineSchema, Api> implements ReactiveCont
     return this.apiCache;
   }
 
+  /** Official service handle for composing parent and child machines. */
+  get service(): Service<T> {
+    if (!this.machine) throw new Error('ZagController.service read before hostConnected.');
+    return this.machine.service as Service<T>;
+  }
+
   /** Send an event to the machine. */
   send(event: T['event']): void {
     this.machine?.send(event);
@@ -120,18 +138,20 @@ export class ZagController<T extends MachineSchema, Api> implements ReactiveCont
 
   /**
    * Apply a `connect` prop-getter result onto a real shadow-DOM node (attrs,
-   * ARIA, listeners) the vanilla way. Returns nothing; cleanup is tracked and
-   * run automatically before the next paint and on disconnect.
+   * ARIA, listeners) the vanilla way. Keep one current binding per node;
+   * detached nodes and disconnection release their listeners automatically.
    */
   spread(node: Element, props: Attrs): void {
     const cleanup = spreadProps(node, props);
-    this.spreadCleanups.push(cleanup);
+    // spreadProps already removes the previous listeners. Only its latest
+    // cleanup belongs to the node; retaining each render grows without bound.
+    this.spreadCleanups.set(node, cleanup);
   }
 
-  /** Drop all prior spreads. Call at the top of the element's `updated()`. */
+  /** Release all bindings. Ordinary updates retain spreadProps' attribute diff. */
   clearSpreads(): void {
-    for (const cleanup of this.spreadCleanups) cleanup();
-    this.spreadCleanups = [];
+    for (const cleanup of this.spreadCleanups.values()) cleanup();
+    this.spreadCleanups.clear();
   }
 }
 

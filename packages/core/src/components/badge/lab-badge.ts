@@ -34,7 +34,7 @@ export class LabBadge extends LabElement {
   ];
 
   override render(): TemplateResult {
-    return html`<span class="badge" part="badge" data-lab-badge data-color=${badgeColor(this.color)} data-type=${this.type} data-disabled=${this.disabled}>
+    return html`<span class="badge" part="badge" data-lab-optical data-lab-badge data-color=${badgeColor(this.color)} data-type=${this.type} data-disabled=${this.disabled}>
       <slot name="icon" class="lab-badge-icon" aria-hidden="true"></slot>
       <slot name="dot" class="lab-badge-dot" aria-hidden="true"></slot>
       <span class="lab-badge-label" part="label"><slot></slot></span>

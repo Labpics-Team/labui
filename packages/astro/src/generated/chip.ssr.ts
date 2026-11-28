@@ -11,7 +11,7 @@ import type { LabChip } from '@labpics/ui-core/chip';
 
 /** SSR-пропы <lab-chip> (атрибуты/свойства), взяты из класса ядра (LabChip). */
 export type ChipSsrProps = Partial<Pick<LabChip, 'mode' | 'size' | 'sharp' | 'active' | 'selected' | 'defaultSelected' | 'controlled' | 'disabled' | 'loading' | 'showLeading' | 'name' | 'value'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-chip> — предрендеренные строки контента. */
+/** SSR-слоты <lab-chip> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type ChipSsrSlots = { default?: string; leading?: string };
 
 /**

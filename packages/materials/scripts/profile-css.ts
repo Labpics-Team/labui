@@ -51,7 +51,7 @@ import { compileMaterialTheme } from '../src/material-theme';
  */
 function firstPaintCss(): string {
   const colors = readFileSync(
-    createRequire(import.meta.url).resolve('@labui/colors/contract.css'),
+    createRequire(import.meta.url).resolve('@labpics/ui-colors/contract.css'),
     'utf8',
   );
   const dark = colors.indexOf('[data-theme="dark"]');

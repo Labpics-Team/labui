@@ -1,7 +1,7 @@
 import '@labpics/fonts/fonts.css';
 import '@labpics/ui-core/theme.css';
 import '@labpics/ui-core/tokens.css';
-import '@labui/colors/contract.css';
+import '@labpics/ui-colors/contract.css';
 import '@labpics/ui-core/avatar';
 import { Avatar } from '@labpics/ui-react/avatar';
 import type { AvatarProps } from '@labpics/ui-react/avatar';

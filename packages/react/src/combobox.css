@@ -75,20 +75,35 @@
 
 /* The input control wrapper — frames the input + the trigger button in a row. */
 [data-lab-combobox] .lab-combobox-control {
+  --_combobox-height: calc(
+    var(--_lab-field-font) *
+    var(--_lab-field-line) +
+    2 *
+    (var(--_lab-field-pad-y) + var(--lab-stroke-hairline))
+  );
+  --_combobox-action-width: max(var(--lab-size-control-h-m, 2.5rem), var(--_combobox-height));
   position: relative;
   display: flex;
   align-items: stretch;
 }
 
 /* The Zag input — a real <input role="combobox">. It reuses the shared field surface
-   so it paints exactly like <Input>; the trigger button overlaps its right padding. */
+   so it paints exactly like <Input>; the trigger button overlaps its inline-end padding. */
 [data-lab-combobox] .lab-combobox-input {
+  --_lab-optical-border: var(--lab-stroke-hairline);
+  --_lab-optical-height: var(--_combobox-height);
+  --_lab-optical-radius: var(--_lab-field-radius);
+  --_lab-optical-inset: calc(var(--_lab-field-pad-x) + var(--_lab-optical-border));
+  --_lab-optical-end-edge: calc(
+    var(--_combobox-action-width) +
+    var(--_lab-optical-border) +
+    var(--_lab-optical-correction)
+  );
   box-sizing: border-box;
   flex: 1 1 auto;
   width: 100%;
   margin: 0;
-  padding: var(--_lab-field-pad-y) var(--lab-size-input-adornment, 2rem) var(--_lab-field-pad-y)
-    var(--_lab-field-pad-x);
+  padding-block: var(--_lab-field-pad-y);
   font: inherit;
   font-size: var(--_lab-field-font);
   letter-spacing: var(--_lab-field-tracking);
@@ -96,7 +111,6 @@
   color: var(--lab-label-primary);
   background-color: var(--lab-bg-primary);
   border: var(--lab-stroke-hairline) solid var(--lab-border-base);
-  border-radius: var(--_lab-field-radius);
   transition: border-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
   appearance: none;
 }
@@ -149,25 +163,42 @@
 }
 
 /* The disclosure trigger — a real <button> the machine wires to toggle the listbox.
-   Sits inside the input's right padding; decorative chrome over the field surface. */
+   The H-wide end track centres the icon; any extra click width stays towards the
+   text. The field reserves the complete action width. */
 [data-lab-combobox] .lab-combobox-trigger {
+  box-sizing: border-box;
   position: absolute;
   top: 0;
-  right: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--lab-size-input-adornment, 2rem);
+  inset-inline-end: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--_combobox-height);
+  place-items: center;
+  width: var(--_combobox-action-width);
   height: 100%;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--lab-label-secondary);
+  font: inherit;
   cursor: pointer;
+}
+[data-lab-combobox] .lab-combobox-trigger-icon {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--_lab-field-font);
+  block-size: var(--_lab-field-font);
+  font-size: var(--_lab-field-font);
+  line-height: 1;
+  pointer-events: none;
+  /* Keep the rotation centre in the same explicit units as the icon box.
+     WebKit snaps the percentage reference box at fractional font sizes. */
+  transform-origin: calc(var(--_lab-field-font) / 2) calc(var(--_lab-field-font) / 2);
   transition: transform var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
 }
-[data-lab-combobox] .lab-combobox-trigger[data-state="open"] {
+[data-lab-combobox] .lab-combobox-trigger[data-state="open"] .lab-combobox-trigger-icon {
   transform: rotate(180deg);
 }
 [data-lab-combobox] .lab-combobox-trigger[data-disabled] {
@@ -261,7 +292,7 @@
   text-overflow: ellipsis;
 }
 
-.lab-combobox-item-indicator {
+.lab-combobox-item-indicator:not([hidden]) {
   flex: 0 0 auto;
   display: inline-flex;
   color: var(--lab-label-accent);

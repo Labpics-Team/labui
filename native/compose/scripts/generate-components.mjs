@@ -66,6 +66,12 @@ for (const [component, definition] of Object.entries(resolvedProfile)) {
   );
 }
 for (const [component, definition] of Object.entries(profile)) {
+  if (
+    definition.colors &&
+    (Array.isArray(definition.colors) ||
+      Object.keys(definition.colors).some((name) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(upper(name))))
+  )
+    throw new Error(`${component}: colors must define named enum entries`);
   if (definition.colors)
     lines.push(
       '',
@@ -135,6 +141,8 @@ function emitConstants(prefix, definition) {
       lines.push(
         `    val ${prefix}${upper(name)} = listOf(${value.map((entry) => `${entry}f`).join(', ')})`,
       );
+    else if (Array.isArray(value) && value.every((entry) => typeof entry === 'string'))
+      lines.push(`    val ${prefix}${upper(name)} = listOf(${value.map(kotlinString).join(', ')})`);
     else if (value && typeof value === 'object') emitConstants(prefix + upper(name), value);
   }
 }
@@ -150,6 +158,16 @@ for (const [component, definition] of Object.entries(resolvedProfile)) {
   emitConstants(upper(component), definition);
 }
 lines.push('}', '');
+// Flattening nested profile keys must remain injective. A top-level tailWidth
+// and tail.width would otherwise compile into two identically named constants.
+const identifiers = new Set();
+for (const line of lines) {
+  const match = /^ {4}(?:const )?val (\w+)\b/.exec(line);
+  if (!match) continue;
+  if (identifiers.has(match[1]))
+    throw new Error(`Native component profile name collision: ${match[1]}`);
+  identifiers.add(match[1]);
+}
 const output = new URL('../src/commonMain/kotlin/pics/lab/ui/LabComponents.kt', import.meta.url);
 const content = lines.join('\n');
 if (process.argv.includes('--check')) {

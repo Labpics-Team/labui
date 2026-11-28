@@ -131,6 +131,7 @@
       "--lab-border-warning-strong"
     ],
     "FX": [
+      "--lab-fx-control-inner",
       "--lab-fx-focus-ring-brand",
       "--lab-fx-focus-ring-danger",
       "--lab-fx-focus-ring-info",
@@ -318,6 +319,20 @@
       "--lab-avatar-fill-indigo",
       "--lab-avatar-fill-purple",
       "--lab-avatar-fill-pink"
+    ],
+    "AuthoredCharts": [
+      "--lab-chart-series-blue",
+      "--lab-chart-series-orange",
+      "--lab-chart-series-indigo",
+      "--lab-chart-series-purple",
+      "--lab-chart-series-pink",
+      "--lab-chart-series-green",
+      "--lab-chart-series-teal",
+      "--lab-chart-series-mint",
+      "--lab-chart-series-red"
+    ],
+    "ReadableText": [
+      "--lab-label-brand-readable"
     ]
   },
   "aliases": []

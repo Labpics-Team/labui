@@ -12,7 +12,7 @@ import { Choicebox } from '@labpics/ui-react/choicebox';
 import { Radio, RadioGroup } from '@labpics/ui-react/radio-group';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import '@labui/colors/contract.css';
+import '@labpics/ui-colors/contract.css';
 
 const node = document.getElementById('react');
 if (!node) throw new Error('Missing React fixture');

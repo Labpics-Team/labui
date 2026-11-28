@@ -230,6 +230,12 @@ describe('no hardcoded colour in packages/* (superset guard)', () => {
     expect(scanSource('p.tsx', 'function makeBlue() {}')).toEqual([]); // "blue" at identifier end
   });
 
+  it('distinguishes a function token from a named colour with the same spelling', () => {
+    expect(scanSource('p.css', '.x { width: calc(8px * tan(45deg)); }')).toEqual([]);
+    expect(scanSource('p.css', '.x { color: tan; }')).toHaveLength(1);
+    expect(scanSource('p.css', '.x { background: paint(tan); }')).toHaveLength(1);
+  });
+
   // ── (2c) Code-position class lock — a whole-word colour keyword that is NOT a CSS
   // value (a JS/TS identifier, object KEY, string-union member, import-path segment,
   // enum member, JSX component name, or CSS selector word) must NEVER be flagged. These

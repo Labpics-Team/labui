@@ -11,7 +11,7 @@ import type { LabLoader } from '@labpics/ui-core/loader';
 
 /** SSR-пропы <lab-loader> (атрибуты/свойства), взяты из класса ядра (LabLoader). */
 export type LoaderSsrProps = Partial<Pick<LabLoader, 'size' | 'label' | 'value' | 'min' | 'max'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-loader> — предрендеренные строки контента. */
+/** SSR-слоты <lab-loader> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type LoaderSsrSlots = Record<never, never>;
 
 /**

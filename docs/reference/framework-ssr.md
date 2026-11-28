@@ -62,6 +62,11 @@ Refs, `$effect`, actions и `onMount` не определяют момент ini
 
 ## Слоты Svelte 5
 
+Публичные имена props сохраняются, включая `state`. Генератор назначает входам
+собственные локальные имена через [переименование при destructuring `$props`](https://svelte.dev/docs/svelte/$props#Renaming-props).
+Поэтому они не затеняют runes (`$state`, `$derived`, `$effect`) или внутренние
+переменные обёртки. Список запрещённых имён компонентов не требуется.
+
 Неименованное содержимое передаётся через `children`. Фиксированные named snippets
 сохраняют свои имена (`description`, `iconEnd` и другие). Для динамических имён и
 совпадений со скалярным prop используется `slots: Readonly<Record<string, Snippet>>`:
@@ -87,7 +92,15 @@ Refs, `$effect`, actions и `onMount` не определяют момент ini
 Ключ `slots` — точное имя native slot. Явная запись в `slots` заменяет одноимённый
 фиксированный snippet prop. Например, `Tooltip` принимает строковый `content`, а
 богатое содержимое — `slots={{ content: richContent }}`. Адаптер создаёт оболочки
-`display:contents`, сохраняет их по имени и рендерит snippets штатным Svelte.
+`display:contents` по умолчанию, сохраняет их по имени и рендерит snippets штатным Svelte.
+
+Когда слот задаёт геометрию своих непосредственных детей, Core объявляет собственный
+контейнер в `static slotWrappers`. Генератор переносит это объявление в привязки и SSR:
+Button использует `lab-button-icon`, а ChatBubble — `lab-chat-media` для именованного
+`media`. У контейнера собственный slot, поэтому его CSS обращается к самой картинке
+или иконке через `::slotted`, без обхода дерева и изменения узлов framework. Vue и
+Svelte также выводят DSD контейнера при серверном render: правильные размеры доступны
+до гидратации. Это не отдельный реестр возможностей адаптеров.
 
 Legacy-синтаксис `<Tabs><div slot="draft">...</div></Tabs>` не является этим API:
 Svelte извлекает такую разметку в `$$slots`, а Svelte 5-компонент использует snippets.
@@ -124,18 +137,19 @@ attribute reaction и затёр восстановленный Textarea draft. 
 
 `renderTabs`, `renderButton` и остальные функции адаптерных `/ssr` возвращают
 полный host как HTML-строку для статического серверного фрагмента. Их строковые
-слоты не несут framework state или обработчики. Гидратация такого фрагмента через
+слоты принимают доверенный предрендеренный HTML; пользовательский текст экранирует
+вызывающий код. Они не несут framework state или обработчики. Гидратация такого фрагмента через
 Lit и нативная гидратация framework — разные проверяемые пути.
 
 ## Проверка
 
 ```sh
-pnpm --filter @labpics/ui-core... build
-pnpm --filter @labpics/ui-vue --filter @labpics/ui-solid --filter @labpics/ui-svelte build
+pnpm build
 pnpm --filter @labpics/ui-docs test:framework-ssr
 ```
 
-Проверка устанавливает tarballs вне workspace и запускает двенадцать сценариев:
+Проверка упаковывает SDK-пакеты с `exports` из каталога `packages`, устанавливает
+их tarballs вне workspace и запускает двенадцать сценариев:
 Vue/Solid/Svelte × Chromium/WebKit × client mount/SSR hydration. CSR-путь загружает
 пустой root, фиксирует props при первом `connectedCallback`, проверяет initial
 selection, взаимодействие, реактивные изменения и однократность `defaultValue`.
@@ -144,8 +158,18 @@ custom elements, исходные host/shadow/light-DOM узлы, dirty Textarea
 обработчики snippets/slots, reactive updates, false/null/default inputs и новый
 controlled value. Vue использует скомпилированные SFC и вложенный компонент.
 Браузеры и временный consumer завершаются в `finally`.
-Типы нового core-входа проверяются установленным TypeScript в NodeNext ESM/CJS,
-а публичные Svelte snippets — `svelte-check`, включая отклонение строки вместо
+
+Отдельная проверка `LABUI_BROWSERS=chromium node apps/docs/tests/slot-media-contract.mjs`
+использует исходники и проверяет изображение 640×480 внутри host шириной 320 px:
+нативный SSR и гидратацию Vue/Solid/Svelte и серверный helper, используемый Astro.
+Размеры и соотношение сторон проверяются до и после гидратации без CSS-компенсаций
+картинки в fixture. Без `LABUI_BROWSERS` выполняются Chromium и WebKit.
+Основные входы Core, Materials, Shadow, Tokens, Colors и web-адаптеров проверяются
+установленным TypeScript в NodeNext ESM/CJS с `strict: true` и
+`skipLibCheck: false`. Проверка включает публичные типы размещения и материалов,
+а также серверные helpers. ESM-only входы Colors и Svelte проверяются в ESM.
+Версии framework peers берутся из `devDependencies` соответствующих SDK-пакетов.
+Публичные Svelte snippets проверяет `svelte-check`, включая отклонение строки вместо
 snippet. Обычный `tsc` использует ambient `*.svelte` и не квалифицирует этот prop.
 
 [Результат](../evidence/framework-ssr-20261119/result.json) ·
@@ -158,4 +182,6 @@ snippet. Обычный `tsc` использует ambient `*.svelte` и не к
 [Solid hydrate](https://docs.solidjs.com/reference/rendering/hydrate),
 [Svelte snippets](https://svelte.dev/docs/svelte/snippet),
 [Svelte 5.19 custom-element setters](https://github.com/sveltejs/svelte/blob/svelte%405.19.0/packages/svelte/src/internal/client/dom/elements/attributes.js),
+[CSS Shadow: непосредственное содержимое slot](https://drafts.csswg.org/css-shadow-1/#slotted-pseudo),
+[Lit: DSD и порядок hydration support](https://lit.dev/docs/ssr/client-usage/),
 [HTML newline preprocessing](https://html.spec.whatwg.org/multipage/parsing.html#preprocessing-the-input-stream).

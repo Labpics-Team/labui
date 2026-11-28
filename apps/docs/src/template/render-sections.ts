@@ -19,7 +19,7 @@ import type {
   Meaning,
   StatesMatrix,
 } from './component-doc.js';
-import { el } from './dom.js';
+import { el, scrollTable } from './dom.js';
 
 /* ── Status badge ─────────────────────────────────────────────────────────── */
 
@@ -86,9 +86,7 @@ export function renderStatesMatrix(matrix: StatesMatrix): HTMLElement {
   }
 
   table.append(head, body);
-  return el('div', { class: 'matrix-scroll', role: 'group', 'aria-label': 'States matrix' }, [
-    table,
-  ]);
+  return scrollTable(table, 'Состояния');
 }
 
 /** Cartesian product of option lists. Empty input → one empty combination. */
@@ -255,7 +253,7 @@ function renderApiGroup(heading: string, rows: ApiRow[], withTypes: boolean): HT
   );
   return el('div', { class: 'api-group' }, [
     el('h3', {}, [heading]),
-    el('table', { class: 'api-table' }, [head, body]),
+    scrollTable(el('table', { class: 'api-table' }, [head, body]), heading),
   ]);
 }
 

@@ -37,7 +37,7 @@
     [key: string]: unknown;
   }
 
-  let { type, size, label, labelHidden, helper, error, value, placeholder, rows, autoResize, readonly, disabled, required, invalid, name, autocomplete, maxLength, minLength, onLabChange, onLabInput, children, slots, ...rest }: Props = $props();
+  let { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, value: labInput6, placeholder: labInput7, rows: labInput8, autoResize: labInput9, readonly: labInput10, disabled: labInput11, required: labInput12, invalid: labInput13, name: labInput14, autocomplete: labInput15, maxLength: labInput16, minLength: labInput17, onLabChange: labInput18, onLabInput: labInput19, children: labInput20, slots: labInput21, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'type', attr: 'type', kind: 'string' },
@@ -61,16 +61,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-textarea', {
-    specs, props: { type, size, label, labelHidden, helper, error, value, placeholder, rows, autoResize, readonly, disabled, required, invalid, name, autocomplete, maxLength, minLength }, attributes: rest,
+    specs, props: { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, value: labInput6, placeholder: labInput7, rows: labInput8, autoResize: labInput9, readonly: labInput10, disabled: labInput11, required: labInput12, invalid: labInput13, name: labInput14, autocomplete: labInput15, maxLength: labInput16, minLength: labInput17 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput21 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'lab-change': onLabChange, 'lab-input': onLabInput }));
+  $effect(() => forwardEvents(el, { 'lab-change': labInput18, 'lab-input': labInput19 }));
 </script>
 
-<lab-textarea bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type, size, label, labelHidden, helper, error, value, placeholder, rows, autoResize, readonly, disabled, required, invalid, name, autocomplete, maxLength, minLength } } }}>
+<lab-textarea bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, value: labInput6, placeholder: labInput7, rows: labInput8, autoResize: labInput9, readonly: labInput10, disabled: labInput11, required: labInput12, invalid: labInput13, name: labInput14, autocomplete: labInput15, maxLength: labInput16, minLength: labInput17 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

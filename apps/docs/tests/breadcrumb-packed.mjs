@@ -96,7 +96,7 @@ try {
     join(consumer, 'client.js'),
     `
     import '@labpics/fonts/fonts.css';
-    import '@labui/colors/contract.css';
+    import '@labpics/ui-colors/contract.css';
     import '@labpics/ui-core/tokens.css';
     import '@labpics/ui-core/breadcrumb.css';
     import '@lit-labs/ssr-client/lit-element-hydrate-support.js';

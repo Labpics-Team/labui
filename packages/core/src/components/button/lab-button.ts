@@ -21,7 +21,7 @@
  * carries the correct role, keyboard activation (Enter/Space), and focus. Wiring
  * a Zag machine here would add a dependency and a render cycle to reflect state
  * the platform already owns — machinery for a checkbox the platform ships. So
- * this element extends `LabElement` (for `delegatesFocus` + the shared base
+ * this element extends `LabFormElement` (for `delegatesFocus` + the shared base
  * conventions) but does NOT call `runMachine`. The seam stays available for
  * components that need it; Button honestly opts out. (craft-arch: do not build
  * an onion for a button.)
@@ -38,11 +38,12 @@
 import { type TemplateResult, css, html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { litVar } from '../../css.js';
-import { LabElement } from '../../lit/lab-element.js';
+import { LabFormElement } from '../../lit/lab-form-element.js';
+import { registerButtonIcon } from './button-icon.js';
 
 /** Semantic intent of the action. */
 export type LabButtonType = 'accent' | 'neutral' | 'danger';
-/** Surface treatment. Separation is by surface, never by a border on top. */
+/** Surface treatment; the border kind paints a stroke without affecting layout. */
 export type LabButtonKind = 'fill' | 'tinted' | 'border' | 'ghost';
 /** Control size. */
 export type LabButtonSize = 's' | 'm' | 'l';
@@ -54,7 +55,13 @@ interface LabButtonInteractionTarget {
   readonly subscribe: (listener: (target: HTMLButtonElement | null) => void) => () => void;
 }
 
-export class LabButton extends LabElement {
+export class LabButton extends LabFormElement {
+  /** Adapter-created icon containers use the same Core box on client and SSR. */
+  static readonly slotWrappers = {
+    icon: 'lab-button-icon',
+    'icon-end': 'lab-button-icon',
+  } as const;
+
   static override properties = {
     type: { reflect: true },
     kind: { reflect: true },
@@ -63,14 +70,19 @@ export class LabButton extends LabElement {
     loading: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     htmlType: { attribute: 'html-type' },
+    name: {},
+    value: {},
+    formAction: { attribute: 'formaction' },
+    formMethod: { attribute: 'formmethod' },
+    formEnctype: { attribute: 'formenctype' },
+    formTarget: { attribute: 'formtarget' },
+    formNoValidate: { type: Boolean, attribute: 'formnovalidate' },
     /**
-     * Accessible name for the icon-only case (WCAG 4.1.2). A consumer's
-     * `aria-label` on the host does NOT cross the shadow boundary onto the inner
-     * `<button>`, so without this property an icon-only button (empty default
-     * slot, decorative icon) would render with NO accessible name. Declaring it
-     * here lets Lit capture the host attribute and `render()` forward it. Not
-     * reflected — the source of truth is the inner button's attribute, set in
-     * `render()`; reflecting it back would duplicate the name onto the host.
+     * A consumer's `aria-label` does not cross the shadow boundary. Forward it
+     * to the native button, where the platform applies its usual precedence
+     * over the caption. It is required in icon mode, which has no visible label.
+     * Not reflected: reflecting it would duplicate the inner button's name
+     * onto the host.
      * Parity with the React twin, whose `aria-label` reaches the native button
      * via `{...rest}` (ADR-0001 — one prop, both renderers).
      */
@@ -84,6 +96,13 @@ export class LabButton extends LabElement {
   declare loading: boolean;
   declare disabled: boolean;
   declare htmlType: LabButtonHtmlType;
+  declare name: string;
+  declare value: string;
+  declare formAction: string;
+  declare formMethod: string;
+  declare formEnctype: string;
+  declare formTarget: string;
+  declare formNoValidate: boolean;
   declare ariaLabel: string | null;
 
   private nativeTarget: HTMLButtonElement | null = null;
@@ -100,6 +119,13 @@ export class LabButton extends LabElement {
     this.loading = false;
     this.disabled = false;
     this.htmlType = 'button';
+    this.name = '';
+    this.value = '';
+    this.formAction = '';
+    this.formMethod = '';
+    this.formEnctype = '';
+    this.formTarget = '';
+    this.formNoValidate = false;
     this.ariaLabel = null;
     const owner = this;
     this.interactionTarget = Object.freeze({
@@ -133,6 +159,54 @@ export class LabButton extends LabElement {
       super.disconnectedCallback();
     }
   }
+  protected override restoreFormState(): void {
+    // A button contributes its value only when it is the submitter.
+  }
+  override click(): void {
+    this.nativeTarget?.click();
+  }
+  private readonly activate = (event: MouseEvent): void => {
+    // Shadow controls cannot submit a form outside their tree. Wait until the
+    // composed click has reached the application so preventDefault is respected,
+    // then use a real, temporary submitter in the associated form. Native form
+    // validation, submit events and submitter overrides remain browser-owned.
+    setTimeout(() => {
+      if (
+        event.defaultPrevented ||
+        !this.isConnected ||
+        this.disabled ||
+        this.disabledByForm ||
+        this.loading
+      )
+        return;
+      const form = this.form;
+      if (!form || this.htmlType === 'button') return;
+      if (this.htmlType === 'reset') {
+        form.reset();
+        return;
+      }
+      const submitter = this.ownerDocument.createElement('button');
+      submitter.type = 'submit';
+      submitter.hidden = true;
+      submitter.tabIndex = -1;
+      submitter.name = this.name;
+      submitter.value = this.value;
+      submitter.formNoValidate = this.formNoValidate;
+      for (const [attribute, value] of [
+        ['formaction', this.formAction],
+        ['formmethod', this.formMethod],
+        ['formenctype', this.formEnctype],
+        ['formtarget', this.formTarget],
+      ] as const)
+        if (value) submitter.setAttribute(attribute, value);
+      form.append(submitter);
+      try {
+        form.requestSubmit(submitter);
+      } finally {
+        submitter.remove();
+      }
+    }, 0);
+  };
   private publishInteractionTarget(target: HTMLButtonElement | null): void {
     this.nativeTarget = target;
     const failures: unknown[] = [];
@@ -162,6 +236,7 @@ export class LabButton extends LabElement {
       --_description-tracking: var(--lab-letter-spacing-button-m-description);
       --_description-accent-plain: var(--lab-state-button-m-description-accent-plain-opacity);
       display: inline-flex;
+      max-inline-size: 100%;
       vertical-align: middle;
     }
 
@@ -199,17 +274,21 @@ export class LabButton extends LabElement {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0;
+      gap: var(--lab-space-button-label-x);
       width: 100%;
-      min-height: var(--_min);
-      padding: calc(var(--_pad-y) - var(--lab-stroke-hairline)) calc(var(--_pad-x) - var(--lab-stroke-hairline));
-      border-radius: var(--_radius);
-      border: ${litVar('--lab-stroke-hairline')} solid transparent;
+      max-inline-size: 100%;
+      --_lab-optical-height: max(var(--_min), calc(max(calc(var(--_font) * var(--_line)), var(--_icon)) + 2 * var(--_pad-y)));
+      --_lab-optical-radius: var(--_radius);
+      --_lab-optical-inset: calc(var(--_pad-x) + var(--lab-space-button-label-x));
+      --_lab-optical-icon: var(--_icon);
+      padding-block: var(--_pad-y);
+      border: 0 solid transparent;
       font: inherit;
       font-size: var(--_font);
       line-height: var(--_line);
       letter-spacing: var(--_tracking);
       font-weight: ${litVar('--lab-font-weight-button')};
+      overflow-wrap: anywhere;
       cursor: pointer;
       transition:
         background-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing),
@@ -222,6 +301,18 @@ export class LabButton extends LabElement {
       background-color: transparent;
       color: ${litVar('--lab-label-primary')};
       border-color: transparent;
+    }
+
+    /* The stroke is paint. Fractional border rounding cannot change the row
+       height, icon centres or insets at 125% / 150% scale. */
+    button::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: ${litVar('--lab-stroke-hairline')} solid;
+      border-color: inherit;
+      border-radius: inherit;
+      pointer-events: none;
     }
 
     /* Icon-only: square, centred, no text padding asymmetry. */
@@ -302,9 +393,8 @@ export class LabButton extends LabElement {
       justify-content: center;
       gap: var(--lab-space-button-label-gap);
       min-height: var(--_icon);
-      padding-inline: var(--lab-space-button-label-x);
+      min-width: 0;
     }
-    .label[hidden] { display: none; }
     :host([icon]) .label { display: none; }
     slot[name='description'] {
       color: color-mix(in srgb, currentColor var(--lab-state-button-description-opacity), transparent);
@@ -315,6 +405,10 @@ export class LabButton extends LabElement {
     :host([type='accent'][kind='ghost']) slot[name='description'] {
       color: color-mix(in srgb, currentColor var(--_description-accent-plain), transparent);
     }
+    ::slotted([slot='icon']) { margin-inline-start: var(--_lab-optical-icon-shift); }
+    ::slotted([slot='icon-end']) { margin-inline-end: var(--_lab-optical-icon-shift); }
+    :host([icon]) ::slotted([slot='icon']),
+    :host([icon]) ::slotted([slot='icon-end']) { margin-inline: 0; }
     ::slotted([slot='icon']), ::slotted([slot='icon-end']) {
       width: var(--_icon);
       height: var(--_icon);
@@ -389,7 +483,6 @@ export class LabButton extends LabElement {
     }
     .icon-spinner { display: none !important; }
     :host([icon][loading]) .icon-spinner { display: block !important; }
-    :host([loading]) button[data-empty-label] .icon-spinner { display: block !important; }
 
     @media (prefers-reduced-motion: reduce) {
       .spinner {
@@ -408,39 +501,31 @@ export class LabButton extends LabElement {
     // attributes out of the attribute position (no bare `nothing`), and the
     // spinner is always present (CSS hides it) so @lit-labs/ssr never sees a
     // conditional child template.
-    const inactive = this.disabled || this.loading;
-    // ACCESSIBLE NAME (WCAG 4.1.2). A button with a visible default-slot label is
-    // named by that text — the platform computes the name from the slotted content,
-    // so no aria-label is wanted (one would silently override the visible label).
-    // An ICON-ONLY button has an empty default slot, so the projected text gives no
-    // name; the consumer's host `aria-label` is the only name source and MUST be
-    // forwarded onto the inner <button>. We forward it only in that icon-only case,
-    // and mark the (decorative) icon slot aria-hidden then so it cannot contribute a
-    // competing name. Mirrors the React twin ⇒ both renderers resolve the SAME name.
-    const hasLabel = this.hasDefaultSlotContent() || !!this.querySelector?.('[slot="description"]');
-    const iconOnly = this.icon || !hasLabel;
-    const innerAriaLabel = iconOnly && this.ariaLabel ? this.ariaLabel : undefined;
+    const inactive = this.disabled || this.disabledByForm || this.loading;
+    // Ordinary captions always participate in layout and the accessible name,
+    // including text nodes whose data arrives after the first render. Only the
+    // explicit icon mode hides them. Forward aria-label like a native button
+    // (and the React renderer); its meaning must not depend on slot inspection.
     return html`
       <button
+        data-lab-optical
         type=${this.htmlType}
-        ?data-empty-label=${!hasLabel}
+        @click=${this.activate}
         ?disabled=${inactive}
-        aria-label=${ifDefined(innerAriaLabel)}
+        aria-label=${ifDefined(this.ariaLabel ?? undefined)}
         aria-busy=${ifDefined(this.loading ? 'true' : undefined)}
         aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
       >
         <span class="spinner icon-spinner" aria-hidden="true"></span>
         <slot name="icon" aria-hidden="true"></slot>
-        <span class="label" ?hidden=${!hasLabel || this.icon} aria-hidden=${ifDefined(iconOnly ? 'true' : undefined)}>
-          <span class="main"><slot @slotchange=${this.onSlotChange}></slot><span class="spinner" aria-hidden="true"></span></span>
-          <slot name="description" @slotchange=${this.onSlotChange}></slot>
+        <span class="label" aria-hidden=${ifDefined(this.icon ? 'true' : undefined)}>
+          <span class="main"><slot></slot><span class="spinner" aria-hidden="true"></span></span>
+          <slot name="description"></slot>
         </span>
         <slot name="icon-end" aria-hidden="true"></slot>
       </button>
     `;
   }
-
-  private readonly onSlotChange = () => this.requestUpdate();
 }
 
 declare global {
@@ -449,9 +534,10 @@ declare global {
   }
 }
 
-// Idempotent registration: Lit SSR and client bundles can import this module
-// across module-instance boundaries; an unguarded define then throws. The guard
-// makes the side-effect import safe to repeat (core-CONTRACT §7).
+// The explicit dependency call keeps the private helper in the bundle without
+// a separate side-effect import or a public entry. Both registrations are
+// idempotent, so repeated client / SSR imports are safe.
+registerButtonIcon();
 if (typeof customElements !== 'undefined' && !customElements.get('lab-button')) {
   customElements.define('lab-button', LabButton);
 }

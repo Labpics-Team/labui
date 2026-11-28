@@ -1,7 +1,7 @@
 {
   "name": "@labpics/ui-astro",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "description": "Astro adapter for LabUI (ADR-0001, A-prime): thin .astro wrappers that SSR the shared Lit Web Components (<lab-button>, …) to declarative shadow DOM via @labpics/ui-core and hydrate them on the client. Astro consumes the custom elements — it does not re-implement them. @astrojs/lit is deprecated on Astro 5, so this uses the manual Lit SSR recipe.",
   "license": "MIT",
   "type": "module",
@@ -32,12 +32,20 @@
     "./*.astro": "./src/astro/*.astro",
     "./package.json": "./package.json"
   },
-  "files": ["dist", "src/astro"],
-  "sideEffects": ["**/*.astro", "**/*.css"],
+  "files": [
+    "dist",
+    "src/astro",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.astro",
+    "**/*.css"
+  ],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
     "@labpics/ui-core": "workspace:*",
@@ -59,7 +67,25 @@
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
     "tsup": "8.3.6",
-    "typescript": "5.7.3",
+    "typescript": "5.8.3",
     "vitest": "3.2.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/astro"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "astro",
+    "optional": true
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

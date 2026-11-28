@@ -24,9 +24,14 @@ export const badgeCss = `
   align-items: center;
   justify-content: center;
   vertical-align: middle;
-  min-block-size: var(--lab-size-badge);
-  padding: var(--lab-space-badge-y) var(--lab-space-badge-x);
-  border-radius: var(--lab-radius-badge);
+  --_lab-optical-height: max(var(--lab-size-badge), calc(var(--lab-font-size-badge) * var(--lab-line-height-badge) + 2 * var(--lab-space-badge-y)));
+  --_lab-optical-radius: var(--lab-radius-badge);
+  --_lab-optical-inset: var(--lab-space-badge-x);
+  --_lab-optical-icon: var(--lab-size-badge-icon);
+  min-block-size: var(--_lab-optical-height);
+  padding-block: var(--lab-space-badge-y);
+  padding-inline: var(--_lab-optical-text-edge);
+  border-radius: var(--_lab-optical-used-radius);
   font-family: inherit;
   font-size: var(--lab-font-size-badge);
   font-weight: var(--lab-font-weight-badge);
@@ -58,6 +63,10 @@ export const badgeCss = `
   inline-size: .5em; block-size: .5em; border-radius: var(--lab-radius-full); background: currentColor;
   margin-inline-end: var(--lab-space-badge-gap);
 }
+[data-lab-badge] .lab-badge-icon:first-child:not(:empty) { margin-inline-start: var(--_lab-optical-icon-shift); }
+[data-lab-badge] .lab-badge-label ~ .lab-badge-icon:not(:empty) { margin-inline-end: var(--_lab-optical-icon-shift); }
+[data-lab-badge] .lab-badge-icon::slotted([slot="icon"]) { margin-inline-start: var(--_lab-optical-icon-shift); }
+[data-lab-badge] .lab-badge-icon::slotted([slot="icon-end"]) { margin-inline-end: var(--_lab-optical-icon-shift); }
 ${variants}
 [data-lab-badge][data-disabled="true"][data-color] {
   background-color: var(--lab-${p.disabled.fillRole});

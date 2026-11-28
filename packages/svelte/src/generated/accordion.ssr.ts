@@ -11,7 +11,7 @@ import type { LabAccordion } from '@labpics/ui-core/accordion';
 
 /** SSR-пропы <lab-accordion> (атрибуты/свойства), взяты из класса ядра (LabAccordion). */
 export type AccordionSsrProps = Partial<Pick<LabAccordion, 'orientation' | 'size' | 'multiple' | 'collapsible' | 'disabled' | 'headingLevel' | 'value' | 'defaultValue' | 'items'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-accordion> — предрендеренные строки контента. */
+/** SSR-слоты <lab-accordion> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type AccordionSsrSlots = { default?: string; dynamic?: Readonly<Record<string, string>> };
 
 /**

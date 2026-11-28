@@ -43,7 +43,7 @@ const frameworks = {
   },
 };
 const styles = `
-  import '@labui/colors/contract.css';
+  import '@labpics/ui-colors/contract.css';
   import '@labpics/ui-tokens/tokens.css';
   import '@labpics/ui-tokens/motion.css';
   import '@labpics/ui-core/theme.css';

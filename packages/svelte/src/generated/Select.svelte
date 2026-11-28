@@ -33,7 +33,7 @@
     [key: string]: unknown;
   }
 
-  let { size, placement, multiple, disabled, name, required, showLabel, removeLabel, placeholder, label, value, defaultValue, items, onOpenChange, onValueChange, children, slots, leading, ...rest }: Props = $props();
+  let { size: labInput0, placement: labInput1, multiple: labInput2, disabled: labInput3, name: labInput4, required: labInput5, showLabel: labInput6, removeLabel: labInput7, placeholder: labInput8, label: labInput9, value: labInput10, defaultValue: labInput11, items: labInput12, onOpenChange: labInput13, onValueChange: labInput14, children: labInput15, slots: labInput16, leading: labInput17, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'size', attr: 'size', kind: 'string' },
@@ -52,16 +52,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-select', {
-    specs, props: { size, placement, multiple, disabled, name, required, showLabel, removeLabel, placeholder, label, value, defaultValue, items }, attributes: rest,
+    specs, props: { size: labInput0, placement: labInput1, multiple: labInput2, disabled: labInput3, name: labInput4, required: labInput5, showLabel: labInput6, removeLabel: labInput7, placeholder: labInput8, label: labInput9, value: labInput10, defaultValue: labInput11, items: labInput12 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'leading': leading, ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'leading': labInput17, ...labInput16 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'open-change': onOpenChange, 'value-change': onValueChange }));
+  $effect(() => forwardEvents(el, { 'open-change': labInput13, 'value-change': labInput14 }));
 </script>
 
-<lab-select bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size, placement, multiple, disabled, name, required, showLabel, removeLabel, placeholder, label, value, defaultValue, items } } }}>
+<lab-select bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size: labInput0, placement: labInput1, multiple: labInput2, disabled: labInput3, name: labInput4, required: labInput5, showLabel: labInput6, removeLabel: labInput7, placeholder: labInput8, label: labInput9, value: labInput10, defaultValue: labInput11, items: labInput12 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

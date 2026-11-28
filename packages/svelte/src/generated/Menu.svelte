@@ -12,40 +12,48 @@
 
   /** Пропы <lab-menu> — типы взяты прямо из класса ядра (LabMenu). */
   interface Props {
+    items?: LabMenu['items'];
+    label?: LabMenu['label'];
     size?: LabMenu['size'];
     placement?: LabMenu['placement'];
     disabled?: LabMenu['disabled'];
-    label?: LabMenu['label'];
-    items?: LabMenu['items'];
+    open?: LabMenu['open'];
+    defaultOpen?: LabMenu['defaultOpen'];
+    onCheckedChange?: (event: CustomEvent) => void;
     onOpenChange?: (event: CustomEvent) => void;
     onSelect?: (event: CustomEvent) => void;
+    trigger?: Snippet;
     children?: Snippet;
     slots?: Readonly<Record<string, Snippet | undefined>>;
     [key: string]: unknown;
   }
 
-  let { size, placement, disabled, label, items, onOpenChange, onSelect, children, slots, ...rest }: Props = $props();
+  let { items: labInput0, label: labInput1, size: labInput2, placement: labInput3, disabled: labInput4, open: labInput5, defaultOpen: labInput6, onCheckedChange: labInput7, onOpenChange: labInput8, onSelect: labInput9, children: labInput10, slots: labInput11, trigger: labInput12, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
+    { name: 'items', attr: 'items', kind: 'prop' },
+    { name: 'label', attr: 'label', kind: 'string' },
     { name: 'size', attr: 'size', kind: 'string' },
     { name: 'placement', attr: 'placement', kind: 'string' },
     { name: 'disabled', attr: 'disabled', kind: 'boolean' },
-    { name: 'label', attr: 'label', kind: 'string' },
-    { name: 'items', attr: 'items', kind: 'prop' },
+    { name: 'open', attr: 'open', kind: 'prop' },
+    { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
   ];
 
   const server = untrack(() => renderElementParts('lab-menu', {
-    specs, props: { size, placement, disabled, label, items }, attributes: rest,
+    specs, props: { items: labInput0, label: labInput1, size: labInput2, placement: labInput3, disabled: labInput4, open: labInput5, defaultOpen: labInput6 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'trigger': labInput12, ...labInput11 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'open-change': onOpenChange, 'select': onSelect }));
+  $effect(() => forwardEvents(el, { 'checked-change': labInput7, 'open-change': labInput8, 'select': labInput9 }));
 </script>
 
-<lab-menu bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size, placement, disabled, label, items } } }}>
+<lab-menu bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { items: labInput0, label: labInput1, size: labInput2, placement: labInput3, disabled: labInput4, open: labInput5, defaultOpen: labInput6 } } }}>
   {@html server?.shadowHtml ?? ''}
+  {@render labInput10?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

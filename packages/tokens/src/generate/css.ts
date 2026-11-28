@@ -87,8 +87,8 @@ function header(): string {
   return [
     '/*',
     ' * LabUI dimension tokens — GENERATED. Do not edit by hand.',
-    ' * Source: packages/tokens/src/config + generator. Run `pnpm --filter',
-    ' * @labpics/ui-tokens build` to regenerate from the single config source.',
+    ' * Source: packages/tokens/src/config + components.json. Run `pnpm --filter',
+    ' * @labpics/ui-tokens build` to regenerate from the authored sources.',
     ' */',
   ].join('\n');
 }

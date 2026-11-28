@@ -59,6 +59,7 @@ export {
   type SliderProps,
   type LabSliderOrientation,
   type LabSliderSize,
+  type LabSliderVariant,
 } from './slider.js';
 
 // Compound native radio group, sharing keyboard and paint with the Lit renderer.
@@ -104,6 +105,9 @@ export { Pagination, type PaginationProps } from './pagination.js';
 // (popover): a trigger + a body-portalled, machine-positioned listbox / menu.
 export { Select, type SelectProps } from './select.js';
 export { Menu, type MenuProps } from './menu.js';
+export { ContextMenu, type ContextMenuProps } from './context-menu.js';
+export { Menubar, type MenubarProps } from './menubar.js';
+export { Dock, type DockProps } from './dock.js';
 
 // COMPOUND + POSITIONED + FILTERED — the native-React twin of the Lit `<lab-combobox>`,
 // running the SAME `@zag-js/combobox` machine via `useZag`. It FUSES the Select listbox
@@ -143,9 +147,19 @@ export { Sheet, type SheetProps, type LabSheetPosition } from './sheet.js';
 export { Snackbar, type SnackbarProps } from './snackbar.js';
 
 export { Chip, type ChipProps } from './chip.js';
+export { DataTable, DataTableCell, type DataTableProps, type DataTableCellProps } from './data-table.js';
 
 export {
   SegmentedControl,
   type SegmentedControlProps,
   type SegmentedItem,
 } from './segmented-control.js';
+export { Alert, type AlertProps } from './alert.js';
+export { Timeline, type TimelineProps } from './timeline.js';
+export { ChatBubble, type ChatBubbleProps, type LabChatMediaItem, type LabChatAttachment, type LabChatAttachmentKind, type LabChatMediaAction, type LabChatMediaLabels } from './chat-bubble.js';
+export { Calendar, type CalendarProps } from './calendar.js';
+export { FileUpload, type FileUploadProps } from './file-upload.js';
+export { ColorPicker, type ColorPickerProps } from './color-picker.js';
+export { DatePicker, type DatePickerProps } from './date-picker.js';
+export { DragButton, type DragButtonProps } from './drag-button.js';
+export { Charts, type ChartsProps } from './charts.js';

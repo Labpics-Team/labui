@@ -88,7 +88,7 @@ export const buttonDoc: ComponentDoc = {
       index: 1,
       name: 'Container (button)',
       description:
-        'The native <button>. Its surface and label come from the type×kind pair: fill reads --lab-fill-{type} with --lab-label-on-{type}; tinted reads --lab-fill-{type}-tinted with --lab-label-{type}; border reads --lab-border-{type}; ghost is text-only. Separation is always by surface, never a border drawn on top.',
+        'The native <button>. Its surface and label come from the type×kind pair: fill reads --lab-fill-{type} with --lab-label-on-{type}; tinted reads --lab-fill-{type}-tinted with --lab-label-{type}; border reads --lab-border-{type}; ghost is text-only. The border kind paints its stroke on an overlay, keeping it out of layout. Optical text insets follow the row height, radius and corner shape automatically.',
     },
     {
       index: 2,
@@ -100,7 +100,7 @@ export const buttonDoc: ComponentDoc = {
       index: 3,
       name: 'Icon slot',
       description:
-        'A leading icon (Lit: slot="icon"; React: iconSlot). With the icon attribute set, the button becomes a square icon-only control sized to its size axis.',
+        'Leading and trailing icons (Lit: slot="icon" / slot="icon-end"; React: iconSlot / iconEnd). Each icon box is centered relative to its outer edge; the gap to the text stays independent of rounding. With icon set, the button becomes a square icon-only control.',
     },
     {
       index: 4,
@@ -188,7 +188,8 @@ export const buttonDoc: ComponentDoc = {
         name: 'kind',
         type: "'fill' | 'tinted' | 'border' | 'ghost'",
         default: "'fill'",
-        description: 'Surface treatment / emphasis. Separation is by surface, not a border on top.',
+        description:
+          'Surface treatment / emphasis. Border paints a stroke without changing layout.',
       },
       {
         name: 'size',

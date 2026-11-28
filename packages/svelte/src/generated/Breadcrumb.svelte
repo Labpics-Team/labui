@@ -23,7 +23,7 @@
     [key: string]: unknown;
   }
 
-  let { size, separator, items, maxItems, label, expandLabel, children, slots, ...rest }: Props = $props();
+  let { size: labInput0, separator: labInput1, items: labInput2, maxItems: labInput3, label: labInput4, expandLabel: labInput5, children: labInput6, slots: labInput7, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'size', attr: 'size', kind: 'string' },
@@ -35,16 +35,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-breadcrumb', {
-    specs, props: { size, separator, items, maxItems, label, expandLabel }, attributes: rest,
+    specs, props: { size: labInput0, separator: labInput1, items: labInput2, maxItems: labInput3, label: labInput4, expandLabel: labInput5 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput7 });
+
 
   let el: HTMLElement | undefined = $state();
 
   $effect(() => forwardEvents(el, {  }));
 </script>
 
-<lab-breadcrumb bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size, separator, items, maxItems, label, expandLabel } } }}>
+<lab-breadcrumb bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size: labInput0, separator: labInput1, items: labInput2, maxItems: labInput3, label: labInput4, expandLabel: labInput5 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

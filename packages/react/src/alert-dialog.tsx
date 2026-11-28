@@ -1,21 +1,14 @@
 /**
  * <AlertDialog> — the native-React twin of the Lit `<lab-alert-dialog>` (ADR-0001).
  *
- * It is `<Dialog>` with `role="alertdialog"` — and that single role change is
- * load-bearing in the `@zag-js/dialog` machine, not cosmetic. The machine reads the
- * role to:
- *   - render role="alertdialog" on the content (announced as an interrupting alert);
- *   - resolve closeOnInteractOutside to `modal && !alertDialog` → FALSE, so an
- *     alert-dialog does NOT dismiss on outside-click (the decision must be explicit:
- *     a confirm or a cancel action, never an accidental scrim click);
- *   - default initialFocus to the close trigger.
- * Escape still cancels (closeOnEscape stays true).
+ * `<Dialog role="alertdialog">` supplies the stricter semantics, ignores outside
+ * pointer dismissal and initially focuses its built-in cancel control. Escape
+ * requests cancellation. An explicit `open` remains accepted caller state.
  *
- * Everything else — the body portal that makes the focus trap real, scroll-lock,
- * scrim, aria wiring, focus move-in + restore — is inherited unchanged from `<Dialog>`.
- * Project confirm/cancel controls through `content`; they are trapped like any other
- * dialog body. `closable` stays the default `true`: the close button is the canonical
- * cancel and the machine's initialFocus target.
+ * Native dialog modality owns focus containment in the existing DOM/theme scope;
+ * the shared overlay boundary owns dismissal and focus restoration. Actions
+ * projected through `content` retain their framework nodes. `closable` defaults
+ * to true, so the built-in close button is the default safe action.
  */
 'use client';
 

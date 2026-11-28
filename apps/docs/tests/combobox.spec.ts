@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { expectPositionedCombobox } from './support/combobox';
 
 /**
  * Combobox suite — the COMPOUND + POSITIONED + FILTERED canon (the Select listbox ⊕ a
@@ -51,18 +52,16 @@ function reactOpenContent(page: Page): Locator {
 const bg = (el: HTMLElement) => getComputedStyle(el).backgroundColor;
 
 /**
- * Wait until the machine has OPENED the listbox for the Lit specimen — aria-expanded on
- * the input flips true and the content is visible. Once open, the machine's document-level
- * Escape / outside-click listeners are live, so this is the honest gate that removes the
- * open→dismiss race (lesson 7, no arbitrary sleep).
+ * Wait for both the open state and the deferred positioner setup. Visibility
+ * alone precedes the machine's document-level Escape listener in WebKit.
  */
 async function litOpen(page: Page, testid: string): Promise<void> {
   await expect(litInput(page, testid)).toHaveAttribute('aria-expanded', 'true');
-  await expect(litContent(page, testid)).toBeVisible();
+  await expectPositionedCombobox(litContent(page, testid));
 }
 async function reactOpen(page: Page, testid: string): Promise<void> {
   await expect(reactInput(page, testid)).toHaveAttribute('aria-expanded', 'true');
-  await expect(reactOpenContent(page)).toBeVisible();
+  await expectPositionedCombobox(reactOpenContent(page));
 }
 
 test.beforeEach(async ({ page }) => {

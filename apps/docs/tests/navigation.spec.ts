@@ -1,0 +1,197 @@
+import { expect, test } from '@playwright/test';
+
+for (const renderer of ['lit', 'react']) {
+  test.describe(`${renderer} action menus and Dock`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/_fixtures/navigation.html');
+      await expect(page.getByTestId('react').getByRole('navigation')).toBeVisible();
+    });
+
+    test('context menu opens at the object and restores keyboard focus', async ({ page }) => {
+      const context = page.getByTestId(renderer).getByTestId('context');
+      const target = context.getByRole('group', { name: 'Design file' });
+      await context.locator('.target-preview').click({ button: 'right' });
+      const menu = context.getByRole('menu', { name: 'Design file', exact: true });
+      await expect(menu).toBeVisible();
+      expect((await menu.boundingBox())?.width).toBe(256);
+      expect((await menu.getByRole('menuitem', { name: 'Rename' }).boundingBox())?.height).toBe(40);
+      await expect(menu).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await target.focus();
+      await page.keyboard.press('Shift+F10');
+      await expect(menu).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(menu.getByRole('menuitem', { name: 'Rename' })).toHaveAttribute(
+        'data-highlighted',
+        '',
+      );
+      await page.keyboard.press('Escape');
+      await expect(target).toBeFocused();
+    });
+
+    test('nested commands select once and a disabled submenu never opens', async ({ page }) => {
+      const wrap = page.getByTestId(renderer);
+      const host = wrap.getByTestId('menu');
+      await host.getByRole('button', { name: 'Commands' }).click();
+      const root = host.getByRole('menu', { name: 'Commands', exact: true });
+      await expect(root).toBeFocused();
+      await root.getByRole('menuitem', { name: 'Unavailable submenu', exact: true }).hover();
+      await expect(
+        host.getByRole('menu', { name: 'Unavailable submenu', exact: true }),
+      ).toBeHidden();
+      await root.getByRole('menuitem', { name: 'Export', exact: true }).hover();
+      const child = host.getByRole('menu', { name: 'Export', exact: true });
+      await expect(child).toBeVisible();
+      await child.getByRole('menuitem', { name: 'PNG', exact: true }).click();
+      await expect(wrap.getByTestId('request')).toHaveText('{"value":"png"}');
+      await expect(root).toBeHidden();
+      await expect(child).toBeHidden();
+    });
+
+    test('checked option requests preserve accepted state when refused', async ({ page }) => {
+      const wrap = page.getByTestId(renderer);
+      await wrap.locator('[data-action="accept"]').uncheck();
+      const host = wrap.getByTestId('menu');
+      await host.getByRole('button', { name: 'Commands' }).click();
+      const option = host.getByRole('menuitemcheckbox', { name: 'Notifications' });
+      await expect(option).toHaveAttribute('aria-checked', 'true');
+      await option.click();
+      await expect(option).toHaveAttribute('aria-checked', 'true');
+      await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+    });
+
+    test('submenu remains reachable within a narrow viewport', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const wrap = page.getByTestId(renderer);
+      const host = wrap.getByTestId('menu');
+      await host.getByRole('button', { name: 'Commands' }).click();
+      await host.getByRole('menuitem', { name: 'Export', exact: true }).hover();
+      const child = host.getByRole('menu', { name: 'Export', exact: true });
+      await expect(child).toBeVisible();
+      await expect
+        .poll(async () => {
+          const bounds = await child.boundingBox();
+          return !!bounds && bounds.x >= 0 && bounds.x + bounds.width <= 390;
+        })
+        .toBe(true);
+      await child.getByRole('menuitem', { name: 'PNG', exact: true }).click();
+      await expect(wrap.getByTestId('request')).toHaveText('{"value":"png"}');
+    });
+
+    test('accepted checkbox and radio requests update without dismissing the menu', async ({
+      page,
+    }) => {
+      const wrap = page.getByTestId(renderer);
+      const host = wrap.getByTestId('menu');
+      await host.getByRole('button', { name: 'Commands' }).click();
+      const option = host.getByRole('menuitemcheckbox', { name: 'Notifications' });
+      expect(
+        await option
+          .locator('svg path')
+          .evaluate((path) => path instanceof SVGElement && path.getBoundingClientRect().width > 0),
+      ).toBe(true);
+      await option.click();
+      await expect(option).toHaveAttribute('aria-checked', 'false');
+      await host.getByRole('menuitemradio', { name: 'Comfortable' }).click();
+      await expect(host.getByRole('menuitemradio', { name: 'Comfortable' })).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+      await expect(host.getByRole('menuitemradio', { name: 'Compact' })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
+      await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeVisible();
+    });
+
+    test('disabling an already open menu removes every actionable panel', async ({ page }) => {
+      const wrap = page.getByTestId(renderer);
+      const host = wrap.getByTestId('menu');
+      await host.getByRole('button', { name: 'Commands' }).click();
+      await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeFocused();
+      await page.evaluate(
+        (renderer) =>
+          window.dispatchEvent(
+            new CustomEvent('lab-fixture-disabled', { detail: { renderer, disabled: true } }),
+          ),
+        renderer,
+      );
+      await expect(host.getByRole('button', { name: 'Commands' })).toBeDisabled();
+      await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeHidden();
+      await page.keyboard.press('Enter');
+      await expect(wrap.getByTestId('request')).toHaveText('');
+      await page.evaluate(
+        (renderer) =>
+          window.dispatchEvent(
+            new CustomEvent('lab-fixture-disabled', { detail: { renderer, disabled: false } }),
+          ),
+        renderer,
+      );
+      await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeHidden();
+    });
+
+    test('Escape closes commands while preserving an enclosing native modal', async ({ page }) => {
+      await page.evaluate((renderer) => {
+        // Keep the React event root around its children when nesting the fixture.
+        const host = document.querySelector(`[data-testid="${renderer}"]`);
+        if (!host) throw new Error(`Missing renderer ${renderer}`);
+        const dialog = document.createElement('dialog');
+        dialog.id = 'modal-host';
+        dialog.setAttribute('aria-label', 'Host dialog');
+        dialog.append(host);
+        document.body.append(dialog);
+        dialog.showModal();
+      }, renderer);
+      const dialog = page.getByRole('dialog', { name: 'Host dialog' });
+      await dialog.getByRole('button', { name: 'Commands' }).click();
+      await expect(dialog.getByRole('menu', { name: 'Commands', exact: true })).toBeFocused();
+      await dialog.getByRole('menuitem', { name: 'Export', exact: true }).hover();
+      await expect(dialog.getByRole('menu', { name: 'Export', exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog.getByRole('menu', { name: 'Commands', exact: true })).toBeHidden();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Commands' })).toBeFocused();
+    });
+
+    test('menubar skips disabled groups and switches open groups with arrows', async ({ page }) => {
+      const host = page.getByTestId(renderer).getByTestId('menubar');
+      const file = host.locator('.lab-menubar-item').filter({ hasText: 'File' });
+      const view = host.locator('.lab-menubar-item').filter({ hasText: 'View' });
+      await expect(host.locator('.lab-menubar-item[tabindex="0"]')).toHaveCount(1);
+      await file.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(view).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(host.getByRole('menu', { name: 'View', exact: true })).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(host.getByRole('menu', { name: 'File', exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(file).toBeFocused();
+    });
+
+    test('Dock magnifies one item and its neighbors while keeping real navigation', async ({
+      page,
+    }) => {
+      const host = page.getByTestId(renderer).getByTestId('dock');
+      const home = host.getByRole('link', { name: 'Home' });
+      const projects = host.getByRole('link', { name: 'Projects' });
+      await expect(home).toHaveAttribute('aria-current', 'page');
+      await projects.hover();
+      await expect
+        .poll(async () => Math.round((await projects.boundingBox())?.width ?? 0))
+        .toBe(80);
+      await expect.poll(async () => Math.round((await home.boundingBox())?.width ?? 0)).toBe(56);
+      await expect(host.getByRole('button', { name: 'Settings' })).toBeDisabled();
+      await projects.click();
+      await expect(page).toHaveURL(/#projects$/);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+        .toBe(0);
+      await host.getByRole('link', { name: 'Messages' }).focus();
+      await expect(host.getByRole('link', { name: 'Messages' })).toBeInViewport();
+    });
+  });
+}

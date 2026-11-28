@@ -17,36 +17,42 @@
     closable?: LabAlertDialog['closable'];
     heading?: LabAlertDialog['heading'];
     description?: LabAlertDialog['description'];
+    open?: LabAlertDialog['open'];
+    defaultOpen?: LabAlertDialog['defaultOpen'];
     onOpenChange?: (event: CustomEvent) => void;
     content?: Snippet;
+    trigger?: Snippet;
     children?: Snippet;
     slots?: Readonly<Record<string, Snippet | undefined>>;
     [key: string]: unknown;
   }
 
-  let { size, modal, closable, heading, description, onOpenChange, children, slots, content, ...rest }: Props = $props();
+  let { size: labInput0, modal: labInput1, closable: labInput2, heading: labInput3, description: labInput4, open: labInput5, defaultOpen: labInput6, onOpenChange: labInput7, children: labInput8, slots: labInput9, content: labInput10, trigger: labInput11, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'size', attr: 'size', kind: 'string' },
-    { name: 'modal', attr: 'modal', kind: 'string' },
+    { name: 'modal', attr: 'modal', kind: 'prop' },
     { name: 'closable', attr: 'closable', kind: 'boolean' },
     { name: 'heading', attr: 'heading', kind: 'string' },
     { name: 'description', attr: 'description', kind: 'string' },
+    { name: 'open', attr: 'open', kind: 'prop' },
+    { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
   ];
 
   const server = untrack(() => renderElementParts('lab-alert-dialog', {
-    specs, props: { size, modal, closable, heading, description }, attributes: rest,
+    specs, props: { size: labInput0, modal: labInput1, closable: labInput2, heading: labInput3, description: labInput4, open: labInput5, defaultOpen: labInput6 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'content': content, ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'content': labInput10, 'trigger': labInput11, ...labInput9 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'open-change': onOpenChange }));
+  $effect(() => forwardEvents(el, { 'open-change': labInput7 }));
 </script>
 
-<lab-alert-dialog bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size, modal, closable, heading, description } } }}>
+<lab-alert-dialog bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size: labInput0, modal: labInput1, closable: labInput2, heading: labInput3, description: labInput4, open: labInput5, defaultOpen: labInput6 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput8?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

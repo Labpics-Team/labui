@@ -1,45 +1,14 @@
-/**
- * <Select> — the native-React twin of the Lit `<lab-select>` (ADR-0001), and the
- * COMPOUND + POSITIONED React canon.
- *
- * Same axes, same `@zag-js/select` machine through the SAME Behaviors seam — here
- * via `useZag`. The machine owns open-on-click, the positioned listbox, single /
- * multiple selection, Arrow/Home/End navigation, typeahead, Escape/outside-click
- * dismiss, focus restoration, `role="combobox"`/`listbox`/`option` + aria, and a
- * hidden native `<select>` for forms. The component only spreads prop-getters and
- * paints with the SAME `--lab-*` roles, so parity is CSS, not a second behaviour.
- *
- * Compound shape — driven by the COLLECTION, not parent+leaf children:
- *   A select's options are DATA (the `collection`), and the machine resolves each
- *   option's value/label/disabled through it. Unlike RadioGroup (a parent context
- *   provider + `<Radio>` leaves), the idiomatic select renders the collection's
- *   items and spreads `getItemProps({ item })` per item — so the React twin takes
- *   the SAME declarative `items` prop as the Lit element. This keeps the option
- *   set and the collection in lockstep (no provider/child drift) and lets both
- *   renderers describe an option identically (ONE source of truth for the shape).
- *
- * ── The overlay canon (React half) ───────────────────────────────────────────
- * The listbox renders into a `createPortal` at `document.body` (`portalled:true`),
- * the idiomatic React escape from clipping/stacking ancestors — the guarantee the
- * Lit twin gets from `strategy:'fixed'` in its shadow root. The portal is gated on
- * a `mounted` flag so the server emits nothing for it (a select is client-only).
- *
- * Client Component: a select is interactive (open state, selection, positioning,
- * keyboard). It is a leaf under a Server Component shell — never a `'use client'`
- * page (dive-next P1).
- *
- * The axis types and the item shape come from @labpics/ui-core/select (type-only —
- * no Lit runtime), so the Lit and React APIs share ONE source of truth.
- */
+/** Select retains its listbox in the caller’s DOM and native top layer. */
 'use client';
 
 import type { LabSelectItem, LabSelectPlacement, LabSelectSize } from '@labpics/ui-core/select';
 import { selectBehavior } from '@labpics/ui-core/select/behavior';
 import * as selectMachine from '@zag-js/select';
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Chip } from './chip.js';
+import { useNativePopover } from './components/native-overlay.js';
 import { useZag } from './use-zag.js';
+import '@labpics/ui-core/control-geometry.css';
 import '@labpics/ui-core/select.css';
 
 export interface SelectProps {
@@ -135,10 +104,7 @@ export function Select({
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
   });
 
-  // Overlays are client-only: gate the body portal on mount so SSR/first hydration
-  // emit nothing for the floating listbox.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const positionerRef = useNativePopover(api.open, () => api.setOpen(false), true);
 
   // The collection may change without a value-change effect. Always project the
   // accepted array, including [] and [''], instead of assigning it to scalar value.
@@ -156,7 +122,12 @@ export function Select({
   });
 
   const listbox = (
-    <div {...api.getPositionerProps()} className="lab-select-positioner">
+    <div
+      {...api.getPositionerProps()}
+      {...{ popover: 'manual' }}
+      ref={positionerRef}
+      className="lab-select-positioner lab-native-popover"
+    >
       <ul {...api.getContentProps()} className="lab-select-content" data-size={size}>
         {items.map((item) => (
           // Keyed by the STABLE value, never the index: the machine keys its
@@ -206,6 +177,7 @@ export function Select({
         <button
           {...triggerProps}
           className="lab-select-trigger"
+          data-lab-optical={multiple ? undefined : ''}
           aria-label={label == null ? placeholder : undefined}
         >
           <span className="lab-select-value">
@@ -261,7 +233,7 @@ export function Select({
           </option>
         ))}
       </select>
-      {mounted && createPortal(listbox, document.body)}
+      {listbox}
     </div>
   );
 }

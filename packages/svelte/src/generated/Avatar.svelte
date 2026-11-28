@@ -26,7 +26,7 @@
     [key: string]: unknown;
   }
 
-  let { size, color, status, src, name, initials, fallback, decorative, statusLabel, children, slots, ...rest }: Props = $props();
+  let { size: labInput0, color: labInput1, status: labInput2, src: labInput3, name: labInput4, initials: labInput5, fallback: labInput6, decorative: labInput7, statusLabel: labInput8, children: labInput9, slots: labInput10, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'size', attr: 'size', kind: 'string' },
@@ -41,16 +41,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-avatar', {
-    specs, props: { size, color, status, src, name, initials, fallback, decorative, statusLabel }, attributes: rest,
+    specs, props: { size: labInput0, color: labInput1, status: labInput2, src: labInput3, name: labInput4, initials: labInput5, fallback: labInput6, decorative: labInput7, statusLabel: labInput8 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput10 });
+
 
   let el: HTMLElement | undefined = $state();
 
   $effect(() => forwardEvents(el, {  }));
 </script>
 
-<lab-avatar bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size, color, status, src, name, initials, fallback, decorative, statusLabel } } }}>
+<lab-avatar bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size: labInput0, color: labInput1, status: labInput2, src: labInput3, name: labInput4, initials: labInput5, fallback: labInput6, decorative: labInput7, statusLabel: labInput8 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

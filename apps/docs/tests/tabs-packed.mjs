@@ -24,7 +24,7 @@ try {
     '@lit-labs/ssr': '4.1.0',
     '@lit-labs/ssr-client': '1.1.8',
     esbuild: '0.25.0',
-    typescript: '5.7.3',
+    typescript: '5.8.3',
     '@types/react': '18.3.18',
   };
   const overrides = {};
@@ -100,7 +100,7 @@ try {
     join(consumer, 'client.js'),
     `
     import '@labpics/fonts/fonts.css';
-    import '@labui/colors/contract.css';
+    import '@labpics/ui-colors/contract.css';
     import '@labpics/ui-core/tokens.css';
     import '@labpics/ui-core/shadow.css';
     import '@labpics/ui-core/tabs.css';

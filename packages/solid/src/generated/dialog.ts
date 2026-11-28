@@ -10,7 +10,7 @@ import '@labpics/ui-core/dialog';
 import type { LabDialog } from '@labpics/ui-core/dialog';
 
 /** Пропы <lab-dialog>, взятые прямо из класса ядра (LabDialog). */
-export type DialogProps = Pick<LabDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description'>;
+export type DialogProps = Pick<LabDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description' | 'open' | 'defaultOpen'>;
 
 /** <Dialog> — тонкая Solid-обёртка над <lab-dialog>. */
 export const Dialog: LabSolidComponent<DialogProps, 'open-change'> = createLabComponent<
@@ -19,10 +19,12 @@ export const Dialog: LabSolidComponent<DialogProps, 'open-change'> = createLabCo
 >('lab-dialog', {
   specs: [
     { name: 'size', attr: 'size', kind: 'string' },
-    { name: 'modal', attr: 'modal', kind: 'string' },
+    { name: 'modal', attr: 'modal', kind: 'prop' },
     { name: 'closable', attr: 'closable', kind: 'boolean' },
     { name: 'heading', attr: 'heading', kind: 'string' },
     { name: 'description', attr: 'description', kind: 'string' },
+    { name: 'open', attr: 'open', kind: 'prop' },
+    { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
   ],
   events: ['open-change'],
 });

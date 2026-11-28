@@ -28,7 +28,7 @@
     [key: string]: unknown;
   }
 
-  let { layout, multiple, value, defaultValue, controlled, disabled, required, name, label, items, onValueChange, children, slots, ...rest }: Props = $props();
+  let { layout: labInput0, multiple: labInput1, value: labInput2, defaultValue: labInput3, controlled: labInput4, disabled: labInput5, required: labInput6, name: labInput7, label: labInput8, items: labInput9, onValueChange: labInput10, children: labInput11, slots: labInput12, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'layout', attr: 'layout', kind: 'string' },
@@ -44,18 +44,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-choicebox', {
-    specs, props: { layout, multiple, value, defaultValue, controlled, disabled, required, name, label, items }, attributes: rest,
+    specs, props: { layout: labInput0, multiple: labInput1, value: labInput2, defaultValue: labInput3, controlled: labInput4, disabled: labInput5, required: labInput6, name: labInput7, label: labInput8, items: labInput9 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput12 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'value-change': onValueChange }));
+  $effect(() => forwardEvents(el, { 'value-change': labInput10 }));
 </script>
 
-<lab-choicebox bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { layout, multiple, value, defaultValue, controlled, disabled, required, name, label, items } } }}>
+<lab-choicebox bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { layout: labInput0, multiple: labInput1, value: labInput2, defaultValue: labInput3, controlled: labInput4, disabled: labInput5, required: labInput6, name: labInput7, label: labInput8, items: labInput9 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput11?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

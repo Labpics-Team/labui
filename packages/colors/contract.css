@@ -1,5 +1,5 @@
 /* Generated from labui.config.json through @labpics/colors Program API.
-   Run pnpm --filter @labui/colors generate. The same profile drives runtime scopes. */
+   Run pnpm --filter @labpics/ui-colors generate. The same profile drives runtime scopes. */
 :root,
 [data-theme="light"] {
   --lab-bg-static-dark: rgb(16 16 18);
@@ -165,6 +165,7 @@
   --lab-label-on-neutral: rgb(16 16 18);
   --lab-fx-control-inner: rgb(16 16 18 / 0.12);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.08);
+  --lab-label-brand-readable: rgb(0 64 221);
   --lab-badge-base-primary: rgb(16 16 18);
   --lab-badge-base-inverted: rgb(255 255 255);
   --lab-badge-base-secondary: rgb(60 60 67 / 0.72);
@@ -236,6 +237,15 @@
   --lab-avatar-fill-indigo: rgb(88 86 214);
   --lab-avatar-fill-purple: rgb(175 82 222);
   --lab-avatar-fill-pink: rgb(255 45 85);
+  --lab-chart-series-blue: rgb(31 109 237);
+  --lab-chart-series-orange: rgb(237 110 0);
+  --lab-chart-series-indigo: rgb(88 86 214);
+  --lab-chart-series-purple: rgb(175 82 222);
+  --lab-chart-series-pink: rgb(255 45 85);
+  --lab-chart-series-green: rgb(52 199 89);
+  --lab-chart-series-teal: rgb(90 200 250);
+  --lab-chart-series-mint: rgb(0 199 190);
+  --lab-chart-series-red: rgb(255 59 48);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -467,6 +477,7 @@
   --lab-label-on-neutral: rgb(246 248 250);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.12);
+  --lab-label-brand-readable: rgb(74 143 255);
   --lab-badge-base-primary: rgb(246 248 250);
   --lab-badge-base-inverted: rgb(16 16 18);
   --lab-badge-base-secondary: rgb(176 176 185 / 0.72);
@@ -538,6 +549,15 @@
   --lab-avatar-fill-indigo: rgb(94 92 230);
   --lab-avatar-fill-purple: rgb(191 90 242);
   --lab-avatar-fill-pink: rgb(255 45 85);
+  --lab-chart-series-blue: rgb(38 120 255);
+  --lab-chart-series-orange: rgb(242 121 0);
+  --lab-chart-series-indigo: rgb(94 92 230);
+  --lab-chart-series-purple: rgb(191 90 242);
+  --lab-chart-series-pink: rgb(255 45 85);
+  --lab-chart-series-green: rgb(48 209 88);
+  --lab-chart-series-teal: rgb(100 210 255);
+  --lab-chart-series-mint: rgb(99 230 226);
+  --lab-chart-series-red: rgb(255 58 58);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -770,6 +790,7 @@
   --lab-label-on-neutral: rgb(246 248 250);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.12);
+  --lab-label-brand-readable: rgb(74 143 255);
   --lab-badge-base-primary: rgb(246 248 250);
   --lab-badge-base-inverted: rgb(16 16 18);
   --lab-badge-base-secondary: rgb(176 176 185 / 0.72);
@@ -841,6 +862,15 @@
   --lab-avatar-fill-indigo: rgb(94 92 230);
   --lab-avatar-fill-purple: rgb(191 90 242);
   --lab-avatar-fill-pink: rgb(255 45 85);
+  --lab-chart-series-blue: rgb(38 120 255);
+  --lab-chart-series-orange: rgb(242 121 0);
+  --lab-chart-series-indigo: rgb(94 92 230);
+  --lab-chart-series-purple: rgb(191 90 242);
+  --lab-chart-series-pink: rgb(255 45 85);
+  --lab-chart-series-green: rgb(48 209 88);
+  --lab-chart-series-teal: rgb(100 210 255);
+  --lab-chart-series-mint: rgb(99 230 226);
+  --lab-chart-series-red: rgb(255 58 58);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1070,6 +1100,7 @@
   --lab-label-on-neutral: rgb(16 16 18);
   --lab-fx-control-inner: rgb(16 16 18 / 0.12);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.12);
+  --lab-label-brand-readable: rgb(0 64 221);
   --lab-badge-base-primary: rgb(0 0 0);
   --lab-badge-base-inverted: rgb(255 255 255);
   --lab-badge-base-secondary: rgb(53 53 60);
@@ -1141,6 +1172,15 @@
   --lab-avatar-fill-indigo: rgb(54 52 163);
   --lab-avatar-fill-purple: rgb(137 68 171);
   --lab-avatar-fill-pink: rgb(211 15 69);
+  --lab-chart-series-blue: rgb(0 80 207);
+  --lab-chart-series-orange: rgb(201 52 0);
+  --lab-chart-series-indigo: rgb(54 52 163);
+  --lab-chart-series-purple: rgb(137 68 171);
+  --lab-chart-series-pink: rgb(211 15 69);
+  --lab-chart-series-green: rgb(36 138 61);
+  --lab-chart-series-teal: rgb(0 113 164);
+  --lab-chart-series-mint: rgb(12 129 123);
+  --lab-chart-series-red: rgb(215 0 21);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1372,6 +1412,7 @@
   --lab-label-on-neutral: rgb(246 248 250);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.16);
+  --lab-label-brand-readable: rgb(64 156 255);
   --lab-badge-base-primary: rgb(255 255 255);
   --lab-badge-base-inverted: rgb(0 0 0);
   --lab-badge-base-secondary: rgb(196 197 205);
@@ -1443,6 +1484,15 @@
   --lab-avatar-fill-indigo: rgb(125 122 255);
   --lab-avatar-fill-purple: rgb(218 143 255);
   --lab-avatar-fill-pink: rgb(255 100 130);
+  --lab-chart-series-blue: rgb(149 192 255);
+  --lab-chart-series-orange: rgb(255 169 64);
+  --lab-chart-series-indigo: rgb(125 122 255);
+  --lab-chart-series-purple: rgb(218 143 255);
+  --lab-chart-series-pink: rgb(255 100 130);
+  --lab-chart-series-green: rgb(48 219 91);
+  --lab-chart-series-teal: rgb(112 215 255);
+  --lab-chart-series-mint: rgb(108 235 231);
+  --lab-chart-series-red: rgb(255 97 97);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1675,6 +1725,7 @@
   --lab-label-on-neutral: rgb(246 248 250);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.16);
+  --lab-label-brand-readable: rgb(64 156 255);
   --lab-badge-base-primary: rgb(255 255 255);
   --lab-badge-base-inverted: rgb(0 0 0);
   --lab-badge-base-secondary: rgb(196 197 205);
@@ -1746,6 +1797,15 @@
   --lab-avatar-fill-indigo: rgb(125 122 255);
   --lab-avatar-fill-purple: rgb(218 143 255);
   --lab-avatar-fill-pink: rgb(255 100 130);
+  --lab-chart-series-blue: rgb(149 192 255);
+  --lab-chart-series-orange: rgb(255 169 64);
+  --lab-chart-series-indigo: rgb(125 122 255);
+  --lab-chart-series-purple: rgb(218 143 255);
+  --lab-chart-series-pink: rgb(255 100 130);
+  --lab-chart-series-green: rgb(48 219 91);
+  --lab-chart-series-teal: rgb(112 215 255);
+  --lab-chart-series-mint: rgb(108 235 231);
+  --lab-chart-series-red: rgb(255 97 97);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);

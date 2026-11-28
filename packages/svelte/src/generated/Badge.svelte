@@ -23,7 +23,7 @@
     [key: string]: unknown;
   }
 
-  let { color, type, disabled, children, slots, dot, icon, iconEnd, ...rest }: Props = $props();
+  let { color: labInput0, type: labInput1, disabled: labInput2, children: labInput3, slots: labInput4, dot: labInput5, icon: labInput6, iconEnd: labInput7, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'color', attr: 'color', kind: 'string' },
@@ -32,18 +32,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-badge', {
-    specs, props: { color, type, disabled }, attributes: rest,
+    specs, props: { color: labInput0, type: labInput1, disabled: labInput2 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'dot': dot, 'icon': icon, 'icon-end': iconEnd, ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'dot': labInput5, 'icon': labInput6, 'icon-end': labInput7, ...labInput4 });
+
 
   let el: HTMLElement | undefined = $state();
 
   $effect(() => forwardEvents(el, {  }));
 </script>
 
-<lab-badge bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { color, type, disabled } } }}>
+<lab-badge bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { color: labInput0, type: labInput1, disabled: labInput2 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput3?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

@@ -11,7 +11,7 @@ import type { LabSwitch } from '@labpics/ui-core/switch';
 
 /** SSR-пропы <lab-switch> (атрибуты/свойства), взяты из класса ядра (LabSwitch). */
 export type SwitchSsrProps = Partial<Pick<LabSwitch, 'type' | 'size' | 'checked' | 'defaultChecked' | 'controlled' | 'disabled' | 'required' | 'icon' | 'name' | 'value'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-switch> — предрендеренные строки контента. */
+/** SSR-слоты <lab-switch> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type SwitchSsrSlots = { default?: string; iconOff?: string; iconOn?: string; labelStart?: string };
 
 /**

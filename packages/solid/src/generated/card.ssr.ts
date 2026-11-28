@@ -11,7 +11,7 @@ import type { LabCard } from '@labpics/ui-core/card';
 
 /** SSR-пропы <lab-card> (атрибуты/свойства), взяты из класса ядра (LabCard). */
 export type CardSsrProps = Partial<Pick<LabCard, 'variant' | 'padding' | 'interactive' | 'image' | 'imageAlt' | 'heading' | 'headingHint' | 'description' | 'caption' | 'lowerCaption'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-card> — предрендеренные строки контента. */
+/** SSR-слоты <lab-card> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type CardSsrSlots = { default?: string; badge?: string; footer?: string; header?: string; media?: string };
 
 /**

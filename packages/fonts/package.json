@@ -1,7 +1,7 @@
 {
   "name": "@labpics/fonts",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "description": "Self-host Geist и Geist Mono (вариативные woff2, OFL 1.1) для LabUI — опциональный пакет: @font-face + шрифтовые файлы, семейство подхватывают токены --lab-font-family.",
   "license": "OFL-1.1",
   "type": "module",
@@ -19,11 +19,31 @@
     "PROVENANCE.md",
     "symbols.json"
   ],
-  "sideEffects": ["./fonts.css"],
+  "sideEffects": [
+    "./fonts.css"
+  ],
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "devDependencies": {
     "vitest": "3.2.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/fonts"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "fonts"
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

@@ -33,6 +33,7 @@ export function useModalTrigger(
   name: string,
   customTrigger: ModalTrigger | undefined,
   children: ReactNode,
+  scope: 'dialog' | 'popover' | 'tooltip' | 'menu' = 'dialog',
 ) {
   if (customTrigger !== undefined && typeof customTrigger !== 'function') {
     throw new TypeError(`${name}: trigger должен быть render callback`);
@@ -43,7 +44,7 @@ export function useModalTrigger(
 
   const triggerElement = useRef<HTMLButtonElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const content = useRef<HTMLDivElement | null>(null);
+  const content = useRef<HTMLElement | null>(null);
   const focusContext = useRef<DialogFocusContext>({ owner: null, trigger: null, content: null });
   const disposeControls = useRef<(() => void) | undefined>();
   const contentObserver = useRef<MutationObserver>();
@@ -79,9 +80,10 @@ export function useModalTrigger(
     focusContext.current = { ...focusContext.current, owner: element, trigger: element };
     clearControlReference();
     const panel = content.current;
-    if (panel) disposeControls.current = bindDialogTriggerControls(element, panel);
+    if (panel && scope !== 'tooltip')
+      disposeControls.current = bindDialogTriggerControls(element, panel);
     return true;
-  }, [clearControlReference, name]);
+  }, [clearControlReference, name, scope]);
 
   const triggerEl = useCallback((): HTMLButtonElement | null => {
     const element = trigger.current;
@@ -146,7 +148,7 @@ export function useModalTrigger(
     [clearControlReference, name, syncTrigger],
   );
 
-  const contentRef: RefCallback<HTMLDivElement> = useCallback(
+  const contentRef: RefCallback<HTMLElement> = useCallback(
     (element) => {
       content.current = element;
       if (element) {
@@ -165,11 +167,12 @@ export function useModalTrigger(
     if (
       customTrigger !== undefined &&
       (!element.id ||
-        element.getAttribute('data-scope') !== 'dialog' ||
+        element.getAttribute('data-scope') !== scope ||
         element.getAttribute('data-part') !== 'trigger' ||
         !element.getAttribute('data-ownedby') ||
-        element.getAttribute('aria-haspopup') !== 'dialog' ||
-        !['true', 'false'].includes(element.getAttribute('aria-expanded') ?? ''))
+        (scope !== 'tooltip' &&
+          (element.getAttribute('aria-haspopup') !== (scope === 'menu' ? 'menu' : 'dialog') ||
+            !['true', 'false'].includes(element.getAttribute('aria-expanded') ?? ''))))
     ) {
       throw new TypeError(`${name}: trigger должен передать props своей нативной кнопке`);
     }
@@ -187,7 +190,7 @@ export function useModalTrigger(
       onClick?.(event);
     };
     // Связью владеет DOM binding; React не возвращает IDREF после отказа/cleanup.
-    props['aria-controls'] = undefined;
+    if (scope !== 'tooltip') props['aria-controls'] = undefined;
     if (customTrigger !== undefined) {
       const rendered = customTrigger({ props, ref: triggerRef });
       if (!isValidElement(rendered)) {
@@ -196,7 +199,7 @@ export function useModalTrigger(
       return rendered;
     }
     return (
-      <button {...props} ref={triggerRef} type="button" className="lab-dialog-trigger">
+      <button {...props} ref={triggerRef} type="button" className={`lab-${scope}-trigger`}>
         {children}
       </button>
     );

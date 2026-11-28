@@ -11,7 +11,7 @@ import type { LabProgress } from '@labpics/ui-core/progress';
 
 /** SSR-пропы <lab-progress> (атрибуты/свойства), взяты из класса ядра (LabProgress). */
 export type ProgressSsrProps = Partial<Pick<LabProgress, 'size' | 'variant' | 'value' | 'min' | 'max' | 'label' | 'showValueText'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-progress> — предрендеренные строки контента. */
+/** SSR-слоты <lab-progress> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type ProgressSsrSlots = Record<never, never>;
 
 /**

@@ -1,5 +1,5 @@
-name: Prepare native Icons source
-description: Prepare the accepted Icons generator until public Maven qualification
+name: Prepare native Icons generator
+description: Prepare the pinned official Icons source for its standard Maven publication
 inputs:
   source:
     description: Exact accepted Icons commit

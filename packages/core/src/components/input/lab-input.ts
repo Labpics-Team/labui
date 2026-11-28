@@ -259,12 +259,25 @@ export class LabInput extends LabElement {
       )
         return;
       const root = form.getRootNode() as Document | ShadowRoot;
-      const submitter = [
-        ...root.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input'),
-      ].find(
-        (element) =>
-          element.form === form && (element.type === 'submit' || element.type === 'image'),
-      );
+      // Associated custom submitters are included in form.elements. The public
+      // htmlType contract is sufficient; Input never enters another component's
+      // shadow tree. Image inputs need the native query because HTML omits them
+      // from form.elements.
+      const controls = new Set<Element>([
+        ...root.querySelectorAll('button, input'),
+        ...form.elements,
+      ]);
+      const submitter = [...controls]
+        .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+        .find(
+          (element): element is HTMLElement =>
+            element instanceof HTMLElement &&
+            'form' in element &&
+            element.form === form &&
+            (element instanceof HTMLButtonElement || element instanceof HTMLInputElement
+              ? element.type === 'submit' || element.type === 'image'
+              : 'htmlType' in element && element.htmlType === 'submit'),
+        );
       if (submitter) {
         if (!submitter.matches(':disabled')) submitter.click();
         return;
@@ -289,7 +302,7 @@ export class LabInput extends LabElement {
         ?data-label-hidden=${this.labelHidden} ?data-unlabelled=${!this.label}
         ?data-disabled=${this.disabled || this.disabledByForm} ?data-readonly=${this.readonly}
         ?data-invalid=${this.invalid} ?data-leading=${this.hasLeading} ?data-trailing=${this.hasTrailing}>
-      <div class="lab-input-frame" part="frame">
+      <div class="lab-input-frame" part="frame" data-lab-optical>
         <label id=${ids.label} class="lab-field-label" for=${ids.control} part="label">
           <span class="label-text">${this.label}</span
           >${this.required ? html`<span class="lab-field-required-mark" aria-hidden="true"> *</span>` : nothing}

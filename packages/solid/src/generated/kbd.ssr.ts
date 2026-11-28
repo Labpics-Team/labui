@@ -11,7 +11,7 @@ import type { LabKbd } from '@labpics/ui-core/kbd';
 
 /** SSR-пропы <lab-kbd> (атрибуты/свойства), взяты из класса ядра (LabKbd). */
 export type KbdSsrProps = Partial<Pick<LabKbd, 'size' | 'keys'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-kbd> — предрендеренные строки контента. */
+/** SSR-слоты <lab-kbd> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type KbdSsrSlots = { default?: string };
 
 /**

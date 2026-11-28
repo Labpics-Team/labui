@@ -90,7 +90,7 @@ try {
   await writeFile(
     join(consumer, 'client.js'),
     `
-    import '@labpics/fonts/fonts.css'; import '@labui/colors/contract.css'; import '@labpics/ui-core/tokens.css';
+    import '@labpics/fonts/fonts.css'; import '@labpics/ui-colors/contract.css'; import '@labpics/ui-core/tokens.css';
     import '@labpics/ui-core/pagination.css'; import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
     import {createElement} from 'react'; import {hydrateRoot} from 'react-dom/client'; import {App} from './app.js';
     window.hydratePagination=async()=>{

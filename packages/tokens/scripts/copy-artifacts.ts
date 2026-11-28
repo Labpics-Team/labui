@@ -1,8 +1,8 @@
 /**
- * Copy the non-JS artifacts (CSS, DTCG JSON) from `src/generated/` into `dist/`
+ * Copy the generated CSS/DTCG and authored component profile into `dist/`
  * after tsup has built the JS/types, so the package's `./tokens.css`,
- * `./tokens.dtcg.json`, `./motion.css` and `./motion.dtcg.json` exports resolve
- * for consumers.
+ * `./components.json`, `./tokens.dtcg.json`, `./motion.css` and
+ * `./motion.dtcg.json` exports resolve for consumers.
  */
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

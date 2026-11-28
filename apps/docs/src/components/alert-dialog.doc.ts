@@ -1,19 +1,10 @@
-/*
- * `lab-alert-dialog` documentation config — the stricter dialog.
- *
- * The matrix and live example render REAL `<lab-alert-dialog>` elements. Identical to
- * `<lab-dialog>` in machinery (portal, trap, scroll-lock, focus) but role="alertdialog"
- * — which the machine reads to REFUSE outside-click dismissal and announce an
- * interrupting alert. The dialog must be resolved by an explicit confirm or cancel
- * (Escape still cancels). The projected body holds confirm/cancel controls, relocated
- * into the portal and trapped.
- */
+/** Live alert-dialog examples; slots remain in the consumer tree. */
 import '@labpics/ui-core/alert-dialog';
 import type { ComponentDoc } from '../template/component-doc.js';
 
 /** Build a real `<lab-alert-dialog>` with the given attribute map applied. The default
  * slot becomes the trigger; a slot="content" child carries the confirm/cancel controls
- * (relocated into the portal on first render). */
+ * (kept in the content slot). */
 function makeAlertDialog(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
   const el = document.createElement('lab-alert-dialog');
   el.append(document.createTextNode('Delete item'));
@@ -46,7 +37,7 @@ export const alertDialogDoc: ComponentDoc = {
   tag: 'lab-alert-dialog',
   title: 'Alert-Dialog',
   summary:
-    'A blocking confirmation that demands an explicit decision. It is the dialog with role="alertdialog" — and the @zag-js/dialog machine reads that role to REFUSE outside-click dismissal (the decision must be a confirm or a cancel, never an accidental scrim click), announce an interrupting alert, and default initial focus to the close trigger. Escape still cancels. Everything else — the body portal that makes the focus-trap real, scroll-lock, scrim, aria, focus move-in + restore — is inherited from the dialog.',
+    'A blocking confirmation with role="alertdialog" that demands an explicit decision. Outside clicks do not dismiss it; Escape and the close button request cancellation. Both renderers use native dialog modality while retaining the caller’s DOM and local theme. Both inherit controlled state, focus restoration and scroll locking from Dialog.',
   status: { kind: 'stable' },
 
   statesMatrix: {
@@ -69,13 +60,13 @@ export const alertDialogDoc: ComponentDoc = {
       index: 1,
       name: 'Trigger',
       description:
-        'The Zag trigger element — a real <button>. The machine spreads aria-haspopup="dialog", aria-controls, aria-expanded, the toggle handler and focus restoration here.',
+        'A real button with aria-haspopup="dialog", aria-controls, aria-expanded and focus restoration. Use the default text label or supply a native button or LabButton through slot="trigger".',
     },
     {
       index: 2,
       name: 'Content (alertdialog)',
       description:
-        'The panel — role="alertdialog", tabindex=-1, aria-modal. Because the role is alertdialog, the machine sets closeOnInteractOutside to false: an outside click does NOT dismiss it. The raised surface with the --lab-* roles, layered at --lab-z-modal in the body portal.',
+        'The modal surface uses role="alertdialog" and aria-modal. Outside clicks leave the decision open. Both renderers enter the native top layer without changing their DOM ancestry. The visual panel uses the shared --lab-* roles.',
     },
     {
       index: 3,
@@ -87,7 +78,7 @@ export const alertDialogDoc: ComponentDoc = {
       index: 4,
       name: 'Confirm / cancel (body)',
       description:
-        'The projected slot="content" controls — the explicit decision. Relocated into the portal content so they live inside the focus-trap subtree and are reachable by Tab.',
+        'The projected slot="content" controls express the decision. They retain their caller-owned DOM and local state while native modality includes them in keyboard focus navigation.',
     },
     {
       index: 5,
@@ -133,6 +124,24 @@ export const alertDialogDoc: ComponentDoc = {
   api: {
     props: [
       {
+        name: 'open',
+        type: 'boolean | null',
+        default: 'null (Lit); undefined (React)',
+        description:
+          'Explicit Boolean controls visibility. Omit it for local state; open-change proposes a change and never overwrites a controlled value.',
+      },
+      {
+        name: 'defaultOpen',
+        type: 'boolean',
+        default: 'false',
+        description: 'Initial visibility for local state; default-open in HTML.',
+      },
+      {
+        name: 'currentOpen',
+        type: 'boolean (read-only, Lit)',
+        description: 'The accepted current visibility.',
+      },
+      {
         name: 'size',
         type: "'s' | 'm' | 'l'",
         default: "'m'",
@@ -167,10 +176,15 @@ export const alertDialogDoc: ComponentDoc = {
       {
         name: 'open-change',
         description:
-          'CustomEvent<{ open: boolean }> fired when the Zag machine opens or closes the alert-dialog. The machine is the source of truth.',
+          'CustomEvent<{ open: boolean }> requests a visibility change. Local mode applies it; controlled mode waits for the consumer to update open.',
       },
     ],
     slots: [
+      {
+        name: 'trigger',
+        description:
+          'One native button with type="button", or one LabButton. React uses trigger={({props, ref}) => <Button {...props} ref={ref}>Open</Button>}. Forward both props and ref; keep the label noninteractive.',
+      },
       {
         name: '(default)',
         description: 'The trigger content — wrapped in the accessible trigger button.',
@@ -178,7 +192,7 @@ export const alertDialogDoc: ComponentDoc = {
       {
         name: 'content',
         description:
-          'The confirm / cancel controls — relocated into the portal content so they are inside the trap.',
+          'Confirm and cancel controls stay in the content slot and participate in native modal focus order.',
       },
     ],
   },

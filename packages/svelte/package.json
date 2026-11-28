@@ -1,7 +1,7 @@
 {
   "name": "@labpics/ui-svelte",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "description": "Svelte 5 adapter for LabUI (ADR-0001, A-prime): thin Svelte wrappers that mount the shared Lit Web Components (<lab-button>, …) from @labpics/ui-core and forward props/events/slots. Svelte consumes the custom elements — it does not re-implement them. Axis types come from @labpics/ui-core.",
   "license": "MIT",
   "type": "module",
@@ -19,12 +19,19 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
-  "sideEffects": ["**/*.svelte", "**/*.css"],
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.svelte",
+    "**/*.css"
+  ],
   "scripts": {
     "build": "svelte-package -i src -o dist",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
     "@labpics/ui-core": "workspace:*"
@@ -45,8 +52,26 @@
     "happy-dom": "21.0.4",
     "svelte": "5.19.0",
     "svelte-check": "4.1.4",
-    "typescript": "5.7.3",
+    "typescript": "5.8.3",
     "vite": "6.4.4",
     "vitest": "3.2.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/svelte"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "svelte",
+    "optional": true
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

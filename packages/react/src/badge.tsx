@@ -7,6 +7,7 @@ import {
   badgeDefaultColor,
 } from '@labpics/ui-core/badge/contract';
 import { type HTMLAttributes, type ReactNode, forwardRef } from 'react';
+import '@labpics/ui-core/control-geometry.css';
 import '@labpics/ui-core/badge.css';
 
 export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'> {
@@ -40,6 +41,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
       {...rest}
       ref={ref}
       data-lab-badge=""
+      data-lab-optical=""
       data-color={badgeColor(color)}
       data-type={type}
       data-disabled={disabled || undefined}

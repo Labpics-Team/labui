@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -16,6 +17,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -64,6 +67,11 @@ public fun LabInput(
     singleLine: Boolean = true,
     size: LabControlSize = LabControlSize.Medium,
     placeholder: String? = null,
+    inputTransformation: InputTransformation? = null,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    editorModifier: Modifier = Modifier,
+    prefixContent: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalLabTheme.current.colors
     val focusManager = LocalFocusManager.current
@@ -151,6 +159,8 @@ public fun LabInput(
                 state = state,
                 enabled = enabled,
                 readOnly = readOnly,
+                inputTransformation = inputTransformation,
+                onKeyboardAction = onKeyboardAction,
                 lineLimits =
                     if (singleLine) TextFieldLineLimits.SingleLine
                     else TextFieldLineLimits.MultiLine(minHeightInLines = LabComponents.TextareaRows.toInt()),
@@ -159,7 +169,7 @@ public fun LabInput(
                 textStyle = body,
                 cursorBrush = SolidColor(colors["label-accent"]),
                 modifier =
-                    Modifier.fillMaxWidth()
+                    Modifier.fillMaxWidth().then(editorModifier)
                         .onPreviewKeyEvent { event ->
                             if (event.key == Key.Tab && event.type == KeyEventType.KeyDown) {
                                 focusManager.moveFocus(
@@ -204,18 +214,25 @@ public fun LabInput(
                             if (error != null) error(error)
                         },
                 decorator = { innerTextField ->
-                    Box(
-                        Modifier.defaultMinSize(minHeight = metrics.contentHeight.dp),
-                        contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
-                    ) {
-                        if (state.text.isEmpty() && placeholder != null)
-                            LabText(
-                                placeholder,
-                                Modifier.clearAndSetSemantics {},
-                                style = body.copy(color = colors[
-                                    if (!enabled && !singleLine) "label-quaternary" else "label-tertiary"]),
-                            )
-                        innerTextField()
+                    Column(verticalArrangement = Arrangement.spacedBy(LabComponents.InputHelperGap.dp)) {
+                        prefixContent?.invoke()
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(LabComponents.InputHelperGap.dp)) {
+                            Box(
+                                Modifier.weight(1f).defaultMinSize(minHeight = metrics.contentHeight.dp),
+                                contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
+                            ) {
+                                if (state.text.isEmpty() && placeholder != null)
+                                    LabText(
+                                        placeholder,
+                                        Modifier.clearAndSetSemantics {},
+                                        style = body.copy(color = colors[
+                                            if (!enabled && !singleLine) "label-quaternary" else "label-tertiary"]),
+                                    )
+                                innerTextField()
+                            }
+                            trailing?.invoke()
+                        }
                     }
                 },
             )

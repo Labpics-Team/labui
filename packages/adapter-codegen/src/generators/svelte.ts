@@ -55,23 +55,36 @@ function componentFile(c: ComponentMeta): string {
 
   // children деструктурируем ВСЕГДA (иначе Snippet ушёл бы в ...rest и спреднулся
   // атрибутом); рендерим только при наличии default/динамического слота.
-  const destructure = [
+  const inputs = [
     ...propNames,
     ...handlerNames,
     'children',
     'slots',
     ...namedSlots.map((s) => s.prop),
   ];
-  const valuesObj = propNames.join(', ');
-  const eventsObj = c.events.map((e) => `'${e}': ${handlerName(e)}`).join(', ');
+  // Public names never become local bindings: `state` otherwise shadows the
+  // $state rune through Svelte's store syntax, and props such as `server` or
+  // `untrack` can collide with the wrapper itself. A private namespace avoids
+  // maintaining a growing list of Svelte runes and generator identifiers.
+  const bindings = new Map(inputs.map((name, i) => [name, `labInput${i}`]));
+  const destructure = inputs.map((name) => `${name}: ${bindings.get(name)}`);
+  const valuesObj = propNames.map((name) => `${name}: ${bindings.get(name)}`).join(', ');
+  const eventsObj = c.events.map((e) => `'${e}': ${bindings.get(handlerName(e))}`).join(', ');
   const specs = c.props.map(specLiteral).join('\n');
 
-  const namedValues = namedSlots.map((s) => `'${s.slot}': ${s.prop}`).join(', ');
+  const namedValues = namedSlots.map((s) => `'${s.slot}': ${bindings.get(s.prop)}`).join(', ');
+  const slotWrappers = c.slots.wrappers;
+  const wrapperDeclaration = slotWrappers
+    ? `\n  const slotWrappers: Readonly<Record<string, string>> = ${JSON.stringify(slotWrappers)};\n`
+    : '';
+  const namedSlotContent = slotWrappers
+    ? '{@const wrapperServer = slotWrappers[name] ? renderElementParts(slotWrappers[name], { specs: [], props: {} }) : undefined}<svelte:element this={slotWrappers[name] ?? "div"} {...{ slot: name }} style={slotWrappers[name] ? undefined : "display:contents"}>{@html wrapperServer?.shadowHtml ?? ""}{@render content()}</svelte:element>'
+    : '<div {...{ slot: name }} style="display:contents">{@render content()}</div>';
   const namedSlotMarkup = `  {#each Object.entries(namedContent) as [name, content] (name)}
-    {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
+    {#if content}${namedSlotContent}{/if}
   {/each}`;
   const renderChildren = c.slots.default || c.slots.dynamic;
-  const childrenMarkup = renderChildren ? '\n  {@render children?.()}' : '';
+  const childrenMarkup = renderChildren ? `\n  {@render ${bindings.get('children')}?.()}` : '';
 
   const propsBlock = [
     propDecls,
@@ -106,7 +119,8 @@ ${specs}
   const server = untrack(() => renderElementParts('${c.tag}', {
     specs, props: { ${valuesObj} }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ${namedValues}${namedValues ? ', ' : ''}...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ${namedValues}${namedValues ? ', ' : ''}...${bindings.get('slots')} });
+${wrapperDeclaration}
 
   let el: HTMLElement | undefined = $state();
 

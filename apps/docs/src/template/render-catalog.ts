@@ -1,4 +1,4 @@
-import { el } from './dom.js';
+import { el, scrollTable } from './dom.js';
 import { CATALOG, type Registry, type RegistryEntry } from './registry.js';
 import { renderSidebar } from './sidebar.js';
 
@@ -57,17 +57,7 @@ export function renderSourceCoverage(entry: RegistryEntry): HTMLElement {
         ),
       ),
     ]);
-    content.push(
-      el(
-        'div',
-        {
-          class: 'catalog-table-scroll',
-          tabindex: '0',
-          'aria-label': 'Соответствие Figma, прокручиваемая таблица',
-        },
-        [table],
-      ),
-    );
+    content.push(scrollTable(table, 'Соответствие Figma'));
   } else
     content.push(
       el('p', {}, [

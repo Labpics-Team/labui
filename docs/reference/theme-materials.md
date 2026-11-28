@@ -24,8 +24,8 @@
 
 | Вход | Назначение |
 | --- | --- |
-| `@labui/colors/contract.css` | Семантические цветовые роли Lab UI |
-| `@labui/colors/runtime` → `createThemeScope` | Обновление одной области через Colors Program |
+| `@labpics/ui-colors/contract.css` | Семантические цветовые роли Lab UI |
+| `@labpics/ui-colors/runtime` → `createThemeScope` | Обновление одной области через Colors Program |
 | `@labpics/ui-tokens/tokens.css` | Размеры, отступы, радиусы и типографика |
 | `@labpics/ui-core/theme.css` | Стили и соглашение о выборе темы |
 | `@labpics/ui-materials/material.css` | Стили материалов и поверхностей |

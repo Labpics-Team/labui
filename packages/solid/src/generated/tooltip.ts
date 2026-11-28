@@ -10,7 +10,7 @@ import '@labpics/ui-core/tooltip';
 import type { LabTooltip } from '@labpics/ui-core/tooltip';
 
 /** Пропы <lab-tooltip>, взятые прямо из класса ядра (LabTooltip). */
-export type TooltipProps = Pick<LabTooltip, 'placement' | 'size' | 'content' | 'openDelay' | 'closeDelay' | 'disabled' | 'arrow'>;
+export type TooltipProps = Pick<LabTooltip, 'open' | 'defaultOpen' | 'placement' | 'size' | 'type' | 'tail' | 'content' | 'openDelay' | 'closeDelay' | 'disabled' | 'arrow'>;
 
 /** <Tooltip> — тонкая Solid-обёртка над <lab-tooltip>. */
 export const Tooltip: LabSolidComponent<TooltipProps, 'open-change'> = createLabComponent<
@@ -18,8 +18,12 @@ export const Tooltip: LabSolidComponent<TooltipProps, 'open-change'> = createLab
   'open-change'
 >('lab-tooltip', {
   specs: [
+    { name: 'open', attr: 'open', kind: 'prop' },
+    { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
     { name: 'placement', attr: 'placement', kind: 'string' },
     { name: 'size', attr: 'size', kind: 'string' },
+    { name: 'type', attr: 'type', kind: 'string' },
+    { name: 'tail', attr: 'tail', kind: 'string' },
     { name: 'content', attr: 'content', kind: 'string' },
     { name: 'openDelay', attr: 'open-delay', kind: 'string' },
     { name: 'closeDelay', attr: 'close-delay', kind: 'string' },

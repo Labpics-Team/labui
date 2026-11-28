@@ -19,6 +19,8 @@
  */
 
 // Behaviors seam — the cross-renderer contract.
+export { rendererOwnedForm } from './behaviors/native-form.js';
+export { numberInputValidationMessage } from './components/number-input/validation.js';
 export type {
   Machine,
   MachineBaseProps,
@@ -61,6 +63,7 @@ export {
 // Component axis types — the SINGLE source of truth for the public API shape, so
 // the Lit element and the native React renderer never drift (core-CONTRACT §3).
 // Type-only: importing these pulls NO Lit runtime into the React bundle.
+export type { LabPlacement } from './placement.js';
 export type {
   LabButtonHtmlType,
   LabButtonKind,
@@ -106,7 +109,7 @@ export type {
   LabNumberInputSize,
   LabNumberInputType,
 } from './components/number-input/lab-number-input.js';
-export type { LabSliderOrientation, LabSliderSize } from './components/slider/lab-slider.js';
+export type { LabSliderOrientation, LabSliderSize, LabSliderVariant } from './components/slider/contract.js';
 export {
   type FieldA11yInput,
   type FieldControlAria,
@@ -140,9 +143,12 @@ export type {
 } from './components/select/lab-select.js';
 export type {
   LabMenuItem,
+  LabMenuGroup,
+  LabMenuCheckedChange,
   LabMenuPlacement,
   LabMenuSize,
 } from './components/menu/lab-menu.js';
+export type { LabDockItem, LabDockState } from './components/dock/contract.js';
 
 // Combobox — the COMPOUND + POSITIONED listbox (the Select canon) FUSED with the
 // form-field a11y seam (the Input canon): a text input that NARROWS a positioned
@@ -158,7 +164,7 @@ export type {
   LabComboboxSize,
   LabComboboxType,
 } from './components/combobox/lab-combobox.js';
-export { filterComboboxItems } from './components/combobox/lab-combobox.js';
+export { filterComboboxItems, comboboxValueText } from './components/combobox/lab-combobox.js';
 
 // Advanced form inputs — both machine-driven, both REUSE the SHARED `field-a11y` helper
 // for the label / helper / error association (not a second implementation):
@@ -186,3 +192,16 @@ export { tagsInputTranslations } from './components/tags-input/lab-tags-input.js
 export const PACKAGE_NAME = '@labpics/ui-core';
 
 export type { LabChipMode, LabChipSize } from './components/chip/contract.js';
+export type {
+  LabDataTableAlign, LabDataTableCell, LabDataTableColumn, LabDataTableLevel,
+  LabDataTableRow, LabDataTableSize, LabDataTableSort, LabDataTableTranslations, LabDataTableValue,
+} from './components/data-table/contract.js';
+
+export type { LabAlertTone, LabAlertPriority, LabAlertStackCount } from './components/alert/contract.js';
+export type { LabTimelineItem, LabTimelineStatus, LabTimelineOrientation } from './components/timeline/contract.js';
+export type { LabChatDirection, LabChatContentKind, LabChatDelivery, LabChatQuote, LabChatMediaItem, LabChatAttachment, LabChatAttachmentKind, LabChatMediaAction, LabChatMediaLabels } from './components/chat-bubble/contract.js';
+export type { LabCalendarMessages, LabCalendarSize, LabDateChangeDetails, LabDateFocusDetails, LabDateSelectionMode, LabDateValue } from './components/calendar/contract.js';
+export type { LabFileLimits, LabFileRejection, LabFileChangeDetails, LabFileUploadMessages } from './components/file-upload/contract.js';
+export type { LabColorFormat, LabColorView, LabColorChangeDetails, LabColorPickerMessages } from './components/color-picker/contract.js';
+export type { LabDragButtonState, LabDragConfirmDetails } from './components/drag-button/contract.js';
+export type * from './components/charts/contract.js';

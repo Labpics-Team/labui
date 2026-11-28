@@ -45,8 +45,11 @@ import {
 } from '@labpics/ui-core';
 import { tagsInputTranslations } from '@labpics/ui-core/tags-input';
 import * as tagsInputMachine from '@zag-js/tags-input';
-import { type ReactNode, useId } from 'react';
+import { rendererOwnedForm } from '@labpics/ui-core';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { useZag } from './use-zag.js';
+import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
+import '@labpics/ui-core/control-geometry.css';
 import './tags-input.css';
 
 export type { LabFieldSize as LabTagsInputSize, LabFieldType as LabTagsInputType };
@@ -54,7 +57,8 @@ export type { LabFieldSize as LabTagsInputSize, LabFieldType as LabTagsInputType
 type TagsInputSchema = SchemaOf<tagsInputMachine.Service>;
 type TagsInputApi = tagsInputMachine.Api;
 
-const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> = tagsInputMachine;
+const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> =
+  rendererOwnedForm(tagsInputMachine);
 
 export interface TagsInputProps {
   /** Visible label text — rendered into a real `<label htmlFor>` (accessible name). */
@@ -95,6 +99,8 @@ export interface TagsInputProps {
   invalid?: boolean;
   /** Native form field name (rides the machine's hidden input). */
   name?: string;
+  /** Associate with a form outside this component subtree. */
+  form?: string;
   /** Fires when the machine updates the tag value(s) (machine is source of truth). */
   onValueChange?: (value: string[]) => void;
   /** Fires when the typed input value changes. */
@@ -132,9 +138,15 @@ export function TagsInput({
   required = false,
   invalid = false,
   name,
+  form,
   onValueChange,
   onInputValueChange,
 }: TagsInputProps): ReactNode {
+  const nativeInput = useRef<HTMLInputElement>(null);
+  const resettingForm = useRef(false);
+  const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
+  const [, refreshForm] = useState(0);
+  const initialValue = useRef(defaultValue ?? []);
   const baseId = useId();
   const ids = fieldPartIds(baseId);
   const hasHelper = helper != null && helper !== '';
@@ -158,18 +170,61 @@ export function TagsInput({
     placeholder,
     value,
     defaultValue,
-    disabled,
+    disabled: disabled || fieldsetDisabled,
     readOnly,
     invalid,
     required,
     name,
+    form,
     // Shared chip-control accessible names — identical to the Lit element (one rule, two
     // renderers), so the delete trigger and edit input announce the same.
     translations: tagsInputTranslations as tagsInputMachine.IntlTranslations,
-    onValueChange: onValueChange ? (details) => onValueChange(details.value) : undefined,
+    onValueChange: (details) => {
+      if (!resettingForm.current) onValueChange?.(details.value);
+      refreshForm((revision) => revision + 1);
+    },
     onInputValueChange: onInputValueChange
-      ? (details) => onInputValueChange(details.inputValue)
+      ? (details) => {
+          if (!resettingForm.current) onInputValueChange(details.inputValue);
+        }
       : undefined,
+  });
+
+  useNativeForm(
+    nativeInput,
+    () => {
+      resettingForm.current = true;
+      try {
+        if (value === undefined) {
+          api.setValue(initialValue.current);
+          api.setInputValue('');
+        }
+      } finally {
+        queueMicrotask(() =>
+          queueMicrotask(() => {
+            resettingForm.current = false;
+          }),
+        );
+      }
+      refreshForm((revision) => revision + 1);
+    },
+    setFieldsetDisabled,
+  );
+  useClientLayoutEffect(() => {
+    const native = nativeInput.current;
+    if (!native) return;
+    native.value = api.valueAsString;
+    native.required = false;
+    const visible = native.parentElement?.querySelector<HTMLInputElement>('.lab-tags-input-input');
+    visible?.setCustomValidity(
+      invalid
+        ? typeof error === 'string' && error
+          ? error
+          : 'Invalid value.'
+        : required && !api.value.length
+          ? 'Add at least one tag.'
+          : '',
+    );
   });
 
   return (
@@ -181,7 +236,7 @@ export function TagsInput({
       data-size={size}
       data-label-hidden={labelHidden || undefined}
       data-readonly={readOnly || undefined}
-      data-disabled={disabled || undefined}
+      data-disabled={disabled || fieldsetDisabled || undefined}
       data-required={required || undefined}
       data-invalid={invalid || undefined}
     >
@@ -203,8 +258,13 @@ export function TagsInput({
             // Индекс здесь честен: список целиком машинный, строится заново из
             // api.value; чипы без локального состояния; пропсы машины несут
             // {index, value} независимо от key.
-            // biome-ignore lint/suspicious/noArrayIndexKey: значение не уникально при allow-duplicates — индекс единственный корректный ключ
-            <span key={index} {...api.getItemProps(itemProps)} className="lab-tags-input-item">
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: значение не уникально при allow-duplicates — индекс единственный корректный ключ
+              key={index}
+              {...api.getItemProps(itemProps)}
+              className="lab-tags-input-item"
+              data-lab-optical=""
+            >
               <span {...api.getItemPreviewProps(itemProps)} className="lab-tags-input-item-preview">
                 <span {...api.getItemTextProps(itemProps)} className="lab-tags-input-item-text">
                   {tagValue}
@@ -222,9 +282,11 @@ export function TagsInput({
         })}
         <input
           {...api.getInputProps()}
+          form={form}
           {...ariaProps(fieldAria)}
           className="lab-tags-input-input"
         />
+        <input {...api.getHiddenInputProps()} ref={nativeInput} />
       </div>
       {hasHelper ? (
         <span id={ids.helper} className="lab-field-helper">

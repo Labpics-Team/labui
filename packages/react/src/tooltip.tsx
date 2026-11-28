@@ -1,51 +1,42 @@
-/**
- * <Tooltip> — the native-React twin of the Lit `<lab-tooltip>` (ADR-0001), and
- * the React half of the positioned-overlay canon.
- *
- * Same axes, same `@zag-js/tooltip` machine through the SAME Behaviors seam — here
- * via `useZag` instead of the Lit `ZagController`. The machine owns the open
- * lifecycle (hover/focus + openDelay/closeDelay), Escape-to-dismiss, `role="tooltip"`
- * + `aria-describedby`, and the DYNAMIC POSITIONING (Zag popper / Floating UI). The
- * component only spreads prop-getters onto native elements and paints with the SAME
- * `--lab-*` roles, so parity is CSS, not a second behaviour implementation.
- *
- * ── The overlay canon (React half) ───────────────────────────────────────────
- * The floating layer renders into a `createPortal` at `document.body`. That is the
- * idiomatic React escape hatch from ancestor `overflow:hidden` and stacking
- * contexts — the same guarantee the Lit twin gets from `strategy:'fixed'` inside
- * its shadow root. The portal is gated on a `mounted` flag so the server and the
- * first hydration pass emit NOTHING for it: a tooltip is client-only, so there is
- * no SSR markup to mismatch. The positioning config (`strategy:'fixed'`,
- * placement) is identical to the Lit element's — one machine, two renderers.
- *
- * Client Component: a tooltip is interactive (open state, positioning). It renders
- * as a leaf under a Server Component shell — never a `'use client'` page (dive-next P1).
- *
- * The axis types come from @labpics/ui-core (type-only — no Lit runtime), so the
- * Lit and React APIs share ONE source of truth and cannot drift.
- */
+/** Tooltip shares Zag state and accepts one real trigger button. */
 'use client';
 
 import type { MachineModule, SchemaOf } from '@labpics/ui-core';
-import type { LabTooltipPlacement, LabTooltipSize } from '@labpics/ui-core/tooltip';
+import { nativeOverlayModule } from '@labpics/ui-core/dialog/shared';
+import type {
+  LabTooltipPlacement,
+  LabTooltipSize,
+  LabTooltipTail,
+  LabTooltipType,
+} from '@labpics/ui-core/tooltip';
+import { tooltipArrowTipStyle, tooltipGutter } from '@labpics/ui-core/tooltip/contract';
+import { tooltipProfile } from '@labpics/ui-tokens';
 import * as tooltipMachine from '@zag-js/tooltip';
-import { type ReactNode, useEffect, useId, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { type ReactNode, useId } from 'react';
+import { type ModalTrigger, useModalTrigger } from './components/modal-trigger.js';
+import { useNativePopover } from './components/native-overlay.js';
 import { useZag } from './use-zag.js';
-import './tooltip.css';
+import '@labpics/ui-core/tooltip.css';
 
 type TooltipSchema = SchemaOf<tooltipMachine.Service>;
 type TooltipApi = tooltipMachine.Api;
 
-const tooltipModule: MachineModule<TooltipSchema, TooltipApi> = tooltipMachine;
+const tooltipModule: MachineModule<TooltipSchema, TooltipApi> = nativeOverlayModule(tooltipMachine);
 
 export interface TooltipProps {
+  /** Explicit open controls state; omit it for local state. */
+  open?: boolean;
+  defaultOpen?: boolean;
+  /** Bind an existing Button through its props/ref instead of wrapping it. */
+  trigger?: ModalTrigger;
   /** The tooltip body — text or rich content (parity with the Lit `content`/slot). */
   content?: ReactNode;
   /** Where the floating layer sits relative to the trigger. */
   placement?: LabTooltipPlacement;
   /** Control size — drives content padding, font-size and max-width. */
   size?: LabTooltipSize;
+  type?: LabTooltipType;
+  tail?: LabTooltipTail;
   /** Delay in ms before the tooltip opens on hover/focus. */
   openDelay?: number;
   /** Delay in ms before the tooltip closes. */
@@ -64,34 +55,67 @@ export function Tooltip({
   content,
   placement = 'bottom',
   size = 'm',
+  type = 'inverted',
+  tail = 'chevron',
   openDelay = 400,
   closeDelay = 150,
   disabled = false,
   arrow = true,
   onOpenChange,
+  open,
+  defaultOpen,
+  trigger: customTrigger,
   children,
 }: TooltipProps): ReactNode {
+  const { triggerEl, contentRef, renderTrigger } = useModalTrigger(
+    'Tooltip',
+    customTrigger,
+    children,
+    'tooltip',
+  );
   const api = useZag(tooltipModule, {
     id: useId(),
+    open,
+    defaultOpen: open === undefined ? defaultOpen : undefined,
+    interactive: true,
     openDelay,
     closeDelay,
     disabled,
-    positioning: { placement, strategy: 'fixed' },
+    positioning: {
+      placement,
+      strategy: 'fixed',
+      getAnchorElement: triggerEl,
+      gutter: tooltipGutter(arrow, tail),
+      arrowPadding: tooltipProfile.tailPadding,
+    },
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
   });
 
-  // Overlays are client-only: gate the body portal on mount so SSR/first hydration
-  // emit nothing for the floating layer (no markup to mismatch).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const positionerRef = useNativePopover(api.open, () => api.setOpen(false));
 
   const floating = (
-    <div {...api.getPositionerProps()} className="lab-tooltip-positioner">
-      <div {...api.getContentProps()} className="lab-tooltip-content" data-size={size}>
+    <div
+      {...api.getPositionerProps()}
+      {...{ popover: 'manual' }}
+      ref={positionerRef}
+      className="lab-tooltip-positioner lab-native-popover"
+    >
+      <div
+        {...api.getContentProps()}
+        ref={contentRef}
+        className="lab-tooltip-content"
+        data-size={size}
+        data-type={type}
+        data-tail={tail}
+      >
         {content}
         {arrow && (
-          <span {...api.getArrowProps()} className="lab-tooltip-arrow">
-            <span {...api.getArrowTipProps()} className="lab-tooltip-arrow-tip" />
+          <span {...api.getArrowProps()} className="lab-tooltip-arrow" aria-hidden="true">
+            <span
+              {...api.getArrowTipProps()}
+              style={{ ...api.getArrowTipProps().style, ...tooltipArrowTipStyle }}
+              className="lab-tooltip-arrow-tip"
+            />
           </span>
         )}
       </div>
@@ -100,10 +124,8 @@ export function Tooltip({
 
   return (
     <>
-      <button type="button" {...api.getTriggerProps()} className="lab-tooltip-trigger">
-        {children}
-      </button>
-      {mounted && createPortal(floating, document.body)}
+      {renderTrigger(api.getTriggerProps())}
+      {floating}
     </>
   );
 }

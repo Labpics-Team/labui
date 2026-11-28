@@ -25,7 +25,7 @@
     [key: string]: unknown;
   }
 
-  let { open, message, duration, actionLabel, notificationKey, onLabAction, onLabError, onLabOpenChange, children, slots, ...rest }: Props = $props();
+  let { open: labInput0, message: labInput1, duration: labInput2, actionLabel: labInput3, notificationKey: labInput4, onLabAction: labInput5, onLabError: labInput6, onLabOpenChange: labInput7, children: labInput8, slots: labInput9, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'open', attr: 'open', kind: 'boolean' },
@@ -36,16 +36,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-snackbar', {
-    specs, props: { open, message, duration, actionLabel, notificationKey }, attributes: rest,
+    specs, props: { open: labInput0, message: labInput1, duration: labInput2, actionLabel: labInput3, notificationKey: labInput4 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput9 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'lab-action': onLabAction, 'lab-error': onLabError, 'lab-open-change': onLabOpenChange }));
+  $effect(() => forwardEvents(el, { 'lab-action': labInput5, 'lab-error': labInput6, 'lab-open-change': labInput7 }));
 </script>
 
-<lab-snackbar bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { open, message, duration, actionLabel, notificationKey } } }}>
+<lab-snackbar bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { open: labInput0, message: labInput1, duration: labInput2, actionLabel: labInput3, notificationKey: labInput4 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

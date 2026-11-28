@@ -1,7 +1,7 @@
 {
   "name": "@labpics/ui-react",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "description": "React-компоненты Lab UI: DOM-рендеринг с общими типами и поведением из @labpics/ui-core.",
   "license": "MIT",
   "type": "module",
@@ -31,12 +31,18 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
-  "sideEffects": ["**/*.css"],
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
     "@labpics/ui-core": "workspace:*",
@@ -44,8 +50,11 @@
     "@labpics/ui-shadow": "workspace:*",
     "@labpics/ui-tokens": "workspace:*",
     "@zag-js/accordion": "1.41.2",
+    "@zag-js/color-picker": "1.41.2",
     "@zag-js/combobox": "1.41.2",
+    "@zag-js/date-picker": "1.41.2",
     "@zag-js/dialog": "1.41.2",
+    "@zag-js/file-upload": "1.41.2",
     "@zag-js/menu": "1.41.2",
     "@zag-js/number-input": "1.41.2",
     "@zag-js/pagination": "1.41.2",
@@ -70,6 +79,24 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "tsup": "8.3.6",
-    "typescript": "5.7.3"
+    "typescript": "5.8.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "react",
+    "optional": true
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

@@ -90,6 +90,7 @@ export class LabCheckbox extends LabElement {
     ::slotted([slot='label-start']) { min-inline-size: 0; overflow-wrap: anywhere; }
     ::slotted([slot='icon']) { inline-size: 100%; block-size: 100%; }
     .lab-selection-label-start:has(slot:empty) { display: contents; }
+    .lab-checkbox-label > span[data-empty] { display: contents; }
   `,
   ];
   private get input(): HTMLInputElement | null {
@@ -235,7 +236,7 @@ export class LabCheckbox extends LabElement {
       <input id=${`${this.uid}-input`} type="checkbox" ?checked=${checked} aria-checked=${mixed ? 'mixed' : String(checked)} ?disabled=${disabled} ?required=${this.required}
         name=${this.name || nothing} value=${this.value} aria-labelledby=${labels || nothing} aria-label=${labels ? nothing : accessibleName || nothing}
         aria-describedby=${this.hasDescription ? `${this.uid}-description` : nothing} @change=${this.onChange} />
-      <span class="lab-selection-label lab-checkbox-label" part="label"><span id=${`${this.uid}-label`}><slot @slotchange=${this.onSlotChange}></slot></span>
+      <span class="lab-selection-label lab-checkbox-label" part="label"><span id=${`${this.uid}-label`} ?data-empty=${!this.hasEnd}><slot @slotchange=${this.onSlotChange}></slot></span>
         <span class="lab-selection-description" id=${`${this.uid}-description`}><slot name="description" @slotchange=${this.onSlotChange}></slot></span></span>
     </label>`;
   }

@@ -1,0 +1,237 @@
+'use client';
+import {
+  type LabFileChangeDetails,
+  type LabFileLimits,
+  type LabFileRejection,
+  type LabFileUploadMessages,
+  acceptedFileValue,
+  fileChangeHandlers,
+  fileErrorText,
+  fileLimitsValid,
+  fileUploadKey,
+  fileUploadMessages,
+  syncFileInput,
+} from '@labpics/ui-core/file-upload/contract';
+import * as fileUpload from '@zag-js/file-upload';
+import type { CSSProperties, ReactNode } from 'react';
+import { useId, useRef, useState } from 'react';
+import { Button } from './button.js';
+import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
+import { useZag } from './use-zag.js';
+import '@labpics/ui-core/file-upload.css';
+
+export interface FileUploadProps extends LabFileLimits {
+  value?: readonly File[];
+  defaultValue?: readonly File[];
+  onValueChange?: (details: LabFileChangeDetails) => void;
+  label?: string;
+  description?: string;
+  locale?: string;
+  messages?: Partial<LabFileUploadMessages>;
+  name?: string;
+  form?: string;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  error?: string;
+  allowDrop?: boolean;
+  id?: string;
+  className?: string;
+  style?: CSSProperties;
+}
+export function FileUpload({
+  value,
+  defaultValue = [],
+  onValueChange,
+  accept = '',
+  maxFiles = 1,
+  minFileSize = 0,
+  maxFileSize = Number.POSITIVE_INFINITY,
+  label = 'Files',
+  description = '',
+  locale = 'en-US',
+  messages = {},
+  name,
+  form,
+  disabled = false,
+  readOnly = false,
+  required = false,
+  invalid = false,
+  error = '',
+  allowDrop = true,
+  id,
+  className,
+  style,
+}: FileUploadProps): ReactNode {
+  const generated = useId();
+  const machineId = id || generated;
+  const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const initial = useRef(defaultValue);
+  const [local, setLocal] = useState<readonly File[]>(() => [...defaultValue]);
+  const [rejections, setRejections] = useState<LabFileRejection[]>([]);
+  const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
+  const [, setRevision] = useState(0);
+  const limits = { accept, maxFiles, minFileSize, maxFileSize };
+  const effectiveDisabled = disabled || fieldsetDisabled || !fileLimitsValid(limits);
+  const files = acceptedFileValue(value ?? local, limits);
+  const text = fileUploadMessages(locale, messages);
+  const labelId = `${machineId}:label`;
+  const descriptionId = `${machineId}:description`;
+  const latest = useRef({ files, commit: (_detail: LabFileChangeDetails) => {} });
+  latest.current = {
+    files,
+    commit: (detail) => {
+      if (effectiveDisabled || readOnly) return;
+      setRejections(detail.rejectedFiles);
+      if (value === undefined) setLocal(detail.value);
+      setRevision((current) => current + 1);
+      onValueChange?.(detail);
+    },
+  };
+  const [changes] = useState(() =>
+    fileChangeHandlers(
+      () => latest.current.files,
+      (detail) => latest.current.commit(detail),
+    ),
+  );
+  const api = useZag(fileUpload, {
+    id: machineId,
+    ...limits,
+    name,
+    acceptedFiles: files,
+    allowDrop,
+    preventDocumentDrop: false,
+    disabled: effectiveDisabled,
+    readOnly,
+    required: required && !readOnly,
+    locale,
+    translations: { dropzone: label, deleteFile: (file) => `${text.remove} ${file.name}` },
+    ...changes,
+  });
+  useNativeForm(
+    input,
+    () => {
+      if (value === undefined) setLocal(initial.current);
+      setRejections([]);
+      setRevision((current) => current + 1);
+    },
+    setFieldsetDisabled,
+  );
+  useClientLayoutEffect(() => {
+    if (!input.current) return;
+    syncFileInput(input.current, files);
+    input.current.setCustomValidity(
+      effectiveDisabled || readOnly
+        ? ''
+        : invalid
+          ? error || text.invalid
+          : required && !files.length
+            ? text.required
+            : '',
+    );
+  });
+  const { role: _dropRole, ...dropProps } = api.getDropzoneProps({ disableClick: true });
+  return (
+    <div
+      id={id}
+      className={className}
+      style={style}
+      data-lab-file-upload=""
+      data-disabled={effectiveDisabled || undefined}
+    >
+      <input
+        {...api.getHiddenInputProps()}
+        ref={input}
+        form={form}
+        name={files.length ? name : undefined}
+        className="lab-file-input"
+        disabled={effectiveDisabled}
+        onClick={(event) => {
+          event.stopPropagation();
+          if (readOnly) event.preventDefault();
+        }}
+        onFocus={() => trigger.current?.focus()}
+      />
+      <fieldset
+        {...dropProps}
+        className="lab-file-zone"
+        aria-label={undefined}
+        onDrop={(event) => {
+          if (!allowDrop || effectiveDisabled || readOnly) return;
+          event.preventDefault();
+          event.stopPropagation();
+          api.setClipboardFiles(event.dataTransfer);
+          dropProps.onDragLeave?.(event);
+        }}
+        aria-labelledby={labelId}
+        aria-describedby={descriptionId}
+        data-invalid={invalid || undefined}
+      >
+        <h3 className="lab-file-label" id={labelId}>
+          {label}
+          {required ? ' *' : ''}
+        </h3>
+        <p className="lab-file-description" id={descriptionId}>
+          {description || text.drop}
+        </p>
+        <Button
+          ref={trigger}
+          type="neutral"
+          kind="border"
+          disabled={effectiveDisabled || readOnly}
+          onClick={() => api.openFilePicker()}
+        >
+          {text.choose}
+        </Button>
+      </fieldset>
+      <ul className="lab-file-list" aria-label={label}>
+        {files.map((file) => (
+          <li key={fileUploadKey(file)} className="lab-file-item">
+            <div className="lab-file-info">
+              <span className="lab-file-name">{file.name}</span>
+              <span className="lab-file-size">{api.getFileSize(file)}</span>
+            </div>
+            <Button
+              type="neutral"
+              kind="ghost"
+              size="s"
+              aria-label={`${text.remove} ${file.name}`}
+              disabled={effectiveDisabled || readOnly}
+              onClick={() => api.deleteFile(file)}
+            >
+              {text.remove}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {files.length ? (
+        <Button
+          type="neutral"
+          kind="ghost"
+          size="s"
+          disabled={effectiveDisabled || readOnly}
+          onClick={() => api.clearFiles()}
+        >
+          {text.clear}
+        </Button>
+      ) : (
+        <p className="lab-file-empty">{text.empty}</p>
+      )}
+      <output className="lab-file-errors">
+        {rejections.map((rejection) => (
+          <span key={fileUploadKey(rejection.file)} className="lab-file-rejection">
+            {rejection.file.name}:{' '}
+            {rejection.errors.map((code) => fileErrorText(code, text)).join(' ')}
+          </span>
+        ))}
+      </output>
+      {invalid && (
+        <p className="lab-file-errors" role="alert">
+          {error || text.invalid}
+        </p>
+      )}
+    </div>
+  );
+}

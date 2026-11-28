@@ -19,6 +19,7 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
+import '@labpics/ui-core/control-geometry.css';
 import '@labpics/ui-core/input.css';
 
 export type { LabFieldSize as LabInputSize, LabFieldType as LabInputType };
@@ -141,7 +142,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       data-required={required || undefined}
       data-invalid={invalid || undefined}
     >
-      <div className="lab-input-frame">
+      <div className="lab-input-frame" data-lab-optical="">
         <label id={ids.label} className="lab-field-label" htmlFor={ids.control}>
           <span className="lab-field-label-text">{label}</span>
           {required ? (

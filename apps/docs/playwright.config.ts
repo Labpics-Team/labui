@@ -12,6 +12,7 @@ const SMOKE_SPECS = [
   'material-lifecycle.spec.ts',
   'material-first-paint.spec.ts',
   'button.spec.ts',
+  'optical-*.spec.ts',
   'input.spec.ts',
   'experience.spec.ts',
   'kbd.spec.ts',
@@ -19,6 +20,13 @@ const SMOKE_SPECS = [
   'selection.spec.ts',
   'progress-author.spec.ts',
   'pin-input.spec.ts',
+  'compositions.spec.ts',
+  'calendar.spec.ts',
+  'data-table.spec.ts',
+  'navigation.spec.ts',
+  'file-upload.spec.ts',
+  'color-picker.spec.ts',
+  'chat-parts.spec.ts',
 ];
 
 const smoke = process.env.E2E_SMOKE === '1';
@@ -52,7 +60,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: /material-lifecycle\.spec\.ts$/,
+      testMatch: /(?:material-lifecycle|optical-[\w-]+)\.spec\.ts$/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

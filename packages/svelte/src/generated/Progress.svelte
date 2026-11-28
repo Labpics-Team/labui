@@ -24,7 +24,7 @@
     [key: string]: unknown;
   }
 
-  let { size, variant, value, min, max, label, showValueText, children, slots, ...rest }: Props = $props();
+  let { size: labInput0, variant: labInput1, value: labInput2, min: labInput3, max: labInput4, label: labInput5, showValueText: labInput6, children: labInput7, slots: labInput8, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'size', attr: 'size', kind: 'string' },
@@ -37,16 +37,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-progress', {
-    specs, props: { size, variant, value, min, max, label, showValueText }, attributes: rest,
+    specs, props: { size: labInput0, variant: labInput1, value: labInput2, min: labInput3, max: labInput4, label: labInput5, showValueText: labInput6 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput8 });
+
 
   let el: HTMLElement | undefined = $state();
 
   $effect(() => forwardEvents(el, {  }));
 </script>
 
-<lab-progress bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size, variant, value, min, max, label, showValueText } } }}>
+<lab-progress bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size: labInput0, variant: labInput1, value: labInput2, min: labInput3, max: labInput4, label: labInput5, showValueText: labInput6 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

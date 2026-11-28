@@ -1,14 +1,4 @@
-/*
- * `lab-tooltip` documentation config — the FIRST positioned-overlay page, the
- * reference every later overlay (Popover, Menu, Select, Dialog) follows.
- *
- * The states matrix and live example render REAL `<lab-tooltip>` elements. A
- * tooltip's surface is hidden until the machine opens it on hover/focus, so the
- * grid shows the live TRIGGERS across placement and size; hovering or focusing any
- * cell genuinely opens the floating layer through the Zag machine (nothing is
- * faked, nothing is force-painted open — no misleading stop-gaps). The live
- * controls re-point the same axes the machine reads.
- */
+/** Live tooltip examples; slots remain in the consumer tree. */
 import '@labpics/ui-core/tooltip';
 import type { ComponentDoc } from '../template/component-doc.js';
 
@@ -74,7 +64,7 @@ export const tooltipDoc: ComponentDoc = {
       index: 2,
       name: 'Positioner',
       description:
-        'The Zag positioner. Floating UI writes the computed --x / --y onto it each frame and mirrors the content z-index into --z-index. It uses position:fixed so the surface escapes overflow:hidden and stacking ancestors without a portal.',
+        'The Zag positioner. Floating UI writes the computed --x / --y onto it each frame and mirrors the content z-index into --z-index. It uses fixed positioning inside the native top layer, preserving local theme inheritance.',
     },
     {
       index: 3,
@@ -140,6 +130,24 @@ export const tooltipDoc: ComponentDoc = {
   api: {
     props: [
       {
+        name: 'open',
+        type: 'boolean | null',
+        default: 'null (Lit); undefined (React)',
+        description:
+          'Explicit Boolean controls visibility. Omit it for local state; open-change proposes a change and never overwrites a controlled value.',
+      },
+      {
+        name: 'defaultOpen',
+        type: 'boolean',
+        default: 'false',
+        description: 'Initial visibility for local state; default-open in HTML.',
+      },
+      {
+        name: 'currentOpen',
+        type: 'boolean (read-only, Lit)',
+        description: 'The accepted current visibility.',
+      },
+      {
         name: 'placement',
         type: "Placement ('top' | 'right' | 'bottom' | 'left' (+ '-start' | '-end'))",
         default: "'bottom'",
@@ -185,10 +193,15 @@ export const tooltipDoc: ComponentDoc = {
       {
         name: 'open-change',
         description:
-          'CustomEvent<{ open: boolean }> fired when the Zag machine opens or closes the tooltip. The machine is the source of truth.',
+          'CustomEvent<{ open: boolean }> requests a visibility change. Local mode applies it; controlled mode waits for the consumer to update open.',
       },
     ],
     slots: [
+      {
+        name: 'trigger',
+        description:
+          'One native button with type="button", or one LabButton. React uses trigger={({props, ref}) => <Button {...props} ref={ref}>Open</Button>}. Forward both props and ref; keep the label noninteractive.',
+      },
       {
         name: '(default)',
         description: 'The trigger content — wrapped in the accessible trigger button.',

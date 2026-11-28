@@ -31,7 +31,7 @@
     [key: string]: unknown;
   }
 
-  let { type, size, checked, defaultChecked, controlled, disabled, required, icon, name, value, onCheckedChange, children, slots, iconOff, iconOn, labelStart, ...rest }: Props = $props();
+  let { type: labInput0, size: labInput1, checked: labInput2, defaultChecked: labInput3, controlled: labInput4, disabled: labInput5, required: labInput6, icon: labInput7, name: labInput8, value: labInput9, onCheckedChange: labInput10, children: labInput11, slots: labInput12, iconOff: labInput13, iconOn: labInput14, labelStart: labInput15, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'type', attr: 'type', kind: 'string' },
@@ -47,18 +47,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-switch', {
-    specs, props: { type, size, checked, defaultChecked, controlled, disabled, required, icon, name, value }, attributes: rest,
+    specs, props: { type: labInput0, size: labInput1, checked: labInput2, defaultChecked: labInput3, controlled: labInput4, disabled: labInput5, required: labInput6, icon: labInput7, name: labInput8, value: labInput9 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'icon-off': iconOff, 'icon-on': iconOn, 'label-start': labelStart, ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'icon-off': labInput13, 'icon-on': labInput14, 'label-start': labInput15, ...labInput12 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'checked-change': onCheckedChange }));
+  $effect(() => forwardEvents(el, { 'checked-change': labInput10 }));
 </script>
 
-<lab-switch bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type, size, checked, defaultChecked, controlled, disabled, required, icon, name, value } } }}>
+<lab-switch bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type: labInput0, size: labInput1, checked: labInput2, defaultChecked: labInput3, controlled: labInput4, disabled: labInput5, required: labInput6, icon: labInput7, name: labInput8, value: labInput9 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput11?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

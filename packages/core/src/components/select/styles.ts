@@ -37,6 +37,15 @@ const forcedColorsCss = `
 
 /** Dropdown and Multiselect share behavior; their authored compositions differ. */
 export const selectCss = `
+.lab-select-positioner[popover] {
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+}
 ${chipCss}
 ${sizes}
 [data-lab-select] { display: inline-flex; flex-direction: column; min-inline-size: 0; max-inline-size: 100%; gap: .25rem; font-family: var(--lab-font-family); color: var(--lab-${p.roles.label}); }
@@ -86,6 +95,18 @@ ${sizes}
 .lab-select-item[data-disabled] { color: var(--lab-label-quaternary); cursor: default; }
 .lab-select-item-text { overflow-wrap: anywhere; min-inline-size: 0; }
 .lab-select-item-indicator { flex: none; }
+[data-lab-select]:not([data-multiple]) .lab-select-trigger[data-lab-optical] {
+  --_lab-optical-height: max(var(--_select-height), calc(var(--_select-font) * var(--_select-line) + 2 * var(--_select-y)));
+  --_lab-optical-radius: var(--_select-radius);
+  --_lab-optical-inset: var(--_select-start);
+  --_lab-optical-icon: ${rem(g.viewBox)};
+  --_lab-optical-end-edge: var(--_lab-optical-icon-edge);
+  min-block-size: var(--_lab-optical-height);
+  min-inline-size: var(--_lab-optical-height);
+  padding-inline: var(--_lab-optical-text-edge) var(--_lab-optical-end-edge);
+  border-radius: var(--_lab-optical-used-radius);
+}
+[data-lab-select]:not([data-multiple]) .lab-select-leading:not([hidden]) { margin-inline-start: var(--_lab-optical-icon-shift); }
 ${stackCss}
 ${forcedColorsCss}
 `;

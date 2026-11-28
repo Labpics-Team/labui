@@ -11,7 +11,7 @@ import type { LabTabs } from '@labpics/ui-core/tabs';
 
 /** SSR-пропы <lab-tabs> (атрибуты/свойства), взяты из класса ядра (LabTabs). */
 export type TabsSsrProps = Partial<Pick<LabTabs, 'variant' | 'edge' | 'orientation' | 'size' | 'activationMode' | 'value' | 'defaultValue' | 'label' | 'dir' | 'items'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-tabs> — предрендеренные строки контента. */
+/** SSR-слоты <lab-tabs> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type TabsSsrSlots = { default?: string; dynamic?: Readonly<Record<string, string>> };
 
 /**

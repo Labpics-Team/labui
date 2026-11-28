@@ -10,7 +10,7 @@ import '@labpics/ui-core/popover';
 import type { LabPopover } from '@labpics/ui-core/popover';
 
 /** Пропы <lab-popover>, взятые прямо из класса ядра (LabPopover). */
-export type PopoverProps = Pick<LabPopover, 'placement' | 'size' | 'modal' | 'closable' | 'arrow' | 'heading' | 'description'>;
+export type PopoverProps = Pick<LabPopover, 'open' | 'defaultOpen' | 'placement' | 'size' | 'modal' | 'closable' | 'arrow' | 'heading' | 'description'>;
 
 /**
  * <Popover> — тонкая Vue-обёртка над <lab-popover>.
@@ -21,6 +21,8 @@ export const Popover: LabComponent<PopoverProps, 'open-change'> = createLabCompo
   'open-change'
 >('lab-popover', {
   specs: [
+      { name: 'open', attr: 'open', kind: 'prop' },
+      { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
       { name: 'placement', attr: 'placement', kind: 'string' },
       { name: 'size', attr: 'size', kind: 'string' },
       { name: 'modal', attr: 'modal', kind: 'boolean' },

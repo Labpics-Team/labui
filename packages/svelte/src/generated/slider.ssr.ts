@@ -10,8 +10,8 @@ import '@labpics/ui-core/slider';
 import type { LabSlider } from '@labpics/ui-core/slider';
 
 /** SSR-пропы <lab-slider> (атрибуты/свойства), взяты из класса ядра (LabSlider). */
-export type SliderSsrProps = Partial<Pick<LabSlider, 'size' | 'orientation' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'marks' | 'showValue' | 'readonly' | 'disabled' | 'invalid' | 'name'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-slider> — предрендеренные строки контента. */
+export type SliderSsrProps = Partial<Pick<LabSlider, 'size' | 'variant' | 'dir' | 'orientation' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'marks' | 'showValue' | 'readonly' | 'disabled' | 'invalid' | 'name'>> & { 'aria-label'?: string; 'form'?: string };
+/** SSR-слоты <lab-slider> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type SliderSsrSlots = Record<never, never>;
 
 /**
@@ -24,6 +24,8 @@ export function renderSlider(
 ): string {
   return renderToString(html`<lab-slider
       size=${ifDefined(props.size)}
+      variant=${ifDefined(props.variant)}
+      dir=${ifDefined(props.dir)}
       orientation=${ifDefined(props.orientation)}
       label=${ifDefined(props.label)}
       .labelHidden=${props.labelHidden === undefined ? noChange : props.labelHidden}

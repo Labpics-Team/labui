@@ -1,7 +1,7 @@
 /*
  * Consume the Lab UI --lab-* colour contract.
  *
- * @labui/colors is the generated Lab UI colour contract. The computation
+ * @labpics/ui-colors is the generated Lab UI colour contract. The computation
  * engine stays behind the build boundary; docs consume semantic CSS only.
  * The smoke test mutates --lab-label-primary and verifies the heading follows it.
  */
@@ -25,7 +25,7 @@ main {
 }
 
 h1[data-testid="title"] {
-  /* The token under test — comes from @labui/colors, never a literal hex. */
+  /* The token under test — comes from @labpics/ui-colors, never a literal hex. */
   color: var(--lab-label-primary);
   font-size: clamp(2rem, 6vw, 3.5rem);
   margin: 0;

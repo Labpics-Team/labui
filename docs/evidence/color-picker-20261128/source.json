@@ -1,0 +1,2641 @@
+{
+  "fileKey": "LuaiBd4anRi4DMZayKAnY2",
+  "page": "6387:6015",
+  "master": "6387:45035",
+  "measurements": {
+    "nodes": [
+      {
+        "id": "6389:44488",
+        "name": "Header control",
+        "x": 24,
+        "y": 24,
+        "width": 342,
+        "height": 24,
+        "cornerRadius": 0,
+        "itemSpacing": 59,
+        "layoutMode": "HORIZONTAL",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {},
+        "fills": [],
+        "strokes": []
+      },
+      {
+        "id": "6389:44490",
+        "name": "Colors",
+        "x": 24,
+        "y": 0,
+        "width": 294,
+        "height": 24,
+        "strokeWeight": 1,
+        "characters": "Colors",
+        "fontName": {
+          "family": "Geist",
+          "style": "Medium",
+          "variationSettings": {
+            "wght": 500
+          }
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 24
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "boundVariables": {
+          "fills": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6005:69"
+            }
+          ],
+          "letterSpacing": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1976"
+            }
+          ],
+          "fontSize": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1695"
+            }
+          ],
+          "fontFamily": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1578"
+            }
+          ],
+          "paragraphSpacing": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:2014:253"
+            }
+          ],
+          "lineHeight": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:2014:237"
+            }
+          ],
+          "fontWeight": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1605"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.062745101749897,
+              "g": 0.062745101749897,
+              "b": 0.07058823853731155
+            },
+            "opacity": 1,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6005:69"
+              }
+            }
+          }
+        ],
+        "strokes": []
+      },
+      {
+        "id": "6389:44492",
+        "name": "Segmented Control",
+        "x": 24,
+        "y": 64,
+        "width": 342,
+        "height": 40,
+        "cornerRadius": 9999,
+        "itemSpacing": 0,
+        "layoutMode": "HORIZONTAL",
+        "paddingLeft": 2,
+        "paddingRight": 2,
+        "paddingTop": 2,
+        "paddingBottom": 2,
+        "strokeWeight": 0,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1413"
+          },
+          "paddingLeft": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1243"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1243"
+          },
+          "paddingRight": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1243"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1243"
+          },
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "fills": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6006:58"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.47058823704719543,
+              "g": 0.47058823704719543,
+              "b": 0.501960813999176
+            },
+            "opacity": 0.07999999821186066,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6006:58"
+              }
+            }
+          }
+        ],
+        "strokes": []
+      },
+      {
+        "id": "6389:44493",
+        "name": "Color area",
+        "x": 24,
+        "y": 120,
+        "width": 342,
+        "height": 342,
+        "cornerRadius": 8,
+        "itemSpacing": 0,
+        "layoutMode": "NONE",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4033:1085"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 0.6666666865348816,
+              "b": 0
+            },
+            "opacity": 1,
+            "boundVariables": {}
+          },
+          {
+            "type": "GRADIENT_LINEAR",
+            "opacity": 1
+          },
+          {
+            "type": "GRADIENT_LINEAR",
+            "opacity": 1
+          },
+          {
+            "type": "GRADIENT_LINEAR",
+            "opacity": 1
+          },
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0,
+              "g": 0,
+              "b": 0
+            },
+            "opacity": 1,
+            "boundVariables": {}
+          }
+        ],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.47058823704719543,
+              "g": 0.47058823704719543,
+              "b": 0.501960813999176
+            },
+            "opacity": 0.1599999964237213,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:4033:1085"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6387:47660",
+        "name": "Knob",
+        "x": 318,
+        "y": 0,
+        "width": 24,
+        "height": 24,
+        "cornerRadius": 9999,
+        "itemSpacing": 0,
+        "layoutMode": "NONE",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 4,
+        "boundVariables": {
+          "width": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:856"
+          },
+          "height": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:856"
+          },
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6006:16"
+            }
+          ],
+          "effects": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:224"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:225"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:226"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:227"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2012"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2013"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:590"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:591"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:592"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:593"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4083:5499"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 0.6666666865348816,
+              "b": 0
+            },
+            "opacity": 1,
+            "boundVariables": {}
+          }
+        ],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1
+            },
+            "opacity": 1,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6006:16"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6389:44494",
+        "name": "Color Slider",
+        "x": 24,
+        "y": 478,
+        "width": 342,
+        "height": 52,
+        "cornerRadius": 0,
+        "itemSpacing": 8,
+        "layoutMode": "VERTICAL",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1245"
+          },
+          "paddingLeft": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingRight": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          }
+        },
+        "fills": [],
+        "strokes": []
+      },
+      {
+        "id": "6389:44495",
+        "name": "Title",
+        "x": 0,
+        "y": 0,
+        "width": 26,
+        "height": 12,
+        "strokeWeight": 0,
+        "characters": "Hue",
+        "fontName": {
+          "family": "Geist",
+          "style": "Medium",
+          "variationSettings": {
+            "wght": 500
+          }
+        },
+        "fontSize": 14,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 12
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "boundVariables": {
+          "fills": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6005:68"
+            }
+          ],
+          "letterSpacing": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1976"
+            }
+          ],
+          "fontSize": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6178:9036"
+            }
+          ],
+          "fontFamily": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1578"
+            }
+          ],
+          "paragraphSpacing": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1874"
+            }
+          ],
+          "lineHeight": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1788"
+            }
+          ],
+          "fontWeight": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1605"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.23529411852359772,
+              "g": 0.23529411852359772,
+              "b": 0.26274511218070984
+            },
+            "opacity": 0.7200000286102295,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6005:68"
+              }
+            }
+          }
+        ],
+        "strokes": []
+      },
+      {
+        "id": "6389:44496",
+        "name": "Slider and Text Field",
+        "x": 0,
+        "y": 20,
+        "width": 342,
+        "height": 32,
+        "cornerRadius": 0,
+        "itemSpacing": 12,
+        "layoutMode": "HORIZONTAL",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1408"
+          },
+          "paddingLeft": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingRight": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          }
+        },
+        "fills": [],
+        "strokes": []
+      },
+      {
+        "id": "6389:44497",
+        "name": "Slider",
+        "x": 0,
+        "y": 0,
+        "width": 250,
+        "height": 32,
+        "cornerRadius": 9999,
+        "itemSpacing": 0,
+        "layoutMode": "NONE",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "height": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:860"
+          },
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4033:1085"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "GRADIENT_LINEAR",
+            "opacity": 1
+          }
+        ],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.47058823704719543,
+              "g": 0.47058823704719543,
+              "b": 0.501960813999176
+            },
+            "opacity": 0.1599999964237213,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:4033:1085"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6389:44498",
+        "name": "Knob",
+        "x": 17,
+        "y": 4,
+        "width": 24,
+        "height": 24,
+        "cornerRadius": 9999,
+        "itemSpacing": 0,
+        "layoutMode": "NONE",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 4,
+        "boundVariables": {
+          "width": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:856"
+          },
+          "height": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:856"
+          },
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6006:16"
+            }
+          ],
+          "effects": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:224"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:225"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:226"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:227"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2012"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2013"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:590"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:591"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:592"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:593"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4083:5499"
+            }
+          ]
+        },
+        "fills": [],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1
+            },
+            "opacity": 1,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6006:16"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6389:44499",
+        "name": "Percentage",
+        "x": 262,
+        "y": 0,
+        "width": 80,
+        "height": 32,
+        "cornerRadius": 8,
+        "itemSpacing": 0,
+        "layoutMode": "HORIZONTAL",
+        "paddingLeft": 12,
+        "paddingRight": 12,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 0,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingLeft": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1246"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingRight": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1246"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "height": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:860"
+          },
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "minWidth": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:876"
+          },
+          "fills": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6006:58"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.47058823704719543,
+              "g": 0.47058823704719543,
+              "b": 0.501960813999176
+            },
+            "opacity": 0.07999999821186066,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6006:58"
+              }
+            }
+          }
+        ],
+        "strokes": []
+      },
+      {
+        "id": "6389:44500",
+        "name": "100%",
+        "x": 12,
+        "y": 4,
+        "width": 56,
+        "height": 24,
+        "strokeWeight": 0,
+        "characters": "35°",
+        "fontName": {
+          "family": "Geist",
+          "style": "Medium",
+          "variationSettings": {
+            "wght": 500
+          }
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 24
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "boundVariables": {
+          "fills": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6005:69"
+            }
+          ],
+          "letterSpacing": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1976"
+            }
+          ],
+          "fontSize": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1695"
+            }
+          ],
+          "fontFamily": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1578"
+            }
+          ],
+          "paragraphSpacing": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:2014:253"
+            }
+          ],
+          "lineHeight": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:2014:237"
+            }
+          ],
+          "fontWeight": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:90:1605"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.062745101749897,
+              "g": 0.062745101749897,
+              "b": 0.07058823853731155
+            },
+            "opacity": 1,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6005:69"
+              }
+            }
+          }
+        ],
+        "strokes": []
+      },
+      {
+        "id": "6389:44501",
+        "name": "Color Slider",
+        "x": 24,
+        "y": 546,
+        "width": 342,
+        "height": 52,
+        "cornerRadius": 0,
+        "itemSpacing": 8,
+        "layoutMode": "VERTICAL",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1245"
+          },
+          "paddingLeft": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingRight": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          }
+        },
+        "fills": [],
+        "strokes": []
+      },
+      {
+        "id": "6389:44509",
+        "name": "Text Field",
+        "x": 24,
+        "y": 630,
+        "width": 342,
+        "height": 48,
+        "cornerRadius": 0,
+        "itemSpacing": 8,
+        "layoutMode": "HORIZONTAL",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1403"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          }
+        },
+        "fills": [],
+        "strokes": []
+      },
+      {
+        "id": "6389:44510",
+        "name": "Dropdown",
+        "x": 0,
+        "y": 8,
+        "width": 97,
+        "height": 32,
+        "cornerRadius": 9999,
+        "itemSpacing": 8,
+        "layoutMode": "HORIZONTAL",
+        "paddingLeft": 12,
+        "paddingRight": 8,
+        "paddingTop": 8,
+        "paddingBottom": 8,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1403"
+          },
+          "paddingLeft": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1246"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1245"
+          },
+          "paddingRight": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1245"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1245"
+          },
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1317"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4033:1085"
+            }
+          ]
+        },
+        "fills": [],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.47058823704719543,
+              "g": 0.47058823704719543,
+              "b": 0.501960813999176
+            },
+            "opacity": 0.1599999964237213,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:4033:1085"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6389:44643",
+        "name": "Input",
+        "x": 0,
+        "y": 0,
+        "width": 76.33333587646484,
+        "height": 48,
+        "cornerRadius": 0,
+        "itemSpacing": 8,
+        "layoutMode": "VERTICAL",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1245"
+          },
+          "paddingLeft": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingRight": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1240"
+          },
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1268"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1268"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1268"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1268"
+          }
+        },
+        "fills": [],
+        "strokes": []
+      },
+      {
+        "id": "6387:45481",
+        "name": "Grid",
+        "x": 24,
+        "y": 120,
+        "width": 342,
+        "height": 285,
+        "cornerRadius": 8,
+        "itemSpacing": 0,
+        "layoutMode": "GRID",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4033:1085"
+            }
+          ]
+        },
+        "fills": [],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.47058823704719543,
+              "g": 0.47058823704719543,
+              "b": 0.501960813999176
+            },
+            "opacity": 0.1599999964237213,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:4033:1085"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6387:46472",
+        "name": "Color",
+        "x": 0,
+        "y": 0,
+        "width": 28.5,
+        "height": 28.5,
+        "cornerRadius": 0,
+        "itemSpacing": 0,
+        "layoutMode": "NONE",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {},
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1
+            },
+            "opacity": 1,
+            "boundVariables": {}
+          }
+        ],
+        "strokes": []
+      },
+      {
+        "id": "6387:46473",
+        "name": "Color",
+        "x": 0,
+        "y": 0,
+        "width": 28.5,
+        "height": 28.5,
+        "cornerRadius": 0,
+        "strokeWeight": 1,
+        "boundVariables": {},
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1
+            },
+            "opacity": 1,
+            "boundVariables": {}
+          }
+        ],
+        "strokes": []
+      },
+      {
+        "id": "6387:47688",
+        "name": "Selected color",
+        "x": 197.75,
+        "y": 140.75,
+        "width": 32,
+        "height": 32,
+        "cornerRadius": 8,
+        "strokeWeight": 4,
+        "boundVariables": {
+          "width": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:860"
+          },
+          "height": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:860"
+          },
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:6006:16"
+            }
+          ],
+          "effects": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:224"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:225"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:226"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4027:227"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2012"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4044:2013"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:590"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:591"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:592"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4081:593"
+            },
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4083:5499"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 0.6666666865348816,
+              "b": 0.003921568859368563
+            },
+            "opacity": 1,
+            "boundVariables": {}
+          }
+        ],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 1,
+              "g": 1,
+              "b": 1
+            },
+            "opacity": 1,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:6006:16"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6390:51595",
+        "name": "Color controls",
+        "x": 24,
+        "y": 120,
+        "width": 342,
+        "height": 360,
+        "cornerRadius": 0,
+        "itemSpacing": 16,
+        "layoutMode": "VERTICAL",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 8,
+        "paddingBottom": 8,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "itemSpacing": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1406"
+          },
+          "paddingTop": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1245"
+          },
+          "paddingBottom": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1245"
+          }
+        },
+        "fills": [],
+        "strokes": []
+      },
+      {
+        "id": "6390:48472",
+        "name": "Lightness graph",
+        "x": 0,
+        "y": 0,
+        "width": 342,
+        "height": 165,
+        "cornerRadius": 8,
+        "itemSpacing": 0,
+        "layoutMode": "NONE",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4033:1085"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "IMAGE",
+            "opacity": 1
+          }
+        ],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.47058823704719543,
+              "g": 0.47058823704719543,
+              "b": 0.501960813999176
+            },
+            "opacity": 0.1599999964237213,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:4033:1085"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "6390:48549",
+        "name": "Chroma graph",
+        "x": 0,
+        "y": 176.9998779296875,
+        "width": 342,
+        "height": 165,
+        "cornerRadius": 8,
+        "itemSpacing": 0,
+        "layoutMode": "NONE",
+        "paddingLeft": 0,
+        "paddingRight": 0,
+        "paddingTop": 0,
+        "paddingBottom": 0,
+        "strokeWeight": 1,
+        "boundVariables": {
+          "topLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "topRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomLeftRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "bottomRightRadius": {
+            "type": "VARIABLE_ALIAS",
+            "id": "VariableID:4004:1271"
+          },
+          "strokes": [
+            {
+              "type": "VARIABLE_ALIAS",
+              "id": "VariableID:4033:1085"
+            }
+          ]
+        },
+        "fills": [
+          {
+            "type": "IMAGE",
+            "opacity": 1
+          }
+        ],
+        "strokes": [
+          {
+            "type": "SOLID",
+            "color": {
+              "r": 0.47058823704719543,
+              "g": 0.47058823704719543,
+              "b": 0.501960813999176
+            },
+            "opacity": 0.1599999964237213,
+            "boundVariables": {
+              "color": {
+                "type": "VARIABLE_ALIAS",
+                "id": "VariableID:4033:1085"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "palette": [
+      {
+        "id": "6387:46473",
+        "color": {
+          "r": 1,
+          "g": 1,
+          "b": 1
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46475",
+        "color": {
+          "r": 0.9215686321258545,
+          "g": 0.9215686321258545,
+          "b": 0.9215686321258545
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46477",
+        "color": {
+          "r": 0.8381409049034119,
+          "g": 0.8381409049034119,
+          "b": 0.8381409049034119
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46479",
+        "color": {
+          "r": 0.7607843279838562,
+          "g": 0.7607843279838562,
+          "b": 0.7607843279838562
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46481",
+        "color": {
+          "r": 0.6784313917160034,
+          "g": 0.6784313917160034,
+          "b": 0.6784313917160034
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46483",
+        "color": {
+          "r": 0.6000000238418579,
+          "g": 0.6000000238418579,
+          "b": 0.6000000238418579
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46485",
+        "color": {
+          "r": 0.5215686559677124,
+          "g": 0.5215686559677124,
+          "b": 0.5215686559677124
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46487",
+        "color": {
+          "r": 0.43921568989753723,
+          "g": 0.43921568989753723,
+          "b": 0.43921568989753723
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46489",
+        "color": {
+          "r": 0.3607843220233917,
+          "g": 0.3607843220233917,
+          "b": 0.3607843220233917
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46491",
+        "color": {
+          "r": 0.27843138575553894,
+          "g": 0.27843138575553894,
+          "b": 0.27843138575553894
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46493",
+        "color": {
+          "r": 0.20000000298023224,
+          "g": 0.20000000298023224,
+          "b": 0.20000000298023224
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46495",
+        "color": {
+          "r": 0,
+          "g": 0,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46497",
+        "color": {
+          "r": 0.003921568859368563,
+          "g": 0.21568627655506134,
+          "b": 0.2862745225429535
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46499",
+        "color": {
+          "r": 0,
+          "g": 0.10980392247438431,
+          "b": 0.3450980484485626
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46501",
+        "color": {
+          "r": 0.06666667014360428,
+          "g": 0.01568627543747425,
+          "b": 0.23137255012989044
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46503",
+        "color": {
+          "r": 0.18039216101169586,
+          "g": 0.019607843831181526,
+          "b": 0.239215686917305
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46505",
+        "color": {
+          "r": 0.23137255012989044,
+          "g": 0.0313725508749485,
+          "b": 0.10196078568696976
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46507",
+        "color": {
+          "r": 0.3607843220233917,
+          "g": 0.027450980618596077,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46509",
+        "color": {
+          "r": 0.3529411852359772,
+          "g": 0.10196078568696976,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46511",
+        "color": {
+          "r": 0.3450980484485626,
+          "g": 0.20000000298023224,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46513",
+        "color": {
+          "r": 0.3333333432674408,
+          "g": 0.239215686917305,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46515",
+        "color": {
+          "r": 0.4000000059604645,
+          "g": 0.3803921639919281,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46517",
+        "color": {
+          "r": 0.30980393290519714,
+          "g": 0.3333333432674408,
+          "b": 0.01568627543747425
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46519",
+        "color": {
+          "r": 0.1411764770746231,
+          "g": 0.24313725531101227,
+          "b": 0.05098039284348488
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46521",
+        "color": {
+          "r": 0,
+          "g": 0.3019607961177826,
+          "b": 0.3960784375667572
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46523",
+        "color": {
+          "r": 0.003921568859368563,
+          "g": 0.18431372940540314,
+          "b": 0.48235294222831726
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46525",
+        "color": {
+          "r": 0.09803921729326248,
+          "g": 0.03529411926865578,
+          "b": 0.32549020648002625
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46527",
+        "color": {
+          "r": 0.2705882489681244,
+          "g": 0.054901961237192154,
+          "b": 0.3490196168422699
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46529",
+        "color": {
+          "r": 0.3294117748737335,
+          "g": 0.062745101749897,
+          "b": 0.16078431904315948
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46531",
+        "color": {
+          "r": 0.5137255191802979,
+          "g": 0.06666667014360428,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46533",
+        "color": {
+          "r": 0.48235294222831726,
+          "g": 0.16078431904315948,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46535",
+        "color": {
+          "r": 0.47843137383461,
+          "g": 0.2862745225429535,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46537",
+        "color": {
+          "r": 0.47058823704719543,
+          "g": 0.3450980484485626,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46539",
+        "color": {
+          "r": 0.5490196347236633,
+          "g": 0.5215686559677124,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46541",
+        "color": {
+          "r": 0.43529412150382996,
+          "g": 0.4627451002597809,
+          "b": 0.0235294122248888
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46543",
+        "color": {
+          "r": 0.2235294133424759,
+          "g": 0.33725491166114807,
+          "b": 0.09803921729326248
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46545",
+        "color": {
+          "r": 0,
+          "g": 0.4313725531101227,
+          "b": 0.5568627715110779
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46547",
+        "color": {
+          "r": 0,
+          "g": 0.25882354378700256,
+          "b": 0.6627451181411743
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46549",
+        "color": {
+          "r": 0.1725490242242813,
+          "g": 0.027450980618596077,
+          "b": 0.46666666865348816
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46551",
+        "color": {
+          "r": 0.3803921639919281,
+          "g": 0.0941176488995552,
+          "b": 0.48627451062202454
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46553",
+        "color": {
+          "r": 0.4745098054409027,
+          "g": 0.09803921729326248,
+          "b": 0.239215686917305
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46555",
+        "color": {
+          "r": 0.7058823704719543,
+          "g": 0.10196078568696976,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46557",
+        "color": {
+          "r": 0.6784313917160034,
+          "g": 0.24705882370471954,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46559",
+        "color": {
+          "r": 0.6627451181411743,
+          "g": 0.40784314274787903,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46561",
+        "color": {
+          "r": 0.6470588445663452,
+          "g": 0.48235294222831726,
+          "b": 0.003921568859368563
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46563",
+        "color": {
+          "r": 0.772549033164978,
+          "g": 0.7372549176216125,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46565",
+        "color": {
+          "r": 0.6078431606292725,
+          "g": 0.6431372761726379,
+          "b": 0.05882352963089943
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46567",
+        "color": {
+          "r": 0.30588236451148987,
+          "g": 0.47843137383461,
+          "b": 0.1568627506494522
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46569",
+        "color": {
+          "r": 0,
+          "g": 0.5490196347236633,
+          "b": 0.7058823704719543
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46571",
+        "color": {
+          "r": 0.003921568859368563,
+          "g": 0.33725491166114807,
+          "b": 0.8392156958580017
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46573",
+        "color": {
+          "r": 0.21568627655506134,
+          "g": 0.10196078568696976,
+          "b": 0.5803921818733215
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46575",
+        "color": {
+          "r": 0.47843137383461,
+          "g": 0.125490203499794,
+          "b": 0.6196078658103943
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46577",
+        "color": {
+          "r": 0.6000000238418579,
+          "g": 0.1411764770746231,
+          "b": 0.30980393290519714
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46579",
+        "color": {
+          "r": 0.886274516582489,
+          "g": 0.1411764770746231,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46581",
+        "color": {
+          "r": 0.8549019694328308,
+          "g": 0.3176470696926117,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46583",
+        "color": {
+          "r": 0.8274509906768799,
+          "g": 0.5098039507865906,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46585",
+        "color": {
+          "r": 0.8196078538894653,
+          "g": 0.615686297416687,
+          "b": 0.003921568859368563
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46587",
+        "color": {
+          "r": 0.9607843160629272,
+          "g": 0.9254902005195618,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46589",
+        "color": {
+          "r": 0.7647058963775635,
+          "g": 0.8196078538894653,
+          "b": 0.08627451211214066
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46591",
+        "color": {
+          "r": 0.3960784375667572,
+          "g": 0.615686297416687,
+          "b": 0.20392157137393951
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46593",
+        "color": {
+          "r": 0,
+          "g": 0.6313725709915161,
+          "b": 0.8470588326454163
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46595",
+        "color": {
+          "r": 0,
+          "g": 0.3803921639919281,
+          "b": 0.9960784316062927
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46597",
+        "color": {
+          "r": 0.3019607961177826,
+          "g": 0.12941177189350128,
+          "b": 0.6941176652908325
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46599",
+        "color": {
+          "r": 0.5960784554481506,
+          "g": 0.16470588743686676,
+          "b": 0.7411764860153198
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46601",
+        "color": {
+          "r": 0.7254902124404907,
+          "g": 0.1764705926179886,
+          "b": 0.364705890417099
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46603",
+        "color": {
+          "r": 1,
+          "g": 0.24313725531101227,
+          "b": 0.08235294371843338
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46605",
+        "color": {
+          "r": 1,
+          "g": 0.4156862795352936,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46607",
+        "color": {
+          "r": 1,
+          "g": 0.6666666865348816,
+          "b": 0.003921568859368563
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46609",
+        "color": {
+          "r": 0.9960784316062927,
+          "g": 0.7803921699523926,
+          "b": 0
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46611",
+        "color": {
+          "r": 0.9921568632125854,
+          "g": 0.9843137264251709,
+          "b": 0.25882354378700256
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46613",
+        "color": {
+          "r": 0.8549019694328308,
+          "g": 0.9254902005195618,
+          "b": 0.21568627655506134
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46615",
+        "color": {
+          "r": 0.46666666865348816,
+          "g": 0.7333333492279053,
+          "b": 0.2549019753932953
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46617",
+        "color": {
+          "r": 0.01568627543747425,
+          "g": 0.7803921699523926,
+          "b": 0.9882352948188782
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46619",
+        "color": {
+          "r": 0.23137255012989044,
+          "g": 0.5254902243614197,
+          "b": 0.9960784316062927
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46621",
+        "color": {
+          "r": 0.3686274588108063,
+          "g": 0.18431372940540314,
+          "b": 0.9215686321258545
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46623",
+        "color": {
+          "r": 0.7450980544090271,
+          "g": 0.2235294133424759,
+          "b": 0.9529411792755127
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46625",
+        "color": {
+          "r": 0.9019607901573181,
+          "g": 0.23137255012989044,
+          "b": 0.47843137383461
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46627",
+        "color": {
+          "r": 1,
+          "g": 0.3803921639919281,
+          "b": 0.3176470696926117
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46629",
+        "color": {
+          "r": 1,
+          "g": 0.5254902243614197,
+          "b": 0.2823529541492462
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46631",
+        "color": {
+          "r": 0.9960784316062927,
+          "g": 0.7058823704719543,
+          "b": 0.24705882370471954
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46633",
+        "color": {
+          "r": 0.9960784316062927,
+          "g": 0.7960784435272217,
+          "b": 0.24313725531101227
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46635",
+        "color": {
+          "r": 1,
+          "g": 0.9686274528503418,
+          "b": 0.42352941632270813
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46637",
+        "color": {
+          "r": 0.8941176533699036,
+          "g": 0.9372549057006836,
+          "b": 0.3960784375667572
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46639",
+        "color": {
+          "r": 0.5882353186607361,
+          "g": 0.8274509906768799,
+          "b": 0.37254902720451355
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46641",
+        "color": {
+          "r": 0.32156863808631897,
+          "g": 0.8392156958580017,
+          "b": 0.9882352948188782
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46643",
+        "color": {
+          "r": 0.45490196347236633,
+          "g": 0.6509804129600525,
+          "b": 1
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46645",
+        "color": {
+          "r": 0.5254902243614197,
+          "g": 0.30980393290519714,
+          "b": 0.9960784316062927
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46647",
+        "color": {
+          "r": 0.8235294222831726,
+          "g": 0.34117648005485535,
+          "b": 0.9960784316062927
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46649",
+        "color": {
+          "r": 0.9333333373069763,
+          "g": 0.4431372582912445,
+          "b": 0.615686297416687
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46651",
+        "color": {
+          "r": 1,
+          "g": 0.5490196347236633,
+          "b": 0.5098039507865906
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46653",
+        "color": {
+          "r": 1,
+          "g": 0.6431372761726379,
+          "b": 0.4901960790157318
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46655",
+        "color": {
+          "r": 1,
+          "g": 0.7803921699523926,
+          "b": 0.4627451002597809
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46657",
+        "color": {
+          "r": 1,
+          "g": 0.8509804010391235,
+          "b": 0.46666666865348816
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46659",
+        "color": {
+          "r": 1,
+          "g": 0.9764705896377563,
+          "b": 0.5764706134796143
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46661",
+        "color": {
+          "r": 0.9137254953384399,
+          "g": 0.9490196108818054,
+          "b": 0.5568627715110779
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46663",
+        "color": {
+          "r": 0.6941176652908325,
+          "g": 0.8666666746139526,
+          "b": 0.5411764979362488
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46665",
+        "color": {
+          "r": 0.572549045085907,
+          "g": 0.8901960849761963,
+          "b": 0.9921568632125854
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46667",
+        "color": {
+          "r": 0.6509804129600525,
+          "g": 0.7764706015586853,
+          "b": 1
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46669",
+        "color": {
+          "r": 0.6901960968971252,
+          "g": 0.5490196347236633,
+          "b": 0.9960784316062927
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46671",
+        "color": {
+          "r": 0.886274516582489,
+          "g": 0.572549045085907,
+          "b": 0.9960784316062927
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46673",
+        "color": {
+          "r": 0.95686274766922,
+          "g": 0.6431372761726379,
+          "b": 0.7529411911964417
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46675",
+        "color": {
+          "r": 1,
+          "g": 0.7098039388656616,
+          "b": 0.686274528503418
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46677",
+        "color": {
+          "r": 1,
+          "g": 0.772549033164978,
+          "b": 0.6705882549285889
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46679",
+        "color": {
+          "r": 1,
+          "g": 0.8509804010391235,
+          "b": 0.6549019813537598
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46681",
+        "color": {
+          "r": 0.9960784316062927,
+          "g": 0.8941176533699036,
+          "b": 0.658823549747467
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46683",
+        "color": {
+          "r": 1,
+          "g": 0.9843137264251709,
+          "b": 0.7254902124404907
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46685",
+        "color": {
+          "r": 0.9490196108818054,
+          "g": 0.9686274528503418,
+          "b": 0.7176470756530762
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46687",
+        "color": {
+          "r": 0.8039215803146362,
+          "g": 0.9098039269447327,
+          "b": 0.7098039388656616
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46689",
+        "color": {
+          "r": 0.7960784435272217,
+          "g": 0.9411764740943909,
+          "b": 1
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46691",
+        "color": {
+          "r": 0.8274509906768799,
+          "g": 0.8823529481887817,
+          "b": 1
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46693",
+        "color": {
+          "r": 0.8509804010391235,
+          "g": 0.7882353067398071,
+          "b": 0.9960784316062927
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46695",
+        "color": {
+          "r": 0.9372549057006836,
+          "g": 0.7921568751335144,
+          "b": 1
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46697",
+        "color": {
+          "r": 0.9764705896377563,
+          "g": 0.8274509906768799,
+          "b": 0.8823529481887817
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46699",
+        "color": {
+          "r": 1,
+          "g": 0.8588235378265381,
+          "b": 0.8470588326454163
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46701",
+        "color": {
+          "r": 1,
+          "g": 0.886274516582489,
+          "b": 0.8352941274642944
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46703",
+        "color": {
+          "r": 1,
+          "g": 0.9254902005195618,
+          "b": 0.8313725590705872
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46705",
+        "color": {
+          "r": 1,
+          "g": 0.9490196108818054,
+          "b": 0.8352941274642944
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46707",
+        "color": {
+          "r": 0.9960784316062927,
+          "g": 0.9882352948188782,
+          "b": 0.8666666746139526
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46709",
+        "color": {
+          "r": 0.9725490212440491,
+          "g": 0.9803921580314636,
+          "b": 0.8588235378265381
+        },
+        "opacity": 1
+      },
+      {
+        "id": "6387:46711",
+        "color": {
+          "r": 0.8745098114013672,
+          "g": 0.9333333373069763,
+          "b": 0.8313725590705872
+        },
+        "opacity": 1
+      }
+    ]
+  },
+  "assets": {
+    "icons": [
+      {
+        "id": "6389:44489",
+        "name": "eyedrop",
+        "width": 24,
+        "height": 24,
+        "svg": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M21.6117 2.39062C21.0429 1.82276 20.2728 1.50265 19.4691 1.5H19.4334C19.044 1.50293 18.6591 1.58435 18.3018 1.73939C17.9446 1.89442 17.6222 2.1199 17.3541 2.40234C17.3361 2.42078 17.3193 2.44035 17.3039 2.46094L14.7726 5.73094C14.5092 6.06375 14.1755 6.13781 13.9861 5.94844L13.897 5.85938C13.4748 5.43718 12.9022 5.2 12.3051 5.2C11.7081 5.2 11.1355 5.43718 10.7133 5.85938C10.2911 6.28157 10.0539 6.85418 10.0539 7.45125C10.0539 8.04832 10.2911 8.62093 10.7133 9.04313L11.1778 9.50766C11.1865 9.51636 11.1934 9.5267 11.1982 9.53808C11.2029 9.54947 11.2053 9.56166 11.2053 9.57398C11.2053 9.5863 11.2029 9.5985 11.1982 9.60989C11.1934 9.62127 11.1865 9.63161 11.1778 9.64031L2.75156 18.0647C2.53124 18.2836 2.19843 18.743 1.82109 20.2031C1.63077 20.9395 1.51593 21.5934 1.51124 21.6206C1.49236 21.7284 1.49731 21.8391 1.52573 21.9447C1.55414 22.0504 1.60535 22.1486 1.67575 22.2324C1.74614 22.3162 1.83403 22.3836 1.93323 22.4298C2.03243 22.476 2.14055 22.5 2.24999 22.5C2.29146 22.5001 2.33286 22.4966 2.37374 22.4897C2.40093 22.485 3.05062 22.3758 3.78609 22.1878C5.24249 21.8156 5.71031 21.4734 5.93531 21.2503L14.362 12.8227C14.3796 12.8052 14.4033 12.7954 14.4281 12.7954C14.4529 12.7954 14.4766 12.8052 14.4942 12.8227L14.9592 13.2877C15.3815 13.7098 15.9541 13.947 16.5513 13.947C17.1484 13.9469 17.721 13.7097 18.1432 13.2874C18.5654 12.8652 18.8025 12.2925 18.8025 11.6954C18.8025 11.0983 18.5652 10.5256 18.143 10.1034L18.0684 10.0312C17.8341 9.79688 17.9503 9.46359 18.2709 9.22781L21.5405 6.69938C21.5646 6.68004 21.5876 6.65938 21.6094 6.6375C21.8903 6.36258 22.1138 6.03448 22.2667 5.67233C22.4196 5.31019 22.4989 4.92123 22.5 4.52812C22.5012 4.13072 22.4233 3.73705 22.2707 3.37007C22.1182 3.00309 21.8942 2.67014 21.6117 2.39062ZM11.7553 13.3078C11.6184 13.4447 10.9969 13.6791 10.6589 13.3411C10.3209 13.0031 10.5539 12.3839 10.6912 12.2466L12.2381 10.6997C12.2468 10.691 12.2572 10.6841 12.2685 10.6793C12.2799 10.6746 12.2921 10.6722 12.3044 10.6722C12.3168 10.6722 12.329 10.6746 12.3403 10.6793C12.3517 10.6841 12.3621 10.691 12.3708 10.6997L13.3008 11.6292C13.3095 11.6379 13.3164 11.6483 13.3211 11.6596C13.3258 11.671 13.3283 11.6832 13.3283 11.6955C13.3283 11.7079 13.3258 11.7201 13.3211 11.7314C13.3164 11.7428 13.3095 11.7532 13.3008 11.7619L11.7553 13.3078Z\" fill=\"#1F6DED\"/>\n<path d=\"M22.4736 4.38062C22.4575 4.03672 22.3811 3.69801 22.2487 3.37939C22.1163 3.06072 21.9297 2.76771 21.6972 2.51367L21.5954 2.40747C21.0662 1.87916 20.3611 1.56692 19.6179 1.52783L19.4692 1.52344H19.4333C19.0471 1.52638 18.6655 1.60703 18.3112 1.76074C18.0012 1.89528 17.7175 2.08339 17.4733 2.31592L17.3708 2.41846C17.3536 2.43616 17.3373 2.45508 17.3225 2.47485V2.47559L14.7912 5.74512V5.74585C14.6573 5.91497 14.5037 6.01977 14.3576 6.05786C14.2292 6.09129 14.1057 6.07319 14.009 6L13.9694 5.96484L13.8801 5.87622C13.4623 5.4585 12.8961 5.2237 12.3054 5.22363C11.7145 5.22363 11.1477 5.45842 10.7299 5.87622C10.3123 6.29393 10.0774 6.86022 10.0773 7.45093C10.0773 8.04177 10.3121 8.60857 10.7299 9.02637L11.1943 9.49072L11.2199 9.52881C11.2258 9.54303 11.2287 9.55882 11.2287 9.57422C11.2287 9.58953 11.2258 9.60475 11.2199 9.6189L11.1943 9.65698L2.76777 18.0813C2.57883 18.2691 2.3014 18.6407 1.98261 19.7073L1.84345 20.209C1.74844 20.5767 1.67235 20.9238 1.61933 21.1824L1.53437 21.6248C1.5161 21.7292 1.52076 21.8366 1.54829 21.939C1.57581 22.0412 1.62526 22.1362 1.69331 22.2173C1.76149 22.2984 1.84699 22.3637 1.94306 22.4084C2.03917 22.4532 2.14393 22.4766 2.24995 22.4766L2.37007 22.4663L2.80952 22.3843C3.0669 22.333 3.41277 22.2591 3.77998 22.1653L4.28095 22.0276C5.34681 21.7104 5.72546 21.4252 5.91865 21.2336L14.3452 12.8064L14.3832 12.7808C14.3973 12.775 14.4125 12.772 14.4279 12.772C14.4589 12.772 14.4887 12.7846 14.5107 12.8064L14.9758 13.2708L15.1391 13.4194C15.5356 13.7442 16.0342 13.9234 16.5512 13.9233C17.1421 13.9233 17.7089 13.6886 18.1267 13.2708C18.5444 12.8529 18.7793 12.2862 18.7792 11.6953C18.7792 11.1045 18.5444 10.5376 18.1267 10.1199V10.1206L18.052 10.0481C17.9286 9.92473 17.8972 9.77385 17.9392 9.62402C17.9808 9.47541 18.0939 9.32867 18.257 9.20874L21.5258 6.68115L21.5925 6.62109H21.5932L21.695 6.51636C21.9263 6.26641 22.1123 5.97748 22.2451 5.66309C22.3967 5.30384 22.4754 4.91778 22.4765 4.52783L22.4736 4.38062ZM13.2993 11.6689L13.2839 11.6455L12.3544 10.7161C12.3479 10.7095 12.3395 10.7042 12.331 10.7007L12.3046 10.6956C12.2955 10.6956 12.286 10.6972 12.2775 10.7007L12.2548 10.7161L10.708 12.2629C10.6767 12.2942 10.6378 12.3559 10.6025 12.4373C10.5673 12.5182 10.536 12.6172 10.5197 12.7222C10.4871 12.9328 10.5143 13.1628 10.6757 13.3242C10.8371 13.4856 11.0674 13.5123 11.2785 13.4795C11.3837 13.4631 11.4831 13.4319 11.5642 13.3967C11.6457 13.3613 11.7072 13.3224 11.7385 13.2913L13.2839 11.7451L13.2993 11.7224C13.3028 11.7139 13.3051 11.7046 13.3051 11.6953C13.3051 11.6862 13.3027 11.6773 13.2993 11.6689ZM13.3425 11.7407L13.3176 11.7788L11.7722 13.3242C11.7349 13.3614 11.6671 13.4035 11.5832 13.4399C11.4987 13.4766 11.3953 13.5086 11.2858 13.5256C11.0676 13.5596 10.8185 13.5344 10.642 13.3579C10.4655 13.1814 10.4399 12.9326 10.4736 12.7148C10.4905 12.6057 10.5227 12.5032 10.5593 12.4189C10.5956 12.3353 10.637 12.2674 10.6743 12.23L12.2211 10.6831L12.2592 10.6575C12.2735 10.6516 12.2892 10.6487 12.3046 10.6487L12.3493 10.6575C12.3635 10.6634 12.3765 10.6722 12.3874 10.6831L13.3176 11.6125L13.3425 11.6506C13.3483 11.6648 13.352 11.68 13.352 11.6953C13.352 11.7107 13.3484 11.7265 13.3425 11.7407ZM22.519 4.67651C22.5009 5.02195 22.4231 5.36203 22.2883 5.6814C22.1342 6.04627 21.9085 6.37629 21.6254 6.65332L21.6262 6.65405C21.6038 6.67655 21.5799 6.6979 21.5551 6.71777H21.5544L18.2849 9.24609V9.24683C18.1273 9.36268 18.0219 9.50091 17.9838 9.63647C17.9463 9.77065 17.9741 9.90353 18.0849 10.0144L18.1589 10.0869H18.1596L18.3105 10.2539C18.6422 10.6587 18.8261 11.1674 18.8261 11.6953C18.8262 12.2986 18.5861 12.8771 18.1596 13.3037C17.733 13.7304 17.1545 13.9702 16.5512 13.9702C16.0234 13.9703 15.5146 13.7869 15.1098 13.4553L14.9428 13.3044L14.4777 12.8394C14.4646 12.8263 14.4465 12.8188 14.4279 12.8188C14.4188 12.8189 14.4099 12.8206 14.4016 12.824L14.3789 12.8394L5.95161 21.2666C5.75106 21.4655 5.36451 21.7537 4.29414 22.0723L3.7917 22.2107C3.42365 22.3048 3.07705 22.379 2.81904 22.4304L2.37739 22.5125L2.24995 22.5234C2.13708 22.5234 2.02559 22.4986 1.92329 22.4509C1.821 22.4033 1.73001 22.3337 1.65742 22.2473C1.58494 22.161 1.53215 22.0596 1.50288 21.9507C1.47362 21.8418 1.46879 21.7278 1.48823 21.6167L1.57319 21.1729C1.62634 20.9136 1.70281 20.5658 1.79804 20.1973L1.93794 19.6941C2.2579 18.6235 2.53825 18.2437 2.73481 18.0483L11.1613 9.62402L11.1767 9.60059C11.1801 9.59223 11.1818 9.58325 11.1818 9.57422C11.1818 9.56503 11.1802 9.55561 11.1767 9.54712L11.1613 9.52441L10.697 9.06006C10.2704 8.63347 10.0305 8.05421 10.0305 7.45093C10.0306 6.84776 10.2705 6.26904 10.697 5.84253C11.1235 5.41613 11.7022 5.17676 12.3054 5.17676C12.9085 5.17683 13.4872 5.41602 13.9138 5.84253L14.0024 5.93188L14.0368 5.96191C14.1209 6.0258 14.2292 6.04356 14.3459 6.01318C14.4797 5.97833 14.6245 5.87986 14.7539 5.71655L17.2851 2.44629C17.301 2.4251 17.3186 2.40522 17.3371 2.38623L17.4411 2.28223C17.6893 2.04589 17.9771 1.85427 18.2922 1.71753C18.6523 1.56124 19.0407 1.47952 19.4333 1.47656H19.4692L19.6208 1.48096C20.3754 1.52076 21.0911 1.83742 21.6284 2.37378L21.7324 2.48218C21.9683 2.74014 22.1582 3.03753 22.2927 3.36108C22.4463 3.73079 22.5245 4.12748 22.5234 4.52783L22.519 4.67651Z\" fill=\"#1F6DED\"/>\n</svg>\n"
+      },
+      {
+        "id": "6389:44491",
+        "name": "close",
+        "width": 24,
+        "height": 24,
+        "svg": "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M13.5909 12L18.0441 7.54687C18.2554 7.3359 18.3743 7.04962 18.3745 6.75099C18.3748 6.45237 18.2564 6.16587 18.0455 5.95453C17.8345 5.74319 17.5482 5.62431 17.2496 5.62404C16.951 5.62378 16.6645 5.74215 16.4531 5.95312L12 10.4062L7.54687 5.95312C7.33553 5.74178 7.04888 5.62305 6.75 5.62305C6.45111 5.62305 6.16447 5.74178 5.95312 5.95312C5.74178 6.16447 5.62305 6.45111 5.62305 6.75C5.62305 7.04888 5.74178 7.33553 5.95312 7.54687L10.4062 12L5.95312 16.4531C5.74178 16.6645 5.62305 16.9511 5.62305 17.25C5.62305 17.5489 5.74178 17.8355 5.95312 18.0469C6.16447 18.2582 6.45111 18.3769 6.75 18.3769C7.04888 18.3769 7.33553 18.2582 7.54687 18.0469L12 13.5937L16.4531 18.0469C16.6645 18.2582 16.9511 18.3769 17.25 18.3769C17.5489 18.3769 17.8355 18.2582 18.0469 18.0469C18.2582 17.8355 18.3769 17.5489 18.3769 17.25C18.3769 16.9511 18.2582 16.6645 18.0469 16.4531L13.5909 12Z\" fill=\"#3C3C43\" fill-opacity=\"0.72\"/>\n<path d=\"M5.59961 6.75024C5.59961 6.44514 5.72078 6.15226 5.93652 5.93652C6.15226 5.72078 6.44514 5.59961 6.75024 5.59961C7.0552 5.59967 7.34756 5.72092 7.56323 5.93652L11.9995 10.3728L16.4365 5.93652L16.5208 5.86035C16.7254 5.69289 16.9827 5.60013 17.2495 5.60034C17.5543 5.60061 17.8464 5.72233 18.0618 5.93799C18.2771 6.15372 18.3982 6.44615 18.3979 6.75098C18.3977 7.01762 18.3049 7.27466 18.1372 7.479L18.0603 7.56323L13.6233 11.9995L18.0632 16.4365L18.1401 16.5208C18.3078 16.7255 18.4001 16.9833 18.4001 17.2502C18.4001 17.5553 18.2789 17.8476 18.0632 18.0632C17.8476 18.2789 17.5553 18.4001 17.2502 18.4001C16.9451 18.4001 16.6523 18.279 16.4365 18.0632L11.9995 13.6262L7.56323 18.0632C7.34755 18.2789 7.05526 18.4001 6.75024 18.4001C6.44514 18.4001 6.15226 18.279 5.93652 18.0632C5.72092 17.8476 5.59967 17.5552 5.59961 17.2502C5.59961 16.9451 5.72078 16.6523 5.93652 16.4365L10.3728 11.9995L5.93652 7.56323C5.72092 7.34756 5.59967 7.0552 5.59961 6.75024ZM5.64648 6.75024C5.64655 7.04277 5.76267 7.32339 5.96948 7.53027L10.4395 12.0002L10.4226 12.0164L5.96948 16.4695C5.76253 16.6764 5.64648 16.9576 5.64648 17.2502C5.64655 17.5428 5.76267 17.8234 5.96948 18.0303C6.17643 18.2372 6.45757 18.3533 6.75024 18.3533C7.04283 18.3532 7.32338 18.2372 7.53027 18.0303L12.0002 13.5603L12.0164 13.5771L16.4695 18.0303C16.6764 18.2372 16.9576 18.3533 17.2502 18.3533C17.5428 18.3532 17.8234 18.2372 18.0303 18.0303C18.2372 17.8234 18.3532 17.5428 18.3533 17.2502C18.3533 16.9942 18.2644 16.7471 18.1035 16.5508L18.0303 16.4695L13.5581 12.0002L13.5742 11.9834L18.0273 7.53027L18.1006 7.44971C18.2616 7.25362 18.3508 7.00694 18.3511 6.75098C18.3513 6.45857 18.2354 6.17789 18.0288 5.97095C17.8222 5.76407 17.5419 5.64747 17.2495 5.64722C16.9938 5.647 16.7471 5.7358 16.5508 5.89624L16.4695 5.96948L12.0164 10.4226L12.0002 10.4395L7.53027 5.96948C7.32339 5.76267 7.04277 5.64655 6.75024 5.64648C6.45757 5.64648 6.17643 5.76253 5.96948 5.96948C5.76253 6.17643 5.64648 6.45757 5.64648 6.75024Z\" fill=\"#3C3C43\" fill-opacity=\"0.72\"/>\n</svg>\n"
+      }
+    ],
+    "variables": [
+      {
+        "id": "VariableID:6005:69",
+        "name": "Labels/Neutral/Primary"
+      },
+      {
+        "id": "VariableID:6005:68",
+        "name": "Labels/Neutral/Secondary"
+      },
+      {
+        "id": "VariableID:6006:58",
+        "name": "Fills/Neutral/Quaternary"
+      },
+      {
+        "id": "VariableID:4033:1085",
+        "name": "Border/Neutral/Base"
+      },
+      {
+        "id": "VariableID:6006:16",
+        "name": "Labels/Static/Light/Primary"
+      }
+    ]
+  }
+}

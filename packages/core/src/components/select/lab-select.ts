@@ -9,15 +9,15 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { PropTypes, SchemaOf } from '../../behaviors/types.js';
 import { LabElement } from '../../lit/lab-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
+import type { LabPlacement } from '../../placement.js';
+import { type NativePopover, mountNativePopover } from '../dialog/native.js';
 import { selectBehavior } from './behavior.js';
 import { selectCss } from './styles.js';
 
 /** Control size — drives trigger height and listbox font band. */
 export type LabSelectSize = 's' | 'm' | 'l';
 /** Where the listbox sits relative to the trigger (Zag popper placement). */
-export type LabSelectPlacement = NonNullable<
-  NonNullable<selectMachine.Props['positioning']>['placement']
->;
+export type LabSelectPlacement = LabPlacement;
 
 /**
  * One select option. The COMPOUND unit: the element renders one option per entry
@@ -50,6 +50,13 @@ type SelectApi = selectMachine.Api<PropTypes, LabSelectItem>;
 let selectInstanceSeq = 0;
 
 export class LabSelect extends LabElement {
+  private boundary?: NativePopover;
+
+  override disconnectedCallback(): void {
+    this.boundary?.dispose();
+    this.boundary = undefined;
+    super.disconnectedCallback();
+  }
   static formAssociated = true;
   static override properties = {
     size: { reflect: true },
@@ -336,6 +343,12 @@ export class LabSelect extends LabElement {
       const indicatorEl = itemEl.querySelector<HTMLElement>('.item-indicator');
       if (indicatorEl) this.machineCtl.spread(indicatorEl, api.getItemIndicatorProps({ item }));
     }
+    if (positioner) {
+      this.boundary ??= mountNativePopover(positioner, () => this.machineCtl.api.setOpen(false), {
+        interactive: true,
+      });
+      this.boundary.update(api.open);
+    }
   }
 
   /** Resolve the same accepted selection before and after the machine connects. */
@@ -361,7 +374,7 @@ export class LabSelect extends LabElement {
       ${!this.multiple ? caption : nothing}
       <div class="control lab-select-control" part="control">
         ${this.multiple ? caption : nothing}
-        <button class="trigger lab-select-trigger" type="button" part="trigger" ?disabled=${disabled} aria-label=${this.label || this.placeholder}>
+        <button class="trigger lab-select-trigger" ?data-lab-optical=${!this.multiple} type="button" part="trigger" ?disabled=${disabled} aria-label=${this.label || this.placeholder}>
           <span class="lab-select-value">
             ${!this.multiple ? html`<span class="lab-select-leading" aria-hidden="true"><slot name="leading" ></slot></span>` : nothing}
             <span class="value-text lab-select-value-text" part="value-text" ?hidden=${this.multiple && values.length > 0}>${this.valueText}</span>
@@ -388,7 +401,7 @@ export class LabSelect extends LabElement {
         }
         ${this.multiple ? html`<fieldset class="lab-select-outline" aria-hidden="true"><legend>${this.label}</legend></fieldset>` : nothing}
       </div>
-      <div class="positioner lab-select-positioner" part="positioner">
+      <div class="positioner lab-select-positioner" part="positioner" popover="manual">
         <ul class="content lab-select-content" part="content" hidden>
           ${repeat(
             this.items ?? [],

@@ -1,30 +1,25 @@
-/*
- * `lab-slider` documentation config — a MACHINE-DRIVEN value slider. It runs the
- * @zag-js/slider machine through the LabUI seam (the machine owns the value, min/max/
- * step, each thumb's role="slider" + aria-valuenow/valuemin/valuemax/valuetext,
- * Arrow/Home/End/PageUp-Down keyboard stepping, pointer drag + track-click, multi-thumb
- * collision, and a hidden input per thumb) AND reuses the SAME shared `field-a11y`
- * helper for the group label / helper / error association — so the matrix below
- * documents real ARIA, not a faked role.
- */
 import '@labpics/ui-core/slider';
 import type { ComponentDoc } from '../template/component-doc.js';
 
-/** Build a real `<lab-slider>` with the given attribute map applied. */
 function makeSlider(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
-  const el = document.createElement('lab-slider');
-  el.setAttribute('label', 'Volume');
-  el.setAttribute('default-value', '40');
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === false) continue;
-    if (value === true) {
-      el.setAttribute(key, '');
-    } else {
-      el.setAttribute(key, String(value));
-    }
+  const slider = document.createElement('lab-slider');
+  slider.setAttribute('label', 'Brightness');
+  slider.setAttribute('default-value', '25');
+  for (const [name, value] of Object.entries(attrs)) {
+    if (value !== false) slider.setAttribute(name, value === true ? '' : value);
   }
-  return el;
+  return slider;
 }
+
+const variants = [
+  { label: 'Linear', value: 'linear' },
+  { label: 'Circular', value: 'circular' },
+  { label: 'Large', value: 'large' },
+];
+const orientations = [
+  { label: 'Horizontal', value: 'horizontal' },
+  { label: 'Vertical', value: 'vertical' },
+];
 
 export const sliderDoc: ComponentDoc = {
   slug: 'slider',
@@ -32,28 +27,12 @@ export const sliderDoc: ComponentDoc = {
   tag: 'lab-slider',
   title: 'Slider',
   summary:
-    'A value slider: a track with a filled range and one or more draggable thumbs. Runs the @zag-js/slider machine through the LabUI seam (the machine owns the value, min/max/step, each thumb\'s role="slider" + aria-valuenow/valuemin/valuemax/valuetext, Arrow/Home/End/PageUp-Down keyboard stepping, pointer drag + track-click, multi-thumb collision, and a hidden input per thumb) and reuses the shared field-a11y helper for the group label/helper/error association.',
+    'Three author forms share one value contract: a linear rail, a clockwise ring, and a large filled track with an inset label. Choose one value or an ordered range; every thumb supports keyboard, native forms and controlled state.',
   status: { kind: 'stable' },
-
   statesMatrix: {
     axes: [
-      {
-        name: 'Size',
-        attribute: 'size',
-        options: [
-          { label: 'S', value: 's' },
-          { label: 'M', value: 'm' },
-          { label: 'L', value: 'l' },
-        ],
-      },
-      {
-        name: 'Orientation',
-        attribute: 'orientation',
-        options: [
-          { label: 'Horizontal', value: 'horizontal' },
-          { label: 'Vertical', value: 'vertical' },
-        ],
-      },
+      { name: 'Variant', attribute: 'variant', options: variants },
+      { name: 'Orientation', attribute: 'orientation', options: orientations },
       {
         name: 'State',
         attribute: 'disabled',
@@ -65,179 +44,163 @@ export const sliderDoc: ComponentDoc = {
     ],
     make: makeSlider,
   },
-
   anatomy: [
     {
       index: 1,
       name: 'Label',
       description:
-        "The group label — the Zag label part. The machine spreads htmlFor → the first thumb's hidden input, and each thumb's aria-labelledby → this label id, so the slider has an accessible name. The field-a11y helper adds aria-describedby → helper/error here.",
+        'Names every interactive thumb. Large places the visible label inside the track; its two painted copies are decorative and do not duplicate the accessible name.',
     },
     {
       index: 2,
-      name: 'Value text',
+      name: 'Track and range',
       description:
-        'An optional live readout (show-value) — the Zag valueText part, --lab-label-primary, tabular-nums so the number does not jitter as it changes.',
+        'Linear: 4px rail and 12px thumb at medium density. Circular: 96px ring, 4px stroke, starting at twelve o’clock. Large: 56px height, radius 16, a gradient active fill and a clipped label.',
     },
     {
       index: 3,
-      name: 'Track',
+      name: 'Thumb',
       description:
-        'The Zag track — the full rail the value runs along, --lab-fill-primary. The control reserves room around it so the thumb never clips at the ends.',
+        'The focusable slider with current value, neighboring bounds and helper/error descriptions. Circular retains the fixed origin marker for a single value; a range uses two interactive ends. Large uses the author’s 3×16 indicator and label mask.',
     },
     {
       index: 4,
-      name: 'Range',
+      name: 'Value and markers',
       description:
-        'The filled portion from the origin to the thumb — the Zag range part, --lab-fill-accent (--lab-fill-danger when invalid). The machine writes its inset, so it always matches the value.',
-    },
-    {
-      index: 5,
-      name: 'Thumb',
-      description:
-        'The draggable handle — the Zag thumb, role="slider" with aria-valuenow/valuemin/valuemax/valuetext/orientation. --lab-control-bg with a --lab-border-base ring; the focus ring is --lab-border-focus. A range slider renders one thumb per value, keyed by index.',
-    },
-    {
-      index: 6,
-      name: 'Markers',
-      description:
-        'Optional value markers along the track — the Zag marker-group + marker parts, keyed by value, --lab-border-strong.',
+        'Optional readout and value markers follow the accepted values. On a circular track the readout stays outside the ring.',
     },
   ],
-
   meaning: {
     purpose:
-      'A slider lets a user pick a value (or a range, with two thumbs) from a continuous span by dragging a thumb or stepping with the keyboard. The machine owns the value, the slider/thumb ARIA, keyboard stepping, drag and collision; the field owns the group label/helper/error association. Use it for a continuous, directly-manipulated value (volume, brightness, a price range) — not for a precise typed number (use Number Input) and not for a closed list (use Select).',
+      'Adjust a bounded quantity directly. The visual variant is independent of orientation: orientation chooses the linear axis and keyboard axis; Circular always paints clockwise from the top. Use Number Input when exact typed values are the primary task.',
     dos: [
-      'Give it a label so each thumb gets an accessible name (the machine wires aria-labelledby → the label).',
-      'Set min, max and step to bound the value; pass an array value with two entries for a range.',
-      'Let the machine own keyboard stepping (Arrow/Home/End/PageUp-Down), drag and collision — never re-implement them.',
+      'Supply an accessible label and meaningful min, max and step.',
+      'Pass value only when the application owns accepted values; accept a request by supplying the new value.',
+      'Use default-value for an uncontrolled form field. Reset restores its initial values without emitting a user change.',
+      'Use variant="large" for the authored large track; size="l" is only a linear density extension.',
     ],
     donts: [
-      "Don't hand-roll roving focus or aria-valuenow — the machine owns the thumb role + value ARIA.",
-      "Don't use it for a precise typed number; that is a Number Input.",
-      "Don't key thumbs by anything but their index — the machine keys its per-thumb getters by index.",
+      'Do not treat the Circular seam as a wrap: min and max are distinct values at the same top point.',
+      'Do not hide useful units in color alone; label the quantity and provide helper text.',
     ],
   },
-
   liveExample: {
-    make: () => makeSlider({ helper: 'Drag or use the arrow keys.', 'show-value': true }),
+    make: () =>
+      makeSlider({
+        variant: 'circular',
+        'show-value': true,
+        helper: 'Drag the thumb or use Arrow, Home and End keys.',
+      }),
     controls: [
+      { kind: 'select', label: 'Variant', attribute: 'variant', options: variants },
+      { kind: 'select', label: 'Orientation', attribute: 'orientation', options: orientations },
       { kind: 'toggle', label: 'Show value', attribute: 'show-value' },
-      { kind: 'toggle', label: 'Invalid', attribute: 'invalid' },
       { kind: 'toggle', label: 'Disabled', attribute: 'disabled' },
       { kind: 'toggle', label: 'Read-only', attribute: 'readonly' },
-      {
-        kind: 'select',
-        label: 'Size',
-        attribute: 'size',
-        options: [
-          { label: 'S', value: 's' },
-          { label: 'M', value: 'm' },
-          { label: 'L', value: 'l' },
-        ],
-      },
-      {
-        kind: 'select',
-        label: 'Orientation',
-        attribute: 'orientation',
-        options: [
-          { label: 'Horizontal', value: 'horizontal' },
-          { label: 'Vertical', value: 'vertical' },
-        ],
-      },
+      { kind: 'toggle', label: 'Invalid', attribute: 'invalid' },
     ],
   },
-
   api: {
     props: [
-      { name: 'size', type: "'s' | 'm' | 'l'", default: "'m'", description: 'Control size.' },
+      {
+        name: 'variant',
+        type: "'linear' | 'circular' | 'large'",
+        default: "'linear'",
+        description: 'Authored visual form. Independent from orientation.',
+      },
       {
         name: 'orientation',
         type: "'horizontal' | 'vertical'",
         default: "'horizontal'",
-        description: 'Slider orientation.',
+        description: 'Physical axis for Linear/Large and keyboard axis for all variants.',
+      },
+      {
+        name: 'size',
+        type: "'s' | 'm' | 'l'",
+        default: "'m'",
+        description:
+          'Linear density extension. Medium uses the author’s 4/12 geometry; Circular and Large retain their author dimensions.',
+      },
+      {
+        name: 'dir',
+        type: "'ltr' | 'rtl'",
+        default: "'ltr'",
+        description:
+          'Logical direction. Linear/Large mirror; Circular keeps its clockwise value projection.',
       },
       {
         name: 'label',
         type: 'string',
-        description: 'Group label — the thumbs’ accessible name (aria-labelledby).',
+        description: 'Required accessible name; also the inset label for Large.',
       },
       {
-        name: 'helper',
-        type: 'string',
-        description: 'Description below the control, linked via aria-describedby.',
-      },
-      {
-        name: 'error',
-        type: 'string',
-        description: 'Error message; announced + referenced only when invalid.',
+        name: 'label-hidden',
+        type: 'boolean',
+        default: 'false',
+        description: 'Hide visible labels while retaining the accessible name.',
       },
       {
         name: 'value',
         type: 'number[]',
         description:
-          'Controlled value(s) — a JS property; a JSON / comma attribute is parsed for HTML/SSR. Two entries make a range.',
+          'Controlled accepted values. HTML accepts a JSON array or comma-separated numbers.',
       },
       {
         name: 'default-value',
         type: 'number[]',
         default: '[50]',
-        description: 'Uncontrolled initial value(s), read once by the machine at init.',
+        description: 'Uncontrolled initial values, also restored by native form reset.',
       },
-      { name: 'min', type: 'number', default: '0', description: 'Minimum value.' },
-      { name: 'max', type: 'number', default: '100', description: 'Maximum value.' },
+      { name: 'min', type: 'number', default: '0', description: 'Minimum accepted value.' },
+      { name: 'max', type: 'number', default: '100', description: 'Maximum accepted value.' },
       {
         name: 'step',
         type: 'number',
         default: '1',
-        description: 'Amount the drag and Arrow keys move by.',
+        description: 'Positive step for pointer and keyboard requests.',
       },
-      {
-        name: 'marks',
-        type: 'number[]',
-        description: 'Value markers along the track (JSON / comma attribute or property).',
-      },
+      { name: 'marks', type: 'number[]', description: 'Optional value markers; not interactive.' },
       {
         name: 'show-value',
         type: 'boolean',
         default: 'false',
-        description: 'Show the live value readout above the control.',
+        description: 'Show the accepted values above the control.',
       },
+      { name: 'helper', type: 'string', description: 'Description linked to every thumb.' },
+      { name: 'error', type: 'string', description: 'Error description exposed when invalid.' },
       {
         name: 'invalid',
         type: 'boolean',
         default: 'false',
-        description: 'Drives aria-invalid / aria-errormessage and danger styling.',
+        description: 'Danger styling, ARIA error association and native form validity.',
       },
       {
         name: 'readonly',
         type: 'boolean',
         default: 'false',
-        description: 'Reads its value but cannot be changed.',
+        description: 'Retain focus and value while preventing changes.',
       },
       {
         name: 'disabled',
         type: 'boolean',
         default: 'false',
-        description: 'Non-interactive and dimmed.',
+        description: 'Remove editing actions and exclude the field from form data.',
       },
       {
         name: 'name',
         type: 'string',
-        description: 'Native form field name for the hidden input(s).',
+        description: 'Native form field name. Multiple values use name[].',
       },
     ],
     events: [
       {
         name: 'value-change',
         description:
-          'CustomEvent<ValueChangeDetails> fired as the machine changes the value. The machine is the source of truth.',
+          'A request containing { value: number[] }. Controlled callers may accept or refuse it.',
       },
       {
         name: 'value-change-end',
-        description:
-          'CustomEvent<ValueChangeDetails> fired when a change gesture ends (drag release / key commit).',
+        description: 'Accepted values when a completed pointer or keyboard gesture ends.',
       },
     ],
     slots: [],

@@ -78,7 +78,6 @@ export class LabSheet extends LabElement {
     }
     .lab-sheet-plane::backdrop { background: transparent; }
     .lab-sheet-plane:not([open]) { display: none; }
-    .lab-sheet-content { pointer-events: auto; }
   `,
   ];
 

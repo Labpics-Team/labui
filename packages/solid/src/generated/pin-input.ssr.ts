@@ -11,7 +11,7 @@ import type { LabPinInput } from '@labpics/ui-core/pin-input';
 
 /** SSR-пропы <lab-pin-input> (атрибуты/свойства), взяты из класса ядра (LabPinInput). */
 export type PinInputSsrProps = Partial<Pick<LabPinInput, 'type' | 'size' | 'label' | 'labelHidden' | 'helper' | 'error' | 'count' | 'valueType' | 'mask' | 'otp' | 'placeholder' | 'value' | 'defaultValue' | 'readonly' | 'disabled' | 'required' | 'invalid' | 'name'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-pin-input> — предрендеренные строки контента. */
+/** SSR-слоты <lab-pin-input> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type PinInputSsrSlots = Record<never, never>;
 
 /**

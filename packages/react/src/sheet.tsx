@@ -2,7 +2,7 @@
 'use client';
 
 import type { MachineModule, SchemaOf } from '@labpics/ui-core';
-import { completeFailedDialogFocus, dialogFinalFocusTarget } from '@labpics/ui-core/dialog/shared';
+import { completeFailedDialogFocus, nativeOverlayModule } from '@labpics/ui-core/dialog/shared';
 import {
   type SheetMotion,
   mountSheetMotion,
@@ -14,8 +14,8 @@ import { mountMaterialRuntime } from '@labpics/ui-materials';
 import * as dialogMachine from '@zag-js/dialog';
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import '@labpics/ui-materials/material.css';
-import { DialogPortalPlane } from './components/dialog-portal-plane.js';
 import { type ModalTrigger, useModalTrigger } from './components/modal-trigger.js';
+import { useNativeDialog } from './components/native-overlay.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/sheet.css';
 
@@ -23,7 +23,8 @@ export type { LabSheetPosition } from '@labpics/ui-core/sheet/positions';
 export type { ModalTrigger, ModalTriggerProps } from './components/modal-trigger.js';
 
 type DialogSchema = SchemaOf<dialogMachine.Service>;
-const dialogModule: MachineModule<DialogSchema, dialogMachine.Api> = dialogMachine;
+const dialogModule: MachineModule<DialogSchema, dialogMachine.Api> =
+  nativeOverlayModule(dialogMachine);
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export interface SheetProps {
@@ -90,7 +91,7 @@ export function Sheet({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const { contentRef, focusContext, renderTrigger } = useModalTrigger(
+  const { triggerEl, contentRef, focusContext, renderTrigger } = useModalTrigger(
     'LabSheet',
     customTrigger,
     children,
@@ -158,9 +159,19 @@ export function Sheet({
     // Exit сохраняет владельца trap/focus до onClosed существующего Motion scope.
     open: mounted && (effectiveOpen || present),
     'aria-label': ariaLabel ?? (hasHeading ? undefined : 'Панель'),
-    finalFocusEl: () => dialogFinalFocusTarget(focusContext()),
     onOpenChange: (details) => changeOpen(details.open),
   });
+  const dialogRef = useNativeDialog(
+    {
+      present: api.open,
+      open: effectiveOpen,
+      modal,
+      content: () => frame.current?.querySelector('.lab-sheet-content') ?? null,
+      trigger: triggerEl,
+      onDismiss: () => changeOpen(false),
+    },
+    contentRef,
+  );
 
   useClientLayoutEffect(() => {
     if (!requestedOpen && failed) {
@@ -235,9 +246,20 @@ export function Sheet({
     [],
   );
 
-  const contentProps = api.getContentProps();
+  const {
+    hidden: _hidden,
+    tabIndex: _tabIndex,
+    style: _style,
+    ...contentProps
+  } = api.getContentProps();
   const floating = (
-    <DialogPortalPlane open={api.open}>
+    <dialog
+      {...contentProps}
+      ref={dialogRef}
+      className="lab-native-dialog"
+      aria-labelledby={hasHeading ? contentProps['aria-labelledby'] : undefined}
+      aria-describedby={hasDescription ? contentProps['aria-describedby'] : undefined}
+    >
       {modal && <div {...api.getBackdropProps()} className="lab-sheet-backdrop" />}
       <div
         {...api.getPositionerProps()}
@@ -252,13 +274,7 @@ export function Sheet({
             data-veil=""
             aria-hidden="true"
           />
-          <div
-            {...contentProps}
-            ref={contentRef}
-            className="lab-sheet-content"
-            aria-labelledby={hasHeading ? contentProps['aria-labelledby'] : undefined}
-            aria-describedby={hasDescription ? contentProps['aria-describedby'] : undefined}
-          >
+          <div className="lab-sheet-content" data-state={api.open ? 'open' : 'closed'}>
             <div ref={surface} className="lab-sheet-surface lab-material lab-material--sheet">
               <button
                 ref={handle}
@@ -306,7 +322,7 @@ export function Sheet({
         <div className="lab-sheet-preset lab-sheet-overlap" aria-hidden="true" />
         <div className="lab-sheet-preset lab-sheet-gap" aria-hidden="true" />
       </div>
-    </DialogPortalPlane>
+    </dialog>
   );
 
   return (

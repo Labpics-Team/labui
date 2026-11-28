@@ -11,7 +11,7 @@ import type { LabCombobox } from '@labpics/ui-core/combobox';
 
 /** SSR-пропы <lab-combobox> (атрибуты/свойства), взяты из класса ядра (LabCombobox). */
 export type ComboboxSsrProps = Partial<Pick<LabCombobox, 'type' | 'size' | 'placement' | 'multiple' | 'disabled' | 'readonly' | 'required' | 'invalid' | 'name' | 'placeholder' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'items'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-combobox> — предрендеренные строки контента. */
+/** SSR-слоты <lab-combobox> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type ComboboxSsrSlots = Record<never, never>;
 
 /**

@@ -22,6 +22,8 @@ export interface LabComponentSpec {
   readonly specs: readonly LabPropSpec[];
   /** Имена кастом-событий (kebab) — для типизации обработчиков. */
   readonly events: readonly string[];
+  /** Optional slot boxes declared by Core; their geometry stays in the element. */
+  readonly slotWrappers?: Readonly<Record<string, string>>;
 }
 
 /** kebab → PascalCase на уровне типов: 'value-change' → 'ValueChange'. */
@@ -78,9 +80,8 @@ export function createLabComponent<Props, Events extends string>(
           ...attrs,
           ...(!server && { [`.${LAB_INPUTS_PROPERTY}`]: { specs: spec.specs, props: inputs } }),
         };
-        // Слоты: default → дети; именованные (в т.ч. динамические content/icon/…)
-        // оборачиваем в display:contents-элемент с slot=<name> (нативное слотирование
-        // требует РЕНДЕРЯЩИЙСЯ узел в light-DOM; <template> не спроецировался бы).
+        // Named content needs an assignable light-DOM element. Core declares a
+        // box only where the slot owns geometry; other slots remain transparent.
         const children: unknown[] = [];
         if (server?.shadowRoot)
           children.push(
@@ -92,7 +93,29 @@ export function createLabComponent<Props, Events extends string>(
         for (const [name, slotFn] of Object.entries(slots)) {
           if (!slotFn) continue;
           if (name === 'default') children.push(slotFn());
-          else children.push(h('div', { slot: name, style: 'display:contents' }, slotFn()));
+          else {
+            const wrapper = spec.slotWrappers?.[name];
+            const wrapperServer = wrapper
+              ? renderElementParts(wrapper, { specs: [], props: {} })
+              : undefined;
+            const content = slotFn();
+            const wrapperChildren = wrapperServer?.shadowRoot
+              ? [
+                  h('template', {
+                    ...wrapperServer.shadowRoot.attributes,
+                    innerHTML: wrapperServer.shadowRoot.contents,
+                  }),
+                  ...content,
+                ]
+              : content;
+            children.push(
+              h(
+                wrapper ?? 'div',
+                { slot: name, ...(wrapper ? {} : { style: 'display:contents' }) },
+                wrapperChildren,
+              ),
+            );
+          }
         }
         return h(tag, bindings, children as VNode[]);
       };

@@ -5,8 +5,10 @@ import source from './profile.json' with { type: 'json' };
  * Dimensions are Figma logical units. Shape and renderer conversions are separate.
  */
 export const materialProfile = source;
-export type MaterialTier = keyof typeof source.tiers;
-export type ThemeName = keyof typeof source.paints.blendMode;
+// Public aliases refer to the inferred public object. Keeping the JSON import
+// out of the declaration graph lets declaration bundlers emit types only.
+export type MaterialTier = keyof typeof materialProfile.tiers;
+export type ThemeName = keyof typeof materialProfile.paints.blendMode;
 export type MaterialBlendMode = 'color-dodge' | 'overlay';
 export const MATERIAL_TIERS = Object.keys(source.tiers) as MaterialTier[];
 

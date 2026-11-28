@@ -11,7 +11,7 @@ import type { LabSegmentedControl } from '@labpics/ui-core/segmented-control';
 
 /** SSR-пропы <lab-segmented-control> (атрибуты/свойства), взяты из класса ядра (LabSegmentedControl). */
 export type SegmentedControlSsrProps = Partial<Pick<LabSegmentedControl, 'shape' | 'value' | 'defaultValue' | 'name' | 'label' | 'dir' | 'disabled' | 'required' | 'items'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-segmented-control> — предрендеренные строки контента. */
+/** SSR-слоты <lab-segmented-control> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type SegmentedControlSsrSlots = { default?: string; dynamic?: Readonly<Record<string, string>> };
 
 /**

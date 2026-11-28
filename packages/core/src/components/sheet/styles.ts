@@ -42,6 +42,7 @@ export const sheetCss = String.raw`
   background: var(--lab-bg-overlay-ghost);
 }
 .lab-sheet-content {
+  pointer-events: auto;
   box-sizing: border-box;
   position: absolute;
   inset: 0;

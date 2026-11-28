@@ -10,9 +10,9 @@ import '@labpics/ui-core/popover';
 import type { LabPopover } from '@labpics/ui-core/popover';
 
 /** SSR-пропы <lab-popover> (атрибуты/свойства), взяты из класса ядра (LabPopover). */
-export type PopoverSsrProps = Partial<Pick<LabPopover, 'placement' | 'size' | 'modal' | 'closable' | 'arrow' | 'heading' | 'description'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-popover> — предрендеренные строки контента. */
-export type PopoverSsrSlots = { default?: string; content?: string };
+export type PopoverSsrProps = Partial<Pick<LabPopover, 'open' | 'defaultOpen' | 'placement' | 'size' | 'modal' | 'closable' | 'arrow' | 'heading' | 'description'>> & { 'aria-label'?: string; 'form'?: string };
+/** SSR-слоты <lab-popover> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
+export type PopoverSsrSlots = { default?: string; content?: string; trigger?: string };
 
 /**
  * Рендерит <lab-popover> в declarative-shadow-DOM строку. Элемент зарегистрирован серверно
@@ -24,6 +24,8 @@ export function renderPopover(
   slots: PopoverSsrSlots = {},
 ): string {
   return renderToString(html`<lab-popover
+      .open=${props.open === undefined ? noChange : props.open}
+      .defaultOpen=${props.defaultOpen === undefined ? noChange : props.defaultOpen}
       placement=${ifDefined(props.placement)}
       size=${ifDefined(props.size)}
       .modal=${props.modal === undefined ? noChange : props.modal}
@@ -33,5 +35,5 @@ export function renderPopover(
       description=${ifDefined(props.description)}
       aria-label=${ifDefined(props['aria-label'])}
       form=${ifDefined(props['form'])}
-    >${slots.content ? html`<span slot="content">${unsafeHTML(slots.content)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-popover>`);
+    >${slots.content ? html`<span slot="content">${unsafeHTML(slots.content)}</span>` : ''}${slots.trigger ? html`<span slot="trigger">${unsafeHTML(slots.trigger)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-popover>`);
 }

@@ -58,6 +58,13 @@ public data class LabMaterialRecipe(
 internal val LocalLabCapture =
     staticCompositionLocalOf<HazeState> { error("Wrap surfaces in LabScene") }
 
+/** Only a material that samples its background needs a retained scene source. */
+@Composable
+private fun sceneInput(): HazeInput {
+    val capture = LocalLabCapture.current
+    return remember(capture) { HazeInput.Sources(capture) }
+}
+
 /** The retained source belongs to this scene and is disposed with it. */
 @Composable
 public fun LabScene(
@@ -105,7 +112,6 @@ internal fun LabSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val theme = LocalLabTheme.current
-    val capture = LocalLabCapture.current
     val colors = theme.colors
     val solid = colors[recipe.solidRole]
     val tint = colors[recipe.normalRole]
@@ -115,7 +121,6 @@ internal fun LabSurface(
         else LabMaterials.darkPaintBlend
     val density = LocalDensity.current.density
     val reduced = theme.preferences.reducedTransparency
-    val input = remember(capture) { HazeInput.Sources(capture) }
     val glass =
         remember(recipe, shape, density) {
             GlassStyle {
@@ -166,8 +171,8 @@ internal fun LabSurface(
     val painted =
         when {
             reduced || material == LabMaterial.Solid -> shadowed.background(solid, shape)
-            material == LabMaterial.Glass -> shadowed.hazeGlass(input, glass)
-            else -> shadowed.hazeBlur(input, acrylic)
+            material == LabMaterial.Glass -> shadowed.hazeGlass(sceneInput(), glass)
+            else -> shadowed.hazeBlur(sceneInput(), acrylic)
         }
     val paints =
         if (reduced || material == LabMaterial.Solid) painted.clip(shape)

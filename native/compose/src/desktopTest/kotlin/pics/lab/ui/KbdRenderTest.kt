@@ -49,7 +49,7 @@ class KbdRenderTest {
         val output = File("build/kbd-render").apply { mkdirs() }
         val keys = listOf("⌘", "⇧", "C", "V")
         for (appearance in LabAppearance.entries) for (scale in listOf(1f, 1.25f, 2f)) {
-            val theme = LabThemeState(initialLabColors(LabPreferences(appearance = appearance)))
+            val theme = LabPreferences(appearance = appearance).let { LabThemeState(initialLabColors(it), it) }
             val ready = AtomicBoolean(false)
             val scene = ImageComposeScene(900, 240, Density(1f, scale)) {
                 val font = labFontFamily()

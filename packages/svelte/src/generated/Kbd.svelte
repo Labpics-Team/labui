@@ -19,7 +19,7 @@
     [key: string]: unknown;
   }
 
-  let { size, keys, children, slots, ...rest }: Props = $props();
+  let { size: labInput0, keys: labInput1, children: labInput2, slots: labInput3, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'size', attr: 'size', kind: 'string' },
@@ -27,18 +27,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-kbd', {
-    specs, props: { size, keys }, attributes: rest,
+    specs, props: { size: labInput0, keys: labInput1 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput3 });
+
 
   let el: HTMLElement | undefined = $state();
 
   $effect(() => forwardEvents(el, {  }));
 </script>
 
-<lab-kbd bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size, keys } } }}>
+<lab-kbd bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size: labInput0, keys: labInput1 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput2?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

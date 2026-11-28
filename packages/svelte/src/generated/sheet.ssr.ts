@@ -11,7 +11,7 @@ import type { LabSheet } from '@labpics/ui-core/sheet';
 
 /** SSR-пропы <lab-sheet> (атрибуты/свойства), взяты из класса ядра (LabSheet). */
 export type SheetSsrProps = Partial<Pick<LabSheet, 'open' | 'position' | 'modal' | 'closable' | 'heading' | 'description'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-sheet> — предрендеренные строки контента. */
+/** SSR-слоты <lab-sheet> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type SheetSsrSlots = { default?: string; content?: string; trigger?: string };
 
 /**

@@ -31,7 +31,7 @@ class TypographyShapingRenderTest {
         for (scale in listOf(1f, 2f)) {
             val ready = AtomicBoolean(false)
             val measured = mutableMapOf<String, TextLayoutResult>()
-            val theme = LabThemeState(initialLabColors(LabPreferences(reducedMotion = true)))
+            val theme = LabPreferences(reducedMotion = true).let { LabThemeState(initialLabColors(it), it) }
             val scene = ImageComposeScene(1600, 900, Density(1f, scale)) {
                 val font = labFontFamily()
                 val resolver = LocalFontFamilyResolver.current

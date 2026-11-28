@@ -34,17 +34,27 @@
   align-items: center;
   justify-content: center;
   vertical-align: middle;
-  gap: 0;
-  min-height: var(--_lab-btn-min);
-  padding: calc(var(--_lab-btn-pad-y) - var(--lab-stroke-hairline))
-    calc(var(--_lab-btn-pad-x) - var(--lab-stroke-hairline));
-  border-radius: var(--_lab-btn-radius);
-  border: var(--lab-stroke-hairline) solid transparent;
+  max-inline-size: 100%;
+  gap: var(--lab-space-button-label-x);
+  --_lab-optical-height: max(
+    var(--_lab-btn-min),
+    calc(
+      max(calc(var(--_lab-btn-font) * var(--_lab-btn-line)), var(--_lab-btn-icon)) +
+      2 *
+      var(--_lab-btn-pad-y)
+    )
+  );
+  --_lab-optical-radius: var(--_lab-btn-radius);
+  --_lab-optical-inset: calc(var(--_lab-btn-pad-x) + var(--lab-space-button-label-x));
+  --_lab-optical-icon: var(--_lab-btn-icon);
+  padding-block: var(--_lab-btn-pad-y);
+  border: 0 solid transparent;
   font: inherit;
   font-size: var(--_lab-btn-font);
   letter-spacing: var(--_lab-btn-tracking);
   line-height: var(--_lab-btn-line);
   font-weight: var(--lab-font-weight-button);
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color var(--lab-motion-transition-duration)
     var(--lab-motion-transition-easing), border-color var(--lab-motion-transition-duration)
@@ -80,6 +90,17 @@
   --_lab-btn-description-weight: var(--lab-font-weight-button-l-description);
   --_lab-btn-description-tracking: var(--lab-letter-spacing-button-l-description);
   --_lab-btn-description-accent-plain: var(--lab-state-button-l-description-accent-plain-opacity);
+}
+
+/* Stroke paint does not participate in layout, including fractional scale. */
+[data-lab-button]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--lab-stroke-hairline) solid;
+  border-color: inherit;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 /* Icon-only: square, no text padding asymmetry. */
@@ -164,7 +185,7 @@
   justify-content: center;
   gap: var(--lab-space-button-label-gap);
   min-height: var(--_lab-btn-icon);
-  padding-inline: var(--lab-space-button-label-x);
+  min-width: 0;
 }
 [data-lab-button][data-icon="true"] .lab-button-text {
   display: none;
@@ -183,6 +204,15 @@
   width: var(--_lab-btn-icon);
   height: var(--_lab-btn-icon);
   flex: none;
+}
+[data-lab-button] .lab-button-icon[data-optical-edge="start"] {
+  margin-inline-start: var(--_lab-optical-icon-shift);
+}
+[data-lab-button] .lab-button-icon[data-optical-edge="end"] {
+  margin-inline-end: var(--_lab-optical-icon-shift);
+}
+[data-lab-button][data-icon="true"] .lab-button-icon {
+  margin-inline: 0;
 }
 .lab-button-icon > * {
   width: 100%;
@@ -266,7 +296,7 @@
 [data-lab-button] .lab-button-label {
   display: inline-flex;
   align-items: center;
-  gap: 0;
+  gap: var(--lab-space-button-label-gap);
 }
 .lab-button-main {
   display: inline-flex;
@@ -306,9 +336,6 @@
   display: none !important;
 }
 [data-lab-button][data-icon="true"][data-loading="true"] .lab-button-icon-spinner {
-  display: block !important;
-}
-[data-lab-button][data-empty-label="true"][data-loading="true"] .lab-button-icon-spinner {
   display: block !important;
 }
 

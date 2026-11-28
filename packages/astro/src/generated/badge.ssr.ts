@@ -11,7 +11,7 @@ import type { LabBadge } from '@labpics/ui-core/badge';
 
 /** SSR-пропы <lab-badge> (атрибуты/свойства), взяты из класса ядра (LabBadge). */
 export type BadgeSsrProps = Partial<Pick<LabBadge, 'color' | 'type' | 'disabled'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-badge> — предрендеренные строки контента. */
+/** SSR-слоты <lab-badge> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type BadgeSsrSlots = { default?: string; dot?: string; icon?: string; iconEnd?: string };
 
 /**

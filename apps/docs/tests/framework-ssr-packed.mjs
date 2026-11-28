@@ -1,7 +1,7 @@
 ﻿import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
@@ -35,21 +35,35 @@ try {
     '@lit-labs/ssr': '4.1.0',
     '@lit-labs/ssr-client': '1.1.8',
     esbuild: '0.25.12',
-    typescript: '5.7.3',
+    typescript: '5.8.3',
   };
   const overrides = {};
-  for (const folder of [
-    'tokens',
-    'shadow',
-    'colors',
-    'materials',
-    'core',
-    'vue',
-    'solid',
-    'svelte',
-  ]) {
-    const location = join(root, 'packages', folder);
+  // Package manifests are the delivery inventory. A new SDK package with public
+  // exports joins this installed consumer without another hand-maintained list.
+  const inventory = [];
+  for (const folder of await readdir(join(root, 'packages'), { withFileTypes: true })) {
+    if (!folder.isDirectory()) continue;
+    const location = join(root, 'packages', folder.name);
     const pkg = JSON.parse(await readFile(join(location, 'package.json'), 'utf8'));
+    if (!pkg.exports) continue;
+    inventory.push({ location, pkg });
+  }
+  const workspaceNames = new Set(inventory.map(({ pkg }) => pkg.name));
+  for (const { location, pkg } of inventory) {
+    // Qualify each framework on the versions its package itself develops against.
+    for (const peer of Object.keys(pkg.peerDependencies ?? {})) {
+      // The public umbrella's optional renderers are installed from these same archives.
+      if (workspaceNames.has(peer)) continue;
+      const version = pkg.devDependencies?.[peer];
+      assert(version, `${pkg.name}: a tested version is required for peer ${peer}`);
+      assert(
+        !dependencies[peer] || dependencies[peer] === version,
+        `${pkg.name}: conflicting tested versions for peer ${peer}`,
+      );
+      dependencies[peer] = version;
+      const types = `@types/${peer}`;
+      if (pkg.devDependencies?.[types]) dependencies[types] = pkg.devDependencies[types];
+    }
     runPnpm(['pack', '--pack-destination', join(consumer, 'packs')], location);
     const archive = `${pkg.name.replace('@', '').replace('/', '-')}-${pkg.version}.tgz`;
     dependencies[pkg.name] = overrides[pkg.name] = `file:./packs/${archive}`;
@@ -72,14 +86,6 @@ try {
   );
   await cp(join(root, 'apps/docs/tests/fixtures/framework-ssr'), consumer, { recursive: true });
   await writeFile(
-    join(consumer, 'types.cts'),
-    `import {renderElementParts} from '@labpics/ui-core/element-ssr';const value=renderElementParts('lab-tabs',{specs:[],props:{}});void value;`,
-  );
-  await writeFile(
-    join(consumer, 'types.mts'),
-    `import {renderElementParts} from '@labpics/ui-core/element-ssr';renderElementParts('lab-tabs',{specs:[],props:{value:null}});`,
-  );
-  await writeFile(
     join(consumer, 'tsconfig.json'),
     JSON.stringify({
       compilerOptions: {
@@ -87,8 +93,9 @@ try {
         module: 'NodeNext',
         moduleResolution: 'NodeNext',
         strict: true,
-        skipLibCheck: true,
+        skipLibCheck: false,
         noEmit: true,
+        types: [],
       },
       include: ['types.cts', 'types.mts'],
     }),
@@ -108,8 +115,9 @@ try {
         module: 'ESNext',
         moduleResolution: 'Bundler',
         strict: true,
-        skipLibCheck: true,
+        skipLibCheck: false,
         noEmit: true,
+        types: [],
       },
       include: ['Types.svelte'],
     }),
@@ -342,7 +350,12 @@ try {
     }
   }
   const qualification = JSON.parse(await readFile(join(consumer, 'qualification.json'), 'utf8'));
-  qualification.types = { nodeNextEsm: true, nodeNextCjs: true, svelteSlots: true };
+  qualification.types = {
+    nodeNextEsm: true,
+    nodeNextCjs: true,
+    svelteSlots: true,
+    skipLibCheck: false,
+  };
   await writeFile(
     join(output, 'result.json'),
     `${JSON.stringify({ archives, qualification, clientMount, records }, null, 2)}\n`,

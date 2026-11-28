@@ -1,3 +1,5 @@
+// Install Lit's minimal DOM synchronously, preserving any existing element
+// registry. The asynchronous global shim must not replace a populated registry.
 import './environment.js';
 import { render } from '@lit-labs/ssr';
 /**
@@ -15,8 +17,8 @@ import { createRenderContext } from './render-context.js';
  * Render a Lit template to a declarative-shadow-DOM HTML string.
  *
  * The caller is responsible for having imported the element module(s) the
- * template uses (after this module's shim import has run) so they are
- * registered. Returns a complete HTML string ready to embed via any framework's
+ * template uses so they are registered. Returns a complete HTML string ready
+ * to embed via any framework's
  * raw-HTML slot.
  */
 export function renderToString(template: TemplateResult): string {

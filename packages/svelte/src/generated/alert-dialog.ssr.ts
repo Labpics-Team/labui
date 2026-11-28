@@ -10,9 +10,9 @@ import '@labpics/ui-core/alert-dialog';
 import type { LabAlertDialog } from '@labpics/ui-core/alert-dialog';
 
 /** SSR-пропы <lab-alert-dialog> (атрибуты/свойства), взяты из класса ядра (LabAlertDialog). */
-export type AlertDialogSsrProps = Partial<Pick<LabAlertDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-alert-dialog> — предрендеренные строки контента. */
-export type AlertDialogSsrSlots = { default?: string; content?: string };
+export type AlertDialogSsrProps = Partial<Pick<LabAlertDialog, 'size' | 'modal' | 'closable' | 'heading' | 'description' | 'open' | 'defaultOpen'>> & { 'aria-label'?: string; 'form'?: string };
+/** SSR-слоты <lab-alert-dialog> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
+export type AlertDialogSsrSlots = { default?: string; content?: string; trigger?: string };
 
 /**
  * Рендерит <lab-alert-dialog> в declarative-shadow-DOM строку. Элемент зарегистрирован серверно
@@ -25,11 +25,13 @@ export function renderAlertDialog(
 ): string {
   return renderToString(html`<lab-alert-dialog
       size=${ifDefined(props.size)}
-      modal=${ifDefined(props.modal)}
+      .modal=${props.modal === undefined ? noChange : props.modal}
       .closable=${props.closable === undefined ? noChange : props.closable}
       heading=${ifDefined(props.heading)}
       description=${ifDefined(props.description)}
+      .open=${props.open === undefined ? noChange : props.open}
+      .defaultOpen=${props.defaultOpen === undefined ? noChange : props.defaultOpen}
       aria-label=${ifDefined(props['aria-label'])}
       form=${ifDefined(props['form'])}
-    >${slots.content ? html`<span slot="content">${unsafeHTML(slots.content)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-alert-dialog>`);
+    >${slots.content ? html`<span slot="content">${unsafeHTML(slots.content)}</span>` : ''}${slots.trigger ? html`<span slot="trigger">${unsafeHTML(slots.trigger)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-alert-dialog>`);
 }

@@ -80,7 +80,7 @@ class BreadcrumbRenderTest {
         val output = File("build/breadcrumb-render").apply { mkdirs() }
         for (appearance in LabAppearance.entries) for (scale in listOf(1f, 1.25f, 2f))
             for (direction in LayoutDirection.entries) {
-                val theme = LabThemeState(initialLabColors(LabPreferences(appearance = appearance)))
+                val theme = LabPreferences(appearance = appearance).let { LabThemeState(initialLabColors(it), it) }
                 val ready = AtomicBoolean(false)
                 val visits = mutableListOf<String>()
                 val labels = listOf("Home", "Team", "Projects", "Services", "Design")

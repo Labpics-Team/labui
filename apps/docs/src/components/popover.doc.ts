@@ -1,22 +1,4 @@
-/*
- * `lab-popover` documentation config — the second positioned overlay, the first
- * dismissable, focus-managed one.
- *
- * The matrix and live example render REAL `<lab-popover>` elements. The panel is
- * hidden until the machine opens it on click, so the grid shows the live TRIGGERS
- * across placement and size; clicking any cell genuinely opens the panel, locks
- * scroll + shows the scrim and traps focus per `modal`, and dismisses on Escape /
- * outside-click — all from the Zag machine, nothing faked. The live controls re-point
- * the same axes the machine reads.
- *
- * Lit focus-trap caveat: when `modal`, the trap covers focusables that live in the
- * panel's SHADOW subtree (the built-in close button, the content itself). Content you
- * project through `slot="content"` lives in the host's LIGHT DOM, outside the subtree
- * the trap walks, so a focusable you SLOT IN is not trapped and Tab can leave through
- * it. Put interactive controls in the shadow tree (use `closable`) or reach for the
- * React `<Popover>` twin (body-portal content is trapped) when you need a hard trap
- * around a focusable body. This is documented honestly in `meaning` + the `modal` prop.
- */
+/** Live popover examples; slots remain in the consumer tree. */
 import '@labpics/ui-core/popover';
 import type { ComponentDoc } from '../template/component-doc.js';
 
@@ -49,7 +31,7 @@ export const popoverDoc: ComponentDoc = {
   tag: 'lab-popover',
   title: 'Popover',
   summary:
-    'An interactive panel anchored to a trigger, opened by click. Runs the @zag-js/popover machine through the LabUI seam: the machine owns open-on-click, focus move-in and restore-on-close, dismiss (Escape / outside-click), the optional modal focus-trap + scroll-lock, role="dialog" + aria, and dynamic positioning (Floating UI). The element only paints with semantic --lab-* roles.',
+    'An interactive panel anchored to a trigger, opened by click. Zag supplies accepted state, accessible bindings and dynamic positioning. The shared native top-layer boundary owns focus, ordered Escape, outside dismissal and optional modality. The panel retains its DOM, theme and form ancestry in both renderers.',
   status: { kind: 'stable' },
 
   statesMatrix: {
@@ -94,7 +76,7 @@ export const popoverDoc: ComponentDoc = {
       index: 3,
       name: 'Positioner',
       description:
-        'The Zag positioner. Floating UI writes --x / --y here (position:fixed, escaping clipping/stacking ancestors without a portal) and mirrors the content z-index into --z-index.',
+        'The Zag positioner. Floating UI writes --x / --y here (fixed coordinates in the native top layer) and mirrors the content z-index into --z-index.',
     },
     {
       index: 4,
@@ -124,18 +106,18 @@ export const popoverDoc: ComponentDoc = {
 
   meaning: {
     purpose:
-      'A popover is an interactive panel that opens from a trigger on click and can hold real content — text, links, a few controls. It is dismissed by Escape or by clicking outside, and on close focus returns to the trigger. Set modal when the task must be finished or cancelled before anything else (it locks scroll, dims the page and traps focus — in the Lit element the trap covers shadow-rendered focusables; content projected through slot="content" stays in light DOM and is not trapped, so keep modal controls in the shadow tree via closable or use the React twin). Use it for a compact, contextual task next to its trigger. It is NOT a tooltip (a passive hover hint with no interactive content) and NOT a full dialog (which owns the whole screen for a blocking task).',
+      'A popover is an interactive panel for a compact task next to its trigger. It opens on click, closes through Escape or outside interaction, and returns focus to its trigger. Set modal when outside interaction must be blocked. Both renderers retain consumer DOM, projected controls and theme inheritance; nested popovers and tooltips remain inside the native modal subtree.',
     dos: [
       'Use for a small, contextual cluster of content or controls tied to a trigger.',
-      'Let the machine own focus — it moves focus into the panel on open and restores it on close.',
+      'Let the native boundary move focus into the panel and restore the real trigger on close.',
       'Reach for modal only when outside interaction must be blocked; keep the default non-modal otherwise.',
-      'For a modal panel with a focusable control, render that control inside the shadow tree (e.g. closable) so the focus-trap contains it — or use the React <Popover> twin.',
+      'Place controls in slot="content" or React content; native modality includes the composed subtree and nested overlays.',
     ],
     donts: [
       "Don't pour a whole form or a long flow into it — that is a dialog or a page.",
-      "Don't re-implement dismiss or focus return by hand; the machine owns Escape, outside-click and restore-focus.",
+      "Don't add a second focus trap or dismissal handler; the native boundary already owns these interactions.",
       "Don't use it for a passive label — a tooltip is lighter and correct there.",
-      'Don\'t rely on a hard focus-trap around content you project through slot="content" in the LIT element: that content lives in the host\'s light DOM, outside the shadow subtree the trap walks, so Tab can leave the panel through a slotted focusable. The shadow-rendered close button and the panel itself ARE trapped; for a slotted focusable body, use closable / a shadow control or the React <Popover> twin.',
+      'Do not portal a nested interactive panel to document.body: that removes it from its native modal and theme subtree.',
     ],
   },
 
@@ -173,6 +155,24 @@ export const popoverDoc: ComponentDoc = {
   api: {
     props: [
       {
+        name: 'open',
+        type: 'boolean | null',
+        default: 'null (Lit); undefined (React)',
+        description:
+          'Explicit Boolean controls visibility. Omit it for local state; open-change proposes a change and never overwrites a controlled value.',
+      },
+      {
+        name: 'defaultOpen',
+        type: 'boolean',
+        default: 'false',
+        description: 'Initial visibility for local state; default-open in HTML.',
+      },
+      {
+        name: 'currentOpen',
+        type: 'boolean (read-only, Lit)',
+        description: 'The accepted current visibility.',
+      },
+      {
         name: 'placement',
         type: "Placement ('top' | 'right' | 'bottom' | 'left' (+ '-start' | '-end'))",
         default: "'bottom'",
@@ -189,7 +189,7 @@ export const popoverDoc: ComponentDoc = {
         type: 'boolean',
         default: 'false',
         description:
-          'When true: focus trap + scroll lock + outside-interaction disabled + scrim shown. Lit caveat: the trap contains focusables in the panel shadow subtree (the close button, the panel itself); a focusable you project through slot="content" lives in light DOM and is NOT trapped — render such controls in the shadow tree (closable) or use the React <Popover> twin for a hard trap.',
+          'Native modal focus containment includes slotted controls, locks document scroll and shows a scrim. The default non-modal panel dismisses when focus or pointer interaction leaves it.',
       },
       {
         name: 'closable',
@@ -218,10 +218,15 @@ export const popoverDoc: ComponentDoc = {
       {
         name: 'open-change',
         description:
-          'CustomEvent<{ open: boolean }> fired when the Zag machine opens or closes the popover. The machine is the source of truth.',
+          'CustomEvent<{ open: boolean }> requests a visibility change. Local mode applies it; controlled mode waits for the consumer to update open.',
       },
     ],
     slots: [
+      {
+        name: 'trigger',
+        description:
+          'One native button with type="button", or one LabButton. React uses trigger={({props, ref}) => <Button {...props} ref={ref}>Open</Button>}. Forward both props and ref; keep the label noninteractive.',
+      },
       {
         name: '(default)',
         description: 'The trigger content — wrapped in the accessible trigger button.',

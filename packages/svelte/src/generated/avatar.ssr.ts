@@ -11,7 +11,7 @@ import type { LabAvatar } from '@labpics/ui-core/avatar';
 
 /** SSR-пропы <lab-avatar> (атрибуты/свойства), взяты из класса ядра (LabAvatar). */
 export type AvatarSsrProps = Partial<Pick<LabAvatar, 'size' | 'color' | 'status' | 'src' | 'name' | 'initials' | 'fallback' | 'decorative' | 'statusLabel'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-avatar> — предрендеренные строки контента. */
+/** SSR-слоты <lab-avatar> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type AvatarSsrSlots = Record<never, never>;
 
 /**

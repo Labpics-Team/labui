@@ -11,7 +11,7 @@ import type { LabSelect } from '@labpics/ui-core/select';
 
 /** SSR-пропы <lab-select> (атрибуты/свойства), взяты из класса ядра (LabSelect). */
 export type SelectSsrProps = Partial<Pick<LabSelect, 'size' | 'placement' | 'multiple' | 'disabled' | 'name' | 'required' | 'showLabel' | 'removeLabel' | 'placeholder' | 'label' | 'value' | 'defaultValue' | 'items'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-select> — предрендеренные строки контента. */
+/** SSR-слоты <lab-select> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type SelectSsrSlots = { leading?: string };
 
 /**

@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -91,6 +92,7 @@ public fun LabSheetHost(
     var present by remember { mutableStateOf(open) }
     var opened by remember { mutableStateOf(open) }
     val closeFocus = remember { FocusRequester() }
+    val currentDismissRequest by rememberUpdatedState(onDismissRequest)
     LaunchedEffect(open) {
         if (open) {
             dragMotion.animate { to(settledDrag, 0f, MotionTransition.Tween(0)) }.finish()
@@ -124,7 +126,7 @@ public fun LabSheetHost(
             content = content,
         )
         if (present) {
-            val dismiss = { if (dismissible) onDismissRequest() }
+            val dismiss = { if (dismissible) currentDismissRequest() }
             LabModal(dismiss) {
                 LaunchedEffect(Unit) {
                     withFrameNanos {}
@@ -242,15 +244,12 @@ public fun LabSheetHost(
                                                                     }
                                                                     .finish()
                                                                 gestureDrag = 0f
-                                                                if (
-                                                                    settledDrag.value >=
-                                                                        sheetHeight / 4
-                                                                )
-                                                                    dismiss()
-                                                                else
-                                                                    dragMotion.animate {
-                                                                        to(settledDrag, 0f)
-                                                                    }
+                                                                val shouldDismiss = settledDrag.value >= sheetHeight / 4
+                                                                // Release the gesture independently of whether the
+                                                                // application accepts dismissal. If it accepts, this
+                                                                // restoration combines with the reveal exit animation.
+                                                                dragMotion.animate { to(settledDrag, 0f) }
+                                                                if (shouldDismiss) dismiss()
                                                             },
                                                             onDragCancel = {
                                                                 dragMotion

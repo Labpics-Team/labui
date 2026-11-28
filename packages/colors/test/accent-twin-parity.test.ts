@@ -97,6 +97,7 @@ describe('парность акцентной роли: ядро (Lit) ↔ React
     const react = [
       '/* пример: var(--lab-fill-accent-tinted) */',
       'color: var(--lab-label-accent);',
+      'opacity: var(--lab-state-button-m-description-accent-plain-opacity);',
     ].join('\n');
     expect([...accentTokens(react, false)]).toEqual(['--lab-label-accent']);
   });

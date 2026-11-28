@@ -11,7 +11,7 @@ import type { LabCheckbox } from '@labpics/ui-core/checkbox';
 
 /** SSR-пропы <lab-checkbox> (атрибуты/свойства), взяты из класса ядра (LabCheckbox). */
 export type CheckboxSsrProps = Partial<Pick<LabCheckbox, 'type' | 'size' | 'variant' | 'checked' | 'indeterminate' | 'defaultChecked' | 'defaultIndeterminate' | 'controlled' | 'disabled' | 'required' | 'name' | 'value'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-checkbox> — предрендеренные строки контента. */
+/** SSR-слоты <lab-checkbox> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type CheckboxSsrSlots = { default?: string; description?: string; icon?: string; labelStart?: string };
 
 /**

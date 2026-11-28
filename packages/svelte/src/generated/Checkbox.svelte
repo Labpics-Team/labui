@@ -33,7 +33,7 @@
     [key: string]: unknown;
   }
 
-  let { type, size, variant, checked, indeterminate, defaultChecked, defaultIndeterminate, controlled, disabled, required, name, value, onCheckedChange, children, slots, description, icon, labelStart, ...rest }: Props = $props();
+  let { type: labInput0, size: labInput1, variant: labInput2, checked: labInput3, indeterminate: labInput4, defaultChecked: labInput5, defaultIndeterminate: labInput6, controlled: labInput7, disabled: labInput8, required: labInput9, name: labInput10, value: labInput11, onCheckedChange: labInput12, children: labInput13, slots: labInput14, description: labInput15, icon: labInput16, labelStart: labInput17, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'type', attr: 'type', kind: 'string' },
@@ -51,18 +51,19 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-checkbox', {
-    specs, props: { type, size, variant, checked, indeterminate, defaultChecked, defaultIndeterminate, controlled, disabled, required, name, value }, attributes: rest,
+    specs, props: { type: labInput0, size: labInput1, variant: labInput2, checked: labInput3, indeterminate: labInput4, defaultChecked: labInput5, defaultIndeterminate: labInput6, controlled: labInput7, disabled: labInput8, required: labInput9, name: labInput10, value: labInput11 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'description': description, 'icon': icon, 'label-start': labelStart, ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'description': labInput15, 'icon': labInput16, 'label-start': labInput17, ...labInput14 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'checked-change': onCheckedChange }));
+  $effect(() => forwardEvents(el, { 'checked-change': labInput12 }));
 </script>
 
-<lab-checkbox bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type, size, variant, checked, indeterminate, defaultChecked, defaultIndeterminate, controlled, disabled, required, name, value } } }}>
+<lab-checkbox bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type: labInput0, size: labInput1, variant: labInput2, checked: labInput3, indeterminate: labInput4, defaultChecked: labInput5, defaultIndeterminate: labInput6, controlled: labInput7, disabled: labInput8, required: labInput9, name: labInput10, value: labInput11 } } }}>
   {@html server?.shadowHtml ?? ''}
-  {@render children?.()}
+  {@render labInput13?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
   {/each}

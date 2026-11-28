@@ -10,19 +10,14 @@ on:
       - packages/materials/**
       - .github/workflows/native-compose.yml
       - .github/actions/prepare-native-icons/**
+      - .github/actions/prepare-native-sdk/**
 
 permissions:
   contents: read
 
-# Icons still uses the accepted development source; Colors resolves its public release.
-env:
-  ICONS_SOURCE: 2282d3f6f4f0628878b273c346bf77b3e7393f95
-  ORG_GRADLE_PROJECT_uiSource: ${{ github.workspace }}/native/compose
-  ORG_GRADLE_PROJECT_iconsSource: ${{ github.workspace }}/.dependencies/icons/native/compose
-  ORG_GRADLE_PROJECT_iconsVersion: '0.3.0'
-
 concurrency:
-  group: native-compose-${{ github.ref }}
+  # An older PR retry must not cancel the current revision's native checks.
+  group: native-compose-${{ github.event_name == 'pull_request' && format('pr-run-{0}-{1}', github.run_id, github.run_attempt) || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,13 +33,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/prepare-native-icons
-        with:
-          source: ${{ env.ICONS_SOURCE }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
+      - uses: ./.github/actions/prepare-native-sdk
+        with:
+          targets: desktop
       - name: Prepare Linux fonts and the native accessibility bridge
         if: runner.os == 'Linux'
         run: |
@@ -72,6 +67,9 @@ jobs:
         run: |
           command=(python native/compose/scripts/verify-desktop-package.py)
           if [[ "$RUNNER_OS" == Linux ]]; then LABUI_CAPTURE_SCREENSHOTS=true SKIKO_RENDER_API=SOFTWARE xvfb-run -a "${command[@]}"; else "${command[@]}"; fi
+      - name: Verify the installed SDK bytes remained unchanged
+        shell: bash
+        run: python native/compose/scripts/maven-repository.py verify "$ORG_GRADLE_PROJECT_uiRepository"
       - name: Install the Linux application and its declared dependencies
         if: runner.os == 'Linux'
         run: |
@@ -122,18 +120,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/prepare-native-icons
-        with:
-          source: ${{ env.ICONS_SOURCE }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
+      - uses: ./.github/actions/prepare-native-sdk
+        with:
+          targets: android
       - name: Build the consumer APK
         run: |
           bash native/compose/gradlew -p native/compose/consumer :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest \
-            -PuiSource="$GITHUB_WORKSPACE/native/compose" \
             --console=plain
+          python3 native/compose/scripts/maven-repository.py verify "$ORG_GRADLE_PROJECT_uiRepository"
       - name: Enable hardware virtualization for the emulator
         run: sudo chmod a+rw /dev/kvm
       - name: Exercise the Android application
@@ -176,18 +174,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/prepare-native-icons
-        with:
-          source: ${{ env.ICONS_SOURCE }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
+      - uses: ./.github/actions/prepare-native-sdk
+        with:
+          targets: iosArm64 iosSimulatorArm64
       - name: Link Apple consumer frameworks
         run: |
           bash native/compose/gradlew -p native/compose/consumer linkDebugFrameworkIosSimulatorArm64 linkReleaseFrameworkIosArm64 \
-            -PuiSource="$GITHUB_WORKSPACE/native/compose" \
             --console=plain
+          python3 native/compose/scripts/maven-repository.py verify "$ORG_GRADLE_PROJECT_uiRepository"
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build and exercise the iOS application

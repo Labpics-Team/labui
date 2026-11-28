@@ -70,8 +70,7 @@ function ssrProofPlugin(): Plugin {
     name: 'labui-ssr-proof',
     async transformIndexHtml(html, ctx) {
       if (!ctx.path.endsWith('proof.html') || !html.includes(PLACEHOLDER)) return html;
-      // Import order is load-bearing: the SSR shim installs the DOM shim, then the
-      // proof element registers against it.
+      // Lit Node supplies the shared registry; import the element before rendering.
       const { renderToString, html: litHtml } = await import('@labpics/ui-core/ssr');
       await import('@labpics/ui-core/proof');
       const dsd = renderToString(
@@ -212,6 +211,8 @@ function progressSsrPlugin(): Plugin {
 
 export default defineConfig({
   root: 'src',
+  // The same static catalog works at a domain root and below a repository path.
+  base: './',
   // wasm-bindgen resolves its binary beside the original module, not a Vite prebundle.
   optimizeDeps: { exclude: ['@labpics/colors'] },
   plugins: [
@@ -254,6 +255,15 @@ export default defineConfig({
         'fixture-selection': resolve(__dirname, 'src/_fixtures/selection.html'),
         'fixture-progress-author': resolve(__dirname, 'src/_fixtures/progress-author.html'),
         'fixture-breadcrumb': resolve(__dirname, 'src/_fixtures/breadcrumb.html'),
+        'fixture-data-table': resolve(__dirname, 'src/_fixtures/data-table.html'),
+        'fixture-navigation': resolve(__dirname, 'src/_fixtures/navigation.html'),
+        'fixture-slider-variants': resolve(__dirname, 'src/_fixtures/slider-variants.html'),
+        'fixture-compositions': resolve(__dirname, 'src/_fixtures/compositions.html'),
+        'fixture-calendar': resolve(__dirname, 'src/_fixtures/calendar.html'),
+        'fixture-file-upload': resolve(__dirname, 'src/_fixtures/file-upload.html'),
+        'fixture-color-picker': resolve(__dirname, 'src/_fixtures/color-picker.html'),
+        'fixture-chat-parts': resolve(__dirname, 'src/_fixtures/chat-parts.html'),
+        'fixture-optical-buttons': resolve(__dirname, 'src/_fixtures/optical-buttons.html'),
         // The reusable component-doc template (rendered from a ComponentDoc
         // config; ?component=<slug> selects which one).
         components: resolve(__dirname, 'src/components.html'),

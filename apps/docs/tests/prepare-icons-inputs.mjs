@@ -6,12 +6,16 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { createGitRunner } from './icons-git-diagnostics.mjs';
-import { assertActionsRunner, stateReferenceContract, validateSubject } from './icons-packed.mjs';
+import {
+  assertActionsRunner,
+  consumerPackageInputs,
+  stateReferenceContract,
+  validateSubject,
+} from './icons-packed.mjs';
 import {
   assertPublicCheck,
   assertPublicProvenance,
   assertSourceIdentity,
-  consumerPackages,
   parseIconsJson,
   projectPlatformMeasurement,
   projectPublicProvenance,
@@ -567,6 +571,26 @@ export function consumerReceiptLog(bytes, sourceSha, uiCommit) {
   );
 }
 
+// Read the manifest from the same archive bytes whose hash goes into subject.
+// pnpm pack resolves workspace ranges; source package.json is not the installed contract.
+export function packedRuntimeDependencies(archive, source) {
+  const packed = parseIconsJson(
+    execFileSync('tar', ['-xzOf', '-', 'package/package.json'], {
+      input: archive,
+      timeout: 10_000,
+      maxBuffer: 1024 * 1024,
+    }),
+  );
+  assert.equal(packed.name, source.name, 'packed package name differs from source');
+  assert.equal(packed.version, source.version, 'packed package version differs from source');
+  return Object.fromEntries(
+    ['dependencies', 'optionalDependencies', 'peerDependencies'].map((key) => [
+      key,
+      packed[key] ?? {},
+    ]),
+  );
+}
+
 export async function prepareInputs(options) {
   const pin = validateSourcePin(parseIconsJson(await readFile(PIN)));
   const iconsRoot = await realpath(resolve(options.get('--icons-source')));
@@ -581,38 +605,22 @@ export async function prepareInputs(options) {
   }
   const packages = {};
   const files = [];
-  for (const { key, name, option } of consumerPackages()) {
+  for (const { key, option, file } of consumerPackageInputs(4)) {
     const root = key === 'icons' ? iconsRoot : uiRoot;
     const commit = key === 'icons' ? pin.sourceCommit : uiCommit;
-    const file =
-      key === 'icons'
-        ? 'package.json'
-        : `packages/${name.slice('@labpics/ui-'.length)}/package.json`;
     files.push({
       repository: key === 'icons' ? pin.repository : 'Labpics-Team/labui',
       ...(await sourceFile(root, commit, file)),
     });
     const pkg = JSON.parse(await readFile(join(root, file)));
     const archive = await readFile(resolve(options.get(option)));
-    const packed = JSON.parse(
-      execFileSync('tar', ['-xOf', resolve(options.get(option)), 'package/package.json'], {
-        encoding: 'utf8',
-      }),
-    );
-    assert.equal(packed.name, pkg.name);
-    assert.equal(packed.version, pkg.version);
     packages[key] = {
       name: pkg.name,
       version: pkg.version,
       archiveSha256: hash(archive),
       archiveBytes: archive.length,
       sourceCommit: commit,
-      runtimeDependencies: Object.fromEntries(
-        ['dependencies', 'optionalDependencies', 'peerDependencies'].map((field) => [
-          field,
-          packed[field] ?? {},
-        ]),
-      ),
+      runtimeDependencies: packedRuntimeDependencies(archive, pkg),
     };
   }
   const reference = await authorReference(iconsRoot, pin);
@@ -751,6 +759,10 @@ export async function summarize(directory, consumerExitCode) {
   const subject = validateSubject(parseIconsJson(subjectBytes));
   assert.equal(hash(subjectBytes), source.subjectSha256);
   assert.equal(subject.packages.icons.sourceCommit, source.pin.sourceCommit);
+  if (subject.schemaVersion === 4) {
+    for (const [key, item] of Object.entries(subject.packages))
+      if (key !== 'icons') assert.equal(item.sourceCommit, source.uiCommit);
+  }
   if (subject.schemaVersion >= 2) {
     const measurement = source.measurement;
     assertPublicCheck(measurement?.file === 'platform-measurement.json', 'MEASUREMENT_MISSING');
@@ -838,7 +850,7 @@ async function main() {
     '--icons-source',
     '--ui-source',
     '--ui-commit',
-    ...consumerPackages().map(({ option }) => option),
+    ...consumerPackageInputs(4).map(({ option }) => option),
     '--out',
   ];
   const options = new Map();

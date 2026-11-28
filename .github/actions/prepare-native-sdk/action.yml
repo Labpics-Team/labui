@@ -1,0 +1,72 @@
+name: Prepare installed native SDK
+description: Publish UI and the accepted Icons build to isolated Maven repositories for consumer verification
+inputs:
+  targets:
+    description: Space-separated Kotlin target names, or all for a complete release
+    required: true
+  version:
+    description: Unique UI publication version
+    default: ''
+  icons-source:
+    description: Exact accepted Icons source revision used only to produce Maven files
+    default: 2282d3f6f4f0628878b273c346bf77b3e7393f95
+outputs:
+  repository:
+    description: UI Maven repository containing the exact consumer input
+    value: ${{ steps.publish.outputs.repository }}
+  version:
+    description: UI publication version
+    value: ${{ steps.publish.outputs.version }}
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/prepare-native-icons
+      with:
+        source: ${{ inputs.icons-source }}
+    - id: publish
+      shell: bash
+      env:
+        SDK_TARGETS: ${{ inputs.targets }}
+        SDK_VERSION: ${{ inputs.version }}
+        ICONS_REVISION: ${{ inputs.icons-source }}
+      run: |
+        set -euo pipefail
+        python -B native/compose/scripts/test_maven_repository.py
+        sdk_repository="$RUNNER_TEMP/labui-maven"
+        icons_repository="$RUNNER_TEMP/lab-icons-maven"
+        sdk_version="${SDK_VERSION:-0.1.0-ci.$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT}"
+        icons_version="0.0.0-ci.$ICONS_REVISION"
+        [[ "$sdk_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$ ]] || exit 1
+        if [[ -e "$sdk_repository" || -e "$icons_repository" ]]; then
+          echo 'Installed verification requires new Maven directories.' >&2
+          exit 1
+        fi
+        tasks=(publishKotlinMultiplatformPublicationToDistributionRepository)
+        if [[ "$SDK_TARGETS" == all ]]; then
+          tasks=(publishAllPublicationsToDistributionRepository)
+        else
+          for target in $SDK_TARGETS; do
+            [[ "$target" =~ ^[a-z][a-zA-Z0-9]*$ ]] || exit 1
+            first=$(printf '%s' "${target:0:1}" | tr '[:lower:]' '[:upper:]')
+            tasks+=("publish${first}${target:1}PublicationToDistributionRepository")
+          done
+        fi
+        bash native/compose/gradlew -p .dependencies/icons/native/compose "${tasks[@]}" \
+          "-PpublicationVersion=$icons_version" "-PpublicationRepository=$icons_repository" --console=plain
+        bash native/compose/gradlew -p native/compose "${tasks[@]}" \
+          "-PpublicationVersion=$sdk_version" "-PpublicationRepository=$sdk_repository" --console=plain
+        cp native/compose/colors-release.json "$sdk_repository/colors-release.json"
+        complete=()
+        if [[ "$SDK_TARGETS" == all ]]; then complete=(--complete); fi
+        python native/compose/scripts/maven-repository.py record "$sdk_repository" \
+          --version "$sdk_version" --source "$GITHUB_SHA" "${complete[@]}" \
+          --workflow "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        {
+          printf 'ORG_GRADLE_PROJECT_installedSdk=true\n'
+          printf 'ORG_GRADLE_PROJECT_uiVersion=%s\n' "$sdk_version"
+          printf 'ORG_GRADLE_PROJECT_uiRepository=%s\n' "$sdk_repository"
+          printf 'ORG_GRADLE_PROJECT_iconsVersion=%s\n' "$icons_version"
+          printf 'ORG_GRADLE_PROJECT_iconsRepository=%s\n' "$icons_repository"
+        } >> "$GITHUB_ENV"
+        printf 'repository=%s\n' "$sdk_repository" >> "$GITHUB_OUTPUT"
+        printf 'version=%s\n' "$sdk_version" >> "$GITHUB_OUTPUT"

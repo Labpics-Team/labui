@@ -1,10 +1,14 @@
 # Подключение компонентов
 
-Примеры рассчитаны на собранный Lab UI workspace и браузерное приложение
-с поддержкой импорта CSS. Пакеты версии `0.0.0` пока имеют `private: true`;
-для работы из исходников используйте [первый запуск](../tutorials/catalogue.md).
-При добавлении приложения в workspace объявите используемые пакеты в его
-`dependencies` с версией `workspace:*`.
+Публичный вход — `@labpics/ui`. Веб-приложению нужен сборщик с поддержкой
+CSS imports; Node.js — от 22.19.0, TypeScript — от 5.8. Renderer-пакеты
+подключаются явно: React, Vue, Solid, Svelte и Astro не устанавливаются
+в приложение, которое использует только Web Components.
+
+[Руководство по выпуску](release-npm.md) описывает текущий статус npm,
+подготовку архивов и проверку их установки вне workspace. Для разработки
+из исходников используйте [первый запуск](../tutorials/catalogue.md)
+и зависимости `workspace:*`.
 
 ## Подключить стили
 
@@ -12,7 +16,7 @@
 один раз на уровне приложения:
 
 ```typescript
-import '@labui/colors/contract.css';
+import '@labpics/ui-colors/contract.css';
 import '@labpics/ui-tokens/tokens.css';
 import '@labpics/ui-tokens/motion.css';
 import '@labpics/ui-core/theme.css';
@@ -21,7 +25,7 @@ import '@labpics/ui-materials/material.css';
 ```
 
 Цветовой CSS-контракт в этой версии workspace экспортирует пакет
-`@labui/colors`; вычислительный движок — отдельный пакет `@labpics/colors`.
+`@labpics/ui-colors`; вычислительный движок — отдельный пакет `@labpics/colors`.
 Используйте семантические `--lab-*` переменные из контракта для оформления
 окружения компонента.
 
@@ -40,7 +44,7 @@ import '@labpics/fonts/fonts.css';
 Импорт отдельного компонента регистрирует его custom element:
 
 ```typescript
-import '@labpics/ui-core/button';
+import '@labpics/ui/button';
 ```
 
 После импорта используйте его в HTML:
@@ -50,50 +54,37 @@ import '@labpics/ui-core/button';
 ```
 
 `type` задаёт смысл действия, `kind` — оформление, `size` — размер.
-`html-type` задаёт тип внутренней HTML-кнопки; по умолчанию это `button`.
-Внутренняя кнопка находится в Shadow DOM и не отправляет внешнюю форму
-автоматически. Кнопке без видимого текста нужен `aria-label`.
-Полный набор свойств и состояний находится на странице Button в каталоге.
-
-Для отправки внешней формы оставьте тип `button` и вызовите
-`requestSubmit()` из обработчика нажатия:
+`html-type` задаёт действие формы: `button`, `submit` или `reset`.
+Кнопке без видимого текста нужен `aria-label`.
 
 ```html
 <form id="profile">
-  <lab-button type="accent" kind="fill">Сохранить</lab-button>
+  <lab-input label="Имя" name="name" required></lab-input>
+  <lab-button html-type="submit" name="action" value="save">Сохранить</lab-button>
+  <lab-button html-type="reset" kind="ghost">Сбросить</lab-button>
 </form>
 ```
 
-```typescript
-const form = document.querySelector('#profile');
-const save = form?.querySelector('lab-button');
-if (!(form instanceof HTMLFormElement) || !save) {
-  throw new Error('Форма profile и её кнопка должны быть смонтированы');
-}
+Зарегистрируйте `@labpics/ui/input` и `@labpics/ui/button` до использования.
+`lab-button` участвует в форме через ElementInternals; отправка использует
+нативный submitter. Браузер выполняет валидацию и событие `submit`, а `FormData`
+получает `name/value` нажатой кнопки. Enter из `lab-input` использует первую
+доступную submit-кнопку. `form` связывает кнопку с внешней формой по её `id`.
+Отменённый `click` не отправляет форму.
 
-const submit = () => form.requestSubmit();
-save.addEventListener('click', submit);
-
-export const disposeForm = () => {
-  save.removeEventListener('click', submit);
-};
-```
-
-`requestSubmit()` сохраняет проверку полей и событие `submit`.
-При удалении формы вызовите `disposeForm()`, чтобы снять обработчик.
-
-Обработчик связывает нажатие Button с формой. `lab-button` не является
-её нативной submit-кнопкой и не управляет отправкой по Enter из полей.
-`disabled` и `loading` блокируют нажатия Button. Доступностью полей и допуском
-отправки в обработчике `submit` управляет приложение.
+`disabled`, `loading` и `fieldset[disabled]` блокируют действие. Reset
+восстанавливает начальное локальное значение полей; управляемые значения
+остаются решением приложения. Обработчик `submit` приложения выполняет
+сохранение данных и при необходимости вызывает `preventDefault()`.
+Подробнее — [контракт полей и форм](../reference/machine-fields.md).
 
 ## Использовать React
 
-React-пакет рисует обычные DOM-элементы и использует общий контракт компонентов.
+Добавьте `@labpics/ui-react` вместе с основным пакетом. React-пакет рисует обычные DOM-элементы и использует общий контракт компонентов.
 Подключите стили приложения из примера выше, затем импортируйте нужный вход:
 
 ```tsx
-import { Button } from '@labpics/ui-react/button';
+import { Button } from '@labpics/ui/react/button';
 
 export function SaveAction() {
   return (

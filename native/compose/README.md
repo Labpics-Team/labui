@@ -6,10 +6,13 @@ Geist поставляется с пакетом; размеры использ�
 
 ## Текущее состояние
 
-Реализованы Button, Badge, state-based Input, Switch, Card, Sheet, Snackbar, Loader и Progress,
-генераторы общих токенов, геометрии компонентов и материалов, граница Colors
-Program и сценарий настроек. Button, Input, Switch, Card и Sheet читают общий профиль
-Figma. Input сохраняет подпись в разрыве рамки, Sheet поддерживает перетаскивание.
+Актуальные публичные Compose API выводятся из исходников в
+[`catalog/native-api.generated.json`](../../catalog/native-api.generated.json).
+Семейства, авторские варианты и область соответствия связывает
+[общий каталог](../../docs/reference/catalog.md); отдельный ручной список здесь не ведётся.
+Компоненты используют общие токены, геометрию и материалы, границу Colors Program
+и платформенные Foundation API. Input сохраняет подпись в разрыве рамки,
+Sheet поддерживает перетаскивание.
 Badge переносит 15 цветов, Fill/Tinted, общий disabled и два декоративных знака;
 геометрия и цветовые роли общие с вебом. [Контракт и проверки Badge](../../docs/reference/badge.md).
 Button имеет description/icon/iconEnd/iconOnly, authored hover/pressed/disabled
@@ -23,8 +26,8 @@ Desktop/Android используют `pics.lab:ui-colors`: общий Kotlin-hos
 wire и output через самостоятельный SwiftPM-пакет. `SettingsScreen(host, store)`
 сохраняет theme state при переключении настроек и позволяет повторить ошибку.
 
-[CI `44173002727`](https://github.com/Labpics-Team/labui/actions/runs/44173002727)
-на `3856712` подтвердил Windows/macOS/Linux, MSI/DMG/DEB, упакованные launcher,
+Предыдущая проверка [CI `44173002727`](https://github.com/Labpics-Team/labui/actions/runs/44173002727)
+на `3856712` подтвердила Windows/macOS/Linux, MSI/DMG/DEB, упакованные launcher,
 Android API 33/35 и полный iOS-сценарий: редактирование → валидация → сохранение
 → Undo → сохранение → настоящий перезапуск. Android также пересоздаёт Activity.
 Linux дополнительно прошёл внешнее редактирование, отмену, валидацию, сохранение
@@ -39,7 +42,8 @@ Geist 1.400 из официального tag 1.4.2 соответствует �
 не отнимает время Undo. Причина прежнего длинного первого кадра iOS окончательно
 не установлена, а скорость физического устройства не измерена.
 Проверки Java Accessibility и XCTest не подтверждают NVDA/VoiceOver/TalkBack.
-Полный native-каталог, системные screen readers и выпуск остаются открытыми.
+Этот исторический запуск не подтверждает добавленные позднее компоненты или
+текущую Maven-поставку. Установка и выпуск описаны в [DISTRIBUTION.md](DISTRIBUTION.md).
 
 Consumer хранит сохранённое пространство отдельно от черновика Sheet.
 Рабочая область — одна колонка до 640 dp: имя и описание пространства,
@@ -56,17 +60,21 @@ AppData/Roaming, Application Support или XDG_CONFIG_HOME. Это хранен
 а не обязанность библиотеки компонентов. Snackbar исчезает автоматически с
 учётом системного времени чтения; ручное закрытие не требуется.
 
-**Пакет ещё не опубликован. NATIVE-01 не завершён.** До выпуска остаются:
+**Публичный UI SDK ещё не выпущен.** Native Compose CI теперь сначала публикует
+штатные Maven-файлы, затем собирает и проверяет sample без source substitution
+на Windows/macOS/Linux, Android и iOS. Режим `installedSdk` запрещает composite builds;
+manual release дополнительно копирует consumer вне checkout производителя.
+Фактический результат подтверждает конкретный запуск, а не наличие workflow.
+Colors уже использует публичную закреплённую поставку. Для Icons полный sample
+пока создаёт отдельный локальный Maven из принятой официальной revision;
+сам UI SDK не зависит от Icons.
 
-- Завершить независимое визуальное сравнение материалов на всех платформах.
-- Проверить чистых потребителей всех платформ с опубликованным Colors SDK;
-  временные Colors CI-артефакты уже заменены публичной поставкой.
-- Довести композицию первого опыта; проверить IME, масштаб 100/125/200%,
-  VoiceOver/TalkBack и работу всех материалов.
-- Пройти независимое review и выпуск после проверок реального потребителя.
-
-Эта запись описывает исполняемый остаток работы и не заменяет принятый
-[план r1](https://github.com/Labpics-Team/agents-config/blob/main/plans/labui/r1.md).
+Текущие внешние границы проверки — системные NVDA/VoiceOver/TalkBack,
+визуальное сравнение всех платформ и измерения на дополнительных устройствах.
+Авторские покрытия отражаются в общем каталоге; Kotlin compilation не означает
+полную визуальную или screen-reader проверку. Эта справка сохраняет требования
+[плана r1](https://github.com/Labpics-Team/agents-config/blob/main/plans/labui/r1.md)
+и отделяет их от уже выполненных исторических прогонов.
 
 ## Loader и Progress
 
@@ -265,16 +273,20 @@ bash native/compose/gradlew -p native/compose :desktopTest
 Генератор материалов читает `@labpics/ui-shadow/profile.json` и PNG-ресурсы
 из `dist` общих пакетов: сначала выполните их `build`.
 
-Desktop-пример использует отдельный Gradle build:
+Desktop-пример использует отдельный Gradle build и явные установленные координаты:
 
 ```sh
 bash native/compose/gradlew -p native/compose/consumer run \
-  -PuiRepository=/absolute/path/to/native/compose/build/repository
+  -PuiRepository=/absolute/path/to/ui-maven -PuiVersion=0.1.0-local.1 \
+  -PiconsRepository=/absolute/path/to/icons-maven -PiconsVersion=0.0.0-local.1 \
+  -PinstalledSdk=true
 ```
 
 `uiSource` включает явную Gradle composite-подстановку для разработки.
-Проверка опубликованного потребителя обязана оставлять `uiSource` и
-`motionSource` unset. `--verify` требует отдельный `LABUI_DATA_DIR` и проходит
+Проверка установленного потребителя отклоняет `uiSource`, `motionSource`,
+`iconsSource` и `--include-build`. [Процедура Maven-поставки](DISTRIBUTION.md)
+включает подготовку внешнего consumer без исходников SDK.
+`--verify` требует отдельный `LABUI_DATA_DIR` и проходит
 сценарий через Java Accessibility. `verify-desktop-package.py` создаёт временное
 хранилище и перезапускает launcher с `--verify-restart` для проверки записи;
 события сохраняются в `build/accessibility-events*.txt`.
@@ -307,8 +319,9 @@ XCTest ищет live announcements по label: UIKit экспортирует и
 в [CI 44158011723](https://github.com/Labpics-Team/labui/actions/runs/44158011723):
 143.6 секунды на iPhone 16 Pro Simulator, включая восстановленное значение
 «Нативная лаборатория 東京». Это проверка поведения, а не скорости устройства.
-Пример использует опубликованный `pics.lab:icons-compose` через `iconsVersion`;
-до выпуска `iconsSource` явно подключает принятый native-каталог исходников.
+Пример устанавливает `pics.lab:icons-compose` через `iconsVersion` и `iconsRepository`.
+CI создаёт отдельный локальный Maven из принятого Icons checkout штатными задачами;
+`iconsSource` остаётся только явной опцией разработки и не используется в проверке поставки.
 Публичный выпуск Colors закреплён в [`colors-release.json`](colors-release.json):
 одна версия содержит точный source commit для Android, desktop и Apple.
 Оба Gradle-проекта используют общий каталог зависимостей и публичный Maven;

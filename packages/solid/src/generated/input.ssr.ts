@@ -11,7 +11,7 @@ import type { LabInput } from '@labpics/ui-core/input';
 
 /** SSR-пропы <lab-input> (атрибуты/свойства), взяты из класса ядра (LabInput). */
 export type InputSsrProps = Partial<Pick<LabInput, 'type' | 'size' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'placeholder' | 'inputType' | 'autocomplete' | 'readonly' | 'disabled' | 'required' | 'invalid' | 'name' | 'maxLength' | 'minLength' | 'pattern'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-input> — предрендеренные строки контента. */
+/** SSR-слоты <lab-input> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type InputSsrSlots = { leading?: string; trailing?: string };
 
 /**

@@ -4,10 +4,10 @@
  * строку через ядро). По одному `src/generated/<subpath>.ssr.ts` на компонент + барель
  * `ssr.ts`. Каждый адаптер даёт вход `@labpics/ui-<fw>/ssr`, реэкспортящий барель.
  *
- * Порядок импортов load-bearing: `@labpics/ui-core/ssr` ставит DOM-шим ПЕРВЫМ, только
- * потом импортится модуль элемента (иначе `LitElement extends HTMLElement` упал бы —
- * в Node нет HTMLElement до шима). Регистрация элемента обязательна: @lit-labs/ssr
- * эмитит shadow root только известных элементов.
+ * Ядро синхронно устанавливает минимальный Node DOM Lit, сохраняя существующий
+ * customElements. Порядок импортов не должен быть условием корректности.
+ * Регистрация элемента обязательна: @lit-labs/ssr эмитит shadow root только
+ * известных элементов.
  */
 import { join } from 'node:path';
 import { adapterSrc } from '../paths.js';
@@ -37,7 +37,7 @@ function ssrFile(c: ComponentMeta): string {
     propNames.length > 0 ? `Partial<Pick<${c.className}, ${pickKeys}>>` : 'Record<never, never>';
   // Client adapters forward native host attributes. Server rendering must retain
   // the accessible name and form association before custom-element hydration.
-  const hostAttributes = ['aria-label', 'form'].filter(
+  const hostAttributes = [...new Set(['aria-label', 'form', ...(c.nativeAttributes ?? [])])].filter(
     (attribute) => !c.props.some((prop) => prop.attr === attribute),
   );
   const hostPropsType = hostAttributes.length
@@ -60,10 +60,10 @@ function ssrFile(c: ComponentMeta): string {
 
   const hasSlots = slotFields.length > 0;
   const namedSlotParts = c.slots.named
-    .map(
-      (s) =>
-        `\${slots.${camelSlot(s)} ? html\`<span slot="${s}">\${unsafeHTML(slots.${camelSlot(s)})}</span>\` : ''}`,
-    )
+    .map((s) => {
+      const wrapper = c.slots.wrappers?.[s] ?? 'span';
+      return `\${slots.${camelSlot(s)} ? html\`<${wrapper} slot="${s}">\${unsafeHTML(slots.${camelSlot(s)})}</${wrapper}>\` : ''}`;
+    })
     .join('');
   const defaultSlotPart =
     c.slots.default || c.slots.dynamic ? "${unsafeHTML(slots.default ?? '')}" : '';
@@ -94,7 +94,7 @@ import type { ${c.className} } from '@labpics/ui-core/${c.subpath}';
 
 /** SSR-пропы <${c.tag}> (атрибуты/свойства), взяты из класса ядра (${c.className}). */
 export type ${c.pascal}SsrProps = ${propsType}${hostPropsType};
-/** SSR-слоты <${c.tag}> — предрендеренные строки контента. */
+/** SSR-слоты <${c.tag}> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type ${c.pascal}SsrSlots = ${slotsType};
 
 /**

@@ -11,11 +11,16 @@
 Цвет вычисляет [Lab Colors](https://github.com/Labpics-Team/lab-colors),
 движение исполняет [Lab Motion](https://github.com/Labpics-Team/lab-motion).
 
+[Живой каталог компонентов](https://labpics-team.github.io/labui/components.html) ·
+[Web SDK и установка](docs/how-to/use-components.md) ·
+[Compose SDK](native/compose/DISTRIBUTION.md)
+
 ## Начало работы
 
-Репозиторий открыт, веб-пакеты пока разрабатываются в workspace: они имеют
-версию `0.0.0` и не публикуются в npm. Для знакомства запустите каталог
-из исходников. Нужны Git, Node.js и pnpm; их версии указаны в
+Публичный вход веб-системы — `@labpics/ui`; renderer-пакеты подключаются по
+нужному фреймворку. [Сборка и проверка устанавливаемых архивов](docs/how-to/release-npm.md)
+не требует публикации в registry. Фактический статус npm-доступа указан там же.
+Для разработки запустите каталог из исходников. Нужны Git, Node.js и pnpm; их версии указаны в
 [package.json](package.json).
 
 ```sh
@@ -26,24 +31,20 @@ pnpm build
 pnpm --filter @labpics/ui-docs dev
 ```
 
-Откройте адрес, который напечатает Vite, и перейдите к **Component documentation**.
+Откройте адрес, который напечатает Vite, и перейдите к **Каталогу компонентов**.
 [Первый запуск каталога](docs/tutorials/catalogue.md) объясняет страницы,
 переключение темы и просмотр вариантов компонента.
 
 ## Первый компонент
 
-Пример рассчитан на приложение в собранном workspace с зависимостями
-`workspace:*` и сборщиком, который поддерживает импорт CSS, например Vite.
+Пример рассчитан на установленный SDK или собранный workspace
+и сборщик, который поддерживает импорт CSS, например Vite.
 Подключите стили и нужный компонент в модуле приложения:
 
 ```typescript
-import '@labui/colors/contract.css';
-import '@labpics/ui-tokens/tokens.css';
-import '@labpics/ui-tokens/motion.css';
-import '@labpics/ui-core/theme.css';
-import '@labpics/ui-core/shadow.css';
-import '@labpics/ui-core/button';
-import { setTheme } from '@labpics/ui-core';
+import '@labpics/ui/styles.css';
+import '@labpics/ui/button';
+import { setTheme } from '@labpics/ui';
 
 setTheme(document.documentElement, 'light');
 
@@ -76,8 +77,10 @@ Solid, Glass и Acrylic — общая ось оформления поверх�
 [Участие в проекте](CONTRIBUTING.md) · [Добавить и запустить тест](CONTRIBUTING.md#проверить-изменение) ·
 [Сообщить об уязвимости](SECURITY.md).
 
-Нативные SDK входят в замысел Lab UI. Их реализация и квалификация ведутся
-отдельно; наличие веб-компонента не означает готовность соответствующего SDK.
+Compose SDK использует те же профили, семантические цвета и компоненты Foundation.
+[Инструкция установки](native/compose/DISTRIBUTION.md) описывает Maven-пакеты,
+отдельный consumer и платформенные ограничения. Проверка Web и Compose ведётся
+отдельно и отражена в каталоге и отчётах CI.
 
 ## Лицензии
 

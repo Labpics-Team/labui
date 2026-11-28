@@ -39,7 +39,7 @@
     [key: string]: unknown;
   }
 
-  let { type, size, label, labelHidden, helper, error, placeholder, max, delimiter, editable, addOnPaste, allowDuplicates, value, defaultValue, readonly, disabled, required, invalid, name, onInputValueChange, onValueChange, onValueInvalid, children, slots, ...rest }: Props = $props();
+  let { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, placeholder: labInput6, max: labInput7, delimiter: labInput8, editable: labInput9, addOnPaste: labInput10, allowDuplicates: labInput11, value: labInput12, defaultValue: labInput13, readonly: labInput14, disabled: labInput15, required: labInput16, invalid: labInput17, name: labInput18, onInputValueChange: labInput19, onValueChange: labInput20, onValueInvalid: labInput21, children: labInput22, slots: labInput23, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'type', attr: 'type', kind: 'string' },
@@ -64,16 +64,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-tags-input', {
-    specs, props: { type, size, label, labelHidden, helper, error, placeholder, max, delimiter, editable, addOnPaste, allowDuplicates, value, defaultValue, readonly, disabled, required, invalid, name }, attributes: rest,
+    specs, props: { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, placeholder: labInput6, max: labInput7, delimiter: labInput8, editable: labInput9, addOnPaste: labInput10, allowDuplicates: labInput11, value: labInput12, defaultValue: labInput13, readonly: labInput14, disabled: labInput15, required: labInput16, invalid: labInput17, name: labInput18 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput23 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'input-value-change': onInputValueChange, 'value-change': onValueChange, 'value-invalid': onValueInvalid }));
+  $effect(() => forwardEvents(el, { 'input-value-change': labInput19, 'value-change': labInput20, 'value-invalid': labInput21 }));
 </script>
 
-<lab-tags-input bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type, size, label, labelHidden, helper, error, placeholder, max, delimiter, editable, addOnPaste, allowDuplicates, value, defaultValue, readonly, disabled, required, invalid, name } } }}>
+<lab-tags-input bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, placeholder: labInput6, max: labInput7, delimiter: labInput8, editable: labInput9, addOnPaste: labInput10, allowDuplicates: labInput11, value: labInput12, defaultValue: labInput13, readonly: labInput14, disabled: labInput15, required: labInput16, invalid: labInput17, name: labInput18 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}

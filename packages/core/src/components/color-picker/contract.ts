@@ -1,0 +1,333 @@
+import {
+  type ColorObject,
+  ColorSpace,
+  HSL,
+  HSV,
+  LCH,
+  P3,
+  REC_2020,
+  parse,
+  sRGB,
+  serialize,
+  to,
+} from 'colorjs.io/fn';
+
+for (const space of [sRGB, HSL, HSV, LCH, P3, REC_2020]) ColorSpace.register(space);
+export type LabColorFormat = 'hex' | 'rgb' | 'hsb' | 'hsl' | 'lch';
+export type LabColorView = 'grid' | 'spectrum' | 'sliders';
+export interface LabColorChangeDetails {
+  value: string;
+}
+export type ColorTriplet = readonly [number, number, number];
+export interface ColorState {
+  css: string;
+  alpha: number;
+  rgb: ColorTriplet;
+  hsb: ColorTriplet;
+  hsl: ColorTriplet;
+  lch: ColorTriplet;
+}
+export interface LabColorPickerMessages {
+  title: string;
+  grid: string;
+  spectrum: string;
+  sliders: string;
+  model: string;
+  hue: string;
+  saturation: string;
+  brightness: string;
+  lightness: string;
+  chroma: string;
+  red: string;
+  green: string;
+  blue: string;
+  alpha: string;
+  close: string;
+  eyedrop: string;
+  eyedropUnavailable: string;
+  invalid: string;
+  outsideSrgb: string;
+  p3: string;
+  rec2020: string;
+}
+export function colorPickerMessages(
+  locale = 'en-US',
+  overrides: Partial<LabColorPickerMessages> = {},
+): LabColorPickerMessages {
+  return {
+    ...(locale.toLowerCase().startsWith('ru')
+      ? {
+          title: 'Цвета',
+          grid: 'Палитра',
+          spectrum: 'Спектр',
+          sliders: 'Ползунки',
+          model: 'Модель цвета',
+          hue: 'Тон',
+          saturation: 'Насыщенность',
+          brightness: 'Яркость',
+          lightness: 'Светлота',
+          chroma: 'Цветность',
+          red: 'Красный',
+          green: 'Зелёный',
+          blue: 'Синий',
+          alpha: 'Непрозрачность',
+          close: 'Закрыть редактор цвета',
+          eyedrop: 'Выбрать цвет с экрана',
+          eyedropUnavailable: 'Пипетка недоступна в этом браузере',
+          invalid: 'Введите допустимый цвет.',
+          outsideSrgb: 'Цвет выходит за sRGB; значение сохранено.',
+          p3: 'Показать P3',
+          rec2020: 'Показать Rec. 2020',
+        }
+      : {
+          title: 'Colors',
+          grid: 'Grid',
+          spectrum: 'Spectrum',
+          sliders: 'Sliders',
+          model: 'Color model',
+          hue: 'Hue',
+          saturation: 'Saturation',
+          brightness: 'Brightness',
+          lightness: 'Lightness',
+          chroma: 'Chroma',
+          red: 'Red',
+          green: 'Green',
+          blue: 'Blue',
+          alpha: 'Opacity',
+          close: 'Close color editor',
+          eyedrop: 'Pick a screen color',
+          eyedropUnavailable: 'EyeDropper is unavailable in this browser',
+          invalid: 'Enter a valid color.',
+          outsideSrgb: 'Outside sRGB; the original color is preserved.',
+          p3: 'Show P3',
+          rec2020: 'Show Rec. 2020',
+        }),
+    ...overrides,
+  };
+}
+export const colorFormats: readonly LabColorFormat[] = ['hsb', 'hsl', 'lch', 'rgb', 'hex'];
+export const colorViews: readonly LabColorView[] = ['grid', 'spectrum', 'sliders'];
+export const clamp = (value: number, min = 0, max = 1): number =>
+  Math.min(max, Math.max(min, value));
+export const colorNumber = (value: number): string => String(Number(value.toFixed(2)));
+const colorCoordinate = (value: number): string => String(Number(value.toFixed(8)));
+const coordinates = (color: ColorObject, space: ColorSpace): ColorTriplet => {
+  const v = to(color, space).coords;
+  return [Number(v[0] ?? 0), Number(v[1] ?? 0), Number(v[2] ?? 0)];
+};
+/** Concrete CSS colors only. Values retain their source gamut and alpha. */
+export function readColor(value: string): ColorState | null {
+  try {
+    if (!value.trim()) return null;
+    const parsed = parse(value);
+    if (
+      !parsed.coords.every((n) => n === null || Number.isFinite(n)) ||
+      !Number.isFinite(parsed.alpha ?? 1)
+    )
+      return null;
+    const alpha = clamp(parsed.alpha ?? 1);
+    const color = { ...parsed, alpha };
+    let hsb = coordinates(color, HSV);
+    let hsl = coordinates(color, HSL);
+    if (parsed.spaceId === 'hsl') {
+      hsl = [
+        Number(parsed.coords[0] ?? 0),
+        Number(parsed.coords[1] ?? 0),
+        Number(parsed.coords[2] ?? 0),
+      ];
+      hsb = [hsl[0], hsl[2] === 0 ? (200 * hsl[1]) / (100 + hsl[1]) : hsb[1], hsb[2]];
+    }
+    return {
+      css: serialize(color, { precision: 8 }),
+      alpha,
+      rgb: coordinates(color, sRGB),
+      hsb,
+      hsl,
+      lch: coordinates(color, LCH),
+    };
+  } catch {
+    return null;
+  }
+}
+export const defaultColor = '#1f6ded';
+/** Parse authored constants at their boundary; editable text uses readColor instead. */
+export function requireColor(value: string): ColorState {
+  const state = readColor(value);
+  if (!state) throw new TypeError(`Invalid concrete color: ${value}`);
+  return state;
+}
+export const defaultColorState = requireColor(defaultColor);
+export function colorHex(state: ColorState, includeAlpha = state.alpha < 1): string {
+  const channels = [...state.rgb, ...(includeAlpha ? [state.alpha] : [])];
+  return `#${channels
+    .map((value) =>
+      Math.round(clamp(value) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+export function colorInGamut(
+  state: ColorState,
+  space: 'srgb' | 'p3' | 'rec2020' = 'srgb',
+): boolean {
+  const values =
+    space === 'srgb'
+      ? state.rgb
+      : coordinates(
+          { space: LCH, coords: [...state.lch], alpha: state.alpha },
+          space === 'p3' ? P3 : REC_2020,
+        );
+  return values.every((value) => value >= -0.00001 && value <= 1.00001);
+}
+export function colorFromChannels(
+  format: LabColorFormat,
+  values: ColorTriplet,
+  alpha: number,
+): string {
+  const a = colorCoordinate(clamp(alpha));
+  if (format === 'lch')
+    return `lch(${colorCoordinate(clamp(values[0], 0, 100))} ${colorCoordinate(Math.max(0, values[1]))} ${colorCoordinate(clamp(values[2], 0, 360))} / ${a})`;
+  if (format === 'rgb' || format === 'hex')
+    return `rgb(${values.map((v) => colorCoordinate(clamp(v, 0, 255))).join(' ')} / ${a})`;
+  const [h, s, third] = values;
+  const hsl: ColorTriplet =
+    format === 'hsb'
+      ? third === 0
+        ? [h, (100 * s) / (200 - s), 0]
+        : coordinates(
+            { space: HSV, coords: [clamp(h, 0, 360), clamp(s, 0, 100), clamp(third, 0, 100)] },
+            HSL,
+          )
+      : values;
+  return `hsl(${colorCoordinate(clamp(h, 0, 360))} ${colorCoordinate(clamp(hsl[1], 0, 100))}% ${colorCoordinate(clamp(hsl[2], 0, 100))}% / ${a})`;
+}
+export function colorEditorText(state: ColorState, format: 'hex' | 'lch'): string {
+  return format === 'hex' ? colorHex(state, false) : `lch(${state.lch.map(colorNumber).join(' ')})`;
+}
+/** Opacity has its own editor; a pasted explicit alpha still takes precedence. */
+export function colorEditorChange(state: ColorState, text: string): string {
+  const parsed = readColor(text);
+  if (!parsed) return text;
+  const explicitAlpha = /\/|^(?:rgba|hsla)\(|^transparent$|^#(?:[a-f\d]{4}|[a-f\d]{8})$/i.test(
+    text.trim(),
+  );
+  return explicitAlpha ? parsed.css : colorAlphaChange(parsed, state.alpha);
+}
+export interface ColorChannelSpec {
+  key: keyof LabColorPickerMessages;
+  value: number;
+  max: number;
+  step: number;
+  index: number;
+}
+export function colorChannels(
+  state: ColorState,
+  format: LabColorFormat,
+): readonly [ColorChannelSpec, ColorChannelSpec, ColorChannelSpec] {
+  const values: ColorTriplet =
+    format === 'rgb' || format === 'hex'
+      ? [clamp(state.rgb[0]) * 255, clamp(state.rgb[1]) * 255, clamp(state.rgb[2]) * 255]
+      : state[format];
+  const keys: readonly [
+    keyof LabColorPickerMessages,
+    keyof LabColorPickerMessages,
+    keyof LabColorPickerMessages,
+  ] =
+    format === 'lch'
+      ? ['lightness', 'chroma', 'hue']
+      : format === 'rgb' || format === 'hex'
+        ? ['red', 'green', 'blue']
+        : ['hue', 'saturation', format === 'hsb' ? 'brightness' : 'lightness'];
+  const max: ColorTriplet =
+    format === 'lch'
+      ? [100, Math.max(150, Math.ceil(state.lch[1])), 360]
+      : format === 'rgb' || format === 'hex'
+        ? [255, 255, 255]
+        : [360, 100, 100];
+  const channel = (index: 0 | 1 | 2): ColorChannelSpec => ({
+    key: keys[index],
+    value: values[index],
+    max: max[index],
+    step: format === 'lch' ? 0.1 : 1,
+    index,
+  });
+  return [channel(0), channel(1), channel(2)];
+}
+export function colorChannelChange(
+  state: ColorState,
+  format: LabColorFormat,
+  index: number,
+  value: number,
+): string {
+  if (index !== 0 && index !== 1 && index !== 2) throw new RangeError('Invalid color channel');
+  const channels = colorChannels(state, format).map((channel) => channel.value) as [
+    number,
+    number,
+    number,
+  ];
+  channels[index] = value;
+  return colorFromChannels(format, channels, state.alpha);
+}
+export function colorAlphaChange(state: ColorState, alpha: number): string {
+  return serialize({ ...parse(state.css), alpha: clamp(alpha) }, { precision: 8 });
+}
+export function colorChannelGradient(
+  state: ColorState,
+  format: LabColorFormat,
+  index: number,
+): string {
+  if (index !== 0 && index !== 1 && index !== 2) throw new RangeError('Invalid color channel');
+  const channel = colorChannels(state, format)[index];
+  const stops = Array.from({ length: 13 }, (_, i) =>
+    colorChannelChange(state, format, index, (channel.max * i) / 12),
+  );
+  return `linear-gradient(to right, ${stops.join(', ')})`;
+}
+export function colorLchPoint(
+  state: ColorState,
+  plane: 'lightness' | 'hue',
+  x: number,
+  y: number,
+): string {
+  const [l, , h] = state.lch;
+  return colorFromChannels(
+    'lch',
+    [
+      plane === 'lightness' ? clamp(x) * 100 : l,
+      (1 - clamp(y)) * 150,
+      plane === 'hue' ? clamp(x) * 360 : h,
+    ],
+    state.alpha,
+  );
+}
+/** Raster preview only; selection always keeps the unrounded LCH coordinates. */
+export function colorPlanePixels(
+  state: ColorState,
+  plane: 'lightness' | 'hue',
+  showP3: boolean,
+  showRec2020: boolean,
+  width: number,
+  height: number,
+  target: 'srgb' | 'p3' = 'srgb',
+): Uint8ClampedArray {
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  const output = target === 'p3' ? P3 : sRGB;
+  const gamut = showRec2020 ? REC_2020 : showP3 ? P3 : sRGB;
+  const source = { space: LCH, coords: [0, 0, 0] as [number, number, number], alpha: 1 };
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      source.coords[0] = plane === 'lightness' ? (x / (width - 1)) * 100 : state.lch[0];
+      source.coords[1] = (1 - y / (height - 1)) * 150;
+      source.coords[2] = plane === 'hue' ? (x / (width - 1)) * 360 : state.lch[2];
+      const admitted = gamut.from(LCH, source.coords);
+      if (!admitted.every((n) => n !== null && n >= -0.00001 && n <= 1.00001)) continue;
+      const rgb = output === gamut ? admitted : output.from(LCH, source.coords);
+      const i = (y * width + x) * 4;
+      pixels[i] = clamp(rgb[0] ?? 0) * 255;
+      pixels[i + 1] = clamp(rgb[1] ?? 0) * 255;
+      pixels[i + 2] = clamp(rgb[2] ?? 0) * 255;
+      pixels[i + 3] = 255;
+    }
+  return pixels;
+}

@@ -7,11 +7,11 @@
   "type": "module",
   "engines": {
     "node": ">=22.19.0",
-    "pnpm": ">=9"
+    "pnpm": ">=11.23.0"
   },
-  "packageManager": "pnpm@10.30.3",
+  "packageManager": "pnpm@11.28.12",
   "scripts": {
-    "catalog:generate": "pnpm --filter @labpics/adapter-codegen exec tsx src/catalog.ts",
+    "catalog:generate": "pnpm --filter @labpics/adapter-codegen exec node --import tsx src/catalog.ts",
     "catalog:check": "pnpm catalog:generate --check",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
@@ -24,30 +24,18 @@
     "test:e2e": "pnpm --filter @labpics/ui-docs test:e2e",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "perf:size": "node scripts/perf-size.mjs"
+    "perf:size": "node scripts/perf-size.mjs",
+    "package:generate": "pnpm --filter @labpics/ui generate",
+    "package:check": "pnpm --filter @labpics/ui check-generated",
+    "release:pack": "node scripts/release/pack.mjs",
+    "release:verify": "node scripts/release/verify.mjs",
+    "release:publish": "node scripts/release/publish.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.4",
     "@changesets/cli": "2.27.12",
+    "js-yaml": "4.3.2",
     "tsup": "8.3.6",
-    "typescript": "5.7.3"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": ["@biomejs/biome", "esbuild"],
-    "overrides": {
-      "tmp@<0.2.6": ">=0.2.6",
-      "esbuild@<0.25.0": ">=0.25.0",
-      "js-yaml@<3.15.2": "3.15.2",
-      "js-yaml@>=4.0.0 <4.3.1": "4.3.2",
-      "nanoid@<3.3.18": "3.3.18",
-      "postcss@<8.5.18": "8.5.18",
-      "devalue@<5.9.3": "5.9.3",
-      "seroval@<1.6.8": "1.6.8",
-      "source-map-js@<1.2.2": "1.2.2",
-      "tinypool@<2.1.2": "2.1.2",
-      "undici@>=8 <8.12.2": "8.12.2",
-      "astro@7.2.8>vite": "8.3.3",
-      "zod@>=4 <4.6.6": "4.6.7"
-    }
+    "typescript": "5.8.3"
   }
 }

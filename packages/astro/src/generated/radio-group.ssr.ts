@@ -11,7 +11,7 @@ import type { LabRadioGroup } from '@labpics/ui-core/radio-group';
 
 /** SSR-пропы <lab-radio-group> (атрибуты/свойства), взяты из класса ядра (LabRadioGroup). */
 export type RadioGroupSsrProps = Partial<Pick<LabRadioGroup, 'type' | 'size' | 'variant' | 'orientation' | 'value' | 'defaultValue' | 'controlled' | 'disabled' | 'required' | 'name' | 'label' | 'items'>> & { 'aria-label'?: string; 'form'?: string };
-/** SSR-слоты <lab-radio-group> — предрендеренные строки контента. */
+/** SSR-слоты <lab-radio-group> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type RadioGroupSsrSlots = { default?: string; dynamic?: Readonly<Record<string, string>> };
 
 /**

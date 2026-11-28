@@ -10,11 +10,11 @@ import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import {
   PUBLIC_ENTRIES,
+  PUBLIC_PACKAGE_NAMES,
   PUBLIC_QUALIFICATION,
   PUBLIC_SCENARIO,
   PUBLIC_STATE_GROUPS,
   assertPublicProvenance,
-  consumerPackages,
   parseIconsJson,
   projectPublicProvenance,
   publicApiRefusal,
@@ -32,6 +32,22 @@ const REQUIRED_PUBLIC_ENTRIES = PUBLIC_ENTRIES.slice(0, 3);
 const STATE_ENTRY = PUBLIC_ENTRIES[3];
 const EXPRESSION_ENTRY = PUBLIC_ENTRIES[4];
 const STATE_GROUPS = PUBLIC_STATE_GROUPS;
+
+export function consumerPackageInputs(schemaVersion) {
+  assert.ok([1, 2, 3, 4].includes(schemaVersion));
+  return Object.entries(PUBLIC_PACKAGE_NAMES)
+    .filter(([key]) => schemaVersion === 4 || ['icons', 'uiCore', 'uiShadow'].includes(key))
+    .map(([key, name]) => {
+      const subpath = name.slice('@labpics/'.length);
+      return {
+        key,
+        name,
+        option: `--${subpath}-tarball`,
+        file:
+          key === 'icons' ? 'package.json' : `packages/${subpath.slice('ui-'.length)}/package.json`,
+      };
+    });
+}
 
 export function stateReferenceContract(group) {
   assert.ok(Object.hasOwn(STATE_GROUPS, group), 'consumer не запрашивал такую state group');
@@ -139,13 +155,12 @@ export function assertActionsRunner(env = process.env) {
 
 export function validateSubject(subject) {
   assertPublicProvenance(subject, 'subject');
-  assert.ok([1, 2, 3, 4].includes(subject?.schemaVersion));
-  const packages = consumerPackages(subject.schemaVersion);
+  const packageInputs = consumerPackageInputs(subject?.schemaVersion);
   assert.deepEqual(
     Object.keys(subject.packages ?? {}).sort(),
-    packages.map(({ key }) => key).sort(),
+    packageInputs.map(({ key }) => key).sort(),
   );
-  for (const { key, name } of packages) {
+  for (const { key, name } of packageInputs) {
     const item = subject.packages?.[key];
     assert.equal(item?.name, name);
     assert.ok(typeof item.version === 'string' && item.version.length > 0);
@@ -353,7 +368,7 @@ export function validateStateReference(reference, author, group = 'status-circle
 
 // Проверенные bytes переходят в собственный snapshot; input path больше не читается.
 export async function snapshotArchive(consumer, key, inputPath, expected) {
-  assert.ok(consumerPackages().some((item) => item.key === key));
+  assert.ok(Object.hasOwn(PUBLIC_PACKAGE_NAMES, key));
   const bytes = await readFile(inputPath);
   assert.equal(hash(bytes), expected.archiveSha256, key);
   assert.equal(bytes.length, expected.archiveBytes, key);
@@ -396,7 +411,6 @@ section { margin-top:48px; } h2 { margin:0 0 20px; font-size:18px; font-weight:6
 
 const FIXTURE = `import '@labpics/ui-core/button';
 import '@labpics/ui-core/theme.css';
-import '@labpics/ui-core/tokens.css';
 import { glyph, glyphCapabilities } from '@labpics/icons/symbols/reload';
 import { renderGlyphSvg } from '@labpics/icons/ir/render';
 import { compileSymbolEffect } from '@labpics/icons/motion';
@@ -410,7 +424,7 @@ for (const variant of ['outline', 'filled']) {
   const capabilities = glyphCapabilities(variant);
   const figure = document.createElement('figure');
   const button = document.createElement('lab-button');
-  button.setAttribute('size', 'm');
+  button.setAttribute('size', actionSize);
   button.setAttribute('icon', '');
   button.setAttribute('type', 'neutral');
   button.setAttribute('aria-label', 'Обновить');
@@ -536,7 +550,7 @@ const stateHeading = document.createElement('h2');
 stateHeading.id = stateCapabilitiesValue.group + '-heading'; stateHeading.textContent = configuration.buttonLabel;
 const stateSample = document.createElement('div'); stateSample.className = 'state-sample';
 const stateButton = document.createElement('lab-button');
-for (const [name, value] of Object.entries({ size: 'm', icon: '', type: 'neutral',
+for (const [name, value] of Object.entries({ size: actionSize, icon: '', type: 'neutral',
   'aria-label': configuration.buttonLabel,
   'data-state-group': stateCapabilitiesValue.group })) stateButton.setAttribute(name, value);
 const initialState = renderStateSvg(stateCapabilitiesValue.defaultState);
@@ -766,6 +780,11 @@ window.__iconsPacked.ready = Promise.all([window.__iconsPacked.ready, expression
 export function consumerFixture(schemaVersion) {
   assert.ok([1, 2, 3, 4].includes(schemaVersion));
   return (
+    // The independent 48px action assertion stays fixed; the authored profile uses M.
+    // Historical subjects retain their original size-L/fallback setup.
+    (schemaVersion === 4
+      ? "import '@labpics/ui-tokens/tokens.css';\nimport '@labpics/ui-tokens/motion.css';\nconst actionSize = 'm';\n"
+      : "const actionSize = 'l';\n") +
     FIXTURE +
     (schemaVersion >= 2 ? STATE_FIXTURE : '') +
     (schemaVersion >= 3 ? EXPRESSION_FIXTURE : '')
@@ -1503,7 +1522,7 @@ export async function main(args = process.argv.slice(2)) {
   for (let index = 0; index < args.length; index += 2) {
     assert.ok(
       [
-        ...consumerPackages().map(({ option }) => option),
+        ...consumerPackageInputs(4).map(({ option }) => option),
         '--subject',
         '--out',
         '--browser-channel',
@@ -1514,10 +1533,10 @@ export async function main(args = process.argv.slice(2)) {
     options.set(args[index], args[index + 1]);
   }
   assert.ok(
-    [...consumerPackages().map(({ option }) => option), '--subject', '--out'].every((key) =>
-      options.has(key),
+    ['--icons-tarball', '--ui-core-tarball', '--ui-shadow-tarball', '--subject', '--out'].every(
+      (key) => options.has(key),
     ),
-    'Нужны три tarball, --subject и новый --out',
+    'Нужны tarball каждого пакета subject, --subject и новый --out',
   );
   const out = resolve(options.get('--out'));
   assert.ok(outside(relative(ROOT, out)), 'Отчёт должен находиться вне checkout');
@@ -1540,6 +1559,14 @@ export async function main(args = process.argv.slice(2)) {
   try {
     const subjectBytes = await readFile(resolve(options.get('--subject')));
     const subject = validateSubject(parseIconsJson(subjectBytes));
+    const packageInputs = consumerPackageInputs(subject.schemaVersion);
+    for (const { option } of consumerPackageInputs(4)) {
+      assert.equal(
+        options.has(option),
+        packageInputs.some((item) => item.option === option),
+        option,
+      );
+    }
     const fixture = consumerFixture(subject.schemaVersion);
     const requiredEntries = consumerPublicEntries(subject.schemaVersion);
     receipt.subject = subject;
@@ -1567,7 +1594,7 @@ export async function main(args = process.argv.slice(2)) {
     consumer = await mkdtemp(join(tmpdir(), 'labui-icons-consumer-'));
     assert.ok(outside(relative(ROOT, await realpath(consumer))));
     const archives = [];
-    for (const { key, option } of consumerPackages(subject.schemaVersion)) {
+    for (const { key, option } of packageInputs) {
       archives.push(
         await snapshotArchive(consumer, key, resolve(options.get(option)), subject.packages[key]),
       );
@@ -1618,12 +1645,10 @@ export async function main(args = process.argv.slice(2)) {
       if (expected.runtimeDependencies) {
         assert.deepEqual(
           Object.fromEntries(
-            ['dependencies', 'optionalDependencies', 'peerDependencies'].map((field) => [
-              field,
-              manifest[field] ?? {},
-            ]),
+            Object.keys(expected.runtimeDependencies).map((key) => [key, manifest[key] ?? {}]),
           ),
           expected.runtimeDependencies,
+          `${expected.name}: installed runtime dependencies differ from the packed manifest`,
         );
       }
       assert.ok(

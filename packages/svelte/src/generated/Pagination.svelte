@@ -32,7 +32,7 @@
     [key: string]: unknown;
   }
 
-  let { count, pageSize, page, defaultPage, siblingCount, variant, disabled, ambient, progress, href, label, previousLabel, nextLabel, pageLabel, onPageChange, children, slots, ...rest }: Props = $props();
+  let { count: labInput0, pageSize: labInput1, page: labInput2, defaultPage: labInput3, siblingCount: labInput4, variant: labInput5, disabled: labInput6, ambient: labInput7, progress: labInput8, href: labInput9, label: labInput10, previousLabel: labInput11, nextLabel: labInput12, pageLabel: labInput13, onPageChange: labInput14, children: labInput15, slots: labInput16, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'count', attr: 'count', kind: 'string' },
@@ -52,16 +52,17 @@
   ];
 
   const server = untrack(() => renderElementParts('lab-pagination', {
-    specs, props: { count, pageSize, page, defaultPage, siblingCount, variant, disabled, ambient, progress, href, label, previousLabel, nextLabel, pageLabel }, attributes: rest,
+    specs, props: { count: labInput0, pageSize: labInput1, page: labInput2, defaultPage: labInput3, siblingCount: labInput4, variant: labInput5, disabled: labInput6, ambient: labInput7, progress: labInput8, href: labInput9, label: labInput10, previousLabel: labInput11, nextLabel: labInput12, pageLabel: labInput13 }, attributes: rest,
   }));
-  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...slots });
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput16 });
+
 
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => forwardEvents(el, { 'page-change': onPageChange }));
+  $effect(() => forwardEvents(el, { 'page-change': labInput14 }));
 </script>
 
-<lab-pagination bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { count, pageSize, page, defaultPage, siblingCount, variant, disabled, ambient, progress, href, label, previousLabel, nextLabel, pageLabel } } }}>
+<lab-pagination bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { count: labInput0, pageSize: labInput1, page: labInput2, defaultPage: labInput3, siblingCount: labInput4, variant: labInput5, disabled: labInput6, ambient: labInput7, progress: labInput8, href: labInput9, label: labInput10, previousLabel: labInput11, nextLabel: labInput12, pageLabel: labInput13 } } }}>
   {@html server?.shadowHtml ?? ''}
   {#each Object.entries(namedContent) as [name, content] (name)}
     {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
