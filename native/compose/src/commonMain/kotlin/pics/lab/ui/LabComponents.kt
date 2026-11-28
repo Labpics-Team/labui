@@ -2225,13 +2225,14 @@ internal object LabComponents {
     const val ChatBubbleStatusOverlayRadius = 12f
     const val ChatBubbleStatusOverlayInset = 4f
     const val ChatBubbleStatusOverlayPaintBaseRole = "bg-static-dark"
+    const val ChatBubbleStatusOverlayPaintSentLabelOpacity = 0.72f
     const val ChatBubbleStatusOverlayPaintOpacityNormal = 0.6f
     const val ChatBubbleStatusOverlayPaintOpacityMore = 0.7f
     const val ChatBubbleStatusRolesTime = "label-secondary"
     const val ChatBubbleStatusRolesSent = "label-secondary"
     const val ChatBubbleStatusRolesReceived = "label-info-primary"
     const val ChatBubbleStatusRolesOverlay = "label-static-light-primary"
-    const val ChatBubbleStatusRolesOverlaySent = "label-static-light-secondary"
+    const val ChatBubbleStatusRolesOverlaySent = "chat-status-overlay-sent"
     const val ChatBubbleStatusRolesOverlayFill = "chat-status-overlay-fill"
     val AlertDialogS = LabAlertDialogMetrics(384f, 24f, 24f)
     val AlertDialogM = LabAlertDialogMetrics(480f, 36f, 36f)

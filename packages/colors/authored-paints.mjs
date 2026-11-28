@@ -44,6 +44,12 @@ export function authoredChatRoles(theme, contrast, source, resolve) {
     ...resolve(profile.status.overlayPaint.baseRole).slice(0, 3),
     profile.status.overlayPaint.opacity[contrast],
   ];
+  // Sent and Delivered share the author's single check contour. Their paints
+  // must remain distinct even when global secondary labels become fully opaque.
+  roles[profile.status.roles.overlaySent] = [
+    ...resolve(profile.status.roles.overlay).slice(0, 3),
+    profile.status.overlayPaint.sentLabelOpacity,
+  ];
   return roles;
 }
 

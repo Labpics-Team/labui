@@ -2517,6 +2517,7 @@
       "overlayInset": 4,
       "overlayPaint": {
         "baseRole": "bg-static-dark",
+        "sentLabelOpacity": 0.72,
         "opacity": {
           "normal": 0.6,
           "more": 0.7
@@ -2527,7 +2528,7 @@
         "sent": "label-secondary",
         "received": "label-info-primary",
         "overlay": "label-static-light-primary",
-        "overlaySent": "label-static-light-secondary",
+        "overlaySent": "chat-status-overlay-sent",
         "overlayFill": "chat-status-overlay-fill"
       }
     }

@@ -38,6 +38,7 @@ describe('Chat authored colors and readable labels', () => {
       it(`${theme}/${mode}: preserves readable delivery status on surfaces and arbitrary media`, () => {
         const profile = themeProfile(theme, mode);
         const { roles } = chat.status;
+        expect(profile.resolve(roles.overlaySent)).not.toEqual(profile.resolve(roles.overlay));
         for (const background of [chat.roles.incoming, chat.roles.outgoing]) {
           const surface = profile.resolve(background);
           expectContrast(

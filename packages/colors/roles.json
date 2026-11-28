@@ -348,7 +348,8 @@
       "--lab-chat-label-indigo",
       "--lab-chat-label-purple",
       "--lab-chat-label-pink",
-      "--lab-chat-status-overlay-fill"
+      "--lab-chat-status-overlay-fill",
+      "--lab-chat-status-overlay-sent"
     ]
   },
   "aliases": []

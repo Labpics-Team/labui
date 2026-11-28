@@ -259,6 +259,7 @@
   --lab-chat-label-purple: rgb(103 52 130);
   --lab-chat-label-pink: rgb(147 32 55);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
+  --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -586,6 +587,7 @@
   --lab-chat-label-purple: rgb(208 137 244);
   --lab-chat-label-pink: rgb(252 106 135);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
+  --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -914,6 +916,7 @@
   --lab-chat-label-purple: rgb(208 137 244);
   --lab-chat-label-pink: rgb(252 106 135);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
+  --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1239,6 +1242,7 @@
   --lab-chat-label-purple: rgb(70 39 87);
   --lab-chat-label-pink: rgb(104 16 41);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
+  --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1566,6 +1570,7 @@
   --lab-chat-label-purple: rgb(232 196 253);
   --lab-chat-label-pink: rgb(251 174 190);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
+  --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1894,6 +1899,7 @@
   --lab-chat-label-purple: rgb(232 196 253);
   --lab-chat-label-pink: rgb(251 174 190);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
+  --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
