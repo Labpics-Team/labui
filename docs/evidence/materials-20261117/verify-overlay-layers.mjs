@@ -23,15 +23,15 @@ export async function verifyOverlayLayers(page, origin, browser, display) {
     document.body.innerHTML = '<div class="region"><div id="probe"></div></div>';
   });
   const probe = page.locator('#probe');
-  const sample = async () => {
+  const sample = async (rowY = 50) => {
     await page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
-    if (display) return variance(await displayPixels(page, xs));
+    if (display) return variance(await displayPixels(page, xs, rowY));
     const png = decodePng(await page.screenshot());
     return variance(
       xs.map((x) => {
-        const offset = (50 * png.width + x) * 3;
+        const offset = (rowY * png.width + x) * 3;
         return png.rgb.subarray(offset, offset + 3);
       }),
     );
@@ -97,21 +97,30 @@ export async function verifyOverlayLayers(page, origin, browser, display) {
         () => document.querySelectorAll('#probe .lab-veil__strip').length > 0,
       );
       assert.equal(await probe.locator('.lab-veil__noise').count(), 1);
-      const topEdge = await sample();
+      const topBefore = await sample(50);
+      const bottomBefore = await sample(190);
+      assert(topBefore < bottomBefore * 0.5, `${browser}/${theme}/ghost: top edge blurs`);
       await probe.evaluate((element) => {
         element.dataset.veil = 'bottom';
       });
-      const bottomEdge = await sample();
+      const topAfter = await sample(50);
+      const bottomAfter = await sample(190);
       assert(
-        topEdge < bottomEdge * 0.5,
-        `${browser}/${theme}/ghost: the selected edge changes actual blur`,
+        bottomAfter < bottomBefore * 0.5,
+        `${browser}/${theme}/ghost: the bottom edge gains blur`,
+      );
+      assert(
+        topAfter > bottomBefore * 0.5,
+        `${browser}/${theme}/ghost: the former top edge releases blur`,
       );
       rows.push({
         ...control,
         theme,
         recipe: 'ghost',
-        topEdge,
-        bottomEdge,
+        topBefore,
+        bottomBefore,
+        topAfter,
+        bottomAfter,
         status: 'verified',
       });
     }
