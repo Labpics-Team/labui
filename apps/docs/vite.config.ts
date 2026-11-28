@@ -2,6 +2,34 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type Plugin, defineConfig } from 'vite';
 
+/**
+ * A failed entry cannot run its own recovery code. Keep one independent inline
+ * bootstrap in every public production document, before its generated assets.
+ * Browser fixtures retain their original failure semantics.
+ */
+function documentRecoveryPlugin(): Plugin {
+  return {
+    name: 'labui-document-recovery',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (ctx.path.includes('/_fixtures/')) return html;
+        const [head, body] = readFileSync(
+          resolve(__dirname, 'src/template/document-recovery.html'),
+          'utf8',
+        ).split('<!-- recovery-body -->');
+        if (!head || !body) throw new Error('Missing document recovery template');
+        // Preserve the early charset declaration, then install before any
+        // script, stylesheet or modulepreload can report a resource failure.
+        return html
+          .replace(/(<meta\b[^>]*charset[^>]*>)/i, `$1\n${head}`)
+          .replace(/(<body\b[^>]*>)/i, `$1\n${body}`);
+      },
+    },
+  };
+}
+
 // Documentation pages and browser evidence share one Vite build, but their
 // topology is explicit: user-facing docs live at the root; isolated browser
 // oracles live under src/_fixtures and are reachable only by tests. A fixture
@@ -216,6 +244,7 @@ export default defineConfig({
   // wasm-bindgen resolves its binary beside the original module, not a Vite prebundle.
   optimizeDeps: { exclude: ['@labpics/colors'] },
   plugins: [
+    documentRecoveryPlugin(),
     chipSsrPlugin(),
     ssrProofPlugin(),
     colorsSsrPlugin(),

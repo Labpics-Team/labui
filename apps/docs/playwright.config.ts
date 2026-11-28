@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const SMOKE_SPECS = [
   'smoke.spec.ts',
+  'document-recovery.spec.ts',
   'fonts.spec.ts',
   'colors.spec.ts',
   'proof.spec.ts',
