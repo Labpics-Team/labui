@@ -1,6 +1,6 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 
-function badge(page: Page, renderer: 'lit' | 'react', variant = 'brand-fill'): Locator {
+function badge(page: Page, renderer: 'lit' | 'react', variant = 'blue-fill-enabled'): Locator {
   const host = page.getByTestId(`${renderer}-${variant}`);
   return renderer === 'lit' ? host.locator('.badge') : host;
 }
@@ -58,25 +58,25 @@ test('badge: rounding adds text space while preserving row height on both render
   await expect(badge(page, 'react')).toBeVisible();
 
   for (const renderer of ['lit', 'react'] as const) {
-    const host = page.getByTestId(`${renderer}-brand-fill`);
+    const host = page.getByTestId(`${renderer}-blue-fill-enabled`);
     const surface = badge(page, renderer);
-    await host.evaluate((element) => element.style.setProperty('--lab-radius-full', '0px'));
+    await host.evaluate((element) => element.style.setProperty('--lab-radius-badge', '0px'));
     const square = await surfaceMetrics(surface);
 
-    await host.evaluate((element) => element.style.setProperty('--lab-radius-full', '9999px'));
+    await host.evaluate((element) => element.style.setProperty('--lab-radius-badge', '9999px'));
     const rounded = await surfaceMetrics(surface);
     expect(rounded.height).toBeCloseTo(square.height, 1);
     expect(rounded.start).toBeGreaterThan(square.start);
     expect(rounded.end).toBeCloseTo(rounded.start, 1);
     expect(rounded.radius).toBeCloseTo(rounded.height / 2, 1);
 
-    await host.evaluate((element) => element.style.setProperty('--lab-font-size-xs', '1.25rem'));
+    await host.evaluate((element) => element.style.setProperty('--lab-font-size-badge', '1.25rem'));
     const largerText = await surfaceMetrics(surface);
     expect(largerText.height).toBeGreaterThan(rounded.height);
     expect(largerText.radius).toBeCloseTo(largerText.height / 2, 1);
     expect(largerText.start).toBeGreaterThan(rounded.start);
 
-    const counter = await surfaceMetrics(badge(page, renderer, 'danger-fill'));
+    const counter = await surfaceMetrics(badge(page, renderer, 'red-fill-enabled'));
     expect(counter.width).toBeGreaterThanOrEqual(counter.height - 0.05);
   }
 

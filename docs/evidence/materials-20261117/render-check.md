@@ -1,6 +1,6 @@
 # Проверка материалов по Figma, 17 ноября 2026
 
-Figma `LuaiBd4anRi4DMZayKAnY2` только читалась. `figma-effects-scenes.json`
+Figma [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1) только читалась. `figma-effects-scenes.json`
 сохраняет исходные сцены Glass `7094:3307` и Progressive `6236:41494`;
 соответствующие PNG экспортированы через `exportAsync` без изменения узлов.
 

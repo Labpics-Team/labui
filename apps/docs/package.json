@@ -7,11 +7,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "pnpm -w catalog:check && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4321 --strictPort",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:e2e:update": "playwright test --update-snapshots",
+    "test:framework-ssr": "node tests/framework-ssr-packed.mjs",
     "test": "node tests/run-node-tests.mjs docs"
   },
   "dependencies": {
@@ -22,7 +23,7 @@
     "@labpics/ui-shadow": "workspace:*",
     "@labpics/ui-tokens": "workspace:*",
     "@labpics/ui-vue": "workspace:*",
-    "@labui/colors": "workspace:*",
+    "@labpics/ui-colors": "workspace:*",
     "@lit-labs/ssr-client": "1.1.8",
     "lit": "3.3.3",
     "react": "18.3.1",
@@ -35,7 +36,7 @@
     "@types/node": "22.10.5",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
-    "typescript": "5.7.3",
+    "typescript": "5.8.3",
     "vite": "6.4.4"
   }
 }

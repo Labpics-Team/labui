@@ -1,0 +1,119 @@
+name: Native SDK release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New Maven version, for example 0.1.0
+        type: string
+        required: true
+      publish:
+        description: Publish the verified Maven bytes to the public repository
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-sdk-release
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Require main for public publication
+        if: inputs.publish
+        env:
+          RELEASE_REF: ${{ github.ref }}
+        run: test "$RELEASE_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Publish every target into one isolated Maven repository
+        id: sdk
+        uses: ./.github/actions/prepare-native-sdk
+        with:
+          targets: all
+          version: ${{ inputs.version }}
+      - name: Verify SDK behavior
+        run: bash native/compose/gradlew -p native/compose :desktopTest :ui-colors:desktopTest --console=plain
+      - name: Build the real sample outside the producer checkout
+        run: |
+          python3 native/compose/scripts/prepare-installed-consumer.py "$RUNNER_TEMP/labui-installed"
+          bash "$RUNNER_TEMP/labui-installed/gradlew" -p "$RUNNER_TEMP/labui-installed/consumer" \
+            desktopTest createDistributable :androidApp:assembleDebug \
+            linkDebugFrameworkIosSimulatorArm64 linkReleaseFrameworkIosArm64 --console=plain
+          python3 "$RUNNER_TEMP/labui-installed/scripts/verify-desktop-package.py"
+      - name: Recheck the exact bytes after installed-consumer verification
+        env:
+          SDK_REPOSITORY: ${{ steps.sdk.outputs.repository }}
+        run: python3 native/compose/scripts/maven-repository.py verify "$SDK_REPOSITORY" --complete
+      # This artifact is the input of the publication job, not a diagnostic archive.
+      - name: Transfer the verified Maven repository to publication
+        if: inputs.publish
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-sdk-maven
+          path: ${{ steps.sdk.outputs.repository }}
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    if: inputs.publish
+    needs: qualify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SDK_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify the qualified Maven repository
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name native-sdk-maven --dir "$RUNNER_TEMP/labui-maven"
+          python3 native/compose/scripts/maven-repository.py verify "$RUNNER_TEMP/labui-maven" \
+            --complete --version "$SDK_VERSION" --source "$GITHUB_SHA"
+      - name: Publish these bytes without rebuilding
+        run: |
+          set -euo pipefail
+          repository="$RUNNER_TEMP/labui-maven"
+          tag="maven-compose-v$SDK_VERSION"
+          archive="$RUNNER_TEMP/labui-compose-$SDK_VERSION.tar.gz"
+          tar -czf "$archive" -C "$repository" .
+          (cd "$RUNNER_TEMP" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")
+          gh auth setup-git
+          git -C "$repository" init --quiet
+          git -C "$repository" config user.name 'github-actions[bot]'
+          git -C "$repository" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$repository" add .
+          git -C "$repository" commit --quiet -m "Lab UI Compose $SDK_VERSION from $GITHUB_SHA"
+          # No force: an existing release version can never be replaced by this workflow.
+          git -C "$repository" push "https://github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/tags/$tag"
+          repository_commit=$(git -C "$repository" rev-parse HEAD)
+          {
+            printf '# Lab UI Compose %s\n\n' "$SDK_VERSION"
+            printf 'Source: `%s`. Maven repository commit: `%s`.\n\n' "$GITHUB_SHA" "$repository_commit"
+            printf 'Public Maven URL (no credentials):\n\n`https://raw.githubusercontent.com/%s/%s/`\n\n' "$GITHUB_REPOSITORY" "$repository_commit"
+            printf 'Coordinates: `pics.lab:ui-compose:%s` and `pics.lab:ui-colors:%s`.\n\n' "$SDK_VERSION" "$SDK_VERSION"
+            printf 'The archive and Maven tree contain the same verified bytes. `labui-release.json` records every file SHA256 and source commit.\n\n'
+            printf 'Installed sample: desktop test and packaged interaction, Android APK compilation, iOS device and simulator framework links; no source substitution.\n\n'
+            printf 'Installation and support: https://github.com/%s/blob/%s/native/compose/DISTRIBUTION.md\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          } > "$RUNNER_TEMP/native-release-notes.md"
+          options=(--latest=false)
+          if [[ "$SDK_VERSION" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$tag" "$archive" "$archive.sha256" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Lab UI Compose $SDK_VERSION" --notes-file "$RUNNER_TEMP/native-release-notes.md" "${options[@]}"
+          cat "$RUNNER_TEMP/native-release-notes.md" >> "$GITHUB_STEP_SUMMARY"

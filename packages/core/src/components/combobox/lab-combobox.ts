@@ -70,8 +70,10 @@ import * as comboboxMachine from '@zag-js/combobox';
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
 import type { MachineModule, PropTypes, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
-import { LabElement } from '../../lit/lab-element.js';
+import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
+import type { LabPlacement } from '../../placement.js';
+import { type NativePopover, mountNativePopover } from '../dialog/native.js';
 import {
   type FieldA11yInput,
   type LabFieldSize,
@@ -87,9 +89,7 @@ export type LabComboboxType = LabFieldType;
 /** Control size — drives input height and listbox font band. */
 export type LabComboboxSize = LabFieldSize;
 /** Where the listbox sits relative to the input (Zag popper placement). */
-export type LabComboboxPlacement = NonNullable<
-  NonNullable<comboboxMachine.Props['positioning']>['placement']
->;
+export type LabComboboxPlacement = LabPlacement;
 
 /**
  * One combobox option. The COMPOUND unit: the element renders one option per VISIBLE
@@ -138,7 +138,20 @@ export function filterComboboxItems(
   return items.filter((item) => item.label.toLowerCase().includes(q));
 }
 
-export class LabCombobox extends LabElement {
+/** The closed single-value label resolves against all items, not the current search. */
+export function comboboxValueText(
+  items: readonly LabComboboxItem[],
+  values: readonly string[],
+  multiple = false,
+): string {
+  return multiple
+    ? ''
+    : values.map((value) => items.find((item) => item.value === value)?.label ?? value).join(', ');
+}
+
+export class LabCombobox extends LabFormElement {
+  private boundary?: NativePopover;
+  private pendingSelection = false;
   static override properties = {
     type: { reflect: true },
     size: { reflect: true },
@@ -155,7 +168,7 @@ export class LabCombobox extends LabElement {
     /** Invalid — drives aria-invalid / aria-errormessage and the danger styling. */
     invalid: { type: Boolean, reflect: true },
     /** Native form field name for the combobox input. */
-    name: {},
+    name: { reflect: true },
     /** Placeholder shown in the input when empty. */
     placeholder: {},
     /** Visible label text, wired as a real `<label for>` (the field's accessible name). */
@@ -173,7 +186,10 @@ export class LabCombobox extends LabElement {
      */
     value: {
       attribute: 'value',
-      converter: { fromAttribute: (raw: string | null): string[] => parseValues(raw) },
+      converter: {
+        fromAttribute: (raw: string | null): string[] | null =>
+          raw === null ? null : parseValues(raw),
+      },
     },
     /** Uncontrolled initial value(s) — read once by the machine at init. */
     defaultValue: {
@@ -204,20 +220,23 @@ export class LabCombobox extends LabElement {
   declare labelHidden: boolean;
   declare helper: string;
   declare error: string;
-  declare value: string[];
+  declare value: string[] | null;
   declare defaultValue: string[];
   declare items: LabComboboxItem[];
 
   private readonly machineCtl: ZagController<ComboboxSchema, ComboboxApi>;
   /** Stable machine id — keeps the input/content/option element ids deterministic, and
    * is the base for the field part ids so label/helper/error never collide. */
-  private readonly machineId = `lab-combobox-${++comboboxInstanceSeq}`;
+  private machineId = `lab-combobox-${++comboboxInstanceSeq}`;
   /** The VISIBLE subset of `items` for the current query — what the listbox renders and
    * what the collection resolves. The machine owns highlight/selection over THIS set. */
   private filteredItems: LabComboboxItem[] = [];
   /** The collection rebuilt whenever `items` or the query changes — the machine's value
    * resolver. Built from `filteredItems` so the machine only ever knows visible options. */
   private collection = comboboxMachine.collection<LabComboboxItem>({ items: [] });
+
+  private initialValue?: string[];
+  private resumeValue?: string[];
 
   constructor() {
     super();
@@ -235,7 +254,7 @@ export class LabCombobox extends LabElement {
     this.labelHidden = false;
     this.helper = '';
     this.error = '';
-    this.value = [];
+    this.value = null;
     this.defaultValue = [];
     this.items = [];
     // Wire the Zag combobox behaviour. `portalled:false` because the content lives in
@@ -243,7 +262,7 @@ export class LabCombobox extends LabElement {
     // clipping/stacking ancestors without a portal. The machine fires
     // `onInputValueChange` per keystroke — this element re-derives the filtered
     // collection there (Zag does not filter for you). `value` is passed only when the
-    // consumer set the attribute (controlled); otherwise the machine owns it from
+    // consumer provided a non-null value (controlled); otherwise the machine owns it from
     // `defaultValue`.
     this.machineCtl = this.runMachine(comboboxModule, () => ({
       id: this.machineId,
@@ -253,14 +272,14 @@ export class LabCombobox extends LabElement {
       },
       collection: this.collection,
       multiple: this.multiple,
-      disabled: this.disabled,
+      disabled: this.disabled || this.disabledByForm,
       readOnly: this.readonly,
       required: this.required,
       invalid: this.invalid,
       name: this.name || undefined,
       placeholder: this.placeholder || undefined,
-      value: this.hasAttribute('value') ? this.value : undefined,
-      defaultValue: this.defaultValue.length ? this.defaultValue : undefined,
+      value: this.value ?? undefined,
+      defaultValue: this.resumeValue ?? this.defaultValue,
       // Open the suggestion list on click/focus of the input (Zag defaults this off);
       // this matches the "open on focus / type" contract the docs promise, and is the
       // standard autocomplete UX — the user clicks the field and sees the options.
@@ -272,6 +291,7 @@ export class LabCombobox extends LabElement {
         // machine keeps owning highlight/selection/keyboard over whatever we hand it.
         this.applyFilter(details.inputValue);
         this.requestUpdate();
+        if (this.restoringForm) return;
         this.dispatchEvent(
           new CustomEvent<comboboxMachine.InputValueChangeDetails>('input-value-change', {
             detail: details,
@@ -281,7 +301,9 @@ export class LabCombobox extends LabElement {
         );
       },
       onValueChange: (details: comboboxMachine.ValueChangeDetails<LabComboboxItem>) => {
-        this.value = details.value;
+        if (this.restoringForm) return;
+        this.pendingSelection = true;
+        this.requestUpdate();
         this.dispatchEvent(
           new CustomEvent<comboboxMachine.ValueChangeDetails<LabComboboxItem>>('value-change', {
             detail: details,
@@ -316,7 +338,7 @@ export class LabCombobox extends LabElement {
     try {
       return this.machineCtl.api.inputValue;
     } catch {
-      return '';
+      return comboboxValueText(this.items, this.value ?? this.defaultValue, this.multiple);
     }
   }
 
@@ -329,6 +351,41 @@ export class LabCombobox extends LabElement {
       itemToString: (item) => item.label,
       isItemDisabled: (item) => item.disabled ?? false,
     });
+  }
+
+  override connectedCallback(): void {
+    this.initialValue ??= [...this.defaultValue];
+    const existing = this.shadowRoot?.querySelector<HTMLElement>('[data-lab-field-id]');
+    if (!this.hasUpdated && existing?.dataset.labFieldId)
+      this.machineId = existing.dataset.labFieldId;
+    this.applyFilter('');
+    super.connectedCallback();
+  }
+
+  override disconnectedCallback(): void {
+    this.boundary?.dispose();
+    this.boundary = undefined;
+    if (this.value === null) this.resumeValue = [...this.machineCtl.api.value];
+    super.disconnectedCallback();
+  }
+
+  protected restoreFormState(state: string | undefined): void {
+    this.applyFilter('');
+    if (this.value === null) {
+      const value = state === undefined ? (this.initialValue ?? []) : parseValues(state);
+      this.machineCtl.api.setValue(value);
+      this.machineCtl.api.setInputValue(comboboxValueText(this.items, value, this.multiple));
+    }
+  }
+
+  /** Accepted state; value is the optional controlled input. */
+  get currentValue(): string[] {
+    if (!this.isConnected) return this.value ?? this.resumeValue ?? this.defaultValue;
+    try {
+      return this.machineCtl.api.value;
+    } catch {
+      return this.value ?? this.defaultValue;
+    }
   }
 
   static override styles = [
@@ -427,6 +484,13 @@ export class LabCombobox extends LabElement {
       /* The Zag positioner — Floating UI writes --x/--y here and mirrors the content
          z-index into --z-index for layering. */
       .positioner {
+        inset: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: visible;
+        background: transparent;
+        color: inherit;
         /* positioning frame only */
       }
 
@@ -489,7 +553,7 @@ export class LabCombobox extends LabElement {
       }
 
       /* The selected-indicator — shown only on the selected option (machine toggles). */
-      .item-indicator {
+      .item-indicator:not([hidden]) {
         flex: 0 0 auto;
         display: inline-flex;
         color: ${litVar('--lab-label-accent')};
@@ -534,6 +598,14 @@ export class LabCombobox extends LabElement {
     const input = root.querySelector<HTMLInputElement>('.input');
     if (input) {
       this.machineCtl.spread(input, api.getInputProps());
+      if (this.pendingSelection) {
+        this.pendingSelection = false;
+        if (this.value !== null) {
+          const text = comboboxValueText(this.items, api.value, this.multiple);
+          input.value = text;
+          if (api.inputValue !== text) api.setInputValue(text);
+        }
+      }
       // The machine owns the combobox/listbox roles + aria-expanded/controls/
       // activedescendant/autocomplete + the value. field-a11y adds ONLY the
       // describedby/invalid/errormessage/required association the machine does not — so
@@ -546,6 +618,23 @@ export class LabCombobox extends LabElement {
       // aria-required is the machine's when `required` is set; field-a11y keeps it in
       // sync for the case the machine omits it. Setting the same value is idempotent.
       setOrRemove(input, 'aria-required', aria['aria-required']);
+      // Selection is the submitted value; the editable query has no form name.
+      input.removeAttribute('name');
+      input.required = false;
+      const data = new FormData();
+      const selected = api.value.filter(
+        (value) => !this.items.find((item) => item.value === value)?.disabled,
+      );
+      if (this.name) for (const value of selected) data.append(this.name, value);
+      this.internals?.setFormValue(input.disabled ? null : data, JSON.stringify(api.value));
+      this.syncNativeValidity(
+        input,
+        this.invalid
+          ? this.error || 'Invalid value.'
+          : this.required && !selected.length
+            ? 'Select a value.'
+            : '',
+      );
     }
 
     const trigger = root.querySelector<HTMLElement>('.trigger');
@@ -574,6 +663,12 @@ export class LabCombobox extends LabElement {
       const indicatorEl = itemEl.querySelector<HTMLElement>('.item-indicator');
       if (indicatorEl) this.machineCtl.spread(indicatorEl, api.getItemIndicatorProps({ item }));
     }
+    if (positioner) {
+      this.boundary ??= mountNativePopover(positioner, () => this.machineCtl.api.setOpen(false), {
+        interactive: true,
+      });
+      this.boundary.update(api.open);
+    }
   }
 
   override render(): TemplateResult {
@@ -584,18 +679,22 @@ export class LabCombobox extends LabElement {
     const ids = fieldPartIds(this.machineId);
     const showError = fieldErrorIsActive(this.a11yInput());
     return html`
-      <div class="field" part="field">
+      <div class="field" part="field" data-lab-field-id=${this.machineId}>
         <label id=${ids.label} class="label" for=${ids.control} part="label">
           <span class="label-text">${this.label}</span
           >${this.required ? html`<span class="required-mark" aria-hidden="true"> *</span>` : nothing}
         </label>
         <div class="control" part="control">
-          <input class="input control" part="input" autocomplete="off" data-lab-optical />
-          <button class="trigger" type="button" part="trigger">
+          <input id=${ids.control} class="input control" part="input" autocomplete="off" data-lab-optical
+            role="combobox" aria-expanded="false" aria-autocomplete="list" aria-labelledby=${ids.label}
+            .value=${this.currentInputValue()} ?disabled=${this.disabled || this.disabledByForm}
+            ?readonly=${this.readonly} aria-required=${this.required ? 'true' : nothing}
+            placeholder=${this.placeholder || nothing} />
+          <button class="trigger" type="button" part="trigger" aria-label="Toggle suggestions" tabindex="-1" ?disabled=${this.disabled || this.disabledByForm || this.readonly}>
             <span class="trigger-icon" aria-hidden="true">▾</span>
           </button>
         </div>
-        <div class="positioner" part="positioner">
+        <div class="positioner" part="positioner" popover="manual">
           <ul class="content" part="content" hidden>
             ${
               this.filteredItems.length === 0

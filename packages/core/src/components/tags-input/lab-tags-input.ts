@@ -51,9 +51,10 @@ import * as tagsInputMachine from '@zag-js/tags-input';
  * any JS upgrades it.
  */
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
+import { rendererOwnedForm } from '../../behaviors/native-form.js';
 import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
-import { LabElement } from '../../lit/lab-element.js';
+import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
 import {
   type FieldA11yInput,
@@ -74,7 +75,8 @@ type TagsInputApi = tagsInputMachine.Api;
  * The `@zag-js/tags-input` package seen through the renderer-agnostic seam — the SAME
  * `MachineModule` shape the Lit base binds for every machine-driven component, no casts.
  */
-const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> = tagsInputMachine;
+const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> =
+  rendererOwnedForm(tagsInputMachine);
 
 /** Per-instance machine id source — keeps the input/label/chip ids deterministic and the
  * derived helper/error ids collision-free across instances. */
@@ -98,7 +100,7 @@ export const tagsInputTranslations: Partial<tagsInputMachine.IntlTranslations> =
   tagDeleted: (value: string) => `Deleted tag ${value}`,
 };
 
-export class LabTagsInput extends LabElement {
+export class LabTagsInput extends LabFormElement {
   static override properties = {
     type: { reflect: true },
     size: { reflect: true },
@@ -122,10 +124,13 @@ export class LabTagsInput extends LabElement {
     addOnPaste: { type: Boolean, attribute: 'add-on-paste' },
     /** Allow duplicate tag values. */
     allowDuplicates: { type: Boolean, attribute: 'allow-duplicates' },
-    /** Controlled tag value(s) (mirrors the machine). */
+    /** Controlled tag values. Null selects local state; an array belongs to the consumer. */
     value: {
       attribute: 'value',
-      converter: { fromAttribute: (raw: string | null): string[] => parseValues(raw) },
+      converter: {
+        fromAttribute: (raw: string | null): string[] | null =>
+          raw === null ? null : parseValues(raw),
+      },
     },
     /** Uncontrolled initial tag value(s) — read once by the machine at init. */
     defaultValue: {
@@ -141,7 +146,7 @@ export class LabTagsInput extends LabElement {
     /** Invalid — drives aria-invalid / aria-errormessage and the danger styling. */
     invalid: { type: Boolean, reflect: true },
     /** Native form field name (rides the machine's hidden input). */
-    name: {},
+    name: { reflect: true },
   };
 
   declare type: LabFieldType;
@@ -156,7 +161,7 @@ export class LabTagsInput extends LabElement {
   declare editable: boolean;
   declare addOnPaste: boolean;
   declare allowDuplicates: boolean;
-  declare value: string[];
+  declare value: string[] | null;
   declare defaultValue: string[];
   declare readonly: boolean;
   declare disabled: boolean;
@@ -167,13 +172,16 @@ export class LabTagsInput extends LabElement {
   private readonly machineCtl: ZagController<TagsInputSchema, TagsInputApi>;
   /** Stable machine id — the input/label/chip ids and the derived helper/error ids all
    * key off this, so nothing collides across instances. */
-  private readonly fieldId = `lab-tags-input-${++tagsInputSeq}`;
+  private fieldId = `lab-tags-input-${++tagsInputSeq}`;
   /** Значения чипов, отрисованные этим проходом, — per-chip геттеры маппятся на узлы
    * ПОЗИЦИОННО по этому массиву (тот же массив рисует .item в render() того же цикла,
    * поэтому соответствие 1:1 — в том числе при allow-duplicates, где значение не
    * уникально). Зеркалит машинный список: удалённый/переставленный тег не оставляет
    * узла с протухшими геттерами. */
   private renderedTags: string[] = [];
+
+  private initialValue?: string[];
+  private resumeValue?: string[];
 
   constructor() {
     super();
@@ -189,7 +197,7 @@ export class LabTagsInput extends LabElement {
     this.editable = true;
     this.addOnPaste = false;
     this.allowDuplicates = false;
-    this.value = [];
+    this.value = null;
     this.defaultValue = [];
     this.readonly = false;
     this.disabled = false;
@@ -197,7 +205,7 @@ export class LabTagsInput extends LabElement {
     this.invalid = false;
     this.name = '';
     // Wire the Zag tags-input behavior. `value` is passed only when the consumer set the
-    // attribute (controlled); otherwise the machine owns it from `defaultValue`
+    // non-null value (controlled); otherwise the machine owns it from `defaultValue`
     // (uncontrolled) — the same honest two-mode contract as the other controls. The
     // machine owns the tag array + input + keyboard (Enter add / Backspace remove /
     // navigation) + paste-split + edit-in-place + max/overflow validity; the element only
@@ -211,16 +219,17 @@ export class LabTagsInput extends LabElement {
       addOnPaste: this.addOnPaste,
       allowDuplicates: this.allowDuplicates,
       placeholder: this.placeholder || undefined,
-      value: this.hasAttribute('value') ? this.value : undefined,
-      defaultValue: this.defaultValue.length ? this.defaultValue : undefined,
-      disabled: this.disabled,
+      value: this.value ?? undefined,
+      defaultValue: this.resumeValue ?? this.defaultValue,
+      disabled: this.disabled || this.disabledByForm,
       readOnly: this.readonly,
       invalid: this.invalid,
       required: this.required,
       name: this.name || undefined,
       translations: tagsInputTranslations as tagsInputMachine.IntlTranslations,
       onValueChange: (details: tagsInputMachine.ValueChangeDetails) => {
-        this.value = details.value;
+        if (this.restoringForm) return;
+        this.requestUpdate();
         // The chip set changed → repaint so the rendered chips match the machine value
         // before the next spread maps the per-chip getters onto them.
         this.requestUpdate();
@@ -233,6 +242,7 @@ export class LabTagsInput extends LabElement {
         );
       },
       onInputValueChange: (details: tagsInputMachine.InputValueChangeDetails) => {
+        if (this.restoringForm) return;
         this.dispatchEvent(
           new CustomEvent<tagsInputMachine.InputValueChangeDetails>('input-value-change', {
             detail: details,
@@ -242,6 +252,7 @@ export class LabTagsInput extends LabElement {
         );
       },
       onValueInvalid: (details: tagsInputMachine.ValidityChangeDetails) => {
+        if (this.restoringForm) return;
         this.dispatchEvent(
           new CustomEvent<tagsInputMachine.ValidityChangeDetails>('value-invalid', {
             detail: details,
@@ -259,7 +270,39 @@ export class LabTagsInput extends LabElement {
     try {
       return this.machineCtl.api.value;
     } catch {
-      return (this.hasAttribute('value') ? this.value : this.defaultValue) ?? [];
+      return this.value ?? this.resumeValue ?? this.defaultValue;
+    }
+  }
+
+  override connectedCallback(): void {
+    this.initialValue ??= [...this.defaultValue];
+    const existing = this.shadowRoot?.querySelector<HTMLElement>('[data-lab-field-id]');
+    if (!this.hasUpdated && existing?.dataset.labFieldId)
+      this.fieldId = existing.dataset.labFieldId;
+    super.connectedCallback();
+  }
+
+  override disconnectedCallback(): void {
+    if (this.value === null) this.resumeValue = [...this.machineCtl.api.value];
+    super.disconnectedCallback();
+  }
+
+  protected restoreFormState(state: string | undefined): void {
+    if (this.value === null) {
+      this.machineCtl.api.setValue(
+        state === undefined ? (this.initialValue ?? []) : parseValues(state),
+      );
+      this.machineCtl.api.setInputValue('');
+    }
+  }
+
+  /** Accepted state; value is the optional controlled input. */
+  get currentValue(): string[] {
+    if (!this.isConnected) return this.value ?? this.resumeValue ?? this.defaultValue;
+    try {
+      return this.machineCtl.api.value;
+    } catch {
+      return this.value ?? this.defaultValue;
     }
   }
 
@@ -309,7 +352,7 @@ export class LabTagsInput extends LabElement {
         border-color: ${litVar('--lab-border-soft')};
         cursor: default;
       }
-      :host([disabled]) .control {
+      :host(:is([disabled], :disabled)) .control {
         cursor: not-allowed;
         opacity: 0.5;
       }
@@ -414,8 +457,9 @@ export class LabTagsInput extends LabElement {
         cursor: pointer;
         transition: color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing), background-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
       }
+      .item[data-highlighted] .item-delete { color: inherit; }
       .item-delete:hover:not([data-disabled]) {
-        color: ${litVar('--lab-label-primary')};
+        color: ${litVar('--lab-label-on-neutral')};
         background-color: ${litVar('--lab-fill-neutral')};
       }
       .item-delete:focus-visible {
@@ -477,6 +521,21 @@ export class LabTagsInput extends LabElement {
     const labelEl = root.querySelector<HTMLElement>('.label');
     const controlEl = root.querySelector<HTMLElement>('.control');
     const inputEl = root.querySelector<HTMLInputElement>('.input');
+    const hiddenEl = root.querySelector<HTMLInputElement>('.hidden-input');
+    if (hiddenEl) {
+      this.machineCtl.spread(hiddenEl, api.getHiddenInputProps());
+      hiddenEl.value = api.valueAsString;
+      this.internals?.setFormValue(
+        hiddenEl.disabled ? null : api.valueAsString,
+        JSON.stringify(api.value),
+      );
+      if (inputEl)
+        this.syncNativeValidity(
+          hiddenEl,
+          this.invalid ? this.error || 'Invalid value.' : '',
+          inputEl,
+        );
+    }
     if (rootEl) this.machineCtl.spread(rootEl, api.getRootProps());
     if (labelEl) this.machineCtl.spread(labelEl, api.getLabelProps());
     if (controlEl) this.machineCtl.spread(controlEl, api.getControlProps());
@@ -530,7 +589,7 @@ export class LabTagsInput extends LabElement {
     // association is the shared field-a11y contract. SSR emits this real markup so first
     // paint is meaningful before any JS upgrades the element.
     return html`
-      <div class="field" part="field">
+      <div class="field" part="field" data-lab-field-id=${this.fieldId}>
         <label id=${ids.label} class="label" part="label" for=${ids.control}>
           <span class="label-text">${this.label}</span
           >${this.required ? html`<span class="required-mark" aria-hidden="true"> *</span>` : nothing}
@@ -541,13 +600,17 @@ export class LabTagsInput extends LabElement {
               <span class="item" part="item" data-value=${tagValue} data-lab-optical>
                 <span class="item-preview" part="item-preview">
                   <span class="item-text" part="item-text">${tagValue}</span>
-                  <button class="item-delete" part="item-delete" type="button">×</button>
+                  <button class="item-delete" part="item-delete" type="button" aria-label=${`Delete ${tagValue}`} ?disabled=${this.disabled || this.disabledByForm || this.readonly}>×</button>
                 </span>
-                <input class="item-input" part="item-input" hidden />
+                <input class="item-input" part="item-input" hidden .value=${tagValue} ?disabled=${this.disabled || this.disabledByForm} ?readonly=${this.readonly} />
               </span>
             `,
           )}
-          <input class="input" part="input" />
+          <input id=${ids.control} class="input" part="input" ?disabled=${this.disabled || this.disabledByForm}
+            ?readonly=${this.readonly} aria-required=${this.required ? 'true' : nothing}
+            placeholder=${this.placeholder || nothing} />
+          <input class="hidden-input" part="hidden-input" hidden name=${this.name || nothing} .value=${this.currentValue.join(',')}
+            ?disabled=${this.disabled || this.disabledByForm} ?readonly=${this.readonly} ?required=${this.required} />
         </div>
         ${
           this.helper

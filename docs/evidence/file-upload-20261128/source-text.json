@@ -1,0 +1,19 @@
+{
+  "source": "Read-only Figma Plugin API measurement of Drag'n'drop / State=Default / Drag and drop files here",
+  "measuredAt": "2026-11-28",
+  "text": [
+    {
+      "id": "6178:10069",
+      "name": "Drag and drop files here",
+      "textStyle": "Title/XL",
+      "textStyleId": "S:b9442b24017feddb72894b2eaecd82d342afe6d9,",
+      "style": {
+        "fontFamily": "Geist",
+        "fontSize": 24,
+        "fontWeight": 500,
+        "lineHeightPx": 24,
+        "letterSpacing": -0.5
+      }
+    }
+  ]
+}

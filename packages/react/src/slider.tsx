@@ -1,62 +1,42 @@
-/**
- * <Slider> — the native-React twin of the Lit `<lab-slider>` (ADR-0001).
- *
- * Same axes, same `@zag-js/slider` machine through the SAME Behaviors seam — here via
- * `useZag` (the React side) instead of the Lit `ZagController`. No Lit in this path;
- * Next's shallow WC-SSR never touches React. The machine owns the value (tuple for a
- * range), min/max/step, each thumb's `role="slider"` + value ARIA
- * (`aria-valuenow/valuemin/valuemax/valuetext/orientation`), Arrow/Home/End/PageUp-Down
- * keyboard stepping, pointer drag + track-click, multi-thumb collision, and a hidden
- * input per thumb for forms — the component only spreads the machine's prop-getters
- * onto native elements and paints with the SAME --lab-* roles, so parity is CSS, not a
- * second behaviour implementation.
- *
- * REUSES the field a11y seam: the GROUP label / helper / error association is the
- * SAME shared `field-a11y` helper from @labpics/ui-core that the Lit element and the
- * other fields use. The machine owns each thumb's slider role + value ARIA and points
- * the thumb's `aria-labelledby` at the label part; this twin renders the label as the
- * machine's label part (giving the thumbs their name) and ADDS the field's
- * describedby/errormessage on each focusable `role="slider"` THUMB — the element a
- * reader lands on, mirroring number-input's field ARIA on its `<input>` — so the
- * helper/error is actually announced. (On the inert group label it never would be: the
- * label never receives focus.) ONE source of truth across both renderers.
- *
- * Compound, keyed by INDEX (the slider's stable thumb key): `getThumbProps({ index })`
- * is spread per thumb; React's key and the machine's index agree, so a thumb never
- * gets another's props.
- *
- * Client Component: a slider is interactive (value + drag + keyboard). It renders as a
- * leaf under a Server Component shell — never a `'use client'` page (dive-next P1).
- *
- * The axis types come from @labpics/ui-core (type-only — no Lit runtime), so the Lit
- * and React APIs share ONE source of truth and cannot drift.
- */
 'use client';
 
 import {
   type LabSliderOrientation,
   type LabSliderSize,
+  type LabSliderVariant,
   fieldControlAria,
   fieldControlAriaProps,
   fieldErrorIsActive,
   fieldPartIds,
 } from '@labpics/ui-core';
-import type { MachineModule, SchemaOf } from '@labpics/ui-core';
+import { type MachineModule, type SchemaOf, rendererOwnedForm } from '@labpics/ui-core';
+import {
+  circularSliderArc,
+  circularSliderPoint,
+  sliderPercent,
+  sliderThumbStyle,
+} from '@labpics/ui-core/slider/contract';
+import { bindSliderPointer } from '@labpics/ui-core/slider/runtime';
+import { sliderProfile } from '@labpics/ui-tokens';
 import * as sliderMachine from '@zag-js/slider';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
+import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
-import './slider.css';
+import '@labpics/ui-core/slider.css';
 
-export type { LabSliderOrientation, LabSliderSize };
+export type { LabSliderOrientation, LabSliderSize, LabSliderVariant };
 
 type SliderSchema = SchemaOf<sliderMachine.Service>;
 type SliderApi = sliderMachine.Api;
 
-const sliderModule: MachineModule<SliderSchema, SliderApi> = sliderMachine;
+const sliderModule: MachineModule<SliderSchema, SliderApi> = rendererOwnedForm(sliderMachine);
 
 export interface SliderProps {
   /** Control size — drives track thickness and thumb diameter. */
   size?: LabSliderSize;
+  /** Authored visual form, independent of keyboard orientation. */
+  variant?: LabSliderVariant;
+  dir?: 'ltr' | 'rtl';
   /** Slider orientation. */
   orientation?: LabSliderOrientation;
   /** Visible group label text — rendered as the machine's label part (thumb name). */
@@ -89,6 +69,8 @@ export interface SliderProps {
   invalid?: boolean;
   /** Native form field name for the hidden input(s). */
   name?: string;
+  /** Associate with a form outside this component subtree. */
+  form?: string;
   /** Fires when the machine changes the value (machine is source of truth). */
   onValueChange?: (value: number[]) => void;
   /** Fires when a value change gesture ends (drag release / key commit). */
@@ -97,6 +79,8 @@ export interface SliderProps {
 
 export function Slider({
   size = 'm',
+  variant = 'linear',
+  dir = 'ltr',
   orientation = 'horizontal',
   label,
   labelHidden = false,
@@ -113,9 +97,16 @@ export function Slider({
   disabled = false,
   invalid = false,
   name,
+  form,
   onValueChange,
   onValueChangeEnd,
 }: SliderProps): ReactNode {
+  const nativeInput = useRef<HTMLInputElement>(null);
+  const control = useRef<HTMLDivElement>(null);
+  const resettingForm = useRef(false);
+  const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
+  const [, refreshForm] = useState(0);
+  const initialValue = useRef(defaultValue ?? [50]);
   const baseId = useId();
   const ids = fieldPartIds(baseId);
   const hasHelper = helper != null && helper !== '';
@@ -139,17 +130,80 @@ export function Slider({
     max,
     step,
     orientation,
+    dir,
     // Centre the thumb on the value point (our CSS translates -50%): the standard
     // slider look, and — unlike the "contain" default — it does NOT hide the thumb
     // behind a thumb-size measurement (parity with the Lit element).
     thumbAlignment: 'center',
-    disabled,
+    disabled: disabled || fieldsetDisabled,
     readOnly,
     invalid,
     name,
-    onValueChange: onValueChange ? (details) => onValueChange(details.value) : undefined,
-    onValueChangeEnd: onValueChangeEnd ? (details) => onValueChangeEnd(details.value) : undefined,
+    form,
+    onValueChange: (details) => {
+      if (!resettingForm.current) onValueChange?.(details.value);
+      refreshForm((revision) => revision + 1);
+    },
+    onValueChangeEnd: onValueChangeEnd
+      ? (details) => {
+          if (!resettingForm.current) onValueChangeEnd(details.value);
+        }
+      : undefined,
   });
+
+  useNativeForm(
+    nativeInput,
+    () => {
+      resettingForm.current = true;
+      try {
+        if (value === undefined) api.setValue(initialValue.current);
+      } finally {
+        queueMicrotask(() =>
+          queueMicrotask(() => {
+            resettingForm.current = false;
+          }),
+        );
+      }
+      refreshForm((revision) => revision + 1);
+    },
+    setFieldsetDisabled,
+  );
+  useClientLayoutEffect(() => {
+    const native = nativeInput.current;
+    if (!native) return;
+    native.value = String(api.value[0] ?? '');
+    native.setCustomValidity(
+      invalid ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
+    );
+  });
+
+  const pointerOptions = useRef({
+    api,
+    variant,
+    orientation,
+    size,
+    interactive: !disabled && !fieldsetDisabled && !readOnly,
+    onEnd: () => onValueChangeEnd?.([...api.value]),
+  });
+  pointerOptions.current = {
+    api,
+    variant,
+    orientation,
+    size,
+    interactive: !disabled && !fieldsetDisabled && !readOnly,
+    onEnd: () => {
+      if (!resettingForm.current) onValueChangeEnd?.([...pointerOptions.current.api.value]);
+    },
+  };
+  useClientLayoutEffect(
+    () =>
+      control.current
+        ? bindSliderPointer(control.current, () => pointerOptions.current)
+        : undefined,
+    [],
+  );
+  const arc = circularSliderArc(api.value, min, max);
+  const circle = sliderProfile.circular;
 
   return (
     <div
@@ -157,10 +211,12 @@ export function Slider({
       className="lab-slider"
       data-lab-slider=""
       data-size={size}
+      data-variant={variant}
+      data-multiple={api.value.length > 1 || undefined}
       data-orientation={orientation}
       data-label-hidden={labelHidden || undefined}
       data-readonly={readOnly || undefined}
-      data-disabled={disabled || undefined}
+      data-disabled={disabled || fieldsetDisabled || undefined}
       data-invalid={invalid || undefined}
     >
       <div className="lab-slider-label-row">
@@ -174,9 +230,47 @@ export function Slider({
           </span>
         ) : null}
       </div>
-      <div {...api.getControlProps()} className="lab-slider-control">
+      <div {...api.getControlProps()} ref={control} className="lab-slider-control">
         <div {...api.getTrackProps()} className="lab-slider-track">
-          <div {...api.getRangeProps()} className="lab-slider-range" />
+          {variant === 'circular' ? (
+            <>
+              <svg
+                className="lab-slider-ring"
+                viewBox={`0 0 ${circle.diameter} ${circle.diameter}`}
+                aria-hidden="true"
+              >
+                <circle
+                  className="lab-slider-ring-track"
+                  cx={circle.diameter / 2}
+                  cy={circle.diameter / 2}
+                  r={(circle.diameter - circle.track) / 2}
+                />
+                <circle
+                  className="lab-slider-ring-range"
+                  cx={circle.diameter / 2}
+                  cy={circle.diameter / 2}
+                  r={(circle.diameter - circle.track) / 2}
+                  strokeDasharray={`${arc.length} ${arc.circumference}`}
+                  strokeDashoffset={-arc.start * arc.circumference}
+                />
+              </svg>
+              {api.value.length === 1 ? (
+                <span className="lab-slider-origin" aria-hidden="true" />
+              ) : null}
+            </>
+          ) : null}
+          {variant === 'large' ? (
+            <span className="lab-slider-track-label" aria-hidden="true">
+              {label}
+            </span>
+          ) : null}
+          <div {...api.getRangeProps()} className="lab-slider-range">
+            {variant === 'large' ? (
+              <span className="lab-slider-track-label" aria-hidden="true">
+                {label}
+              </span>
+            ) : null}
+          </div>
           {marks.length > 0 ? (
             <div {...api.getMarkerGroupProps()} className="lab-slider-marker-group">
               {marks.map((markValue) => (
@@ -184,6 +278,16 @@ export function Slider({
                   key={markValue}
                   {...api.getMarkerProps({ value: markValue })}
                   className="lab-slider-marker"
+                  style={
+                    variant === 'circular'
+                      ? {
+                          position: 'absolute',
+                          left: `${(circularSliderPoint(sliderPercent(markValue, min, max)).x / circle.diameter) * 100}%`,
+                          top: `${(circularSliderPoint(sliderPercent(markValue, min, max)).y / circle.diameter) * 100}%`,
+                          transform: 'translate(-50%, -50%)',
+                        }
+                      : api.getMarkerProps({ value: markValue }).style
+                  }
                 />
               ))}
             </div>
@@ -203,8 +307,22 @@ export function Slider({
               {...api.getThumbProps({ index })}
               {...fieldControlAriaProps(fieldAria)}
               className="lab-slider-thumb"
+              data-at-min={_thumbValue <= min || undefined}
+              aria-readonly={readOnly || undefined}
+              style={{
+                ...api.getThumbProps({ index }).style,
+                ...sliderThumbStyle(api.getThumbPercent(index), variant, orientation, size),
+              }}
             >
-              <input {...api.getHiddenInputProps({ index })} />
+              <input
+                {...api.getHiddenInputProps({ index })}
+                ref={index === 0 ? nativeInput : undefined}
+                disabled={disabled || fieldsetDisabled}
+                onInvalid={(event) => {
+                  event.preventDefault();
+                  event.currentTarget.parentElement?.focus();
+                }}
+              />
             </div>
           ))}
         </div>

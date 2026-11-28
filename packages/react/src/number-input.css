@@ -151,7 +151,7 @@
 }
 [data-lab-number-input] .lab-number-input-trigger:hover:not([data-disabled]) {
   background-color: var(--lab-fill-neutral);
-  color: var(--lab-label-primary);
+  color: var(--lab-label-on-neutral);
 }
 [data-lab-number-input] .lab-number-input-trigger[data-disabled] {
   cursor: not-allowed;

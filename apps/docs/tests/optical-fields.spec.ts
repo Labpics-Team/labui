@@ -12,7 +12,13 @@ function specimens(page: Page, family: Family) {
       root: page.getByTestId(`lit-${suffix}`),
       control: page
         .getByTestId(`lit-${suffix}`)
-        .locator(family === 'select' ? 'button.trigger' : 'input.control'),
+        .locator(
+          family === 'select'
+            ? 'button.lab-select-trigger'
+            : family === 'input'
+              ? '.lab-input-frame'
+              : 'input.control',
+        ),
     },
     {
       renderer: 'react',
@@ -25,7 +31,7 @@ function specimens(page: Page, family: Family) {
           family === 'select'
             ? '.lab-select-trigger'
             : family === 'input'
-              ? '.lab-field-control'
+              ? '.lab-input-frame'
               : '.lab-combobox-input',
         ),
     },
@@ -34,7 +40,10 @@ function specimens(page: Page, family: Family) {
 
 async function metrics(control: Locator) {
   return control.evaluate((element) => {
-    const style = getComputedStyle(element);
+    const surfaceStyle = getComputedStyle(element);
+    const control = element.matches('.lab-input-frame') ? element.querySelector('input') : element;
+    if (!control) throw new Error('The optical field has no native control');
+    const style = getComputedStyle(control);
     const box = element.getBoundingClientRect();
     return {
       height: box.height,
@@ -49,7 +58,7 @@ async function metrics(control: Locator) {
       borderEnd: Number.parseFloat(style.borderInlineEndWidth),
       borderTop: Number.parseFloat(style.borderTopWidth),
       borderBottom: Number.parseFloat(style.borderBottomWidth),
-      radius: Number.parseFloat(style.borderTopLeftRadius),
+      radius: Number.parseFloat(surfaceStyle.borderTopLeftRadius),
       direction: style.direction,
     };
   });
@@ -90,26 +99,37 @@ for (const family of ['input', 'select', 'combobox'] as const) {
             );
           }
 
-          const baseInset = (family === 'select' ? 16 : { s: 8, m: 16, l: 24 }[size]) * scale;
-          const blockInset = (family === 'select' ? 0 : { s: 4, m: 8, l: 16 }[size]) * scale;
-          const shapeToken = family === 'select' ? '--lab-radius-s' : '--lab-radius-control';
-          const canonicalRadius = (family === 'select' ? 6 : 8) * scale;
-
+          const baseInset =
+            (family === 'input'
+              ? 16
+              : family === 'select'
+                ? { s: 12, m: 16, l: 16 }[size]
+                : { s: 8, m: 16, l: 24 }[size]) * scale;
+          const blockInset =
+            (family === 'combobox' ? { s: 4, m: 8, l: 16 }[size] : { s: 8, m: 12, l: 16 }[size]) *
+            scale;
+          const canonicalRadius = (family === 'combobox' ? 8 : 12) * scale;
           for (const requestedRadius of [0, canonicalRadius, 9999]) {
-            await page.evaluate(
-              ({ shapeToken, requestedRadius }) => {
-                document.documentElement.style.setProperty(shapeToken, `${requestedRadius}px`);
-              },
-              { shapeToken, requestedRadius },
-            );
+            for (const { control } of controls)
+              await control.evaluate((element, radius) => {
+                (element as HTMLElement).style.setProperty('--_lab-optical-radius', `${radius}px`);
+              }, requestedRadius);
             const measurements = [];
             for (const { renderer, control } of controls) {
               await expect(control).toHaveAttribute('data-lab-optical', '');
               const measured = await metrics(control);
               const nominalHeight =
-                family === 'select'
-                  ? ({ s: 30, m: 36, l: 44 } satisfies Record<Size, number>)[size] * scale
-                  : measured.line + 2 * (blockInset + scale);
+                family === 'combobox'
+                  ? measured.line + 2 * (blockInset + scale)
+                  : Math.max(
+                      (
+                        { s: family === 'select' ? 32 : 36, m: 48, l: 56 } satisfies Record<
+                          Size,
+                          number
+                        >
+                      )[size] * scale,
+                      measured.line + 2 * blockInset,
+                    );
               const radius = Math.min(requestedRadius, nominalHeight / 2);
               const correction = (2 * radius * radius * (1 - Math.PI / 4)) / nominalHeight;
               const label = `${family}/${renderer}/${size}/${scale}/${direction}/${requestedRadius}`;
@@ -118,16 +138,22 @@ for (const family of ['input', 'select', 'combobox'] as const) {
               expect(measured.blockStart, label).toBeCloseTo(blockInset, 2);
               expect(measured.blockEnd, label).toBeCloseTo(blockInset, 2);
               expect(measured.start, label).toBeCloseTo(baseInset + correction, 1);
-              expect(measured.end, label).toBeCloseTo(
-                (family === 'combobox' ? Math.max(40 * scale, nominalHeight) : baseInset) +
-                  correction,
-                1,
-              );
+              const indicatorBox =
+                family === 'select'
+                  ? await control.locator('.lab-select-indicator').boundingBox()
+                  : null;
+              if (family === 'select' && !indicatorBox)
+                throw new Error('The Select indicator must be laid out');
+              const endInset = indicatorBox
+                ? (nominalHeight - indicatorBox.width) / 2
+                : (family === 'combobox' ? Math.max(40 * scale, nominalHeight) : baseInset) +
+                  correction;
+              expect(measured.end, label).toBeCloseTo(endInset, 1);
               expect(measured.radius, label).toBeCloseTo(radius, 1);
               expect(measured.height, label).toBeCloseTo(nominalHeight, 1);
 
               if (family === 'select') {
-                expect(measured.width, label).toBeGreaterThanOrEqual(192 * scale - 0.05);
+                expect(measured.width, label).toBeGreaterThanOrEqual(nominalHeight - 0.05);
                 const indicator = control.locator('.indicator, .lab-select-indicator');
                 const icon = await indicator.boundingBox();
                 const surface = await control.boundingBox();
@@ -140,10 +166,7 @@ for (const family of ['input', 'select', 'combobox'] as const) {
                       : surface.x + surface.width - icon.x - icon.width / 2;
                   // Physical borders quantize at fractional root sizes; retain that
                   // existing layout border while checking the derived outer edge.
-                  expect(centerFromEnd, label).toBeCloseTo(
-                    nominalHeight / 2 + measured.borderEnd - scale,
-                    1,
-                  );
+                  expect(centerFromEnd, label).toBeCloseTo(nominalHeight / 2, 1);
                 }
               }
               measurements.push(measured);
@@ -290,7 +313,8 @@ test('textarea: shared field styles retain multiline spacing without optical row
     const control = page.getByTestId(`${renderer}-neutral`).locator('textarea');
     await expect(control).toBeVisible();
     await expect(control).not.toHaveAttribute('data-lab-optical');
-    await expect(control).toHaveCSS('padding-inline-start', '16px');
+    // The authored multiline profile has asymmetric 20/16 px padding.
+    await expect(control).toHaveCSS('padding-inline-start', '20px');
     await expect(control).toHaveCSS('padding-inline-end', '16px');
   }
 });

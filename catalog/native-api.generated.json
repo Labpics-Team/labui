@@ -1,0 +1,234 @@
+{
+  "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a",
+  "sourceDigest": "sha256:a76bf32647079ac56976fd8d1233ccbf9dde90fc9a79c8d9f22bdef62bc634fe",
+  "symbols": [
+    {
+      "name": "LabAccordion",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAccordion.kt"
+    },
+    {
+      "name": "LabAccordionText",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAccordion.kt"
+    },
+    {
+      "name": "LabAlert",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAlert.kt"
+    },
+    {
+      "name": "LabAvatar",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAvatar.kt"
+    },
+    {
+      "name": "LabBadge",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabBadge.kt"
+    },
+    {
+      "name": "LabBreadcrumb",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabBreadcrumb.kt"
+    },
+    {
+      "name": "LabButton",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabButton.kt"
+    },
+    {
+      "name": "LabCalendar",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCalendar.kt"
+    },
+    {
+      "name": "LabCharts",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCharts.kt"
+    },
+    {
+      "name": "LabChatBubble",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChatBubble.kt"
+    },
+    {
+      "name": "LabCheckbox",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCheckbox.kt"
+    },
+    {
+      "name": "LabChip",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChip.kt"
+    },
+    {
+      "name": "LabChoicebox",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChoicebox.kt"
+    },
+    {
+      "name": "LabChoicebox",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChoicebox.kt"
+    },
+    {
+      "name": "LabColorPicker",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabColorPicker.kt"
+    },
+    {
+      "name": "LabCombobox",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCombobox.kt"
+    },
+    {
+      "name": "LabDataTable",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDataTable.kt"
+    },
+    {
+      "name": "LabDataTableCell",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDataTable.kt"
+    },
+    {
+      "name": "LabDatePicker",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDatePicker.kt"
+    },
+    {
+      "name": "LabDock",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDock.kt"
+    },
+    {
+      "name": "LabDragButton",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDragButton.kt"
+    },
+    {
+      "name": "LabFileUpload",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabFileUpload.kt"
+    },
+    {
+      "name": "LabInput",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabInput.kt"
+    },
+    {
+      "name": "LabKbd",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabKbd.kt"
+    },
+    {
+      "name": "LabKbd",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabKbd.kt"
+    },
+    {
+      "name": "LabLoader",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabLoader.kt"
+    },
+    {
+      "name": "LabMaterials",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMaterials.kt"
+    },
+    {
+      "name": "LabShadows",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMaterials.kt"
+    },
+    {
+      "name": "LabVeils",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMaterials.kt"
+    },
+    {
+      "name": "LabOverlayRecipes",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMaterials.kt"
+    },
+    {
+      "name": "LabMenu",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt"
+    },
+    {
+      "name": "LabContextMenu",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt"
+    },
+    {
+      "name": "LabMenubar",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt"
+    },
+    {
+      "name": "LabNumberInput",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabNumberInput.kt"
+    },
+    {
+      "name": "LabDialog",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt"
+    },
+    {
+      "name": "LabAlertDialog",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt"
+    },
+    {
+      "name": "LabPopover",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt"
+    },
+    {
+      "name": "LabTooltip",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt"
+    },
+    {
+      "name": "LabPagination",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabPagination.kt"
+    },
+    {
+      "name": "LabPinInput",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabPinInput.kt"
+    },
+    {
+      "name": "LabProgress",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabProgress.kt"
+    },
+    {
+      "name": "LabRadioGroup",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabRadioGroup.kt"
+    },
+    {
+      "name": "LabSegmentedControl",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSegmentedControl.kt"
+    },
+    {
+      "name": "LabSelect",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSelect.kt"
+    },
+    {
+      "name": "LabSheetHost",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSheet.kt"
+    },
+    {
+      "name": "LabSlider",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSlider.kt"
+    },
+    {
+      "name": "LabSnackbarDefaults",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSnackbar.kt"
+    },
+    {
+      "name": "LabSnackbar",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSnackbar.kt"
+    },
+    {
+      "name": "LabScene",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSurface.kt"
+    },
+    {
+      "name": "LabCard",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSurface.kt"
+    },
+    {
+      "name": "LabSwitch",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSwitch.kt"
+    },
+    {
+      "name": "LabTabs",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTabs.kt"
+    },
+    {
+      "name": "LabTagsInput",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTagsInput.kt"
+    },
+    {
+      "name": "LabText",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabText.kt"
+    },
+    {
+      "name": "LabTheme",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTheme.kt"
+    },
+    {
+      "name": "LabTimeline",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTimeline.kt"
+    },
+    {
+      "name": "LabOverlayLayer",
+      "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabVeil.kt"
+    }
+  ]
+}

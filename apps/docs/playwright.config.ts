@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const SMOKE_SPECS = [
   'smoke.spec.ts',
+  'fonts.spec.ts',
   'colors.spec.ts',
   'proof.spec.ts',
   'tokens.spec.ts',
@@ -13,8 +14,22 @@ const SMOKE_SPECS = [
   'button.spec.ts',
   'optical-*.spec.ts',
   'input.spec.ts',
+  'experience.spec.ts',
+  'kbd.spec.ts',
   'checkbox.spec.ts',
+  'selection.spec.ts',
+  'progress-author.spec.ts',
   'pin-input.spec.ts',
+  'compositions.spec.ts',
+  'calendar.spec.ts',
+  'data-table.spec.ts',
+  'navigation.spec.ts',
+  'file-upload.spec.ts',
+  'color-picker.spec.ts',
+  'chat-parts.spec.ts',
+  'chat-source.spec.ts',
+  'slider-variants.spec.ts',
+  'overlay-layers.spec.ts',
 ];
 
 const smoke = process.env.E2E_SMOKE === '1';
@@ -48,7 +63,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: /(?:material-lifecycle|optical-[\w-]+)\.spec\.ts$/,
+      testMatch: /(?:material-lifecycle|overlay-layers|optical-[\w-]+)\.spec\.ts$/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

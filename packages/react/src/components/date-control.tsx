@@ -1,0 +1,513 @@
+'use client';
+
+import type { MachineModule, SchemaOf } from '@labpics/ui-core';
+import {
+  type LabCalendarMessages,
+  type LabCalendarSize,
+  type LabDateChangeDetails,
+  type LabDateSelectionMode,
+  type LabDateValue,
+  calendarBoundsValid,
+  calendarDayLabel,
+  calendarIndicatorCount,
+  calendarIndicatorKeys,
+  calendarMaximum,
+  calendarMessages,
+  calendarMinimum,
+  calendarMonthTitle,
+  calendarSelection,
+  calendarWeekday,
+  dateSelectionComplete,
+  isCalendarDate,
+} from '@labpics/ui-core/calendar/contract';
+import { type CalendarPopup, mountCalendarPopup } from '@labpics/ui-core/calendar/runtime';
+import { mountMaterialRuntime } from '@labpics/ui-materials';
+import * as datePicker from '@zag-js/date-picker';
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { useClientLayoutEffect, useNativeForm } from '../use-native-form.js';
+import { useZag } from '../use-zag.js';
+import '@labpics/ui-core/calendar.css';
+import '@labpics/ui-core/input.css';
+import '@labpics/ui-materials/material.css';
+
+type Schema = SchemaOf<datePicker.Service>;
+const module: MachineModule<Schema, datePicker.Api> = {
+  ...datePicker,
+  machine: {
+    ...datePicker.machine,
+    implementations: {
+      ...datePicker.machine.implementations,
+      effects: { ...datePicker.machine.implementations?.effects, trackDismissableElement() {} },
+    },
+  },
+};
+
+export interface DateControlProps {
+  value?: LabDateValue;
+  defaultValue?: LabDateValue;
+  selectionMode?: LabDateSelectionMode;
+  defaultFocusedValue?: string;
+  min?: string;
+  max?: string;
+  unavailableDates?: readonly string[];
+  indicators?: Readonly<Record<string, number>>;
+  locale?: string;
+  startOfWeek?: number;
+  size?: LabCalendarSize;
+  label?: string;
+  messages?: Partial<LabCalendarMessages>;
+  disabled?: boolean;
+  readOnly?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  name?: string;
+  form?: string;
+  id?: string;
+  className?: string;
+  style?: CSSProperties;
+  dir?: 'ltr' | 'rtl';
+  onValueChange?: (details: LabDateChangeDetails) => void;
+  onFocusChange?: (focusedValue: string) => void;
+}
+export interface DatePickerOptions {
+  open?: boolean;
+  defaultOpen?: boolean;
+  placeholder?: string;
+  helper?: string;
+  error?: string;
+  onOpenChange?: (open: boolean) => void;
+}
+
+/** One renderer for inline Calendar and DatePicker; only the field/popup differs. */
+export function DateControl({
+  inline,
+  value,
+  defaultValue = [],
+  selectionMode = 'single',
+  defaultFocusedValue = '',
+  min = '',
+  max = '',
+  unavailableDates = [],
+  indicators = {},
+  locale = 'en-US',
+  startOfWeek = 0,
+  size = 'm',
+  label = 'Calendar',
+  messages = {},
+  disabled = false,
+  readOnly = false,
+  required = false,
+  invalid = false,
+  name,
+  form,
+  id,
+  className,
+  style,
+  dir,
+  onValueChange,
+  onFocusChange,
+  open,
+  defaultOpen = false,
+  placeholder = 'YYYY-MM-DD',
+  helper = '',
+  error = '',
+  onOpenChange,
+}: DateControlProps & DatePickerOptions & { inline: boolean }): ReactNode {
+  const generatedId = useId();
+  const machineId = id || generatedId;
+  const bounds = { min, max, unavailableDates };
+  const text = calendarMessages(locale, messages);
+  const [internal, setInternal] = useState<LabDateValue>(() => [...defaultValue]);
+  const initial = useRef(defaultValue);
+  const [editing, setEditing] = useState<{
+    key: string;
+    draft?: readonly string[];
+    error: string;
+  }>();
+  const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
+  const effectiveDisabled = disabled || fieldsetDisabled || !calendarBoundsValid(bounds);
+  const selected = calendarSelection(value ?? internal, selectionMode, bounds);
+  const complete = dateSelectionComplete(selected, selectionMode);
+  const selectedKey = JSON.stringify([selected, min, max, selectionMode]);
+  const draft = editing?.key === selectedKey ? editing.draft : undefined;
+  const selectionError = editing?.key === selectedKey ? editing.error : '';
+  const setDraft = (draft: readonly string[] | undefined) =>
+    setEditing((previous) => ({
+      key: selectedKey,
+      draft,
+      error: previous?.key === selectedKey ? previous.error : '',
+    }));
+  const setSelectionError = (error: string) =>
+    setEditing((previous) => ({
+      key: selectedKey,
+      draft: previous?.key === selectedKey ? previous.draft : undefined,
+      error,
+    }));
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const formInput = useRef<HTMLInputElement | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const calendar = useRef<HTMLFieldSetElement>(null);
+  const surface = useRef<HTMLSpanElement>(null);
+  const popup = useRef<CalendarPopup>();
+  const titleId = `${machineId}:title`;
+  const helpId = `${machineId}:help`;
+  const errorId = `${machineId}:error`;
+  const planeId = `${machineId}:plane`;
+
+  const accept = (candidate: readonly string[]) => {
+    if (effectiveDisabled || readOnly) return;
+    const next = calendarSelection(candidate, selectionMode, bounds);
+    if (candidate.length && next.length !== candidate.length) {
+      setSelectionError(text.invalid);
+      return;
+    }
+    setSelectionError('');
+    setDraft(undefined);
+    if (value === undefined) setInternal(next);
+    onValueChange?.({ value: next, complete: dateSelectionComplete(next, selectionMode) });
+  };
+  const api = useZag(module, {
+    id: machineId,
+    dir,
+    inline,
+    open: inline ? true : effectiveDisabled || readOnly ? false : open,
+    defaultOpen,
+    value: selected.map((date) => datePicker.parse(date)),
+    defaultFocusedValue: isCalendarDate(defaultFocusedValue)
+      ? datePicker.parse(defaultFocusedValue)
+      : undefined,
+    selectionMode,
+    min: datePicker.parse(calendarBoundsValid(bounds) && min ? min : calendarMinimum),
+    max: datePicker.parse(calendarBoundsValid(bounds) && max ? max : calendarMaximum),
+    isDateUnavailable: (date) => unavailableDates.includes(date.toString()),
+    locale,
+    timeZone: 'UTC',
+    startOfWeek: Math.max(0, Math.min(6, Math.trunc(startOfWeek || 0))),
+    fixedWeeks: true,
+    minView: 'day',
+    maxView: 'day',
+    closeOnSelect: !inline,
+    disabled: effectiveDisabled,
+    readOnly,
+    format: (date) => date.toString(),
+    parse: (date) => (isCalendarDate(date) ? datePicker.parse(date) : undefined),
+    positioning: { placement: 'bottom-start', strategy: 'fixed', gutter: 8 },
+    onValueChange: (detail) => accept(detail.value.map((date) => date.toString())),
+    onFocusChange: (detail) => onFocusChange?.(detail.focusedValue.toString()),
+    onOpenChange: (detail) => {
+      if (!inline) onOpenChange?.(detail.open);
+    },
+  });
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  useEffect(() => {
+    if (surface.current) return mountMaterialRuntime(surface.current);
+  }, []);
+  useNativeForm(
+    formInput,
+    () => {
+      if (value === undefined) setInternal(initial.current);
+      setDraft(undefined);
+      setSelectionError('');
+    },
+    setFieldsetDisabled,
+  );
+  const formError =
+    selectionError ||
+    (invalid ? error || text.invalid : '') ||
+    (!readOnly && selected.length && !complete ? text.incomplete : '') ||
+    (!readOnly && required && !selected.length ? text.required : '');
+  useClientLayoutEffect(() => {
+    formInput.current?.setCustomValidity(effectiveDisabled ? '' : formError);
+    if (!inline && dialog.current) {
+      popup.current ??= mountCalendarPopup(
+        dialog.current,
+        () => trigger.current,
+        () => apiRef.current.setOpen(false),
+      );
+      popup.current.update(api.open);
+    }
+  });
+  useEffect(
+    () => () => {
+      popup.current?.dispose();
+      popup.current = undefined;
+    },
+    [],
+  );
+
+  const { role: _contentRole, ...contentProps } = api.getContentProps();
+  const tableProps = api.getTableProps();
+  const grid = (
+    <fieldset
+      {...contentProps}
+      data-lab-calendar=""
+      data-size={size}
+      aria-roledescription={undefined}
+      aria-label={label}
+      ref={calendar}
+    >
+      <span
+        ref={surface}
+        className="lab-calendar-surface lab-material lab-material--base"
+        aria-hidden="true"
+      />
+      <div className="lab-calendar-header">
+        <h2 className="lab-calendar-title" id={titleId} aria-live="polite" aria-atomic="true">
+          {calendarMonthTitle(
+            api.format(api.visibleRange.start, { month: 'long' }),
+            api.visibleRange.start.year,
+          )}
+        </h2>
+        <button
+          {...api.getPrevTriggerProps()}
+          className="lab-calendar-nav lab-calendar-prev"
+          aria-label={text.previous}
+        >
+          <span className="lab-calendar-chevron" aria-hidden="true" />
+        </button>
+        <button
+          {...api.getNextTriggerProps()}
+          className="lab-calendar-nav lab-calendar-next"
+          aria-label={text.next}
+        >
+          <span className="lab-calendar-chevron" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="lab-calendar-body">
+        <table
+          {...tableProps}
+          className="lab-calendar-table"
+          aria-labelledby={titleId}
+          onKeyDown={(event) => {
+            if (effectiveDisabled || (readOnly && ['Enter', ' '].includes(event.key))) {
+              event.preventDefault();
+              return;
+            }
+            tableProps.onKeyDown?.(event);
+          }}
+        >
+          <thead>
+            <tr>
+              {api.weekDays.map((day) => (
+                <th key={day.long} scope="col" abbr={day.long}>
+                  <span className="lab-calendar-weekday">{calendarWeekday(locale, day.short)}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {api.weeks.map((week) => (
+              <tr key={week.map((date) => date.toString()).join('/')}>
+                {week.map((date) => {
+                  const options = { value: date, disabled: effectiveDisabled || readOnly };
+                  const state = api.getDayTableCellState(options);
+                  const count = calendarIndicatorCount(indicators[date.toString()]);
+                  return (
+                    <td key={date.toString()} {...api.getDayTableCellProps(options)}>
+                      <button
+                        {...api.getDayTableCellTriggerProps(options)}
+                        className="lab-calendar-day"
+                        type="button"
+                        disabled={effectiveDisabled}
+                        tabIndex={effectiveDisabled ? -1 : state.focused ? 0 : -1}
+                        aria-label={calendarDayLabel(
+                          api.format(date, { dateStyle: 'full' }),
+                          count,
+                          text,
+                        )}
+                      >
+                        {date.day}
+                        {count > 0 && (
+                          <span className="lab-calendar-dots" aria-hidden="true">
+                            {calendarIndicatorKeys.slice(0, count).map((key) => (
+                              <span key={key} className="lab-calendar-dot" />
+                            ))}
+                          </span>
+                        )}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </fieldset>
+  );
+  const commit = (index: number) => {
+    if (effectiveDisabled || readOnly) return;
+    const candidate = inputs.current
+      .slice(0, selectionMode === 'range' ? 2 : 1)
+      .map((input) => input?.value.trim() ?? '');
+    setDraft(candidate);
+    if (candidate.every((date) => !date)) {
+      accept([]);
+      return;
+    }
+    if (!candidate[index] || !isCalendarDate(candidate[index])) {
+      setSelectionError(text.invalid);
+      return;
+    }
+    if (selectionMode === 'range' && (!candidate[0] || !candidate[1])) {
+      setSelectionError(text.incomplete);
+      return;
+    }
+    accept(candidate);
+  };
+  const field = (index: number) => {
+    const inputId = api.getInputProps({ index }).id;
+    const fieldLabel = selectionMode === 'range' ? (index === 0 ? text.start : text.end) : label;
+    return (
+      <div
+        className="lab-date-picker-field"
+        data-lab-input=""
+        data-size={size}
+        data-disabled={effectiveDisabled || undefined}
+        data-readonly={readOnly || undefined}
+        data-invalid={invalid || !!selectionError || undefined}
+      >
+        <div className="lab-input-frame" data-lab-optical="">
+          <label className="lab-field-label" htmlFor={inputId}>
+            {fieldLabel}
+            {required && <span className="lab-field-required-mark"> *</span>}
+          </label>
+          <input
+            className="lab-field-control lab-date-input"
+            id={inputId}
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            ref={(input) => {
+              inputs.current[index] = input;
+              if (index === 0) formInput.current = input;
+            }}
+            value={draft?.[index] ?? selected[index] ?? ''}
+            placeholder={placeholder}
+            disabled={effectiveDisabled}
+            readOnly={readOnly}
+            required={required}
+            form={form}
+            aria-invalid={invalid || !!selectionError || undefined}
+            aria-describedby={helpId}
+            aria-errormessage={invalid || selectionError ? errorId : undefined}
+            onChange={() => {
+              setDraft(inputs.current.map((input) => input?.value ?? ''));
+              setSelectionError('');
+            }}
+            onBlur={() => commit(index)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                commit(index);
+              }
+              if (event.key === 'ArrowDown' && event.altKey && !effectiveDisabled && !readOnly) {
+                event.preventDefault();
+                api.setOpen(true);
+              }
+            }}
+          />
+          <fieldset className="lab-input-outline" aria-hidden="true">
+            <legend>
+              {fieldLabel}
+              {required ? ' *' : ''}
+            </legend>
+          </fieldset>
+        </div>
+      </div>
+    );
+  };
+  return (
+    <div
+      id={id}
+      className={className}
+      style={style}
+      dir={dir}
+      data-lab-date-picker={inline ? undefined : ''}
+    >
+      {inline ? (
+        <>
+          {grid}
+          <input
+            ref={formInput}
+            className="lab-calendar-sr"
+            tabIndex={-1}
+            aria-hidden="true"
+            value={selected.join('/')}
+            onChange={() => {}}
+            disabled={effectiveDisabled}
+            readOnly={readOnly}
+            required={required}
+            form={form}
+            onFocus={() =>
+              calendar.current
+                ?.querySelector<HTMLElement>('.lab-calendar-day[tabindex="0"]')
+                ?.focus()
+            }
+          />
+          <output className="lab-calendar-sr">
+            {selectionError || (!selected.length ? text.empty : '')}
+          </output>
+        </>
+      ) : (
+        <>
+          <div className="lab-date-picker-controls">
+            {field(0)}
+            {selectionMode === 'range' && field(1)}
+            <button
+              type="button"
+              ref={trigger}
+              className="lab-date-picker-trigger"
+              id={api.getTriggerProps().id}
+              aria-haspopup="dialog"
+              aria-expanded={api.open}
+              aria-controls={planeId}
+              disabled={effectiveDisabled || readOnly}
+              onClick={() => api.setOpen(!api.open)}
+            >
+              {text.choose}
+            </button>
+            <button
+              type="button"
+              className="lab-date-picker-clear"
+              disabled={effectiveDisabled || readOnly || !selected.length}
+              onClick={() => accept([])}
+            >
+              {text.clear}
+            </button>
+          </div>
+          <div className="lab-field-helper" id={helpId}>
+            {helper || text.format}
+          </div>
+          <div className="lab-field-error" id={errorId} role="alert">
+            {selectionError || (invalid ? error || text.invalid : '')}
+          </div>
+          <dialog ref={dialog} className="lab-date-picker-plane" id={planeId} aria-label={label}>
+            <div {...api.getPositionerProps()} className="lab-date-picker-positioner">
+              {grid}
+            </div>
+          </dialog>
+        </>
+      )}
+      {complete &&
+        name &&
+        [
+          { key: 'start', date: selected[0] },
+          { key: 'end', date: selected[1] },
+        ]
+          .filter((field) => field.date)
+          .map(({ key, date }) => (
+            <input
+              key={key}
+              type="hidden"
+              name={name}
+              value={date}
+              disabled={effectiveDisabled}
+              form={form}
+            />
+          ))}
+    </div>
+  );
+}

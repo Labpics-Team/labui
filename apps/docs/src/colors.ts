@@ -4,7 +4,7 @@ import {
   type ThemeScope,
   createThemeScope,
   initializeColors,
-} from '@labui/colors/runtime';
+} from '@labpics/ui-colors/runtime';
 
 const sample = document.querySelector<HTMLElement>('#theme-sample');
 const themeChoice = document.querySelector<HTMLSelectElement>('#theme-choice');

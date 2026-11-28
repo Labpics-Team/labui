@@ -1,6 +1,7 @@
 import {
   MATERIAL_TIERS,
   type MaterialTier,
+  type OverlayKind,
   materialProfile,
   materialRoles,
   webBackdropBlur,
@@ -28,16 +29,23 @@ export function materialProfileCss(): string {
     ].join('\n');
   };
   const sheet = materialProfile.compositions.sheet;
+  const sheetGhost = materialProfile.overlays[sheet.ghost.overlay as OverlayKind];
+  if (!('progressive' in sheetGhost)) throw new Error('Sheet requires a progressive overlay');
   return [
     '/* Generated from src/profile.json. Glass frost is a separate renderer mapping. */',
     firstPaintCss(),
     `:root { --lab-sheet-ghost-overlap: ${sheet.ghost.overlap}px; }`,
-    `[data-veil][data-veil-profile],.lab-material-ghost--sheet { --_veil-noise: ${acrylicNoiseDataUri(materialProfile.progressive.styles.strong.noiseOpacity)}; --_veil-noise-size: ${Number((48 * materialProfile.noise.size).toFixed(4))}px; --_veil-noise-blend: ${materialProfile.noise.blendMode}; }`,
+    `[data-veil][data-veil-profile],[data-overlay="ghost"],.lab-material-ghost--sheet { --_veil-noise: ${acrylicNoiseDataUri(materialProfile.progressive.styles.strong.noiseOpacity)}; --_veil-noise-size: ${Number((48 * materialProfile.noise.size).toFixed(4))}px; --_veil-noise-blend: ${materialProfile.noise.blendMode}; }`,
+    `[data-overlay] { --_overlay-solid: var(--lab-${materialProfile.overlayFallbackRole}); --_overlay-noise: ${acrylicNoiseDataUri()}; --_overlay-noise-size: ${Number((48 * materialProfile.noise.size).toFixed(4))}px; --_overlay-noise-blend: ${materialProfile.noise.blendMode}; }`,
+    ...Object.entries(materialProfile.overlays).map(
+      ([name, recipe]) =>
+        `[data-overlay="${name}"] { --_overlay-paint: var(--lab-${recipe.paintRole}); ${'radius' in recipe ? `--_overlay-blur: ${recipe.radius / 2}px;` : `--_veil-profile: ${recipe.progressive}; --_veil-direction: top;`} }`,
+    ),
     `.lab-material {\n${declarations('base')}\n}`,
     ...MATERIAL_TIERS.map((tier) => `.lab-material--${tier} {\n${declarations(tier)}\n}`),
     `.lab-material--sheet {\n${declarations(sheet.body.tier as MaterialTier)}\n  box-shadow: var(--lab-elevation-${sheet.body.shadow});\n  outline: ${sheet.body.stroke.width}px solid var(--lab-${sheet.body.stroke.role});\n  outline-offset: 0;\n}`,
-    `.lab-material-ghost--sheet {\n  --_veil-profile: ${sheet.ghost.profile};\n  --_veil-direction: ${sheet.ghost.direction};\n}`,
-    `.lab-material-ghost--sheet > [data-veil-paint] { background: var(--lab-${sheet.ghost.paintRole}); }`,
+    `.lab-material-ghost--sheet {\n  --_veil-profile: ${sheetGhost.progressive};\n  --_veil-direction: ${sheet.ghost.direction};\n}`,
+    `.lab-material-ghost--sheet > [data-veil-paint] { background: var(--lab-${sheetGhost.paintRole}); }`,
   ].join('\n');
 }
 import { readFileSync } from 'node:fs';
@@ -51,7 +59,7 @@ import { compileMaterialTheme } from '../src/material-theme';
  */
 function firstPaintCss(): string {
   const colors = readFileSync(
-    createRequire(import.meta.url).resolve('@labui/colors/contract.css'),
+    createRequire(import.meta.url).resolve('@labpics/ui-colors/contract.css'),
     'utf8',
   );
   const dark = colors.indexOf('[data-theme="dark"]');

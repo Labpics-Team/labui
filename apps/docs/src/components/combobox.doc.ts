@@ -237,6 +237,11 @@ export const comboboxDoc: ComponentDoc = {
           'Controlled selected value(s) — when set (JSON attribute or property), the consumer owns the value.',
       },
       {
+        name: 'currentValue',
+        type: 'string[] (read-only, Lit)',
+        description: 'Accepted selection in either controlled or local mode.',
+      },
+      {
         name: 'defaultValue',
         type: 'string[]',
         description: 'Uncontrolled initial value(s) — read once by the machine at init.',
@@ -244,7 +249,8 @@ export const comboboxDoc: ComponentDoc = {
       {
         name: 'name',
         type: 'string',
-        description: 'Field name of the combobox input for form submission.',
+        description:
+          'Submits accepted selected values. Multiple selection repeats this name. The editable search query is separate and is never submitted as selection; typing an unknown label does not create a custom value.',
       },
       {
         name: 'placeholder',

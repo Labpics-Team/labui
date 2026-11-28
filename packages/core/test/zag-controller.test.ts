@@ -182,3 +182,45 @@ describe('ZagController.api — инвариант мемоизации (issue #
     expect(() => controller.api).toThrow(/machine not started/);
   });
 });
+
+describe('ZagController DOM bindings', () => {
+  it('retains one cleanup per live node, removes stale state and releases detached listeners', async () => {
+    class BoundNode extends EventTarget {
+      readonly tagName = 'BUTTON';
+      isConnected = true;
+      readonly attributes = new Map<string, string>();
+      setAttribute(name: string, value: unknown): void {
+        this.attributes.set(name, String(value));
+      }
+      removeAttribute(name: string): void {
+        this.attributes.delete(name);
+      }
+      toggleAttribute(name: string, value: boolean): void {
+        if (value) this.attributes.set(name, '');
+        else this.attributes.delete(name);
+      }
+    }
+    const { controller } = await mount();
+    const node = new BoundNode();
+    let clicks = 0;
+    for (let render = 0; render < 100; render++) {
+      controller.spread(node as unknown as Element, {
+        'data-selected': render < 99 ? '' : undefined,
+        onclick: () => clicks++,
+      });
+      controller.hostUpdated();
+    }
+    node.dispatchEvent(new Event('click'));
+    expect(clicks).toBe(1);
+    expect(node.attributes.has('data-selected')).toBe(false);
+    const bindings = (controller as unknown as { spreadCleanups: Map<Element, () => void> })
+      .spreadCleanups;
+    expect(bindings.size).toBe(1);
+    node.isConnected = false;
+    controller.hostUpdated();
+    expect(bindings.size).toBe(0);
+    node.dispatchEvent(new Event('click'));
+    expect(clicks).toBe(1);
+    controller.hostDisconnected();
+  });
+});

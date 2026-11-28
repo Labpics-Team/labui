@@ -81,7 +81,7 @@ const reviewed = {
     '@labpics/ui-tokens devDependencies <- vitest',
     '@labpics/ui-vue devDependencies <- tsup',
     '@labpics/ui-vue devDependencies <- vitest',
-    '@labui/colors devDependencies <- vitest',
+    '@labpics/ui-colors devDependencies <- vitest',
     '@sveltejs/vite-plugin-svelte -> @sveltejs/vite-plugin-svelte-inspector',
     '@sveltejs/vite-plugin-svelte -> vite',
     '@sveltejs/vite-plugin-svelte -> vitefu',

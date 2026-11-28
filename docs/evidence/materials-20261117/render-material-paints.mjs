@@ -8,6 +8,7 @@ import {
   parseRgb,
 } from '../../../packages/materials/dist/index.js';
 import { displayPixels } from './display-pixels.mjs';
+import { verifyOverlayLayers } from './verify-overlay-layers.mjs';
 import { verifyScrollPaint } from './verify-scroll-paint.mjs';
 import { verifySurfaceShape } from './verify-surface-shape.mjs';
 
@@ -49,6 +50,7 @@ const xs = swatches.map((_, index) => index * 100 + 50);
 const rows = [];
 const scrollRows = [];
 const shapeRows = [];
+const overlayRows = [];
 try {
   for (const name of (process.env.MATERIAL_BROWSERS ?? 'chromium,firefox,webkit').split(',')) {
     const browser = await engines[name].launch({
@@ -287,6 +289,9 @@ try {
       scrollRows.push(
         ...(await verifyScrollPaint(page, `http://127.0.0.1:${port}`, name, display)),
       );
+      overlayRows.push(
+        ...(await verifyOverlayLayers(page, `http://127.0.0.1:${port}`, name, display)),
+      );
       if (process.env.MATERIAL_CONTOUR === '1')
         shapeRows.push(await verifySurfaceShape(page, `http://127.0.0.1:${port}`, name));
     } finally {
@@ -303,6 +308,7 @@ const report = {
   rows,
   scrollRows,
   shapeRows,
+  overlayRows,
 };
 await writeFile(
   new URL(`material-paints-${report.capture}-${process.platform}.json`, import.meta.url),

@@ -4,27 +4,31 @@
 <!-- Регенерация: pnpm --filter @labpics/adapter-codegen generate. -->
 <!-- Правки вносить в генератор/манифест, иначе перегенерация их сотрёт. -->
 <script lang="ts">
+  import { renderElementParts } from '@labpics/ui-core/element-ssr';
   import '@labpics/ui-core/progress';
   import type { LabProgress } from '@labpics/ui-core/progress';
-  import type { Snippet } from 'svelte';
-  import { type LabPropSpec, forwardDeclared, forwardEvents } from '../runtime/forward.js';
+  import { type Snippet, untrack } from 'svelte';
+  import { LAB_INPUTS_PROPERTY, type LabPropSpec, forwardEvents } from '../runtime/forward.js';
 
   /** Пропы <lab-progress> — типы взяты прямо из класса ядра (LabProgress). */
   interface Props {
     size?: LabProgress['size'];
+    variant?: LabProgress['variant'];
     value?: LabProgress['value'];
     min?: LabProgress['min'];
     max?: LabProgress['max'];
     label?: LabProgress['label'];
     showValueText?: LabProgress['showValueText'];
     children?: Snippet;
+    slots?: Readonly<Record<string, Snippet | undefined>>;
     [key: string]: unknown;
   }
 
-  let { size, value, min, max, label, showValueText, children, ...rest }: Props = $props();
+  let { size: labInput0, variant: labInput1, value: labInput2, min: labInput3, max: labInput4, label: labInput5, showValueText: labInput6, children: labInput7, slots: labInput8, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'size', attr: 'size', kind: 'string' },
+    { name: 'variant', attr: 'variant', kind: 'string' },
     { name: 'value', attr: 'value', kind: 'prop' },
     { name: 'min', attr: 'min', kind: 'string' },
     { name: 'max', attr: 'max', kind: 'string' },
@@ -32,13 +36,20 @@
     { name: 'showValueText', attr: 'show-value-text', kind: 'boolean' },
   ];
 
+  const server = untrack(() => renderElementParts('lab-progress', {
+    specs, props: { size: labInput0, variant: labInput1, value: labInput2, min: labInput3, max: labInput4, label: labInput5, showValueText: labInput6 }, attributes: rest,
+  }));
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput8 });
+
+
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => {
-    forwardDeclared(el, specs, { size, value, min, max, label, showValueText });
-  });
   $effect(() => forwardEvents(el, {  }));
 </script>
 
-<lab-progress bind:this={el} {...rest}>
+<lab-progress bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size: labInput0, variant: labInput1, value: labInput2, min: labInput3, max: labInput4, label: labInput5, showValueText: labInput6 } } }}>
+  {@html server?.shadowHtml ?? ''}
+  {#each Object.entries(namedContent) as [name, content] (name)}
+    {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
+  {/each}
 </lab-progress>

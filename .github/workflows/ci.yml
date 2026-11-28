@@ -70,6 +70,9 @@ jobs:
       - name: Keep browser verification independent of artifact storage
         run: node --test scripts/ci/artifact-storage-contract.mjs
 
+      - name: Verify publication and promotion without network effects
+        run: node --test scripts/release/publish.test.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -85,6 +88,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Verify the generated public package entry
+        run: pnpm package:check
+
       - name: Assert generated artifact is not stale (shadow)
         run: pnpm --filter @labpics/ui-shadow check-generated
 
@@ -96,6 +102,11 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Verify installed public archives outside the workspace
+        run: |
+          pnpm release:pack --dir "$RUNNER_TEMP/labui-release"
+          pnpm release:verify --dir "$RUNNER_TEMP/labui-release"
 
       - name: Unit tests
         run: pnpm test

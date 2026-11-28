@@ -1,0 +1,141 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+for (const renderer of ['lit', 'react'])
+  test.describe(`${renderer} color picker`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/_fixtures/color-picker.html');
+    });
+    test('controlled refusal, accepted opacity and native form data stay in sync', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-color`);
+      const alpha = form.getByRole('slider', { name: 'Opacity', exact: true });
+      const previous = await form.evaluate((node) =>
+        new FormData(node as HTMLFormElement).get('color'),
+      );
+      await alpha.focus();
+      await alpha.press('ArrowLeft');
+      await expect(form.locator('[data-request]')).not.toBeEmpty();
+      await expect(alpha).toHaveValue('100');
+      expect(
+        await form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')),
+      ).toBe(previous);
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      await alpha.press('ArrowLeft');
+      await expect(alpha).toHaveValue('99');
+      expect(
+        await form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')),
+      ).not.toBe(previous);
+    });
+    test('fifteen views edit actual channels and preserve colors during model switching', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-wide`);
+      const initial = await form.evaluate((node) =>
+        new FormData(node as HTMLFormElement).get('color'),
+      );
+      for (const view of ['Grid', 'Spectrum', 'Sliders']) {
+        await form.getByRole('radio', { name: view, exact: true }).check();
+        for (const model of ['hsb', 'hsl', 'lch', 'rgb', 'hex']) {
+          await form.getByRole('combobox', { name: 'Color model' }).selectOption(model);
+          expect(
+            await form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')),
+          ).toBe(initial);
+        }
+      }
+      await form.getByRole('combobox', { name: 'Color model' }).selectOption('lch');
+      const chroma = form.getByRole('slider', { name: 'Chroma', exact: true });
+      const before = Number(await chroma.inputValue());
+      await chroma.press('ArrowLeft');
+      expect(Number(await chroma.inputValue())).toBeLessThan(before);
+    });
+    test('spectrum keyboard, palette, canceled reset and disabled fieldset use the real path', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-local`);
+      const area = form.locator('.lab-color-area .lab-color-thumb');
+      const initial = await form.evaluate((node) =>
+        new FormData(node as HTMLFormElement).get('color'),
+      );
+      await area.focus();
+      await area.press('ArrowLeft');
+      await expect
+        .poll(() => form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')))
+        .not.toBe(initial);
+      await form.getByRole('radio', { name: 'Grid', exact: true }).check();
+      await form.getByRole('button', { name: '#ffffff', exact: true }).click();
+      await expect(form.getByRole('button', { name: '#ffffff', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await form.evaluate((node) =>
+        node.addEventListener('reset', (event) => event.preventDefault(), { once: true }),
+      );
+      await form.getByRole('button', { name: 'Reset form' }).click();
+      await expect(form.getByRole('button', { name: '#ffffff', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await form.getByRole('button', { name: 'Reset form' }).click();
+      await expect
+        .poll(() => form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')))
+        .toBe(initial);
+      const controlled = page.getByTestId(`${renderer}-color`);
+      await controlled.getByRole('group', { name: 'Brand', exact: true }).evaluate((node) => {
+        (node as HTMLFieldSetElement).disabled = true;
+      });
+      await expect(controlled.getByRole('slider', { name: 'Opacity', exact: true })).toBeDisabled();
+      expect(
+        await page
+          .getByTestId(`${renderer}-readonly`)
+          .evaluate((node) => (node as HTMLFormElement).checkValidity()),
+      ).toBe(true);
+    });
+    test('text edits preserve opacity and unedited precision; invalid drafts remain correctable', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-wide`);
+      const input = form.getByRole('textbox', { name: 'LCH', exact: true });
+      const initial = await form.evaluate((node) =>
+        new FormData(node as HTMLFormElement).get('color'),
+      );
+      await input.focus();
+      await input.blur();
+      expect(
+        await form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')),
+      ).toBe(initial);
+      await input.fill('lch(70 80 40)');
+      await input.blur();
+      await expect(form.getByRole('slider', { name: 'Opacity', exact: true })).toHaveValue('50');
+      await input.fill('bad color');
+      await input.blur();
+      await expect(input).toHaveValue('bad color');
+      await expect(form.getByRole('alert')).toContainText('Enter a valid color');
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
+      await input.fill('lch(60 75 90 / .25)');
+      await input.blur();
+      await expect(form.getByRole('slider', { name: 'Opacity', exact: true })).toHaveValue('25');
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(true);
+    });
+    test('LCH graphs, wide gamut switches and authored geometry remain accessible', async ({
+      page,
+    }, testInfo) => {
+      const form = page.getByTestId(`${renderer}-wide`);
+      const area = form.locator('.lab-color-plane [role=slider]').first();
+      const initial = await area.getAttribute('aria-valuenow');
+      await area.press('ArrowRight');
+      if (initial === null) throw new Error('The color slider has no accessible value');
+      await expect(area).not.toHaveAttribute('aria-valuenow', initial);
+      await form.getByText('Show P3', { exact: true }).click();
+      await expect(form.getByRole('switch', { name: 'Show P3' })).toBeChecked();
+      const panel = form.locator('[data-lab-color-picker]');
+      const bounds = await panel.boundingBox();
+      expect(bounds?.width).toBeCloseTo(390, 0);
+      const report = await new AxeBuilder({ page })
+        .include(`[data-testid="${renderer}-wide"]`)
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      expect(report.violations).toEqual([]);
+      await panel.screenshot({ path: testInfo.outputPath('color-picker-lch.png') });
+    });
+  });

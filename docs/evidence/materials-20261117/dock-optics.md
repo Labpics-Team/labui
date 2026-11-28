@@ -1,6 +1,6 @@
 # Floating Dock: контур, свет и граница результата
 
-Прочитан неизменённый Figma `LuaiBd4anRi4DMZayKAnY2`, узел `7671:9049`.
+Прочитан неизменённый Figma [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), узел `7671:9049`.
 Пять Glass-фигур и подложка имеют `cornerSmoothing=0.6`. Runtime теперь использует
 один контур из дуг и кубических переходов для линзы, clip, rim, тени и Card.
 Кеш сохраняет геометрию; scroll/transform не пересобирают поле.

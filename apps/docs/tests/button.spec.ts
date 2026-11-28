@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 test('Figma button metrics survive themes, text scaling and both renderers', async ({ page }) => {
   await expect(reactButton(page, 'react-size-m')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  // Author's Button profile: component metrics, independent of the generic control scale.
+  // Figma 6227:8249 / 8347 / 8445. These are component metrics, not control-scale steps.
   for (const theme of ['light', 'dark']) {
     await page.getByTestId('theme-select').selectOption(theme);
     for (const scale of [1, 1.25, 1.5, 2]) {

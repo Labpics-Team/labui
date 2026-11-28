@@ -1,0 +1,132 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+for (const renderer of ['lit', 'react'] as const) {
+  test.describe(`${renderer} date family`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/_fixtures/calendar.html');
+      await expect(page.getByTestId(`${renderer}-calendar`).getByRole('grid')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+    });
+    test('author geometry, six weeks, keyboard and controlled refusal', async ({
+      page,
+    }, testInfo) => {
+      const root = page.getByTestId(`${renderer}-calendar`);
+      const grid = root.getByRole('grid');
+      await expect(grid.getByRole('gridcell')).toHaveCount(42);
+      const box = await root.locator('[data-lab-calendar]').boundingBox();
+      expect(box?.width).toBeCloseTo(400, 0);
+      expect(box?.height).toBeCloseTo(472, 0);
+      await root
+        .locator('[data-lab-calendar]')
+        .screenshot({ path: testInfo.outputPath('calendar-medium.png') });
+      await expect(root.locator('.lab-calendar-day[tabindex="0"]')).toHaveCount(1);
+      const selected = root.locator('[role="gridcell"][aria-selected="true"]');
+      await expect(selected).toHaveAttribute('data-value', '2025-05-15');
+      await root.locator('.lab-calendar-day[data-value="2025-05-15"]').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(root.locator('.lab-calendar-day[data-value="2025-05-16"]')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(root.locator('[data-request]')).toHaveText('["2025-05-16"]');
+      await expect(selected).toHaveAttribute('data-value', '2025-05-15');
+      await root.getByRole('checkbox', { name: 'Accept changes' }).check();
+      await root.locator('.lab-calendar-day[data-value="2025-05-17"]').click();
+      await expect(selected).toHaveAttribute('data-value', '2025-05-17');
+      await root.locator('.lab-calendar-day[data-value="2025-05-17"]').focus();
+      await page.keyboard.press('PageDown');
+      await expect(root.locator('.lab-calendar-day[data-value="2025-06-17"]')).toBeFocused();
+      await expect(root.getByRole('button', { name: 'Next month' })).toBeDisabled();
+    });
+    test('ranges cannot cross an unavailable day and small geometry stays authored', async ({
+      page,
+    }) => {
+      const root = page.getByTestId(`${renderer}-range`);
+      const box = await root.locator('[data-lab-calendar]').boundingBox();
+      expect(box?.width).toBeCloseTo(320, 0);
+      expect(box?.height).toBeCloseTo(364, 0);
+      await expect(root.locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(0);
+      await root.locator('.lab-calendar-day[data-value="2025-05-15"]').click();
+      await root.locator('.lab-calendar-day[data-value="2025-05-17"]').click();
+      await expect(root.locator('[data-request]')).toHaveText('["2025-05-15","2025-05-17"]');
+      await expect(root.locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(3);
+      await root.locator('.lab-calendar-day[data-value="2025-05-19"]').click();
+      await root.locator('.lab-calendar-day[data-value="2025-05-16"]').click();
+      await expect(root.locator('[data-request]')).toHaveText('["2025-05-19"]');
+      await expect(root.locator('.lab-calendar-sr').and(root.getByRole('status'))).toContainText(
+        'Choose an available date',
+      );
+    });
+    test('date editor validates real dates, top layer restores focus, form resets natively', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-picker`);
+      const input = form.getByRole('textbox', { name: 'Appointment date' });
+      await expect(input).toHaveValue('2025-05-15');
+      const trigger = form.getByRole('button', { name: 'Choose date', exact: true });
+      await trigger.click();
+      await expect(form.locator('dialog')).toHaveAttribute('open', '');
+      await expect(form.locator('.lab-calendar-day[data-value="2025-05-15"]')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(form.locator('dialog')).not.toHaveAttribute('open', '');
+      await expect(trigger).toBeFocused();
+      await input.fill('2025-02-30');
+      await input.press('Enter');
+      await expect(form.getByRole('alert')).toContainText('Choose an available date');
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
+      await input.fill('2025-05-16');
+      await input.press('Enter');
+      expect(
+        await form.evaluate((node) => new FormData(node as HTMLFormElement).getAll('date')),
+      ).toEqual(['2025-05-16']);
+      await form.evaluate((node) =>
+        node.addEventListener('reset', (event) => event.preventDefault(), { once: true }),
+      );
+      await form.getByRole('button', { name: 'Reset form' }).click();
+      await expect(input).toHaveValue('2025-05-16');
+      await form.getByRole('button', { name: 'Reset form' }).click();
+      await expect(input).toHaveValue('2025-05-15');
+      await form.getByRole('button', { name: 'Clear dates' }).click();
+      await expect(input).toHaveValue('');
+      expect(
+        await form.evaluate((node) => new FormData(node as HTMLFormElement).getAll('date')),
+      ).toEqual([]);
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
+    });
+    test('disabled fieldset controls the complete picker and form submission', async ({ page }) => {
+      const form = page.getByTestId(`${renderer}-picker`);
+      await form
+        .locator('fieldset')
+        .first()
+        .evaluate((node) => {
+          (node as HTMLFieldSetElement).disabled = true;
+        });
+      await expect(form.getByRole('textbox', { name: 'Appointment date' })).toBeDisabled();
+      await expect(form.getByRole('button', { name: 'Choose date', exact: true })).toBeDisabled();
+      expect(
+        await form.evaluate((node) => new FormData(node as HTMLFormElement).getAll('date')),
+      ).toEqual([]);
+    });
+    test('calendar and open picker expose accessible structure', async ({ page }) => {
+      const form = page.getByTestId(`${renderer}-picker`);
+      await form.getByRole('button', { name: 'Choose date', exact: true }).click();
+      await expect(form.locator('dialog')).toHaveAttribute('open', '');
+      const report = await new AxeBuilder({ page })
+        .include(`[data-testid="${renderer}-calendar"]`)
+        .include(`[data-testid="${renderer}-picker"]`)
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      expect(report.violations).toEqual([]);
+    });
+    test('read-only required empty calendar does not block native validation', async ({ page }) => {
+      const form = page.getByTestId(`${renderer}-readonly`);
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(true);
+      await form.locator('.lab-calendar-day[data-value="2025-05-15"]').click({ force: true });
+      await expect(form.locator('[role="gridcell"][aria-selected="true"]')).toHaveCount(0);
+      expect(
+        await form.evaluate((node) =>
+          new FormData(node as HTMLFormElement).getAll('readonly-date'),
+        ),
+      ).toEqual([]);
+    });
+  });
+}

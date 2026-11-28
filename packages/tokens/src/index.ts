@@ -41,5 +41,40 @@ export * from './generated/tokens.js';
 // are consumed from @labpics/motion at build time and never become a runtime
 // dependency of @labpics/ui-tokens.
 export * from './generated/motion.js';
+export { snackbarProfile } from './snackbar.js';
+export { cardProfile } from './card.js';
+export { switchProfile } from './switch.js';
 
 export const PACKAGE_NAME = '@labpics/ui-tokens';
+
+export { badgeProfile } from './badge.js';
+export { selectionProfile } from './selection.js';
+export { kbdProfile } from './kbd.js';
+export { loaderProfile, progressProfile } from './progress.js';
+
+export { chipProfile } from './chip.js';
+export { tabsProfile } from './tabs.js';
+export { breadcrumbProfile } from './breadcrumb.js';
+export { paginationProfile } from './pagination.js';
+export { accordionProfile } from './accordion.js';
+
+export { segmentedProfile } from './segmented.js';
+
+export { selectProfile } from './select.js';
+
+export { avatarProfile } from './avatar.js';
+export { dataTableProfile } from './data-table.js';
+export { contextMenuProfile, menubarProfile } from './menu.js';
+export { dockProfile } from './dock.js';
+export { calendarProfile } from './calendar.js';
+export { fileUploadProfile } from './file-upload.js';
+export { colorPickerProfile } from './color-picker.js';
+export { alertProfile } from './alert.js';
+export { timelineProfile } from './timeline.js';
+export { chatBubbleProfile } from './chat-bubble.js';
+export { tooltipProfile } from './tooltip.js';
+export { dragButtonProfile } from './drag-button.js';
+export { chartsProfile } from './charts.js';
+export { pinInputProfile } from './pin-input.js';
+export { sliderProfile } from './slider.js';
+export { alertDialogProfile } from './alert-dialog.js';

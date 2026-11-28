@@ -4,14 +4,17 @@
 <!-- Регенерация: pnpm --filter @labpics/adapter-codegen generate. -->
 <!-- Правки вносить в генератор/манифест, иначе перегенерация их сотрёт. -->
 <script lang="ts">
+  import { renderElementParts } from '@labpics/ui-core/element-ssr';
   import '@labpics/ui-core/slider';
   import type { LabSlider } from '@labpics/ui-core/slider';
-  import type { Snippet } from 'svelte';
-  import { type LabPropSpec, forwardDeclared, forwardEvents } from '../runtime/forward.js';
+  import { type Snippet, untrack } from 'svelte';
+  import { LAB_INPUTS_PROPERTY, type LabPropSpec, forwardEvents } from '../runtime/forward.js';
 
   /** Пропы <lab-slider> — типы взяты прямо из класса ядра (LabSlider). */
   interface Props {
     size?: LabSlider['size'];
+    variant?: LabSlider['variant'];
+    dir?: LabSlider['dir'];
     orientation?: LabSlider['orientation'];
     label?: LabSlider['label'];
     labelHidden?: LabSlider['labelHidden'];
@@ -31,13 +34,16 @@
     onValueChange?: (event: CustomEvent) => void;
     onValueChangeEnd?: (event: CustomEvent) => void;
     children?: Snippet;
+    slots?: Readonly<Record<string, Snippet | undefined>>;
     [key: string]: unknown;
   }
 
-  let { size, orientation, label, labelHidden, helper, error, value, defaultValue, min, max, step, marks, showValue, readonly, disabled, invalid, name, onValueChange, onValueChangeEnd, children, ...rest }: Props = $props();
+  let { size: labInput0, variant: labInput1, dir: labInput2, orientation: labInput3, label: labInput4, labelHidden: labInput5, helper: labInput6, error: labInput7, value: labInput8, defaultValue: labInput9, min: labInput10, max: labInput11, step: labInput12, marks: labInput13, showValue: labInput14, readonly: labInput15, disabled: labInput16, invalid: labInput17, name: labInput18, onValueChange: labInput19, onValueChangeEnd: labInput20, children: labInput21, slots: labInput22, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'size', attr: 'size', kind: 'string' },
+    { name: 'variant', attr: 'variant', kind: 'string' },
+    { name: 'dir', attr: 'dir', kind: 'string' },
     { name: 'orientation', attr: 'orientation', kind: 'string' },
     { name: 'label', attr: 'label', kind: 'string' },
     { name: 'labelHidden', attr: 'label-hidden', kind: 'boolean' },
@@ -56,13 +62,20 @@
     { name: 'name', attr: 'name', kind: 'string' },
   ];
 
+  const server = untrack(() => renderElementParts('lab-slider', {
+    specs, props: { size: labInput0, variant: labInput1, dir: labInput2, orientation: labInput3, label: labInput4, labelHidden: labInput5, helper: labInput6, error: labInput7, value: labInput8, defaultValue: labInput9, min: labInput10, max: labInput11, step: labInput12, marks: labInput13, showValue: labInput14, readonly: labInput15, disabled: labInput16, invalid: labInput17, name: labInput18 }, attributes: rest,
+  }));
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput22 });
+
+
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => {
-    forwardDeclared(el, specs, { size, orientation, label, labelHidden, helper, error, value, defaultValue, min, max, step, marks, showValue, readonly, disabled, invalid, name });
-  });
-  $effect(() => forwardEvents(el, { 'value-change': onValueChange, 'value-change-end': onValueChangeEnd }));
+  $effect(() => forwardEvents(el, { 'value-change': labInput19, 'value-change-end': labInput20 }));
 </script>
 
-<lab-slider bind:this={el} {...rest}>
+<lab-slider bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { size: labInput0, variant: labInput1, dir: labInput2, orientation: labInput3, label: labInput4, labelHidden: labInput5, helper: labInput6, error: labInput7, value: labInput8, defaultValue: labInput9, min: labInput10, max: labInput11, step: labInput12, marks: labInput13, showValue: labInput14, readonly: labInput15, disabled: labInput16, invalid: labInput17, name: labInput18 } } }}>
+  {@html server?.shadowHtml ?? ''}
+  {#each Object.entries(namedContent) as [name, content] (name)}
+    {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
+  {/each}
 </lab-slider>

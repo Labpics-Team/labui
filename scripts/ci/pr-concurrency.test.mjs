@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { load } from 'js-yaml';
@@ -34,10 +34,11 @@ test('PR checks stay independent when an older attempt joins after the current o
         ),
       )
       .toLowerCase();
-  const consumer = load(
-    readFileSync(new URL('../../.github/workflows/icons-consumer.yml', import.meta.url), 'utf8'),
-  );
-  const scopes = [workflow, consumer];
+  const workflows = new URL('../../.github/workflows/', import.meta.url);
+  const scopes = readdirSync(workflows)
+    .filter((file) => /\.ya?ml$/.test(file))
+    .map((file) => load(readFileSync(new URL(file, workflows), 'utf8')))
+    .filter((scope) => scope.on && 'pull_request' in scope.on && scope.concurrency);
   const policies = scopes
     .flatMap((scope) => [scope, ...Object.values(scope.jobs)])
     .map((owner) => owner.concurrency)

@@ -292,7 +292,7 @@
   text-overflow: ellipsis;
 }
 
-.lab-combobox-item-indicator {
+.lab-combobox-item-indicator:not([hidden]) {
   flex: 0 0 auto;
   display: inline-flex;
   color: var(--lab-label-accent);

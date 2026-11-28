@@ -1,0 +1,184 @@
+{
+  "sdkRevision": "cd2f43b27158d9ee57e960e723767aa4d88c485a",
+  "startedAt": "2026-11-28T22:13:34.881Z",
+  "durationMs": 12207.316,
+  "playwrightVersion": "1.55.1",
+  "fixture": "apps/docs/src/_fixtures/chat-source.html",
+  "spec": "apps/docs/tests/chat-source.spec.ts",
+  "specSha256": "4934f0aa66d13f6fa026681de4368195c45a259562dd4bdabe6e66d153846265",
+  "publicDistribution": "Built Tokens, Colors, Core and React public exports; Vite production fixture",
+  "results": [
+    {
+      "browser": "chromium",
+      "group": "lit authored Chat compositions",
+      "scenario": "matches Additional geometry and all seven authored color choices",
+      "status": "passed",
+      "durationMs": 785
+    },
+    {
+      "browser": "chromium",
+      "group": "lit authored Chat compositions",
+      "scenario": "distinguishes delivery paints and puts media status inside its authored overlay",
+      "status": "passed",
+      "durationMs": 565
+    },
+    {
+      "browser": "chromium",
+      "group": "lit authored Chat compositions",
+      "scenario": "preserves all authored image ratios and control space in a wide video",
+      "status": "passed",
+      "durationMs": 693
+    },
+    {
+      "browser": "chromium",
+      "group": "lit authored Chat compositions",
+      "scenario": "keeps time and meaningful status readable on fully white media in all four modes",
+      "status": "passed",
+      "durationMs": 814
+    },
+    {
+      "browser": "chromium",
+      "group": "lit authored Chat compositions",
+      "scenario": "keeps a custom status action clickable with public Materials styles",
+      "status": "passed",
+      "durationMs": 149
+    },
+    {
+      "browser": "chromium",
+      "group": "lit authored Chat compositions",
+      "scenario": "keeps RTL, quote truncation and long text inside a narrow viewport at double size",
+      "status": "passed",
+      "durationMs": 213
+    },
+    {
+      "browser": "firefox",
+      "group": "lit authored Chat compositions",
+      "scenario": "matches Additional geometry and all seven authored color choices",
+      "status": "passed",
+      "durationMs": 1825
+    },
+    {
+      "browser": "firefox",
+      "group": "lit authored Chat compositions",
+      "scenario": "distinguishes delivery paints and puts media status inside its authored overlay",
+      "status": "passed",
+      "durationMs": 1060
+    },
+    {
+      "browser": "firefox",
+      "group": "lit authored Chat compositions",
+      "scenario": "preserves all authored image ratios and control space in a wide video",
+      "status": "passed",
+      "durationMs": 1347
+    },
+    {
+      "browser": "firefox",
+      "group": "lit authored Chat compositions",
+      "scenario": "keeps time and meaningful status readable on fully white media in all four modes",
+      "status": "passed",
+      "durationMs": 889
+    },
+    {
+      "browser": "firefox",
+      "group": "lit authored Chat compositions",
+      "scenario": "keeps a custom status action clickable with public Materials styles",
+      "status": "passed",
+      "durationMs": 321
+    },
+    {
+      "browser": "firefox",
+      "group": "lit authored Chat compositions",
+      "scenario": "keeps RTL, quote truncation and long text inside a narrow viewport at double size",
+      "status": "passed",
+      "durationMs": 405
+    },
+    {
+      "browser": "chromium",
+      "group": "react authored Chat compositions",
+      "scenario": "matches Additional geometry and all seven authored color choices",
+      "status": "passed",
+      "durationMs": 794
+    },
+    {
+      "browser": "chromium",
+      "group": "react authored Chat compositions",
+      "scenario": "distinguishes delivery paints and puts media status inside its authored overlay",
+      "status": "passed",
+      "durationMs": 516
+    },
+    {
+      "browser": "chromium",
+      "group": "react authored Chat compositions",
+      "scenario": "preserves all authored image ratios and control space in a wide video",
+      "status": "passed",
+      "durationMs": 717
+    },
+    {
+      "browser": "chromium",
+      "group": "react authored Chat compositions",
+      "scenario": "keeps time and meaningful status readable on fully white media in all four modes",
+      "status": "passed",
+      "durationMs": 890
+    },
+    {
+      "browser": "chromium",
+      "group": "react authored Chat compositions",
+      "scenario": "keeps a custom status action clickable with public Materials styles",
+      "status": "passed",
+      "durationMs": 152
+    },
+    {
+      "browser": "chromium",
+      "group": "react authored Chat compositions",
+      "scenario": "keeps RTL, quote truncation and long text inside a narrow viewport at double size",
+      "status": "passed",
+      "durationMs": 225
+    },
+    {
+      "browser": "firefox",
+      "group": "react authored Chat compositions",
+      "scenario": "matches Additional geometry and all seven authored color choices",
+      "status": "passed",
+      "durationMs": 2105
+    },
+    {
+      "browser": "firefox",
+      "group": "react authored Chat compositions",
+      "scenario": "distinguishes delivery paints and puts media status inside its authored overlay",
+      "status": "passed",
+      "durationMs": 970
+    },
+    {
+      "browser": "firefox",
+      "group": "react authored Chat compositions",
+      "scenario": "preserves all authored image ratios and control space in a wide video",
+      "status": "passed",
+      "durationMs": 1372
+    },
+    {
+      "browser": "firefox",
+      "group": "react authored Chat compositions",
+      "scenario": "keeps time and meaningful status readable on fully white media in all four modes",
+      "status": "passed",
+      "durationMs": 856
+    },
+    {
+      "browser": "firefox",
+      "group": "react authored Chat compositions",
+      "scenario": "keeps a custom status action clickable with public Materials styles",
+      "status": "passed",
+      "durationMs": 352
+    },
+    {
+      "browser": "firefox",
+      "group": "react authored Chat compositions",
+      "scenario": "keeps RTL, quote truncation and long text inside a narrow viewport at double size",
+      "status": "passed",
+      "durationMs": 433
+    }
+  ],
+  "webkit": {
+    "local": "not completed: host libraries unavailable and official install-deps requires an administrator password",
+    "delivery": "same spec is included in the required WebKit CI; its final result is pending"
+  }
+}
