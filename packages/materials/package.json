@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@labpics/ui-colors": "workspace:*",
-    "@types/node": "22.10.5",
+    "@types/node": "26.6.10",
     "tsup": "8.3.6",
     "tsx": "4.19.2",
     "typescript": "5.8.3",
