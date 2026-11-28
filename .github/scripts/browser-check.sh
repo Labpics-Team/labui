@@ -38,23 +38,29 @@ if [ "$#" -eq 0 ]; then
 else
   icons_root="$(cd -- "$2" && pwd -P)"
   output="$(mktemp -d "$RUNNER_TEMP/labui-icons.XXXXXX")"
-  mkdir -p "$output/icons" "$output/ui-core" "$output/ui-shadow"
+  mkdir -p "$output/icons" "$output/ui-core" "$output/ui-materials" "$output/ui-tokens" "$output/ui-shadow"
   cd "$icons_root"
   pnpm install --frozen-lockfile
   pnpm pack --pack-destination "$output/icons"
   cd "$root"
-  pnpm --filter @labpics/ui-core... build
+  pnpm --filter @labpics/ui-core... --filter @labpics/ui-materials --filter @labpics/ui-tokens build
   pnpm --dir packages/core pack --pack-destination "$output/ui-core"
+  pnpm --dir packages/materials pack --pack-destination "$output/ui-materials"
+  pnpm --dir packages/tokens pack --pack-destination "$output/ui-tokens"
   pnpm --dir packages/shadow pack --pack-destination "$output/ui-shadow"
   LABUI_ICONS_GIT_DIAGNOSTICS="$output" node apps/docs/tests/prepare-icons-inputs.mjs \
     --icons-source "$icons_root" --ui-source "$root" --ui-commit "$UI_SOURCE_COMMIT" \
     --icons-tarball "$output"/icons/*.tgz \
     --ui-core-tarball "$output"/ui-core/*.tgz \
+    --ui-materials-tarball "$output"/ui-materials/*.tgz \
+    --ui-tokens-tarball "$output"/ui-tokens/*.tgz \
     --ui-shadow-tarball "$output"/ui-shadow/*.tgz --out "$output/inputs"
   status=0
   node apps/docs/tests/icons-packed.mjs \
     --icons-tarball "$output"/icons/*.tgz \
     --ui-core-tarball "$output"/ui-core/*.tgz \
+    --ui-materials-tarball "$output"/ui-materials/*.tgz \
+    --ui-tokens-tarball "$output"/ui-tokens/*.tgz \
     --ui-shadow-tarball "$output"/ui-shadow/*.tgz \
     --subject "$output/inputs/subject.json" --out "$output/result" || status=$?
   node apps/docs/tests/prepare-icons-inputs.mjs --summarize "$output" --consumer-exit-code "$status" || {

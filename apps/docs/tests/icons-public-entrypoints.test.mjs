@@ -10,6 +10,7 @@ import {
   assertIconsImport,
   assertPublicEntryModules,
   consumerFixture,
+  consumerPackageInputs,
   consumerPublicEntries,
 } from './icons-packed.mjs';
 
@@ -276,14 +277,42 @@ test('schema3 requires both sliced state imports and one generic state executor'
   );
   assert.deepEqual(consumerPublicEntries(2), required.slice(0, -1));
   assert.deepEqual(consumerPublicEntries(1), required.slice(0, -2));
-  for (const schema of [2, 3]) {
+  for (const schema of [2, 3, 4]) {
     const fixture = consumerFixture(schema);
     assert.equal(fixture.split('function changeState(').length - 1, 1);
     assert.equal(fixture.split('function mountStateConsumer(').length - 1, 1);
     assert.doesNotMatch(fixture, /"sharedParts"|"enclosurePartId"|"defaultState"|"states"/);
     assert.equal(
       fixture.includes("import * as expressionFace from '@labpics/icons/states/expression-face'"),
-      schema === 3,
+      schema >= 3,
     );
+  }
+});
+
+test('schema4 installs the complete UI package closure and loads the public Button profile', () => {
+  assert.deepEqual(
+    consumerPackageInputs(4).map(({ key }) => key),
+    ['icons', 'uiCore', 'uiMaterials', 'uiTokens', 'uiShadow'],
+  );
+  const tokens = consumerPackageInputs(4).find(({ key }) => key === 'uiTokens');
+  assert.deepEqual(tokens, {
+    key: 'uiTokens',
+    name: '@labpics/ui-tokens',
+    option: '--ui-tokens-tarball',
+    file: 'packages/tokens/package.json',
+  });
+  assert.deepEqual(consumerPublicEntries(4), consumerPublicEntries(3));
+  const current = consumerFixture(4);
+  assert.match(current, /import '@labpics\/ui-tokens\/tokens\.css';/);
+  assert.match(current, /import '@labpics\/ui-tokens\/motion\.css';/);
+  assert.match(current, /const actionSize = 'm';/);
+  for (const schema of [1, 2, 3]) {
+    assert.deepEqual(
+      consumerPackageInputs(schema).map(({ key }) => key),
+      ['icons', 'uiCore', 'uiShadow'],
+    );
+    const historical = consumerFixture(schema);
+    assert.doesNotMatch(historical, /@labpics\/ui-tokens/);
+    assert.match(historical, /const actionSize = 'l';/);
   }
 });
