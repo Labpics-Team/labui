@@ -104,7 +104,10 @@ test('one early inline recovery is present in every public production document',
     const document = readFileSync(new URL(name, dist), 'utf8');
     expect(document.match(/const marker = '__labuiDocumentRecovery'/g), name).toHaveLength(1);
     expect(document.indexOf('const marker'), name).toBeLessThan(document.indexOf('<link'));
-    expect(document.indexOf('charset="utf-8"'), name).toBeLessThan(1024);
+    // The complete declaration must occur within the first 1024 bytes.
+    expect(Buffer.from(document).subarray(0, 1024).toString('utf8'), name).toMatch(
+      /<meta\b[^>]*\bcharset\s*=\s*["']utf-8["'][^>]*>/i,
+    );
   }
   const fixture = readFileSync(new URL('_fixtures/proof.html', dist), 'utf8');
   expect(fixture).not.toContain('__labuiDocumentRecovery');
