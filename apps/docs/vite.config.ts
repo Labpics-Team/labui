@@ -20,8 +20,7 @@ function ssrProofPlugin(): Plugin {
     name: 'labui-ssr-proof',
     async transformIndexHtml(html, ctx) {
       if (!ctx.path.endsWith('proof.html') || !html.includes(PLACEHOLDER)) return html;
-      // Import order is load-bearing: the SSR shim installs the DOM shim, then the
-      // proof element registers against it.
+      // Lit Node supplies the shared registry; import the element before rendering.
       const { renderToString, html: litHtml } = await import('@labpics/ui-core/ssr');
       await import('@labpics/ui-core/proof');
       const dsd = renderToString(
@@ -75,6 +74,7 @@ export default defineConfig({
         'fixture-proof': resolve(__dirname, 'src/_fixtures/proof.html'),
         'fixture-tokens': resolve(__dirname, 'src/_fixtures/tokens.html'),
         'fixture-colors-scope': resolve(__dirname, 'src/_fixtures/colors-scope.html'),
+        'fixture-optical-buttons': resolve(__dirname, 'src/_fixtures/optical-buttons.html'),
         // The reusable component-doc template (rendered from a ComponentDoc
         // config; ?component=<slug> selects which one).
         components: resolve(__dirname, 'src/components.html'),

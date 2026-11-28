@@ -287,7 +287,9 @@ test('max: at the cap the next add is rejected (the machine owns the limit)', as
   await input.fill('one');
   await input.press('Enter');
   await expect.poll(() => litItemValues(page, 'lit-tags-max')).toEqual(['one']);
-  // The input still holds "one" was committed; now at the cap the second add is rejected.
+  // Zag clears the committed input on the next animation frame. Wait for that
+  // first insertion to finish before typing the second value.
+  await expect(input).toHaveValue('');
   await input.fill('two');
   await input.press('Enter');
   // Settle, then assert the value never grew past the cap. The input keeps "two" (the

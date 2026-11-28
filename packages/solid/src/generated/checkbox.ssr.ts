@@ -10,7 +10,7 @@ import '@labpics/ui-core/checkbox';
 import type { LabCheckbox } from '@labpics/ui-core/checkbox';
 
 /** SSR-пропы <lab-checkbox> (атрибуты/свойства), взяты из класса ядра (LabCheckbox). */
-export type CheckboxSsrProps = Partial<Pick<LabCheckbox, 'type' | 'size' | 'checked' | 'indeterminate' | 'defaultChecked' | 'defaultIndeterminate' | 'disabled' | 'name'>>;
+export type CheckboxSsrProps = Partial<Pick<LabCheckbox, 'type' | 'size' | 'checked' | 'indeterminate' | 'defaultChecked' | 'defaultIndeterminate' | 'disabled' | 'name'>> & { 'aria-label'?: string };
 /** SSR-слоты <lab-checkbox> — предрендеренные строки контента. */
 export type CheckboxSsrSlots = { default?: string };
 
@@ -32,5 +32,6 @@ export function renderCheckbox(
       ?default-indeterminate=${Boolean(props.defaultIndeterminate)}
       ?disabled=${Boolean(props.disabled)}
       name=${ifDefined(props.name)}
+      aria-label=${ifDefined(props['aria-label'])}
     >${unsafeHTML(slots.default ?? '')}</lab-checkbox>`);
 }

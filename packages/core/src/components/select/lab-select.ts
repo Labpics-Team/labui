@@ -263,17 +263,21 @@ export class LabSelect extends LabElement {
     /* The Zag trigger — a real button; the machine spreads role=combobox,
        aria-haspopup=listbox, aria-controls, aria-expanded and the toggle handler. */
     .trigger {
+      --_lab-optical-height: var(--_h);
+      --_lab-optical-radius: ${litVar('--lab-radius-s', '0.375rem')};
+      --_lab-optical-border: ${litVar('--lab-stroke-hairline')};
+      --_lab-optical-inset: calc(var(--_pad-x) + var(--_lab-optical-border));
+      --_lab-optical-icon: 1em;
       box-sizing: border-box;
       display: inline-flex;
       align-items: center;
       justify-content: space-between;
       gap: ${litVar('--lab-space-sm', '0.5rem')};
-      min-width: 12rem;
+      --_lab-optical-min-inline: max(12rem, var(--_lab-optical-height));
       height: var(--_h);
       margin: 0;
-      padding: 0 var(--_pad-x);
+      padding-block: 0;
       border: ${litVar('--lab-stroke-hairline')} solid ${litVar('--lab-border-base')};
-      border-radius: ${litVar('--lab-radius-s', '0.375rem')};
       background-color: ${litVar('--lab-bg-primary')};
       color: ${litVar('--lab-label-primary')};
       font: inherit;
@@ -314,6 +318,11 @@ export class LabSelect extends LabElement {
     .indicator {
       flex: 0 0 auto;
       display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: var(--_lab-optical-icon);
+      block-size: var(--_lab-optical-icon);
+      margin-inline-end: var(--_lab-optical-icon-shift);
       color: ${litVar('--lab-label-secondary')};
       transition: transform var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
     }
@@ -492,7 +501,7 @@ export class LabSelect extends LabElement {
     return html`
       ${this.label ? html`<span class="label" part="label">${this.label}</span>` : nothing}
       <div class="control" part="control">
-        <button class="trigger" type="button" part="trigger">
+        <button class="trigger" type="button" part="trigger" data-lab-optical>
           <span class="value-text" part="value-text">${this.valueText}</span>
           <span class="indicator" part="indicator" aria-hidden="true">▾</span>
         </button>

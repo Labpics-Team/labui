@@ -42,6 +42,18 @@ describe('Svelte mount (проброс на <lab-*>)', () => {
     expect(el?.getAttribute('value')).toBe('Даниил');
   });
 
+  it.each([true, false])('button: icon snippet uses its Core box (present=%s)', (showIcon) => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    instance = mount(Harness, { target: host, props: { showIcon } });
+    flushSync();
+    const box = host.querySelector('lab-button [slot="icon-end"]');
+    expect(box?.localName).toBe('lab-button-icon');
+    expect(box?.getAttribute('style') ?? '').not.toContain('display:contents');
+    expect(!!box?.querySelector('svg')).toBe(showIcon);
+    if (!showIcon) expect(box?.matches(':empty')).toBe(true);
+  });
+
   it('checkbox: кастом-событие checked-change доходит до обработчика', () => {
     const onCheckedChange = vi.fn();
     host = document.createElement('div');

@@ -1,5 +1,5 @@
 /**
- * Lit SSR shim — the ~10-line per-stack wiring the spike (spike-FINDINGS.md)
+ * Lit SSR facade — the ~10-line per-stack wiring the spike (spike-FINDINGS.md)
  * identified as the cost of WC deep-SSR on Vue/Svelte/Solid/Astro.
  *
  * WC deep-SSR is a property of `@lit-labs/ssr`, not of the host framework: every
@@ -14,11 +14,12 @@
  * the React renderer, which SSRs natively) never pulls the SSR engine into its
  * bundle. The React path does not import this file at all.
  *
- * The DOM shim MUST be installed before any custom element module is imported,
- * so element registration works in Node. Import order is load-bearing — keep
- * the shim import first.
+ * Lit's Node entry supplies its minimal DOM classes and shared customElements
+ * registry automatically. Do not install the optional global DOM shim here:
+ * its async CSS hook can finish after sibling component imports and replace
+ * their populated registry. The minimal Node implementation needs no bootstrap
+ * order and no global document / HTMLElement.
  */
-import '@lit-labs/ssr/lib/install-global-dom-shim.js';
 import { render } from '@lit-labs/ssr';
 import { collectResultSync } from '@lit-labs/ssr/lib/render-result.js';
 import { type TemplateResult, html } from 'lit';
@@ -29,8 +30,8 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
  * Render a Lit template to a declarative-shadow-DOM HTML string.
  *
  * The caller is responsible for having imported the element module(s) the
- * template uses (after this module's shim import has run) so they are
- * registered. Returns a complete HTML string ready to embed via any framework's
+ * template uses so they are registered. Returns a complete HTML string ready
+ * to embed via any framework's
  * raw-HTML slot.
  */
 export function renderToString(template: TemplateResult): string {

@@ -241,13 +241,22 @@
           "kind": "string"
         }
       ],
+      "nativeAttributes": [
+        "aria-label"
+      ],
       "events": [],
       "slots": {
         "default": true,
         "named": [
-          "icon"
+          "description",
+          "icon",
+          "icon-end"
         ],
-        "dynamic": false
+        "dynamic": false,
+        "wrappers": {
+          "icon": "lab-button-icon",
+          "icon-end": "lab-button-icon"
+        }
       }
     },
     {
@@ -329,6 +338,9 @@
           "attr": "name",
           "kind": "string"
         }
+      ],
+      "nativeAttributes": [
+        "aria-label"
       ],
       "events": [
         "checked-change"
@@ -1291,6 +1303,9 @@
           "attr": "name",
           "kind": "string"
         }
+      ],
+      "nativeAttributes": [
+        "aria-label"
       ],
       "events": [
         "checked-change"

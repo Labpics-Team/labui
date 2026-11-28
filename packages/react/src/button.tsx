@@ -25,6 +25,7 @@ import type {
   LabButtonType,
 } from '@labpics/ui-core';
 import { type ButtonHTMLAttributes, type ReactNode, forwardRef } from 'react';
+import '@labpics/ui-core/control-geometry.css';
 import './button.css';
 
 export interface ButtonProps
@@ -34,7 +35,7 @@ export interface ButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'disabled'> {
   /** Semantic intent of the action. */
   type?: LabButtonType;
-  /** Surface treatment. Separation is by surface, never a border on top. */
+  /** Surface treatment; the border kind paints a stroke without affecting layout. */
   kind?: LabButtonKind;
   /** Control size. */
   size?: LabButtonSize;
@@ -55,6 +56,10 @@ export interface ButtonProps
   htmlType?: LabButtonHtmlType;
   /** Leading icon content (parity with the Lit `icon` slot). */
   iconSlot?: ReactNode;
+  /** Trailing decorative symbol (Lit: icon-end slot). */
+  iconEnd?: ReactNode;
+  /** Secondary label placed beside the action (Lit: description slot). */
+  description?: ReactNode;
   /** Label content (parity with the Lit default slot). */
   children?: ReactNode;
 }
@@ -69,6 +74,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     disabled = false,
     htmlType = 'button',
     iconSlot,
+    iconEnd,
+    description,
     children,
     ...rest
   },
@@ -86,17 +93,31 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={loading ? 'true' : undefined}
       aria-disabled={disabled ? 'true' : undefined}
       data-lab-button=""
+      data-lab-optical=""
       data-type={type}
       data-kind={kind}
       data-size={size}
       data-icon={icon || undefined}
       data-loading={loading || undefined}
     >
-      <span className="lab-button-spinner" aria-hidden="true" />
-      <span className="lab-button-label">
-        {iconSlot}
-        {children}
+      <span className="lab-button-spinner lab-button-icon-spinner" aria-hidden="true" />
+      {iconSlot && (
+        <span className="lab-button-icon" data-optical-edge="start" aria-hidden="true">
+          {iconSlot}
+        </span>
+      )}
+      <span className="lab-button-label lab-button-text" aria-hidden={icon || undefined}>
+        <span className="lab-button-main">
+          {children}
+          <span className="lab-button-spinner" aria-hidden="true" />
+        </span>
+        {description != null && <span className="lab-button-description">{description}</span>}
       </span>
+      {iconEnd && (
+        <span className="lab-button-icon" data-optical-edge="end" aria-hidden="true">
+          {iconEnd}
+        </span>
+      )}
     </button>
   );
 });

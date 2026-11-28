@@ -73,14 +73,19 @@ export class LabBadge extends LabElement {
     }
 
     .badge {
+      --_lab-optical-height: max(
+        ${litVar('--lab-size-control-l', '1.25rem')},
+        calc(var(--_font) * ${litVar('--lab-line-height-md', '1.5')} + 2 * var(--_pad-y))
+      );
+      --_lab-optical-radius: var(--_radius);
+      --_lab-optical-inset: var(--_pad-x);
+
       box-sizing: border-box;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: var(--_gap);
-      min-height: ${litVar('--lab-size-control-l', '1.25rem')};
-      padding: var(--_pad-y) var(--_pad-x);
-      border-radius: var(--_radius);
+      padding-block: var(--_pad-y);
       font: inherit;
       font-size: var(--_font);
       line-height: ${litVar('--lab-line-height-md', '1.5')};
@@ -92,7 +97,8 @@ export class LabBadge extends LabElement {
       color: ${litVar('--lab-label-primary')};
     }
 
-    /* The dot/icon slot: a small indicator that inherits the label colour. */
+    /* A status dot belongs to the label band; it keeps the text edge instead of
+       taking the edge geometry of a full-size control icon. */
     ::slotted([slot='dot']) {
       display: inline-block;
       width: 0.5em;
@@ -184,7 +190,7 @@ export class LabBadge extends LabElement {
 
   override render(): TemplateResult {
     return html`
-      <span class="badge" part="badge">
+      <span class="badge" part="badge" data-lab-optical>
         <slot name="dot"></slot>
         <slot></slot>
       </span>

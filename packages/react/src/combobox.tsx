@@ -52,6 +52,7 @@ import * as comboboxMachine from '@zag-js/combobox';
 import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useZag } from './use-zag.js';
+import '@labpics/ui-core/control-geometry.css';
 import './combobox.css';
 
 type ComboboxSchema = SchemaOf<comboboxMachine.Service<LabComboboxItem>>;
@@ -245,12 +246,15 @@ export function Combobox({
           {...api.getInputProps()}
           {...fieldControlAriaProps(a11y)}
           className="lab-combobox-input"
+          data-lab-optical=""
         />
         {/* The machine's getTriggerProps sets aria-label ("Toggle suggestions"),
             aria-haspopup/expanded/controls and tabIndex=-1, so the caret button is an
             accessible, non-tab-stop toggle — no aria-hidden (it owns a real name). */}
         <button {...api.getTriggerProps()} className="lab-combobox-trigger">
-          ▾
+          <span className="lab-combobox-trigger-icon" aria-hidden="true">
+            ▾
+          </span>
         </button>
       </div>
       {hasHelper ? (

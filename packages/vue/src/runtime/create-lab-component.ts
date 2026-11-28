@@ -44,6 +44,8 @@ export interface LabComponentSpec {
   readonly specs: readonly LabPropSpec[];
   /** Имена кастом-событий (kebab) — для типизации обработчиков. */
   readonly events: readonly string[];
+  /** Optional slot boxes declared by Core; their geometry stays in the element. */
+  readonly slotWrappers?: Readonly<Record<string, string>>;
 }
 
 /** kebab → PascalCase на уровне типов: 'value-change' → 'ValueChange'. */
@@ -97,14 +99,22 @@ export function createLabComponent<Props, Events extends string>(
             bindings[`^${s.attr}`] = value;
           }
         }
-        // Слоты: default → дети; именованные (в т.ч. динамические content/icon/…)
-        // оборачиваем в display:contents-элемент с slot=<name> (нативное слотирование
-        // требует РЕНДЕРЯЩИЙСЯ узел в light-DOM; <template> не спроецировался бы).
+        // Named content needs an assignable light-DOM element. Core declares a
+        // box only where the slot owns geometry; other slots remain transparent.
         const children: unknown[] = [];
         for (const [name, slotFn] of Object.entries(slots)) {
           if (!slotFn) continue;
           if (name === 'default') children.push(slotFn());
-          else children.push(h('div', { slot: name, style: 'display:contents' }, slotFn()));
+          else {
+            const wrapper = spec.slotWrappers?.[name];
+            children.push(
+              h(
+                wrapper ?? 'div',
+                { slot: name, ...(wrapper ? {} : { style: 'display:contents' }) },
+                slotFn(),
+              ),
+            );
+          }
         }
         return h(tag, bindings, children as VNode[]);
       };

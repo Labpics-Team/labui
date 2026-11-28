@@ -22,6 +22,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SEMANTIC_ROLE_PREFIXES } from './consumed-contract.js';
 import { stripComments } from './no-magic-dimension.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -41,7 +42,10 @@ const ACCENT_CONSUMPTION = /(?:litVar\(\s*['"`]|var\(\s*)(--lab-[a-z0-9-]*accent
 export function accentTokens(source: string, isTs: boolean): Set<string> {
   const clean = stripComments(source, isTs);
   const set = new Set<string>();
-  for (const m of clean.matchAll(ACCENT_CONSUMPTION)) set.add(m[1] as string);
+  for (const m of clean.matchAll(ACCENT_CONSUMPTION)) {
+    const token = m[1] as string;
+    if (SEMANTIC_ROLE_PREFIXES.some((prefix) => token.startsWith(prefix))) set.add(token);
+  }
   return set;
 }
 

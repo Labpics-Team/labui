@@ -1,8 +1,8 @@
 /**
  * @labpics/ui-tokens — LabUI dimension, typography and z-index tokens.
  *
- * One typed config (`./config`) is the single source of truth. A pure generator
- * (`./generate`) turns it into three artifacts with no divergence:
+ * Scale config (`./config`) and authored component metrics (`components.json`)
+ * feed one pure generator (`./generate`) and three consistent artifacts:
  *   - `tokens.css`        — `:root { --lab-* }` custom properties (the contract);
  *   - `tokens.dtcg.json`  — canonical W3C DTCG export;
  *   - generated TS tokens — typed `var(--lab-*)` references (re-exported below).

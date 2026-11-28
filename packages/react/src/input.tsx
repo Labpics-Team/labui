@@ -34,6 +34,7 @@ import {
   forwardRef,
   useId,
 } from 'react';
+import '@labpics/ui-core/control-geometry.css';
 import './input.css';
 
 export type { LabFieldSize as LabInputSize, LabFieldType as LabInputType };
@@ -153,6 +154,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         ref={ref}
         id={ids.control}
         className="lab-field-control"
+        data-lab-optical=""
         type={inputType}
         value={value}
         defaultValue={defaultValue}

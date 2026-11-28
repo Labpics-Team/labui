@@ -47,7 +47,7 @@ function componentFile(c: ComponentMeta): string {
   // передаёт light-DOM детьми с атрибутом slot="content".
   const namedSlots = c.slots.named
     .filter((slot) => !propNameSet.has(camel(slot)))
-    .map((slot) => ({ slot, prop: camel(slot) }));
+    .map((slot) => ({ slot, prop: camel(slot), wrapper: c.slots.wrappers?.[slot] }));
 
   const propDecls = c.props.map((p) => `    ${p.name}?: ${c.className}['${p.name}'];`).join('\n');
   const eventDecls = handlerNames.map((h) => `    ${h}?: (event: CustomEvent) => void;`).join('\n');
@@ -63,7 +63,7 @@ function componentFile(c: ComponentMeta): string {
   const namedSlotMarkup = namedSlots
     .map(
       (s) =>
-        `  {#if ${s.prop}}<div slot="${s.slot}" style="display:contents">{@render ${s.prop}()}</div>{/if}`,
+        `  {#if ${s.prop}}<${s.wrapper ?? 'div'} slot="${s.slot}"${s.wrapper ? '' : ' style="display:contents"'}>{@render ${s.prop}()}</${s.wrapper ?? 'div'}>{/if}`,
     )
     .join('\n');
   const renderChildren = c.slots.default || c.slots.dynamic;

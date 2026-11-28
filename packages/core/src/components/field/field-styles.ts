@@ -93,7 +93,7 @@ export const fieldStyles: CSSResult = css`
     box-sizing: border-box;
     width: 100%;
     margin: 0;
-    padding: var(--_field-pad-y) var(--_field-pad-x);
+    padding-block: var(--_field-pad-y);
     font: inherit;
     font-size: var(--_field-font);
     letter-spacing: var(--_field-tracking);
@@ -101,9 +101,21 @@ export const fieldStyles: CSSResult = css`
     color: ${litVar('--lab-label-primary')};
     background-color: ${litVar('--lab-bg-primary')};
     border: ${litVar('--lab-stroke-hairline')} solid ${litVar('--lab-border-base')};
-    border-radius: var(--_field-radius);
     transition: border-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
     appearance: none;
+  }
+
+  /* Unmarked fields retain their existing inset and corner geometry. */
+  .control:where(:not([data-lab-optical])) {
+    padding-inline: var(--_field-pad-x);
+    border-radius: var(--_field-radius);
+  }
+
+  input.control[data-lab-optical] {
+    --_lab-optical-border: ${litVar('--lab-stroke-hairline')};
+    --_lab-optical-height: calc(var(--_field-font) * var(--_field-line) + 2 * (var(--_field-pad-y) + var(--_lab-optical-border)));
+    --_lab-optical-radius: var(--_field-radius);
+    --_lab-optical-inset: calc(var(--_field-pad-x) + var(--_lab-optical-border));
   }
 
   .control::placeholder {

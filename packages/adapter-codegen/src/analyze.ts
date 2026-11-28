@@ -31,11 +31,12 @@ interface RawSlots {
   default: boolean;
   named: Set<string>;
   dynamic: boolean;
+  wrappers: Record<string, string>;
 }
 
 /** Пустые слоты — стартовое значение при слиянии. */
 function emptySlots(): RawSlots {
-  return { default: false, named: new Set<string>(), dynamic: false };
+  return { default: false, named: new Set<string>(), dynamic: false, wrappers: {} };
 }
 
 /** kebab → PascalCase: 'alert-dialog' → 'AlertDialog'. */
@@ -117,9 +118,6 @@ function extractProps(cls: ts.ClassDeclaration): PropMeta[] {
       // Внутреннее реактивное состояние ({ state: true }) — не публичный API.
       if (opts.isState) continue;
       const attr = opts.attr ?? propName;
-      // Нативные ARIA-атрибуты (aria-label) не типизируем как проп — они доходят
-      // до хоста нативным fall-through, как в обёртке-образце Button.
-      if (attr.startsWith('aria-')) continue;
       props.push({ name: propName, attr, kind: classify(opts) });
     }
   }
@@ -153,7 +151,42 @@ function extractEvents(cls: ts.ClassDeclaration): Set<string> {
  */
 function extractSlots(cls: ts.ClassDeclaration): RawSlots {
   const text = cls.getText();
-  const slots: RawSlots = { default: false, named: new Set<string>(), dynamic: false };
+  const slots = emptySlots();
+  for (const member of cls.members) {
+    if (
+      !ts.isPropertyDeclaration(member) ||
+      !ts.isIdentifier(member.name) ||
+      member.name.text !== 'slotWrappers' ||
+      !member.modifiers?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword)
+    )
+      continue;
+    let initializer = member.initializer;
+    while (
+      initializer &&
+      (ts.isAsExpression(initializer) ||
+        ts.isSatisfiesExpression(initializer) ||
+        ts.isParenthesizedExpression(initializer))
+    )
+      initializer = initializer.expression;
+    if (!initializer || !ts.isObjectLiteralExpression(initializer)) {
+      throw new Error(`${cls.name?.text}.slotWrappers must be an object literal`);
+    }
+    for (const entry of initializer.properties) {
+      if (
+        !ts.isPropertyAssignment(entry) ||
+        (!ts.isIdentifier(entry.name) && !ts.isStringLiteral(entry.name)) ||
+        !ts.isStringLiteral(entry.initializer)
+      )
+        throw new Error(
+          `${cls.name?.text}.slotWrappers must map slot names to literal element names`,
+        );
+      const tag = entry.initializer.text;
+      if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(tag)) {
+        throw new Error(`Invalid Core slot wrapper element: ${tag}`);
+      }
+      slots.wrappers[entry.name.text] = tag;
+    }
+  }
   const re = /<slot\b([^>]*)>/g;
   let match: RegExpExecArray | null = re.exec(text);
   while (match !== null) {
@@ -261,6 +294,7 @@ export function analyzeCore(componentsDir: string): Manifest {
         default: base.slots.default || raw.slots.default,
         named: new Set<string>([...base.slots.named, ...raw.slots.named]),
         dynamic: base.slots.dynamic || raw.slots.dynamic,
+        wrappers: { ...base.slots.wrappers, ...raw.slots.wrappers },
       },
     };
     resolved.set(className, merged);
@@ -275,13 +309,23 @@ export function analyzeCore(componentsDir: string): Manifest {
         default: meta.slots.default,
         named: [...meta.slots.named].sort(),
         dynamic: meta.slots.dynamic,
+        ...(Object.keys(meta.slots.wrappers).length ? { wrappers: meta.slots.wrappers } : {}),
       };
+      for (const name of Object.keys(meta.slots.wrappers)) {
+        if (!meta.slots.named.has(name)) {
+          throw new Error(`${className}.slotWrappers names an undeclared slot: ${name}`);
+        }
+      }
+      const nativeAttributes = meta.props
+        .filter((p) => p.attr.startsWith('aria-'))
+        .map((p) => p.attr);
       return {
         tag,
         subpath,
         pascal: toPascal(subpath),
         className,
-        props: meta.props,
+        props: meta.props.filter((p) => !p.attr.startsWith('aria-')),
+        ...(nativeAttributes.length ? { nativeAttributes } : {}),
         events: [...meta.events].sort(),
         slots,
       };
