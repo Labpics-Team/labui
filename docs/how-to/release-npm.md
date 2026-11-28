@@ -71,6 +71,13 @@ pnpm package:generate
 
 В GitHub Actions запустите **npm release** на `main`. По умолчанию `publish=false`: workflow собирает и проверяет архивы. Для выпуска выберите `publish=true` и тег `next` либо `latest`.
 
+При `publish=false` проверенный набор сохраняется на семь дней в artifact
+`npm-sdk-archives`: SDK-архивы, `release.json` и `verified.json`.
+Скачайте его через `gh run download <run-id> --repo Labpics-Team/labui --name npm-sdk-archives --dir /absolute/labui-release`.
+После первоначального `npm login` команда `release:publish` принимает этот
+каталог и проверяет записанные SHA-512 перед публикацией; повторная сборка
+не требуется.
+
 Workflow использует GitHub-hosted runner, Node 24 и OIDC `id-token: write`. Отдельный шаг устанавливает точную официальную версию npm, указанную в `npm-release.yml`; версия, случайно поставленная вместе с Node, не определяет возможности выпуска. OIDC для dist-tags требует npm **11.21.0 или новее в ветке 11**, либо **12.2.0 или новее**. Скрипт проверяет это до обращения к registry. Новый npm token или GitHub secret не требуется. npm сам формирует provenance для публичного пакета из публичного репозитория. `npm whoami` не проверяет OIDC-разрешения: их проверяют операции публикации и изменения тега.
 
 Эквивалент после локальной подготовки и штатной npm-авторизации:
