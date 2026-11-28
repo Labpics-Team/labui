@@ -88,6 +88,11 @@ before SDK assertions. A capture which cannot render that control is recorded
 as unavailable, never as a successful SDK pixel comparison. Supported display
 captures must pass the control and the layer assertions.
 
+The [recorded CI observations](../evidence/materials-20261117/overlay-compositor-20261128.json)
+retain the control and layer measurements for each browser and capture method.
+Ghost samples both edges before and after a direction change; an independent
+negative check that disables only the bottom blur fails the same assertion.
+
 The public `layers.html` page and `OverlayLayersExample.kt` demonstrate actual
 compositions. Reference APIs:
 [CSS backdrop-filter](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/backdrop-filter),
