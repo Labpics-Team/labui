@@ -196,6 +196,8 @@ for (const renderer of ['lit', 'react'])
       await form.locator('.lab-file-zone').dispatchEvent('drop', { dataTransfer: data });
       await data.dispose();
       await expect(form.locator('.lab-file-item')).toHaveCount(2);
+      await form.locator('input[type=file]').setInputFiles(file('image.png'));
+      await expect(form.getByRole('status')).toContainText('File type is not accepted');
       const report = await new AxeBuilder({ page })
         .include(`[data-testid="${renderer}-local"]`)
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])

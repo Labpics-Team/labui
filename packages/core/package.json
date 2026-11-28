@@ -571,6 +571,7 @@
     "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
+    "@internationalized/date": "3.12.4",
     "@labpics/motion": "0.5.0",
     "@labpics/ui-materials": "workspace:*",
     "@labpics/ui-shadow": "workspace:*",

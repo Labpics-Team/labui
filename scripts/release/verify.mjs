@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runPnpm, writePackedConsumerProject } from '../packages/consumer.mjs';
@@ -9,7 +9,9 @@ import { archiveManifest, integrity, loadRelease, releaseOptions } from './artif
 
 const directory = resolve(releaseOptions().dir);
 const release = await loadRelease(directory);
-const consumer = await mkdtemp(join(tmpdir(), 'labui-public-consumer-'));
+const consumers = await mkdtemp(join(tmpdir(), 'labui-public-consumers-'));
+const litConsumer = join(consumers, 'lit');
+const rendererConsumer = join(consumers, 'renderers');
 const manifests = release.packages.map((record) =>
   archiveManifest(join(directory, record.archive)),
 );
@@ -26,8 +28,8 @@ const tools = {
 const overrides = Object.fromEntries(
   release.packages.map((record) => [record.name, `file:${join(directory, record.archive)}`]),
 );
-const dependencies = { ...tools, '@labpics/ui': overrides['@labpics/ui'] };
-const node = (contents) =>
+const litDependencies = { ...tools, '@labpics/ui': overrides['@labpics/ui'] };
+const node = (consumer, contents) =>
   execFileSync(process.execPath, ['--input-type=module', '-e', contents], {
     cwd: consumer,
     encoding: 'utf8',
@@ -35,7 +37,7 @@ const node = (contents) =>
     maxBuffer: 16 * 1024 * 1024,
     env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' },
   });
-const install = async () => {
+const install = async (consumer, dependencies) => {
   // An override is an explicit package-manager request. Do not introduce an
   // absent optional renderer merely because its archive is available to tests.
   const required = new Set();
@@ -52,16 +54,37 @@ const install = async () => {
       if (!manifest.peerDependenciesMeta?.[dependency]?.optional) visit(dependency);
   };
   for (const name of Object.keys(dependencies)) visit(name);
+  // Each scenario has one immutable manifest/override set and its own lockfile.
+  // CI's frozen-lockfile default must never see a different scenario's install.
+  await mkdir(consumer);
   await writePackedConsumerProject(consumer, {
     name: 'labui-public-consumer',
     dependencies,
     overrides: Object.fromEntries(Object.entries(overrides).filter(([name]) => required.has(name))),
   });
-  runPnpm(['install', '--ignore-scripts', '--prefer-offline'], consumer);
+  runPnpm(
+    ['install', '--ignore-scripts', '--config.auto-install-peers=false', '--prefer-offline'],
+    consumer,
+  );
+  await writeFile(
+    join(consumer, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: {
+        target: 'ES2022',
+        module: 'NodeNext',
+        moduleResolution: 'NodeNext',
+        strict: true,
+        skipLibCheck: false,
+        noEmit: true,
+        types: [],
+      },
+      include: ['*.mts', '*.cts'],
+    }),
+  );
 };
 
 try {
-  await install();
+  await install(litConsumer, litDependencies);
   const frameworkNames = new Set([
     'react',
     'react-dom',
@@ -82,9 +105,11 @@ try {
         inspectDependencies(dependency, dependencyPath);
       }
   };
-  for (const entry of JSON.parse(runPnpm(['list', '--depth', 'Infinity', '--json'], consumer)))
+  for (const entry of JSON.parse(runPnpm(['list', '--depth', 'Infinity', '--json'], litConsumer)))
     inspectDependencies(entry);
-  node(`
+  node(
+    litConsumer,
+    `
     import assert from 'node:assert/strict';import {createRequire} from 'node:module';
     const require=createRequire(import.meta.url);
     for(const name of ['react','react-dom','vue','solid-js','svelte','astro'])
@@ -95,7 +120,8 @@ try {
     assert.equal((await import('@labpics/ui/button')).LabButton,(await import('@labpics/ui/lit/button')).LabButton);
     assert.equal(require('@labpics/ui/button').LabButton,require('@labpics/ui/lit/button').LabButton);
     assert.equal((await import('@labpics/ui/button')).LabButton,require('@labpics/ui/button').LabButton,'Element constructor identity');
-  `);
+  `,
+  );
   const baseTypes = `
 import {setTheme,type Theme} from '@labpics/ui';
 import type {LabButton} from '@labpics/ui/lit/button';
@@ -107,28 +133,15 @@ button.size='giant';
 const invalid:Theme='solarized';void invalid;
 `;
   for (const extension of ['mts', 'cts'])
-    await writeFile(join(consumer, `base.${extension}`), baseTypes);
+    await writeFile(join(litConsumer, `base.${extension}`), baseTypes);
+  runPnpm(['exec', 'tsc'], litConsumer);
   await writeFile(
-    join(consumer, 'tsconfig.json'),
-    JSON.stringify({
-      compilerOptions: {
-        target: 'ES2022',
-        module: 'NodeNext',
-        moduleResolution: 'NodeNext',
-        strict: true,
-        skipLibCheck: false,
-        noEmit: true,
-        types: [],
-      },
-      include: ['*.mts', '*.cts'],
-    }),
-  );
-  runPnpm(['exec', 'tsc'], consumer);
-  await writeFile(
-    join(consumer, 'client.js'),
+    join(litConsumer, 'client.js'),
     `import '@labpics/ui/styles.css';import '@labpics/ui/button';document.body.append(document.createElement('lab-button'));`,
   );
-  node(`
+  node(
+    litConsumer,
+    `
     import assert from 'node:assert/strict';import {build} from 'esbuild';import {readFile} from 'node:fs/promises';
     const result=await build({entryPoints:['client.js'],bundle:true,minify:true,format:'esm',outdir:'web',metafile:true,loader:{'.woff2':'file','.png':'file','.svg':'file','.webp':'file'}});
     assert(!Object.keys(result.metafile.inputs).some(path=>/[/\\\\](?:react|react-dom)[/\\\\]/.test(path)),'Lit bundle includes React');
@@ -138,32 +151,36 @@ const invalid:Theme='solarized';void invalid;
     for(const marker of ['--lab-bg-primary','--lab-font-family','@font-face'])assert(css.includes(marker),marker);
     assert(Object.keys(result.metafile.outputs).some(path=>path.endsWith('.woff2')),'Font assets missing');
     assert(Object.keys(result.metafile.outputs).some(path=>/\\.(?:png|webp)$/.test(path)),'Material/avatar assets missing');
-  `);
+  `,
+  );
   console.info('Lit-only archive consumer passed ESM/CJS, strict types, CSS and assets.');
 
   // Every renderer is an explicit dependency; tested framework peers come from
   // its manifest, while all LabUI dependencies remain on the archive overrides.
+  const rendererDependencies = { ...tools };
   for (const manifest of manifests) {
-    dependencies[manifest.name] = overrides[manifest.name];
+    rendererDependencies[manifest.name] = overrides[manifest.name];
     for (const name of Object.keys(manifest.peerDependencies ?? {})) {
       if (byName.has(name)) continue;
       const version = sourceByName.get(manifest.name)?.devDependencies?.[name];
       assert(version, `${manifest.name}: missing tested peer version for ${name}`);
       assert(
-        !dependencies[name] || dependencies[name] === version,
+        !rendererDependencies[name] || rendererDependencies[name] === version,
         `Conflicting peer versions: ${name}`,
       );
-      dependencies[name] = version;
+      rendererDependencies[name] = version;
       const types = `@types/${name}`;
       const typesVersion = sourceByName.get(manifest.name)?.devDependencies?.[types];
-      if (typesVersion) dependencies[types] = typesVersion;
+      if (typesVersion) rendererDependencies[types] = typesVersion;
     }
   }
-  dependencies['svelte-check'] =
+  rendererDependencies['svelte-check'] =
     sourceByName.get('@labpics/ui-svelte').devDependencies['svelte-check'];
-  await install();
+  await install(rendererConsumer, rendererDependencies);
   const components = release.components;
-  node(`
+  node(
+    rendererConsumer,
+    `
     import assert from 'node:assert/strict';import {createRequire} from 'node:module';
     const require=createRequire(import.meta.url);const components=${JSON.stringify(components)};
     for(const {subpath,reactExport} of components){
@@ -197,7 +214,8 @@ const invalid:Theme='solarized';void invalid;
     const {createElement}=await import('react');const {renderToString}=await import('react-dom/server');
     for(const {Button} of [await import('@labpics/ui/react/button'),require('@labpics/ui/react/button')])
       assert.match(renderToString(createElement(Button,{ref:null},'Packed action')),/Packed action/);
-  `);
+  `,
+  );
   const rendererTypes = `
 import {createElement,createRef} from 'react';
 import {Button,type ButtonProps} from '@labpics/ui/react/button';
@@ -214,20 +232,20 @@ const invalid:ButtonProps={size:'giant'};void invalid;
 createElement(Button,{ref:createRef<HTMLDivElement>()});
 `;
   for (const extension of ['mts', 'cts'])
-    await writeFile(join(consumer, `renderers.${extension}`), rendererTypes);
+    await writeFile(join(rendererConsumer, `renderers.${extension}`), rendererTypes);
   await writeFile(
-    join(consumer, 'esm-only.mts'),
+    join(rendererConsumer, 'esm-only.mts'),
     `import {renderButton} from '@labpics/ui/svelte/ssr';import {createThemeScope} from '@labpics/ui/colors/runtime';renderButton({size:'m'});void createThemeScope;\n// @ts-expect-error SSR retains the component's closed size union\nrenderButton({size:'giant'});`,
   );
-  runPnpm(['exec', 'tsc'], consumer);
+  runPnpm(['exec', 'tsc'], rendererConsumer);
   // Svelte's language service resolves .svelte component declarations. An
   // ambient *.svelte shim would erase their props and make the negative test useless.
   await writeFile(
-    join(consumer, 'Consumer.svelte'),
+    join(rendererConsumer, 'Consumer.svelte'),
     `<script lang="ts">\nimport {Button} from '@labpics/ui/svelte';import type {ComponentProps} from 'svelte';\nconst props:ComponentProps<typeof Button>={size:'m',htmlType:'submit'};\n// @ts-expect-error the Svelte component retains its actual property types\nconst invalid:ComponentProps<typeof Button>={size:'giant'};void invalid;\n</script>\n<Button {...props}>Packed Svelte action</Button>`,
   );
   await writeFile(
-    join(consumer, 'tsconfig.svelte.json'),
+    join(rendererConsumer, 'tsconfig.svelte.json'),
     JSON.stringify({
       compilerOptions: {
         target: 'ES2022',
@@ -241,7 +259,7 @@ createElement(Button,{ref:createRef<HTMLDivElement>()});
       include: ['Consumer.svelte'],
     }),
   );
-  runPnpm(['exec', 'svelte-check', '--tsconfig', 'tsconfig.svelte.json'], consumer);
+  runPnpm(['exec', 'svelte-check', '--tsconfig', 'tsconfig.svelte.json'], rendererConsumer);
   // Publish accepts precisely this archive set, after installed-consumer validation.
   await writeFile(
     join(directory, 'verified.json'),
@@ -251,5 +269,5 @@ createElement(Button,{ref:createRef<HTMLDivElement>()});
     `Verified installed @labpics/ui: ${components.length} component entries, ESM/CJS, strict declarations, refs, renderer SSR, Lit-only dependency isolation and CSS assets.`,
   );
 } finally {
-  await rm(consumer, { recursive: true, force: true });
+  await rm(consumers, { recursive: true, force: true });
 }

@@ -73,7 +73,7 @@ export const fileUploadDoc: ComponentDoc = {
       index: 3,
       name: 'Ошибки',
       description:
-        'Тип, размер и общее число файлов проверяются после любого способа выбора. Сообщения объявляются вспомогательными технологиями.',
+        'Тип, размер и общее число файлов проверяются после любого способа выбора. Многострочные сообщения используют основной цвет текста и интервал Body 16/24; ошибка понятна из текста и объявляется вспомогательными технологиями.',
     },
   ],
   meaning: {
@@ -93,6 +93,11 @@ export const fileUploadDoc: ComponentDoc = {
   liveExample: {
     make: () => {
       const root = document.createElement('div');
+      root.className = 'live';
+      const controls = document.createElement('div');
+      controls.className = 'live-controls';
+      controls.setAttribute('role', 'group');
+      controls.setAttribute('aria-label', 'Настройки загрузки файлов');
       const form = example();
       const upload = form.querySelector('lab-file-upload');
       if (!upload) throw new Error('FileUpload example is missing');
@@ -101,6 +106,7 @@ export const fileUploadDoc: ComponentDoc = {
         ['Размер поля', ['s', 'm', 'l']],
       ] as const) {
         const label = document.createElement('label');
+        label.className = 'live-control';
         label.append(`${name} `);
         const select = document.createElement('select');
         for (const value of values) {
@@ -114,9 +120,9 @@ export const fileUploadDoc: ComponentDoc = {
           upload.setAttribute(name === 'Вид' ? 'variant' : 'size', select.value),
         );
         label.append(select);
-        root.append(label);
+        controls.append(label);
       }
-      root.append(form);
+      root.append(controls, form);
       return root;
     },
     controls: [],

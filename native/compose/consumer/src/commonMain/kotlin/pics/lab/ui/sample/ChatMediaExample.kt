@@ -9,20 +9,21 @@ import pics.lab.ui.*
 
 /** The example accepts requests; a production player supplies the same accepted state. */
 @Composable
-fun ChatMediaExample() {
+fun ChatMediaExample(theme: LabThemeState) {
     var clip by remember { mutableStateOf(LabChatMediaItem("clip", LabChatMediaKind.Video, "Обновление макета", duration = "00:10", sizeLabel = "12.0 KB", progress = 30f)) }
     var request by remember { mutableStateOf("") }
-    val colors = LocalLabTheme.current.colors
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        LabChatBubble("Макет готов к проверке", author = "Дизайн", timestamp = "12:40", mediaItems = listOf(clip),
-            onMediaAction = {
-                request = "${it.id}: ${it.action}"
-                if (it.action == LabChatAction.Play || it.action == LabChatAction.Pause)
-                    clip = clip.copy(playing = it.action == LabChatAction.Play, elapsed = "00:03")
-            }, mediaPreview = { Box(Modifier.fillMaxSize().background(colors["bg-static-dark"])) })
-        LabText(request.ifBlank { "Управляйте видео кнопками сообщения" })
-        LabTooltip("Действие обрабатывает приложение", type = LabTooltipType.Neutral, tail = LabTooltipTail.Bubble) { trigger ->
-            LabButton("Как это работает", {}, trigger)
+    LabTheme(theme) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LabChatBubble("Макет готов к проверке", author = "Дизайн", timestamp = "12:40", mediaItems = listOf(clip),
+                onMediaAction = {
+                    request = "${it.id}: ${it.action}"
+                    if (it.action == LabChatAction.Play || it.action == LabChatAction.Pause)
+                        clip = clip.copy(playing = it.action == LabChatAction.Play, elapsed = "00:03")
+                }, mediaPreview = { Box(Modifier.fillMaxSize().background(theme.colors["bg-static-dark"])) })
+            LabText(request.ifBlank { "Управляйте видео кнопками сообщения" })
+            LabTooltip("Действие обрабатывает приложение", type = LabTooltipType.Neutral, tail = LabTooltipTail.Bubble) { trigger ->
+                LabButton("Как это работает", {}, trigger)
+            }
         }
     }
 }

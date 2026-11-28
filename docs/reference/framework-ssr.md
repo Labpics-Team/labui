@@ -167,10 +167,14 @@ controlled value. Vue использует скомпилированные SFC 
 Основные входы Core, Materials, Shadow, Tokens, Colors и web-адаптеров проверяются
 установленным TypeScript в NodeNext ESM/CJS с `strict: true` и
 `skipLibCheck: false`. Проверка включает публичные типы размещения и материалов,
-а также серверные helpers. ESM-only входы Colors и Svelte проверяются в ESM.
+а также серверные helpers. ESM-only входы Colors и Svelte `/ssr` проверяются в ESM.
 Версии framework peers берутся из `devDependencies` соответствующих SDK-пакетов.
-Публичные Svelte snippets проверяет `svelte-check`, включая отклонение строки вместо
-snippet. Обычный `tsc` использует ambient `*.svelte` и не квалифицирует этот prop.
+Нативные Svelte-компоненты из основного входа проверяет `svelte-check` с теми же
+`strict: true` и `skipLibCheck: false`: корректные props и snippets принимаются,
+строка вместо snippet и размер вне публичного union отклоняются. Проверка также
+отклоняет потерю типа до `any`. Обычный NodeNext `tsc` не является резолвером
+`.svelte`-компонентов; ambient `*.svelte` shim не добавляется, потому что он может
+скрыть реальные типы props. Серверный JS-вход `/ssr` сохраняет отдельную NodeNext-проверку.
 
 [Результат](../evidence/framework-ssr-20261119/result.json) ·
 [Исполняемая проверка](../../apps/docs/tests/framework-ssr-packed.mjs).
@@ -181,6 +185,9 @@ snippet. Обычный `tsc` использует ambient `*.svelte` и не к
 [Vue DOM property bindings](https://vuejs.org/guide/extras/web-components#passing-dom-properties),
 [Solid hydrate](https://docs.solidjs.com/reference/rendering/hydrate),
 [Svelte snippets](https://svelte.dev/docs/svelte/snippet),
+[Svelte: packaging и декларации компонентов](https://svelte.dev/docs/kit/packaging),
+[Svelte: проверка TypeScript через svelte-check](https://svelte.dev/docs/svelte/typescript),
+[TypeScript: произвольные расширения и правила NodeNext](https://www.typescriptlang.org/tsconfig/allowArbitraryExtensions.html),
 [Svelte 5.19 custom-element setters](https://github.com/sveltejs/svelte/blob/svelte%405.19.0/packages/svelte/src/internal/client/dom/elements/attributes.js),
 [CSS Shadow: непосредственное содержимое slot](https://drafts.csswg.org/css-shadow-1/#slotted-pseudo),
 [Lit: DSD и порядок hydration support](https://lit.dev/docs/ssr/client-usage/),

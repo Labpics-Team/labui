@@ -101,12 +101,8 @@ try {
     }),
   );
   runPnpm(['exec', 'tsc'], consumer);
-  // Svelte's resolver reads the packaged component declarations; plain tsc falls
-  // back to its ambient *.svelte module and cannot qualify snippet prop types.
-  await writeFile(
-    join(consumer, 'Types.svelte'),
-    `<script lang="ts">\nimport {Tabs} from '@labpics/ui-svelte';import type {ComponentProps} from 'svelte';\n// @ts-expect-error snippets retain framework ownership; strings are not snippets\nconst invalid:ComponentProps<typeof Tabs>={slots:{draft:'HTML'}};void invalid;\n</script>\n{#snippet draft()}<p>Draft</p>{/snippet}\n<Tabs items={[{value:'draft',label:'Draft'}]} slots={{draft}} />`,
-  );
+  // Native .svelte components need Svelte's language service. Plain NodeNext tsc
+  // checks their JS /ssr entry above; no ambient *.svelte shim may erase props.
   await writeFile(
     join(consumer, 'tsconfig.svelte.json'),
     JSON.stringify({

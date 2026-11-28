@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -57,6 +58,37 @@ class MavenRepositoryTest(unittest.TestCase):
         result = self.record()
         self.assertIn(f"pics.lab:ui-compose-desktop:{self.version}", result["modules"])
         module.verify(self.repository, True, self.version, self.source)
+
+    def test_relative_repository_root_preserves_containment_and_byte_verification(self):
+        previous_directory = Path.cwd()
+        try:
+            os.chdir(self.repository.parent)
+            repository = Path(self.repository.name)
+            module.record(repository, self.version, self.source, True)
+            module.verify(repository, True, self.version, self.source)
+            self.metadata_path("ui-colors").with_suffix(".jar").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "changed after"):
+                module.verify(repository, True)
+        finally:
+            os.chdir(previous_directory)
+
+    def test_repository_directory_alias_uses_the_same_canonical_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repository = Path(directory) / "repository-alias"
+            try:
+                repository.symlink_to(self.repository.resolve(), target_is_directory=True)
+            except OSError as error:
+                if getattr(error, "winerror", None) == 1314:
+                    self.skipTest("Creating directory symlinks requires Windows privileges")
+                raise
+            module.record(repository, self.version, self.source, True)
+            module.verify(repository, True, self.version, self.source)
+            metadata = json.loads(self.root.read_text())
+            metadata["variants"][0]["files"][0]["url"] = str(Path(directory) / "outside.jar")
+            (Path(directory) / "outside.jar").write_bytes(b"outside")
+            self.root.write_text(json.dumps(metadata))
+            with self.assertRaisesRegex(ValueError, "absent or external"):
+                module.record(repository, self.version, self.source, True)
 
     def test_complete_release_requires_every_referenced_target(self):
         self.metadata_path("ui-compose-desktop").unlink()

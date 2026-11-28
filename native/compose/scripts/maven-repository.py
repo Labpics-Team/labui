@@ -87,6 +87,8 @@ def inspect_modules(repository, version, complete):
 
 
 def record(repository, version, source, complete, workflow=None):
+    # Containment uses canonical paths, including OS temp-directory aliases.
+    repository = repository.resolve(strict=True)
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?", version):
         raise ValueError("Use an explicit Maven release version")
     if not re.fullmatch(r"[0-9a-f]{40}", source):
@@ -107,6 +109,7 @@ def record(repository, version, source, complete, workflow=None):
 
 
 def verify(repository, complete=False, version=None, source=None):
+    repository = repository.resolve(strict=True)
     manifest = json.loads((repository / MANIFEST).read_text(encoding="utf-8"))
     if manifest["schema"] != 1 or (complete and not manifest["complete"]):
         raise ValueError("A complete SDK release manifest is required")
@@ -130,7 +133,7 @@ if __name__ == "__main__":
     parser.add_argument("--workflow")
     parser.add_argument("--complete", action="store_true")
     args = parser.parse_args()
-    repository = args.repository.resolve(strict=True)
+    repository = args.repository
     if args.action == "record":
         if not args.version or not args.source:
             parser.error("record requires --version and --source")

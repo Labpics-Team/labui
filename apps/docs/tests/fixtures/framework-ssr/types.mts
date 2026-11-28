@@ -14,7 +14,6 @@ import * as React from '@labpics/ui-react';
 import * as Shadow from '@labpics/ui-shadow';
 import * as Solid from '@labpics/ui-solid';
 import { renderButton as renderSolidButton } from '@labpics/ui-solid/ssr';
-import * as Svelte from '@labpics/ui-svelte';
 import { renderButton as renderSvelteButton } from '@labpics/ui-svelte/ssr';
 import * as Tokens from '@labpics/ui-tokens';
 import * as Vue from '@labpics/ui-vue';
@@ -46,7 +45,6 @@ void [
   React,
   Vue,
   Solid,
-  Svelte,
   materialCss,
   radius,
   select,

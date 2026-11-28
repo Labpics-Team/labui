@@ -43,12 +43,13 @@ export const fileUploadCss = `
 .lab-file-zone[data-disabled] .lab-file-icon { color: inherit; }
 [data-lab-file-upload][data-variant="input"] .lab-file-zone[data-dragging] { background: color-mix(in srgb, var(--lab-${p.roles.drag}) ${p.dragOpacity * 100}%, transparent); }
 .lab-file-rejection { display: block; }
-.lab-file-description,.lab-file-size,.lab-file-empty { margin: 0; color: var(--lab-label-secondary); font-size: var(--lab-font-size-card-caption); line-height: var(--lab-line-height-card-caption); }
+.lab-file-description { margin: 0; color: var(--lab-label-secondary); font-size: var(--lab-font-size-card-description); line-height: var(--lab-line-height-card-description); }
+.lab-file-size,.lab-file-empty { margin: 0; color: var(--lab-label-secondary); font-size: var(--lab-font-size-card-caption); line-height: var(--lab-line-height-card-caption); }
 .lab-file-list { display: grid; gap: var(--lab-space-card-gap); list-style: none; padding: 0; margin: 0; }
 .lab-file-item { display: flex; align-items: center; gap: var(--lab-space-card-gap); border: var(--lab-stroke-card) solid var(--lab-border-base); border-radius: var(--lab-radius-input-m); padding: var(--lab-space-sm); }
 .lab-file-info { flex: 1; min-inline-size: 0; display: grid; gap: var(--lab-space-card-text-gap); }
 .lab-file-name { overflow-wrap: anywhere; font-size: var(--lab-font-size-card-description); line-height: var(--lab-line-height-card-description); }
-.lab-file-errors { margin: 0; padding: 0; list-style: none; color: var(--lab-label-danger); font-size: var(--lab-font-size-card-caption); line-height: var(--lab-line-height-card-caption); }
+.lab-file-errors { margin: 0; padding: 0; list-style: none; color: var(--lab-label-primary); font-size: var(--lab-font-size-card-description); line-height: var(--lab-line-height-card-description); }
 .lab-file-input,.lab-file-a11y { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 :is(.lab-file-compact,.lab-file-selected):focus-visible { outline: var(--lab-focus-ring-width) solid var(--lab-border-focus); outline-offset: var(--lab-focus-ring-offset); }
 [data-lab-file-upload][data-disabled] { color: var(--lab-label-tertiary); }

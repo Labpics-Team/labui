@@ -40,6 +40,7 @@
     "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
+    "@internationalized/date": "3.12.4",
     "@labpics/ui-core": "workspace:*",
     "@labpics/ui-materials": "workspace:*",
     "@labpics/ui-shadow": "workspace:*",

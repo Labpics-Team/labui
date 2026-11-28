@@ -94,8 +94,9 @@ public fun LabFileUpload(
     }
     val colors = LocalLabTheme.current.colors
     val caption = LabType.caption().copy(color = colors["label-secondary"])
+    val descriptionStyle = LabType.body().copy(color = colors["label-secondary"])
     Column(modifier, verticalArrangement = Arrangement.spacedBy(LabComponents.CardGap.dp)) {
-        if (description != null) LabText(description, style = caption)
+        if (description != null) LabText(description, style = descriptionStyle)
         FileUploadControl(accepted.joinToString { it.name }, label, required, enabled, disabled, busy,
             invalid = !error.isNullOrEmpty(), variant = variant, size = size, strings = strings,
             browse = { busy = true; pickerError = false; launcher.launch() })
@@ -115,6 +116,6 @@ public fun LabFileUpload(
             kind = LabButtonKind.Ghost, size = LabControlSize.Small, enabled = enabled)
         val messages = rejection.map { "${it.file.name}: ${it.errors.joinToString(" ") { code -> strings.error(code) }}" } +
             listOfNotNull(error, if (pickerError) strings.invalid else null)
-        if (messages.isNotEmpty()) LabText(messages.joinToString("\n"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, caption.copy(color = colors["label-danger"]))
+        if (messages.isNotEmpty()) LabText(messages.joinToString("\n"), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, LabType.body())
     }
 }
