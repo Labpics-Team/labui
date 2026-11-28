@@ -9,6 +9,12 @@ export function makeChatMediaExample(): HTMLElement {
   const message = document.createElement('lab-chat-bubble');
   message.kind = 'contented-text';
   message.author = 'Дизайн';
+  message.color = 'mint';
+  message.quote = {
+    author: 'Команда',
+    text: 'Проверь новую композицию и состояние загрузки.',
+    thumbnail: { src: poster, alt: '' },
+  };
   message.timestamp = '12:40';
   message.delivery = 'read';
   message.text = 'Материалы для проверки';
@@ -17,6 +23,7 @@ export function makeChatMediaExample(): HTMLElement {
     kind: 'video',
     alt: 'Обновление макета',
     posterSrc: poster,
+    aspectRatio: 16 / 9,
     duration: '00:10',
     elapsed: '00:03',
     sizeLabel: '12.0 KB',

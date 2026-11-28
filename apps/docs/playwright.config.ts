@@ -27,6 +27,7 @@ const SMOKE_SPECS = [
   'file-upload.spec.ts',
   'color-picker.spec.ts',
   'chat-parts.spec.ts',
+  'chat-source.spec.ts',
   'slider-variants.spec.ts',
   'overlay-layers.spec.ts',
 ];

@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "cd2f43b27158d9ee57e960e723767aa4d88c485a",
+  "files": {
+    "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChatBubble.kt": "181c5e266f13939ccd9cf6a610642dcf0de739462ea123a51e5b061d84fae1d7",
+    "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChatContent.kt": "9396e3958a6df1004e243078d303024074b2e2b7176f8e973c379f34244c901b",
+    "native/compose/src/commonMain/kotlin/pics/lab/ui/LabComponents.kt": "c8125fec0392be039bcef145db1ff36b9d4191a7c254111457d898e9ca72117d",
+    "native/compose/src/commonMain/kotlin/pics/lab/ui/LabInitialColors.kt": "28d23ccff6043ff50373888d2d7f8d0d8cf614e677e1d8997e69991e0eba7051",
+    "native/compose/src/commonMain/kotlin/pics/lab/ui/LabColorPrograms.kt": "76ce3b6830ca1795d9e7fa6473b354c0cf950342e7c9ea0633f2cbbbd0cf28d8",
+    "native/compose/src/commonMain/composeResources/files/colors-darknormal.bin": "ef49414d0fb000cdb8a9440c4b4f42129922c54656cb74ec3173d7109751c65d",
+    "native/compose/src/commonMain/composeResources/files/colors-darkmore.bin": "5dffb91a90bb139148e00b93da717e702d75074dd8e96408a91c5e3bcce98b06",
+    "native/compose/src/commonMain/composeResources/files/colors-lightnormal.bin": "3a17162707d4a00cbbdae8b1438445f1dbddcc7258e2d540970c1ab54b50e1f0",
+    "native/compose/src/commonMain/composeResources/files/colors-lightmore.bin": "10646bea9c98ab7290ecfc5d79b69ac863640797f2e160ac8b92ec5151c62d8a"
+  }
+}

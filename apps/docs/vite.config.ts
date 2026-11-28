@@ -265,6 +265,7 @@ export default defineConfig({
         'fixture-file-upload': resolve(__dirname, 'src/_fixtures/file-upload.html'),
         'fixture-color-picker': resolve(__dirname, 'src/_fixtures/color-picker.html'),
         'fixture-chat-parts': resolve(__dirname, 'src/_fixtures/chat-parts.html'),
+        'fixture-chat-source': resolve(__dirname, 'src/_fixtures/chat-source.html'),
         'fixture-optical-buttons': resolve(__dirname, 'src/_fixtures/optical-buttons.html'),
         // The reusable component-doc template (rendered from a ComponentDoc
         // config; ?component=<slug> selects which one).

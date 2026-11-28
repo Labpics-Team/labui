@@ -71,19 +71,19 @@ export const chatBubbleDoc: ComponentDoc = {
       index: 1,
       name: 'Оболочка',
       description:
-        'Радиус 16 px, авторский контур хвостика, нейтральная первичная или вторичная поверхность.',
+        'Радиус 16 px и авторский хвостик у текстовой поверхности. Content показывает медиа без подложки; Contented-text соединяет медиа с нижней текстовой поверхностью.',
     },
     {
       index: 2,
       name: 'Содержимое',
       description:
-        'Текст Geist 16/24. mediaItems собирает 1–4 квадратных превью, Play 48/64 px, Video-indicator и Progress 2 px. attachment добавляет авторскую кнопку 44 px. Состояние остаётся у приложения.',
+        'Текст Geist 16/24. mediaItems собирает 1–4 превью с заданным aspectRatio (квадрат по умолчанию), Play 48/64 px, Video-indicator и Progress 2 px. attachment добавляет авторскую кнопку 44 px. Состояние остаётся у приложения.',
     },
     {
       index: 3,
       name: 'Контекст',
       description:
-        'Автор, цитата, время и понятный текст доставки. Обновление статуса не перемещает фокус.',
+        'Автор и цитата в семи цветах, необязательная миниатюра 44 px, время и исходные знаки доставки. У Content статус лежит поверх медиа; изменение статуса не перемещает фокус.',
     },
   ],
   meaning: {
@@ -110,7 +110,7 @@ export const chatBubbleDoc: ComponentDoc = {
         name: 'mediaItems',
         type: 'readonly LabChatMediaItem[]',
         description:
-          'До четырёх image/video с уникальными id, alt и posterSrc. Принятые playing/loading, duration/elapsed, sizeLabel и progress 0–100 показываются без собственного проигрывателя. Количество вычисляется из массива. На узкой ширине ряд с видео прокручивается, сохраняя место для управления.',
+          'До четырёх image/video с уникальными id, alt и posterSrc. aspectRatio — конечное положительное width/height, по умолчанию 1; доступны все исходные отношения от 1:2 до 3:1. playing/loading, duration/elapsed, sizeLabel и progress 0–100 — принятые данные без собственного проигрывателя. Ряд с видео прокручивается, сохраняя место управления.',
       },
       {
         name: 'attachment',
@@ -130,8 +130,16 @@ export const chatBubbleDoc: ComponentDoc = {
         description: 'Направление и одна из шести композиций содержимого.',
       },
       {
+        name: 'color',
+        type: 'LabChatBubbleColor',
+        default: 'blue',
+        description:
+          'orange/blue/mint/green/indigo/purple/pink для Additional и Link preview. Подпись сохраняет оттенок с поправкой для читаемости; заливка и граница используют авторский accent.',
+      },
+      {
         name: 'author / text / quote',
-        description: 'Автор, текст и цитата с собственными author/text.',
+        description:
+          'Автор, текст и цитата с author/text и необязательным thumbnail: {src, alt}. Цитата визуально сокращается до одной строки, полный текст доступен вспомогательным технологиям. Compose принимает quotePreview вместо URL.',
       },
       {
         name: 'timestamp / dateTime',
@@ -140,7 +148,8 @@ export const chatBubbleDoc: ComponentDoc = {
       },
       {
         name: 'delivery / deliveryLabel',
-        description: 'sending/sent/delivered/read/failed и локализованная подпись.',
+        description:
+          'sent — одиночный нейтральный знак, delivered — цветной одиночный, read — цветной двойной. sending/failed и deliveryLabel добавляют локализованную подпись. Content автоматически использует overlay статуса.',
       },
       {
         name: 'hideTail',
@@ -161,7 +170,11 @@ export const chatBubbleDoc: ComponentDoc = {
         name: 'default',
         description: 'Текст или реальные элементы вложения, файла, аудио и ссылки.',
       },
-      { name: 'media', description: 'Медиа перед текстом в contented-text.' },
+      {
+        name: 'media',
+        description:
+          'Медиа в content и перед текстом в contented-text; сложную галерею составляет приложение.',
+      },
       {
         name: 'status / actions',
         description: 'Дополнительный статус и действия: повторить, открыть, скачать.',
