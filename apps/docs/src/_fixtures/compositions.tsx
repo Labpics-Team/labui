@@ -3,9 +3,11 @@ import '@labpics/ui-core/timeline';
 import '@labpics/ui-core/chat-bubble';
 import '@labpics/ui-core/drag-button';
 import '@labpics/ui-core/charts';
+import '@labpics/ui-core/button';
 import '../foundation.css';
 import type { LabDragButtonState, LabTimelineItem } from '@labpics/ui-core';
 import { Alert } from '@labpics/ui-react/alert';
+import { Button } from '@labpics/ui-react/button';
 import { Charts } from '@labpics/ui-react/charts';
 import { ChatBubble } from '@labpics/ui-react/chat-bubble';
 import { DragButton } from '@labpics/ui-react/drag-button';
@@ -74,7 +76,9 @@ drag.label = 'Отправить';
 const count = document.createElement('output');
 count.dataset.testid = 'confirm-count';
 count.textContent = '0';
-const reset = document.createElement('button');
+const reset = document.createElement('lab-button');
+reset.type = 'neutral';
+reset.kind = 'border';
 reset.textContent = 'Сначала';
 reset.onclick = () => {
   drag.state = 'idle';
@@ -171,15 +175,16 @@ function ReactExamples() {
           }}
         />
         <output data-testid="confirm-count">{count}</output>
-        <button
-          type="button"
+        <Button
+          type="neutral"
+          kind="border"
           onClick={() => {
             setState('idle');
             setCount(0);
           }}
         >
           Сначала
-        </button>
+        </Button>
       </div>
       <div className="charts">
         {Object.entries(chartExamples).map(([kind, data]) => (

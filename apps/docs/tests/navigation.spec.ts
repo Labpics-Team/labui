@@ -1,10 +1,38 @@
-import { expect, test } from '@playwright/test';
+import { type Locator, expect, test } from '@playwright/test';
+
+// PW 1.55.1's WebKit role lookup includes replaced slot fallback (a 0×0 box).
+// Keep strict uniqueness among rendered controls; the separate ARIA/Tab oracle
+// below also proves the fallback never becomes a second accessible trigger.
+// See docs/evidence/navigation-20261128 for the pinned source and reproduction.
+const commandsTrigger = (scope: Locator) =>
+  scope.getByRole('button', { name: 'Commands', exact: true }).filter({ visible: true });
 
 for (const renderer of ['lit', 'react']) {
   test.describe(`${renderer} action menus and Dock`, () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/_fixtures/navigation.html');
       await expect(page.getByTestId('react').getByRole('navigation')).toBeVisible();
+    });
+
+    test('composed trigger contributes one accessible button and one keyboard stop', async ({
+      page,
+    }) => {
+      const wrap = page.getByTestId(renderer);
+      const host = wrap.getByTestId('menu');
+      const trigger = commandsTrigger(host);
+      await expect(trigger).toHaveCount(1);
+      await expect.poll(() => host.ariaSnapshot()).toBe('- button "Commands"');
+      await wrap.locator('[data-action="accept"]').focus();
+      await page.keyboard.press('Tab');
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(wrap.getByRole('group', { name: 'Design file' })).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
     });
 
     test('context menu opens at the object and restores keyboard focus', async ({ page }) => {
@@ -33,7 +61,7 @@ for (const renderer of ['lit', 'react']) {
     test('nested commands select once and a disabled submenu never opens', async ({ page }) => {
       const wrap = page.getByTestId(renderer);
       const host = wrap.getByTestId('menu');
-      await host.getByRole('button', { name: 'Commands' }).click();
+      await commandsTrigger(host).click();
       const root = host.getByRole('menu', { name: 'Commands', exact: true });
       await expect(root).toBeFocused();
       await root.getByRole('menuitem', { name: 'Unavailable submenu', exact: true }).hover();
@@ -53,7 +81,7 @@ for (const renderer of ['lit', 'react']) {
       const wrap = page.getByTestId(renderer);
       await wrap.locator('[data-action="accept"]').uncheck();
       const host = wrap.getByTestId('menu');
-      await host.getByRole('button', { name: 'Commands' }).click();
+      await commandsTrigger(host).click();
       const option = host.getByRole('menuitemcheckbox', { name: 'Notifications' });
       await expect(option).toHaveAttribute('aria-checked', 'true');
       await option.click();
@@ -66,7 +94,7 @@ for (const renderer of ['lit', 'react']) {
       await page.setViewportSize({ width: 390, height: 844 });
       const wrap = page.getByTestId(renderer);
       const host = wrap.getByTestId('menu');
-      await host.getByRole('button', { name: 'Commands' }).click();
+      await commandsTrigger(host).click();
       await host.getByRole('menuitem', { name: 'Export', exact: true }).hover();
       const child = host.getByRole('menu', { name: 'Export', exact: true });
       await expect(child).toBeVisible();
@@ -85,7 +113,7 @@ for (const renderer of ['lit', 'react']) {
     }) => {
       const wrap = page.getByTestId(renderer);
       const host = wrap.getByTestId('menu');
-      await host.getByRole('button', { name: 'Commands' }).click();
+      await commandsTrigger(host).click();
       const option = host.getByRole('menuitemcheckbox', { name: 'Notifications' });
       expect(
         await option
@@ -109,7 +137,7 @@ for (const renderer of ['lit', 'react']) {
     test('disabling an already open menu removes every actionable panel', async ({ page }) => {
       const wrap = page.getByTestId(renderer);
       const host = wrap.getByTestId('menu');
-      await host.getByRole('button', { name: 'Commands' }).click();
+      await commandsTrigger(host).click();
       await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeFocused();
       await page.evaluate(
         (renderer) =>
@@ -118,7 +146,7 @@ for (const renderer of ['lit', 'react']) {
           ),
         renderer,
       );
-      await expect(host.getByRole('button', { name: 'Commands' })).toBeDisabled();
+      await expect(commandsTrigger(host)).toBeDisabled();
       await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeHidden();
       await page.keyboard.press('Enter');
       await expect(wrap.getByTestId('request')).toHaveText('');
@@ -145,14 +173,14 @@ for (const renderer of ['lit', 'react']) {
         dialog.showModal();
       }, renderer);
       const dialog = page.getByRole('dialog', { name: 'Host dialog' });
-      await dialog.getByRole('button', { name: 'Commands' }).click();
+      await commandsTrigger(dialog).click();
       await expect(dialog.getByRole('menu', { name: 'Commands', exact: true })).toBeFocused();
       await dialog.getByRole('menuitem', { name: 'Export', exact: true }).hover();
       await expect(dialog.getByRole('menu', { name: 'Export', exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(dialog.getByRole('menu', { name: 'Commands', exact: true })).toBeHidden();
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByRole('button', { name: 'Commands' })).toBeFocused();
+      await expect(commandsTrigger(dialog)).toBeFocused();
     });
 
     test('menubar skips disabled groups and switches open groups with arrows', async ({ page }) => {
@@ -190,8 +218,44 @@ for (const renderer of ['lit', 'react']) {
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
         .toBe(0);
+      const shell = await host.boundingBox();
+      const scrollport = await host.locator('.lab-dock-scroll').boundingBox();
+      if (!shell || !scrollport) throw new Error('Missing Dock viewport geometry');
+      expect(scrollport.x).toBeGreaterThanOrEqual(shell.x);
+      expect(scrollport.x + scrollport.width).toBeLessThanOrEqual(shell.x + shell.width + 1);
       await host.getByRole('link', { name: 'Messages' }).focus();
       await expect(host.getByRole('link', { name: 'Messages' })).toBeInViewport();
     });
   });
 }
+
+test('Lit trigger slot restores its fallback and accepts a replacement native button', async ({
+  page,
+}) => {
+  await page.goto('/_fixtures/navigation.html');
+  const host = page.getByTestId('lit').getByTestId('menu');
+  await expect(commandsTrigger(host)).toBeVisible();
+  await host.locator('lab-button[slot="trigger"]').evaluate((element) => element.remove());
+
+  for (const supplied of [false, true, false]) {
+    await host.evaluate((element, supplied) => {
+      element.querySelector('[slot="trigger"]')?.remove();
+      if (supplied) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.slot = 'trigger';
+        button.textContent = 'Commands';
+        element.append(button);
+      }
+    }, supplied);
+    const trigger = commandsTrigger(host);
+    await expect(trigger).toHaveCount(1);
+    await expect.poll(() => host.ariaSnapshot()).toBe('- button "Commands"');
+    await expect(host.locator('.trigger')).toBeVisible({ visible: !supplied });
+    await trigger.focus();
+    await trigger.press('Enter');
+    await expect(host.getByRole('menu', { name: 'Commands', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  }
+});

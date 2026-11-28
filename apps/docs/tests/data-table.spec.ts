@@ -74,7 +74,10 @@ for (const renderer of ['lit', 'react']) {
     expect(await rowKeys()).toEqual(before);
     await expect(host.locator('th[aria-sort]')).toHaveCount(0);
     await host.getByRole('checkbox', { name: 'Принимать изменения' }).check();
-    await sort.click();
+    // Keyboard focus must survive the row update. Mouse activation is checked
+    // separately below because native click-focus policy differs by platform.
+    await sort.focus();
+    await sort.press('Enter');
     await expect(host.locator('th[aria-sort="ascending"]')).toHaveCount(1);
     expect(await rowKeys()).toEqual(['luna', 'maria', 'anna']);
     const descending = host.getByRole('button', { name: 'Сумма: сортировать по убыванию' });
@@ -83,6 +86,9 @@ for (const renderer of ['lit', 'react']) {
     expect(await rowKeys()).toEqual(['kai', 'daniel', 'alex']);
     await expect(host.getByRole('checkbox', { name: 'Выбрать строку Даниил Ершов' })).toBeChecked();
     await expect(host.locator('th[aria-sort="descending"]')).toHaveCount(1);
+    await sort.click();
+    await expect(host.locator('th[aria-sort="ascending"]')).toHaveCount(1);
+    expect(await rowKeys()).toEqual(['luna', 'maria', 'anna']);
   });
 
   test(`${renderer}: busy and empty states retain the table name and header relation`, async ({
@@ -127,6 +133,11 @@ test('authored geometry and local scroll survive mobile width and both themes', 
     for (const renderer of ['lit', 'react']) {
       const host = page.getByTestId(renderer);
       const viewport = host.getByRole('region', { name: 'Счета участников' });
+      const shell = await host.boundingBox();
+      const scrollport = await viewport.boundingBox();
+      if (!shell || !scrollport) throw new Error('Missing table viewport geometry');
+      expect(scrollport.x).toBeGreaterThanOrEqual(shell.x);
+      expect(scrollport.x + scrollport.width).toBeLessThanOrEqual(shell.x + shell.width + 1);
       expect(await viewport.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
         true,
       );
