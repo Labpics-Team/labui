@@ -215,7 +215,7 @@ export const pinInputDoc: ComponentDoc = {
         type: 'boolean',
         default: 'false',
         description:
-          'Состояния поля: disabled/readonly ограничивают взаимодействие, invalid задаёт ошибку группы, required ставит aria-required на каждом видимом сегменте и required на скрытом input машины. Для Lit это не включает нативную проверку формы.',
+          'Состояния поля: disabled/readonly ограничивают взаимодействие, invalid задаёт ошибку группы, required требует заполнить все сегменты. React и Lit участвуют в нативной проверке формы; aria-required указан на каждом видимом сегменте.',
       },
       {
         name: 'name',
