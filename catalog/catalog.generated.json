@@ -58,7 +58,7 @@
         "native": {
           "symbol": "LabButton",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabButton.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -83,10 +83,25 @@
       "group": "actions",
       "kind": "control",
       "summary": "Подтверждение действия перетаскиванием.",
-      "documentation": null,
+      "web": {
+        "subpath": "drag-button",
+        "reactExport": "DragButton"
+      },
+      "native": {
+        "symbol": "LabDragButton"
+      },
+      "profile": "dragButton",
+      "documentation": "drag-button.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-drag-button",
+          "reactExport": "DragButton"
+        },
+        "native": {
+          "symbol": "LabDragButton",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDragButton.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -94,7 +109,13 @@
           "name": "Drag button",
           "type": "component-set",
           "family": "drag-button",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Дорожка 56, рукоятка 48, padding 4, radius 20/16; drag/keyboard activation, отмена, RTL и принятые состояния idle/loading/success/error."
+          },
+          "native": {
+            "scope": "Дорожка 56, рукоятка 48, padding 4, radius 20/16; drag/keyboard activation, отмена, RTL и принятые состояния idle/loading/success/error."
+          }
         }
       ]
     },
@@ -121,7 +142,7 @@
         "native": {
           "symbol": "LabInput",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabInput.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -130,7 +151,13 @@
           "name": "Center-content",
           "type": "component-set",
           "family": "input",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Нативный однострочный редактор внутри общей Caption-рамки: placeholder/value, S/M/L, focus/error/readonly/disabled, IME и формы."
+          },
+          "native": {
+            "scope": "LabInput/BasicTextField: TextFieldState, авторские S/M/L и Caption, placeholder/value, IME, focus/error/readonly/disabled."
+          }
         },
         {
           "page": "Input & Textarea",
@@ -150,14 +177,26 @@
           "name": "Left-content",
           "type": "component-set",
           "family": "input",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Leading slot и пустой боковой отступ в общей рамке Input; размер иконки следует размеру поля."
+          },
+          "native": {
+            "scope": "LabInput leading: авторская область 32 dp, иконка 16 dp, внешний/внутренний отступ 12/4; общий профиль S/M/L, краска состояния и RTL. Редактор и подпись следуют одному inset; prefixContent сохраняет отдельную строку чипов."
+          }
         },
         {
           "page": "Input & Textarea",
           "name": "Right-content",
           "type": "component-set",
           "family": "input",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Trailing slot и пустой боковой отступ общей рамки Input; размер SVG/иконки следует S/M/L."
+          },
+          "native": {
+            "scope": "Общий правый inset и trailing composable в LabInput; содержимое trailing предоставляет приложение."
+          }
         }
       ]
     },
@@ -184,7 +223,7 @@
         "native": {
           "symbol": "LabInput",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabInput.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -193,21 +232,39 @@
           "name": "Center-content",
           "type": "component-set",
           "family": "textarea",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Нативный многострочный редактор, профиль Textarea, placeholder/value, rows/autoresize, IME и формы."
+          },
+          "native": {
+            "scope": "LabInput singleLine=false: нативное многострочное редактирование с профилем Textarea и переносом подписи."
+          }
         },
         {
           "page": "Input & Textarea",
           "name": "Left-content",
           "type": "component-set",
           "family": "textarea",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Авторский левый inset многострочного текста и подписи; отдельного leading slot у Textarea нет."
+          },
+          "native": {
+            "scope": "Авторский TextareaPaddingStart общего LabInput. Необязательный leading composable поддерживается как API extension многострочного поля; самостоятельный авторский leading-вариант Textarea не заявлен."
+          }
         },
         {
           "page": "Input & Textarea",
           "name": "Right-content",
           "type": "component-set",
           "family": "textarea",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Авторский правый inset нативного textarea; отдельного trailing slot нет."
+          },
+          "native": {
+            "scope": "TextareaPaddingEnd и необязательный trailing composable общего LabInput; отдельные авторские варианты правого содержимого не выделены."
+          }
         },
         {
           "page": "Input & Textarea",
@@ -250,7 +307,7 @@
         "native": {
           "symbol": "LabCheckbox",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCheckbox.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -292,7 +349,7 @@
         "native": {
           "symbol": "LabRadioGroup",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabRadioGroup.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -334,7 +391,7 @@
         "native": {
           "symbol": "LabSwitch",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSwitch.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -376,7 +433,7 @@
         "native": {
           "symbol": "LabSelect",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSelect.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -423,13 +480,20 @@
         "subpath": "combobox",
         "reactExport": "Combobox"
       },
+      "native": {
+        "symbol": "LabCombobox"
+      },
       "documentation": "combobox.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-combobox",
           "reactExport": "Combobox"
         },
-        "native": null
+        "native": {
+          "symbol": "LabCombobox",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCombobox.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": []
     },
@@ -443,13 +507,20 @@
         "subpath": "number-input",
         "reactExport": "NumberInput"
       },
+      "native": {
+        "symbol": "LabNumberInput"
+      },
       "documentation": "number-input.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-number-input",
           "reactExport": "NumberInput"
         },
-        "native": null
+        "native": {
+          "symbol": "LabNumberInput",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabNumberInput.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": []
     },
@@ -463,13 +534,20 @@
         "subpath": "tags-input",
         "reactExport": "TagsInput"
       },
+      "native": {
+        "symbol": "LabTagsInput"
+      },
       "documentation": "tags-input.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-tags-input",
           "reactExport": "TagsInput"
         },
-        "native": null
+        "native": {
+          "symbol": "LabTagsInput",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTagsInput.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": []
     },
@@ -483,13 +561,21 @@
         "subpath": "pin-input",
         "reactExport": "PinInput"
       },
+      "native": {
+        "symbol": "LabPinInput"
+      },
+      "profile": "pinInput",
       "documentation": "pin-input.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-pin-input",
           "reactExport": "PinInput"
         },
-        "native": null
+        "native": {
+          "symbol": "LabPinInput",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabPinInput.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -499,7 +585,10 @@
           "family": "pin-input",
           "role": "root",
           "web": {
-            "scope": "Публичный API семейства; все авторские варианты ещё не сверены."
+            "scope": "4/6 ячеек с общей авторской геометрией M; ввод, paste, OTP autofill, маскирование и завершение кода. S/L — расширения плотности API."
+          },
+          "native": {
+            "scope": "Один native-редактор с 4/6 авторскими ячейками; paste, IME, маскирование, OTP autofill и завершение кода."
           }
         },
         {
@@ -507,7 +596,13 @@
           "name": "Input Pin / Cell",
           "type": "component-set",
           "family": "pin-input",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Общий профиль: ячейка 48×56, radius 12, stroke 2, dot 8, gap 12; empty/filled, focus, hover, danger, readonly и disabled."
+          },
+          "native": {
+            "scope": "Общий профиль: ячейка 48×56, radius 12, stroke 2, dot 8; filled, focus, hover, danger и disabled."
+          }
         }
       ]
     },
@@ -521,13 +616,21 @@
         "subpath": "slider",
         "reactExport": "Slider"
       },
+      "native": {
+        "symbol": "LabSlider"
+      },
+      "profile": "slider",
       "documentation": "slider.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-slider",
           "reactExport": "Slider"
         },
-        "native": null
+        "native": {
+          "symbol": "LabSlider",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSlider.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -535,14 +638,32 @@
           "name": "Circular slider",
           "type": "component-set",
           "family": "slider",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "props": {
+              "variant": "circular"
+            },
+            "scope": "Author 96px ring, 4px track and 12px thumbs; clockwise polar drag, bounds, step, range, keyboard, controlled and form state."
+          },
+          "native": {
+            "scope": "Shared Circular profile; polar drag, ordered values, step, keyboard and accessibility setProgress."
+          }
         },
         {
           "page": "Slider",
           "name": "Large slider",
           "type": "component-set",
           "family": "slider",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "props": {
+              "variant": "large"
+            },
+            "scope": "Author 56px track, radius 16, clipped label and gradient fill, 3×16 drag indicator; independent orientation and shared Slider behavior."
+          },
+          "native": {
+            "scope": "Shared Large profile; author track, label reveal, drag indicator, gradient, horizontal/vertical, ordered values and native interaction semantics."
+          }
         },
         {
           "page": "Slider",
@@ -552,9 +673,13 @@
           "role": "variant",
           "web": {
             "props": {
+              "variant": "linear",
               "orientation": "horizontal"
             },
             "scope": "Линейная шкала: horizontal и vertical."
+          },
+          "native": {
+            "scope": "Авторская линейная шкала track 4/thumb 12/stroke 3; horizontal/vertical, несколько упорядоченных значений, клавиатура, drag и accessibility setProgress."
           }
         }
       ]
@@ -582,7 +707,7 @@
         "native": {
           "symbol": "LabChip",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChip.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -626,7 +751,7 @@
         "native": {
           "symbol": "LabChoicebox",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChoicebox.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -650,11 +775,26 @@
       "title": "Color Picker",
       "group": "input",
       "kind": "control",
-      "summary": "Выбор и точная настройка цвета.",
-      "documentation": null,
+      "summary": "Авторские Grid, Spectrum и Sliders; HSB, HSL, LCH, RGB, HEX и прозрачность.",
+      "web": {
+        "subpath": "color-picker",
+        "reactExport": "ColorPicker"
+      },
+      "native": {
+        "symbol": "LabColorPicker"
+      },
+      "profile": "colorPicker",
+      "documentation": "color-picker.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-color-picker",
+          "reactExport": "ColorPicker"
+        },
+        "native": {
+          "symbol": "LabColorPicker",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabColorPicker.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -662,7 +802,13 @@
           "name": "Color Picker",
           "type": "component-set",
           "family": "color-picker",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Shared authored geometry, palette, typography and icons across the fifteen variants; supported Zag pointer behavior and Color.js D50/gamut conversion."
+          },
+          "native": {
+            "scope": "Shared authored profile and Compose ColorSpaces; native keyboard, semantics and precision-preserving color value."
+          }
         }
       ]
     },
@@ -689,7 +835,7 @@
         "native": {
           "symbol": "LabSegmentedControl",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSegmentedControl.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -726,11 +872,26 @@
       "title": "File Upload",
       "group": "input",
       "kind": "composition",
-      "summary": "Добавление файлов через поле или область переноса.",
-      "documentation": null,
+      "summary": "Выбор файлов, реальные ограничения, удаление и отправка в форме.",
+      "web": {
+        "subpath": "file-upload",
+        "reactExport": "FileUpload"
+      },
+      "native": {
+        "symbol": "LabFileUpload"
+      },
+      "profile": "fileUpload",
+      "documentation": "file-upload.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-file-upload",
+          "reactExport": "FileUpload"
+        },
+        "native": {
+          "symbol": "LabFileUpload",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabFileUpload.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -738,14 +899,26 @@
           "name": "Drag'n'drop",
           "type": "component-set",
           "family": "file-upload",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "FileUpload dropzone: authored paper artwork and hover/drag/accepted/disabled states, Title/XL, accent large Button, native file selection and drop, constraints, removal, controlled value and FormData. The application owns network transfer."
+          },
+          "native": {
+            "scope": "LabFileUpload Dropzone: shared source paper paths, rest/hover/accepted/disabled geometry, Title/XL and accent large Button. Supported FileKit system picker, constraints, accepted state and removal callbacks. Native OS selection is supported; arbitrary native drag targets are not claimed."
+          }
         },
         {
           "page": "Drag'n'drop",
           "name": "Drag'n'drop input",
           "type": "component-set",
           "family": "file-upload",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "FileUpload variant=input: authored 40/48/56 px heights, pill/16 px radii, Geist 16/24, empty chooser or accepted-file icon/name, hover/dotted drag/disabled states. Shares picker, controlled files, constraints, removal and FormData with dropzone."
+          },
+          "native": {
+            "scope": "LabFileUpload variant=Input: authored 40/48/56 dp geometry, radii, body typography and accepted-file icon/name. Shares the FileKit picker, validation and application-owned state with Dropzone; keyboard/click/disabled behavior comes from the same foundation control."
+          }
         }
       ]
     },
@@ -754,11 +927,26 @@
       "title": "Calendar",
       "group": "input",
       "kind": "composition",
-      "summary": "Выбор даты в календарной сетке.",
-      "documentation": null,
+      "summary": "Выбор календарной даты или непрерывного диапазона с границами и недоступными днями.",
+      "web": {
+        "subpath": "calendar",
+        "reactExport": "Calendar"
+      },
+      "native": {
+        "symbol": "LabCalendar"
+      },
+      "profile": "calendar",
+      "documentation": "calendar.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-calendar",
+          "reactExport": "Calendar"
+        },
+        "native": {
+          "symbol": "LabCalendar",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCalendar.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -766,21 +954,81 @@
           "name": "Calendar/Mini",
           "type": "component-set",
           "family": "calendar",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Small и Medium: геометрия Calendar/Mini и материал Base; single/range, min/max и клавиатура."
+          },
+          "native": {
+            "scope": "Compose Foundation с теми же метриками; date-only LocalDate, навигация и выбранность."
+          }
         },
         {
           "page": "Calendar",
           "name": "Gridcell",
           "type": "component-set",
           "family": "calendar",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Состояния дня, выбранность и непрерывная полоса диапазона в Small/Medium."
+          },
+          "native": {
+            "scope": "Те же радиусы, типографика и состояния диапазона."
+          }
         },
         {
           "page": "Calendar",
           "name": "Status Dots",
           "type": "component-set",
           "family": "calendar",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Количество 0–5, диаметр 4 px, контраст выбранного дня."
+          },
+          "native": {
+            "scope": "Та же геометрия и 0–5; количество включено в доступное имя дня."
+          }
+        }
+      ]
+    },
+    {
+      "slug": "date-picker",
+      "title": "Date Picker",
+      "group": "input",
+      "kind": "composition",
+      "summary": "Ввод даты ISO и выбор через тот же авторский Calendar.",
+      "web": {
+        "subpath": "date-picker",
+        "reactExport": "DatePicker"
+      },
+      "native": {
+        "symbol": "LabDatePicker"
+      },
+      "profile": "calendar",
+      "documentation": "date-picker.doc.ts",
+      "capabilities": {
+        "web": {
+          "tag": "lab-date-picker",
+          "reactExport": "DatePicker"
+        },
+        "native": {
+          "symbol": "LabDatePicker",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDatePicker.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
+      },
+      "sources": [
+        {
+          "page": "Calendar",
+          "name": "Calendar/Mini",
+          "type": "component-set",
+          "family": "date-picker",
+          "role": "part",
+          "web": {
+            "scope": "Calendar в верхнем слое с общим Input для даты ISO."
+          },
+          "native": {
+            "scope": "Тот же Calendar в платформенной модальности и поля LabInput."
+          }
         }
       ]
     },
@@ -807,7 +1055,7 @@
         "native": {
           "symbol": "LabTabs",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTabs.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -875,7 +1123,7 @@
         "native": {
           "symbol": "LabBreadcrumb",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabBreadcrumb.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -886,7 +1134,13 @@
           "family": "breadcrumb",
           "role": "root",
           "web": {
-            "scope": "Публичный API семейства; все авторские варианты ещё не сверены."
+            "props": {
+              "size": "m"
+            },
+            "scope": "Авторская цепочка Home / … / Services / Design: M Geist Medium 14/12, gap 8, glyph 16, chevron и ellipsis из источника. Ссылки, текущая страница, группирующий текст, раскрытие скрытой середины, перенос и RTL. S/L — расширения, отдельного набора separator/size в источнике нет."
+          },
+          "native": {
+            "scope": "LabBreadcrumb Medium: общий авторский профиль 14/12, gap 8, glyph 16; callback-навигация, selected текущий пункт, группирующий текст, inline-раскрытие середины, перенос, RTL и fontScale. Small/Large — расширения API."
           }
         }
       ]
@@ -914,7 +1168,7 @@
         "native": {
           "symbol": "LabPagination",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabPagination.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -985,13 +1239,20 @@
         "subpath": "menu",
         "reactExport": "Menu"
       },
+      "native": {
+        "symbol": "LabMenu"
+      },
       "documentation": "menu.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-menu",
           "reactExport": "Menu"
         },
-        "native": null
+        "native": {
+          "symbol": "LabMenu",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -999,14 +1260,26 @@
           "name": "Dropdown Menu",
           "type": "component",
           "family": "menu",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Общий Menu: Elevated, ширина 256, padding 4/radius 12; обычный trigger, подменю, Escape, outside dismissal и восстановление фокуса."
+          },
+          "native": {
+            "scope": "LabMenu: общий профиль панели и пунктов; popup, подменю, клавиатурная навигация, закрытие и выбор."
+          }
         },
         {
           "page": "Dropdown Menu",
           "name": "Dropdown Menu Item",
           "type": "component-set",
           "family": "menu",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Строка 40, padding 12/8, leading icon, label, shortcut, submenu chevron; action/checkbox/radio, hover/focus/disabled."
+          },
+          "native": {
+            "scope": "LabMenuItem: та же строка и типографика, leading content, shortcut, submenu, checked/radio/separator и disabled."
+          }
         }
       ]
     },
@@ -1015,11 +1288,26 @@
       "title": "Context Menu",
       "group": "navigation",
       "kind": "composition",
-      "summary": "Действия над объектом в контекстном меню.",
-      "documentation": null,
+      "summary": "Действия над объектом: контекстный вызов, вложенные меню и управляемые отметки.",
+      "web": {
+        "subpath": "context-menu",
+        "reactExport": "ContextMenu"
+      },
+      "native": {
+        "symbol": "LabContextMenu"
+      },
+      "profile": "contextMenu",
+      "documentation": "context-menu.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-context-menu",
+          "reactExport": "ContextMenu"
+        },
+        "native": {
+          "symbol": "LabContextMenu",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1027,14 +1315,26 @@
           "name": "Context Menu",
           "type": "component",
           "family": "context-menu",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Объект с right click, long press и Shift+F10; общий авторский Menu tree, клавиатура, закрытие и возврат фокуса."
+          },
+          "native": {
+            "scope": "LabContextMenu: объект, right click/long press/Shift+F10 и accessibility action, общий MenuPopup."
+          }
         },
         {
           "page": "Context menu",
           "name": "Context Menu Item",
           "type": "component-set",
           "family": "context-menu",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Пункт 40, top 2, leading 16, label, Kbd, danger/disabled, Separate, вложенность и управляемые checkbox/radio."
+          },
+          "native": {
+            "scope": "LabMenuItem и MenuRow: общий профиль, Kbd, leading, разделитель, вложенные команды и принятые отметки."
+          }
         }
       ]
     },
@@ -1043,11 +1343,26 @@
       "title": "Menubar",
       "group": "navigation",
       "kind": "composition",
-      "summary": "Горизонтальная группа связанных меню.",
-      "documentation": null,
+      "summary": "Горизонтальные группы команд с одним входом клавиатуры и общей панелью Menu.",
+      "web": {
+        "subpath": "menubar",
+        "reactExport": "Menubar"
+      },
+      "native": {
+        "symbol": "LabMenubar"
+      },
+      "profile": "menubar",
+      "documentation": "menubar.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-menubar",
+          "reactExport": "Menubar"
+        },
+        "native": {
+          "symbol": "LabMenubar",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1055,14 +1370,26 @@
           "name": "Menu Item",
           "type": "component-set",
           "family": "menubar",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Авторские inactive/hover/active/disabled, пункт40, roving focus и переключение меню стрелками."
+          },
+          "native": {
+            "scope": "LabMenuGroup: авторские состояния, FocusRequester и один вход клавиатуры."
+          }
         },
         {
           "page": "Menubar",
           "name": "Menubar",
           "type": "component",
           "family": "menubar",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Soft48, padding4/radius20, группы команд и общий Menu tree; локальная прокрутка на узком экране."
+          },
+          "native": {
+            "scope": "LabMenubar: Soft, те же группы и общий MenuPopup с клавиатурным переключением."
+          }
         }
       ]
     },
@@ -1071,11 +1398,26 @@
       "title": "Dock",
       "group": "navigation",
       "kind": "composition",
-      "summary": "Плавающая панель основных направлений.",
-      "documentation": null,
+      "summary": "Основные направления и команды: текущий раздел, нативные ссылки и увеличение при наведении/фокусе.",
+      "web": {
+        "subpath": "dock",
+        "reactExport": "Dock"
+      },
+      "native": {
+        "symbol": "LabDock"
+      },
+      "profile": "dock",
+      "documentation": "dock.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-dock",
+          "reactExport": "Dock"
+        },
+        "native": {
+          "symbol": "LabDock",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDock.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1083,14 +1425,26 @@
           "name": "Dock",
           "type": "component-set",
           "family": "dock",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Soft80, padding16/gap12/radius28; навигация, команды, текущий раздел, локальная прокрутка и Lab Motion."
+          },
+          "native": {
+            "scope": "LabDock: та же геометрия и current value, локальная прокрутка и Lab Motion."
+          }
         },
         {
           "page": "Floating Dock",
           "name": "Item",
           "type": "component-set",
           "family": "dock",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Rest48/Neighbor56/Active80, icon24/32, image, label, disabled и обычные ссылки/кнопки."
+          },
+          "native": {
+            "scope": "LabDockItem и icon scope: размеры48/56/80, иконка24/32 или содержимое изображения, подпись, disabled/current."
+          }
         }
       ]
     },
@@ -1100,10 +1454,25 @@
       "group": "feedback",
       "kind": "composition",
       "summary": "Сообщение рядом с содержанием без модального диалога.",
-      "documentation": null,
+      "web": {
+        "subpath": "alert",
+        "reactExport": "Alert"
+      },
+      "native": {
+        "symbol": "LabAlert"
+      },
+      "profile": "alert",
+      "documentation": "alert.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-alert",
+          "reactExport": "Alert"
+        },
+        "native": {
+          "symbol": "LabAlert",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAlert.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1111,7 +1480,13 @@
           "name": "Alert",
           "type": "component-set",
           "family": "alert",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Инлайн-уведомление: общий профиль padding 16/radius 24/icon 24; tone, priority, стопка 1–3, управляемое и локальное закрытие без таймера."
+          },
+          "native": {
+            "scope": "Инлайн-уведомление: общий профиль padding 16/radius 24/icon 24; tone, priority, стопка 1–3, управляемое закрытие без таймера."
+          }
         }
       ]
     },
@@ -1125,13 +1500,21 @@
         "subpath": "alert-dialog",
         "reactExport": "AlertDialog"
       },
+      "native": {
+        "symbol": "LabAlertDialog"
+      },
+      "profile": "alert-dialog",
       "documentation": "alert-dialog.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-alert-dialog",
           "reactExport": "AlertDialog"
         },
-        "native": null
+        "native": {
+          "symbol": "LabAlertDialog",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1141,7 +1524,10 @@
           "family": "alert-dialog",
           "role": "root",
           "web": {
-            "scope": "Публичный API семейства; все авторские варианты ещё не сверены."
+            "scope": "Авторская M-композиция: 480 px, padding/section gap 36, radius 24/smoothing 0.6, CENTER stroke 1; типографика 20/20 и 16/24, labels gap 12. Равные Medium 200×48 Neutral Fill/Neutral Tinted с gap 8. S384/L640, danger, busy и custom content — extensions. Native top layer, safe Cancel focus, controlled/defaultOpen, confirm/cancel requests, Escape/native close rejection, DOM/theme сохранены; внешний клик не закрывает."
+          },
+          "native": {
+            "scope": "LabAlertDialog использует тот же авторский M-профиль 480 dp/padding 36/gap 36/radius 24/smoothing 0.6/CENTER stroke 1 и равные Medium actions 200×48. S384/L640, danger/busy — extensions; controlled confirm/cancel, safe initial/return focus, Escape/Back, scroll/IME. Solid/Acrylic сохраняют точный contour; Glass для smooth shape явно использует Acrylic: официальный Haze 2.1.0 ещё принимает только RoundedCornerShape."
           }
         }
       ]
@@ -1169,7 +1555,7 @@
         "native": {
           "symbol": "LabSnackbar",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSnackbar.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1224,7 +1610,7 @@
         "native": {
           "symbol": "LabProgress",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabProgress.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1287,7 +1673,7 @@
         "native": {
           "symbol": "LabLoader",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabLoader.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1308,6 +1694,7 @@
     },
     {
       "slug": "tooltip",
+      "profile": "tooltip",
       "title": "Tooltip",
       "group": "feedback",
       "kind": "composition",
@@ -1316,13 +1703,20 @@
         "subpath": "tooltip",
         "reactExport": "Tooltip"
       },
+      "native": {
+        "symbol": "LabTooltip"
+      },
       "documentation": "tooltip.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-tooltip",
           "reactExport": "Tooltip"
         },
-        "native": null
+        "native": {
+          "symbol": "LabTooltip",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1330,14 +1724,26 @@
           "name": "Tail",
           "type": "component-set",
           "family": "tooltip",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Tooltip tail=chevron/bubble uses exact authored paths from the shared profile, 28 px positioning box and 8/15 px extent, rotated by actual Zag placement after flip."
+          },
+          "native": {
+            "scope": "LabTooltip tail=Chevron/Bubble draws the shared paths inside popup bounds. Actual flipped side, viewport-clamped anchor and logical RTL sides determine its position."
+          }
         },
         {
           "page": "Tooltip",
           "name": "Tooltip Direction",
           "type": "component-set",
           "family": "tooltip",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Tooltip placement covers top/bottom start/center/end and left/right; type=neutral/inverted/accent uses the authored 12 px radius/padding and Geist 16/24 medium profile."
+          },
+          "native": {
+            "scope": "LabTooltip placement/alignment and Neutral/Inverted/Accent use the shared geometry, roles and typography; platform popup retains hover, focus and Escape dismissal."
+          }
         }
       ]
     },
@@ -1364,7 +1770,7 @@
         "native": {
           "symbol": "LabBadge",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabBadge.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1406,7 +1812,7 @@
         "native": {
           "symbol": "LabAvatar",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAvatar.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1417,7 +1823,13 @@
           "family": "avatar",
           "role": "root",
           "web": {
-            "scope": "Публичный API семейства; все авторские варианты ещё не сверены."
+            "props": {
+              "size": "m"
+            },
+            "scope": "Авторский M 32 px, круг, 10 цветов и текстурные fallback; initials и src с загрузкой, ошибкой и восстановлением. S 24/L 48 — расширения API. Вместо SF Pro Rounded используется Sunghyun Sans ExtraBold; контуры букв не объявлены идентичными источнику."
+          },
+          "native": {
+            "scope": "LabAvatar: авторский Medium 32 dp, 10 LabAvatarColor, Initials/Texture и src с загрузкой/ошибкой; общий профиль и растровые текстуры. Small 24/Large 48 — расширения; шрифт Sunghyun Sans ExtraBold вместо SF Pro Rounded."
           }
         },
         {
@@ -1428,9 +1840,13 @@
           "role": "part",
           "web": {
             "props": {
+              "size": "m",
               "status": "online"
             },
-            "scope": "Индикатор состояния через status."
+            "scope": "Все четыре авторских состояния Online/Offline/Away/DND: status online/offline/away/dnd, диск 8 px на Avatar M и прозрачный вырез 12 px, RTL-зеркалирование. None и размеры 6/12 px для S/L — расширения; statusLabel входит в доступное имя."
+          },
+          "native": {
+            "scope": "LabAvatarStatus.Online/Offline/Away/Dnd: авторский диск 8 dp и прозрачный вырез 12 dp на Medium, RTL-зеркалирование и statusLabel. None и пропорциональные индикаторы Small/Large — расширения API."
           }
         }
       ]
@@ -1458,7 +1874,7 @@
         "native": {
           "symbol": "LabKbd",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabKbd.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1500,7 +1916,7 @@
         "native": {
           "symbol": "LabAccordion",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAccordion.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1524,11 +1940,26 @@
       "title": "Charts",
       "group": "data",
       "kind": "composition",
-      "summary": "Восемь представлений данных с общими графическими частями.",
-      "documentation": null,
+      "summary": "Девять представлений данных с общей палитрой и доступным чтением каждого значения.",
+      "web": {
+        "subpath": "charts",
+        "reactExport": "Charts"
+      },
+      "native": {
+        "symbol": "LabCharts"
+      },
+      "profile": "charts",
+      "documentation": "charts.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-charts",
+          "reactExport": "Charts"
+        },
+        "native": {
+          "symbol": "LabCharts",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCharts.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1536,126 +1967,234 @@
           "name": "Bar chart",
           "type": "component-set",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Вертикальные столбцы шириной 8, signed values и явные пропуски; палитра, сетка, подписи, legend и чтение значений."
+          },
+          "native": {
+            "scope": "Вертикальные столбцы шириной 8, signed values и явные пропуски; палитра, сетка, подписи, legend и чтение значений."
+          }
         },
         {
           "page": "Charts",
           "name": "Candlestick chart",
           "type": "component-set",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "OHLC: тело 4, полупрозрачные high/low, положительное и отрицательное направление, именованные записи."
+          },
+          "native": {
+            "scope": "OHLC: тело 4, полупрозрачные high/low, положительное и отрицательное направление, именованные записи."
+          }
         },
         {
           "page": "Charts",
           "name": "Candlesticks",
           "type": "component-set",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Геометрия тела и high/low выводится из OHLC; некорректный диапазон отклоняется."
+          },
+          "native": {
+            "scope": "Геометрия тела и high/low выводится из OHLC; некорректный диапазон отклоняется."
+          }
         },
         {
           "page": "Charts",
           "name": "Color indicator",
           "type": "component-set",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Индикатор legend 12 с точкой 4; семантический цвет совпадает с рядом."
+          },
+          "native": {
+            "scope": "Индикатор legend 12 с точкой 4; семантический цвет совпадает с рядом."
+          }
         },
         {
           "page": "Charts",
           "name": "Column",
           "type": "component-set",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Диапазон lower/upper шириной 8; muted и обычное состояние."
+          },
+          "native": {
+            "scope": "Диапазон lower/upper шириной 8; muted и обычное состояние."
+          }
         },
         {
           "page": "Charts",
           "name": "Column chart",
           "type": "component-set",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Диапазоны lower/upper с общей сеткой, легендой и полной таблицей значений."
+          },
+          "native": {
+            "scope": "Диапазоны lower/upper с общей сеткой, легендой и полной таблицей значений."
+          }
         },
         {
           "page": "Charts",
           "name": "Data highlight",
           "type": "component",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Выбранная запись: точка/сегмент и полное текстовое значение; клавиатурная навигация и объявление."
+          },
+          "native": {
+            "scope": "Выбранная запись: точка/сегмент и полное текстовое значение; клавиатурная навигация и объявление."
+          }
         },
         {
           "page": "Charts",
           "name": "Donut & Pie chart",
           "type": "component-set",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Доли pie/donut, внутренний радиус donut 0.75, полный круг из одной доли и необязательное значение в центре."
+          },
+          "native": {
+            "scope": "Доли pie/donut, внутренний радиус donut 0.75, полный круг из одной доли и необязательное значение в центре."
+          }
         },
         {
           "page": "Charts",
           "name": "Grid pattern",
           "type": "component-set",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Сетка 20, stroke 1; общие семантические роли в обеих темах."
+          },
+          "native": {
+            "scope": "Сетка 20, stroke 1; общие семантические роли в обеих темах."
+          }
         },
         {
           "page": "Charts",
           "name": "Legend",
           "type": "component",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Именованные ряды, цвета и общий gap 24; подписи сохраняют полный текст."
+          },
+          "native": {
+            "scope": "Именованные ряды, цвета и общий gap 24; подписи сохраняют полный текст."
+          }
         },
         {
           "page": "Charts",
           "name": "Legend item",
           "type": "component-set",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Индикатор и caption-s с gap 12; связь с фактическим рядом."
+          },
+          "native": {
+            "scope": "Индикатор и caption-s с gap 12; связь с фактическим рядом."
+          }
         },
         {
           "page": "Charts",
           "name": "Line",
           "type": "component-set",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Линия 2; последующие ряды dashed/opacity 0.5; пропуски разрывают геометрию."
+          },
+          "native": {
+            "scope": "Линия 2; последующие ряды dashed/opacity 0.5; пропуски разрывают геометрию."
+          }
         },
         {
           "page": "Charts",
           "name": "Line chart",
           "type": "component-set",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Линейные ряды, опциональная заливка/точки, активная точка и именованные пропуски."
+          },
+          "native": {
+            "scope": "Линейные ряды, опциональная заливка/точки, активная точка и именованные пропуски."
+          }
         },
         {
           "page": "Charts",
           "name": "Oval",
           "type": "component-set",
           "family": "charts",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Точка 4 и активная точка 6 с отдельным stroke; цвет связан с рядом."
+          },
+          "native": {
+            "scope": "Точка 4 и активная точка 6 с отдельным stroke; цвет связан с рядом."
+          }
         },
         {
           "page": "Charts",
           "name": "Radar",
           "type": "component-set",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Радиальные оси с индивидуальными максимумами; сетка, ряды и доступное чтение."
+          },
+          "native": {
+            "scope": "Радиальные оси с индивидуальными максимумами; сетка, ряды и доступное чтение."
+          }
         },
         {
           "page": "Charts",
           "name": "Radar chart",
           "type": "component",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Радиальная диаграмма по именованным осям; линии, заливка, точки и legend."
+          },
+          "native": {
+            "scope": "Радиальная диаграмма по именованным осям; линии, заливка, точки и legend."
+          }
         },
         {
           "page": "Charts",
           "name": "Ring chart",
           "type": "component-set",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Независимые кольца value/max, толщина 37.5, полный круг при достижении максимума."
+          },
+          "native": {
+            "scope": "Независимые кольца value/max, толщина 37.5, полный круг при достижении максимума."
+          }
         },
         {
           "page": "Charts",
           "name": "Scatter chart",
           "type": "component-set",
           "family": "charts",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Настоящие X/Y, отдельные числовые оси и доступное чтение каждой точки."
+          },
+          "native": {
+            "scope": "Настоящие X/Y, отдельные числовые оси и доступное чтение каждой точки."
+          }
         }
       ]
     },
@@ -1664,11 +2203,26 @@
       "title": "Data Table",
       "group": "data",
       "kind": "composition",
-      "summary": "Табличные данные с общей анатомией ячеек.",
-      "documentation": null,
+      "summary": "Табличные данные с общей анатомией ячеек, выбранностью по ключам и запросами сортировки.",
+      "web": {
+        "subpath": "data-table",
+        "reactExport": "DataTable"
+      },
+      "native": {
+        "symbol": "LabDataTable"
+      },
+      "profile": "dataTable",
+      "documentation": "data-table.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-data-table",
+          "reactExport": "DataTable"
+        },
+        "native": {
+          "symbol": "LabDataTable",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDataTable.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1676,21 +2230,39 @@
           "name": "Cell",
           "type": "component-set",
           "family": "data-table",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Размеры s/m, уровни primary/secondary/tertiary, разделитель, label/caption и составное содержимое renderDataTableCell / DataTableCell."
+          },
+          "native": {
+            "scope": "LabDataTableCell с label/caption и боковым содержимым; общий профиль размеров, уровней и разделителей."
+          }
         },
         {
           "page": "Data Table",
           "name": "Cell / Content",
           "type": "component-set",
           "family": "data-table",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Боковое содержимое ячейки в авторских размерах 16/20/24 через contentSize."
+          },
+          "native": {
+            "scope": "Leading/trailing содержимое LabDataTableCell; LabDataTableContentSize Small/Medium/Large."
+          }
         },
         {
           "page": "Data Table",
           "name": "Data Table",
           "type": "component",
           "family": "data-table",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "Semantic table, верхняя/нижняя панели, ключи строк и столбцов, запрос сортировки, выбранность и пустое состояние."
+          },
+          "native": {
+            "scope": "Управляемые строковые ключи, выбранность и запрос сортировки; collection semantics, общие ширины колонок и горизонтальная прокрутка."
+          }
         }
       ]
     },
@@ -1700,10 +2272,25 @@
       "group": "data",
       "kind": "composition",
       "summary": "Сообщение с текстом, медиа и состоянием доставки.",
-      "documentation": null,
+      "web": {
+        "subpath": "chat-bubble",
+        "reactExport": "ChatBubble"
+      },
+      "native": {
+        "symbol": "LabChatBubble"
+      },
+      "profile": "chatBubble",
+      "documentation": "chat-bubble.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-chat-bubble",
+          "reactExport": "ChatBubble"
+        },
+        "native": {
+          "symbol": "LabChatBubble",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChatBubble.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1725,14 +2312,26 @@
           "name": "Chat-icon-button",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "ChatBubble.attachment renders the 44 px authored icon button: playback play/pause and document/video/file/image. media-action requests the application action; accepted data is unchanged."
+          },
+          "native": {
+            "scope": "LabChatBubble attachment uses the shared profile and exact icon paths; onMediaAction requests playback or open without mutating accepted state."
+          }
         },
         {
           "page": "Chats",
           "name": "Content/Quantity",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "ChatBubble.mediaItems derives one to four square cells and a 1 px gap from the accepted keyed list. Narrow video rows scroll to preserve control geometry."
+          },
+          "native": {
+            "scope": "LabChatBubble.mediaItems derives one to four square cells; mediaPreview supplies application imagery inside the same geometry."
+          }
         },
         {
           "page": "Chats",
@@ -1753,14 +2352,26 @@
           "name": "Play-button",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Video mediaItems render authored 48 px play/loading and 64 px hover controls, exact 20/32 px icons and the shared Loader. playing and loading are accepted state; media-action carries play/pause."
+          },
+          "native": {
+            "scope": "LabChatBubble video controls share authored geometry, icon paths and Loader/Motion; playback is requested through onMediaAction."
+          }
         },
         {
           "page": "Chats",
           "name": "Progress-indicator-compact",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Media and attachment progress render a 2 px semantic progress element, clamped finite 0–100 values and RTL direction. Unknown progress is omitted."
+          },
+          "native": {
+            "scope": "Media and attachment progress use the shared 2 px profile and ProgressBarRangeInfo; accepted finite progress is clamped and mirrored in RTL."
+          }
         },
         {
           "page": "Chats",
@@ -1774,7 +2385,13 @@
           "name": "Video-indicator",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Video mediaItems display download/hover/loading or the compact elapsed/duration playing composition with authored Geist 12/12. Download is an application request."
+          },
+          "native": {
+            "scope": "LabChatBubble renders the same download/loading and elapsed/duration states, authored spacing/type and onMediaAction download request."
+          }
         }
       ]
     },
@@ -1784,10 +2401,25 @@
       "group": "data",
       "kind": "composition",
       "summary": "Последовательность событий по вертикали или горизонтали.",
-      "documentation": null,
+      "web": {
+        "subpath": "timeline",
+        "reactExport": "Timeline"
+      },
+      "native": {
+        "symbol": "LabTimeline"
+      },
+      "profile": "timeline",
+      "documentation": "timeline.doc.ts",
       "capabilities": {
-        "web": null,
-        "native": null
+        "web": {
+          "tag": "lab-timeline",
+          "reactExport": "Timeline"
+        },
+        "native": {
+          "symbol": "LabTimeline",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTimeline.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": [
         {
@@ -1795,28 +2427,52 @@
           "name": "Timeline Column",
           "type": "component-set",
           "family": "timeline",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Вертикальная запись: marker 12, connector, title/description/caption, complete/current/upcoming."
+          },
+          "native": {
+            "scope": "Вертикальная запись: marker 12, connector, title/description/caption, complete/current/upcoming."
+          }
         },
         {
           "page": "Timeline",
           "name": "Timeline Horizontal",
           "type": "component",
           "family": "timeline",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Компактная горизонтальная последовательность; полный текст и порядок остаются доступны вспомогательным технологиям."
+          },
+          "native": {
+            "scope": "Компактная горизонтальная последовательность; полный текст и порядок остаются доступны вспомогательным технологиям."
+          }
         },
         {
           "page": "Timeline",
           "name": "Timeline Row",
           "type": "component-set",
           "family": "timeline",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Горизонтальная запись с теми же значениями и состояниями; общий профиль и сохранённый порядок чтения."
+          },
+          "native": {
+            "scope": "Горизонтальная запись с теми же значениями и состояниями; общий профиль и сохранённый порядок чтения."
+          }
         },
         {
           "page": "Timeline",
           "name": "Timeline Vertical",
           "type": "component",
           "family": "timeline",
-          "role": "variant"
+          "role": "variant",
+          "web": {
+            "scope": "Вертикальная упорядоченная последовательность, не более одного current, разделение элементов 24."
+          },
+          "native": {
+            "scope": "Вертикальная упорядоченная последовательность, не более одного current, разделение элементов 24."
+          }
         }
       ]
     },
@@ -1843,7 +2499,7 @@
         "native": {
           "symbol": "LabCard",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSurface.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1885,7 +2541,7 @@
         "native": {
           "symbol": "LabSheetHost",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSheet.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
@@ -1914,13 +2570,20 @@
         "subpath": "dialog",
         "reactExport": "Dialog"
       },
+      "native": {
+        "symbol": "LabDialog"
+      },
       "documentation": "dialog.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-dialog",
           "reactExport": "Dialog"
         },
-        "native": null
+        "native": {
+          "symbol": "LabDialog",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": []
     },
@@ -1934,15 +2597,107 @@
         "subpath": "popover",
         "reactExport": "Popover"
       },
+      "native": {
+        "symbol": "LabPopover"
+      },
       "documentation": "popover.doc.ts",
       "capabilities": {
         "web": {
           "tag": "lab-popover",
           "reactExport": "Popover"
         },
-        "native": null
+        "native": {
+          "symbol": "LabPopover",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
       },
       "sources": []
+    },
+    {
+      "slug": "overlays",
+      "title": "Слои фона",
+      "group": "surfaces",
+      "kind": "material",
+      "summary": "Авторские Base, Soft, Strong и Ghost: цвет, размытие и шум из общего профиля.",
+      "guide": {
+        "href": "layers.html",
+        "label": "Слои фона в живом интерфейсе"
+      },
+      "webModule": {
+        "path": "packages/materials/src/index.ts",
+        "export": "materialProfile"
+      },
+      "native": {
+        "symbol": "LabOverlayLayer"
+      },
+      "documentation": null,
+      "capabilities": {
+        "web": {
+          "tag": null,
+          "reactExport": null,
+          "module": "materialProfile"
+        },
+        "native": {
+          "symbol": "LabOverlayLayer",
+          "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabVeil.kt",
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
+        }
+      },
+      "sources": [
+        {
+          "page": "Layers",
+          "name": "Base",
+          "type": "component",
+          "family": "overlays",
+          "role": "material",
+          "web": {
+            "scope": "data-overlay=base: Overlay/Base, NORMAL radius 24 (CSS sigma 12), Screen noise 0.04; применяется в Lit/React Dialog. Общий material profile, отдельный от surface tier Base."
+          },
+          "native": {
+            "scope": "LabOverlayLayer/LabOverlayRecipes.base: paint, обычный radius 24 и noise 0.04 через общий Haze renderer; непрозрачный fallback без capture."
+          }
+        },
+        {
+          "page": "Layers",
+          "name": "Ghost",
+          "type": "component",
+          "family": "overlays",
+          "role": "material",
+          "web": {
+            "scope": "data-overlay=ghost: публичный Overlay/Ghost, один прогрессивный проход 0→24 с noise 0.06; общий veil runtime, направление через data-veil. Sheet выводится из того же рецепта."
+          },
+          "native": {
+            "scope": "Публичный LabOverlayLayer(LabOverlayRecipes.ghost), один проход 0→24/noise 0.06; edge выбирает направление. LabSheet использует тот же recipe и renderer."
+          }
+        },
+        {
+          "page": "Layers",
+          "name": "Soft",
+          "type": "component",
+          "family": "overlays",
+          "role": "material",
+          "web": {
+            "scope": "data-overlay=soft: Overlay/Soft, обычный radius 12 (CSS sigma 6), Screen noise 0.04. Отдельный рецепт от material tier soft и progressive style soft."
+          },
+          "native": {
+            "scope": "LabOverlayLayer(LabOverlayRecipes.soft): общий Overlay/Soft, обычный radius 12 и noise 0.04; fallback без capture или при reducedTransparency."
+          }
+        },
+        {
+          "page": "Layers",
+          "name": "Strong",
+          "type": "component",
+          "family": "overlays",
+          "role": "material",
+          "web": {
+            "scope": "data-overlay=strong: Overlay/Strong, обычный radius 128 (CSS sigma 64), Screen noise 0.04. Двухпроходный progressive strong остаётся отдельным эффектом."
+          },
+          "native": {
+            "scope": "LabOverlayLayer(LabOverlayRecipes.strong): общий Overlay/Strong, обычный radius 128 и noise 0.04 через Haze; LabVeils.strong остаётся отдельным прогрессивным эффектом."
+          }
+        }
+      ]
     },
     {
       "slug": "materials",
@@ -1971,17 +2726,10 @@
         "native": {
           "symbol": "LabMaterials",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMaterials.kt",
-          "revision": "4c20a0896c102544f6fa179107fdb4bedea353a8"
+          "revision": "66aff3ec749f3aaee4624af981ba0fab93efcf19"
         }
       },
       "sources": [
-        {
-          "page": "Layers",
-          "name": "Base",
-          "type": "component",
-          "family": "materials",
-          "role": "material"
-        },
         {
           "page": "Layers",
           "name": "Base",
@@ -1989,10 +2737,10 @@
           "family": "materials",
           "role": "material",
           "web": {
-            "scope": "Уровень в общем materialProfile; визуальные варианты требуют проверки."
+            "scope": "Material tier base: Light/Dark, normal + theme blend paints и общий noise; solid/acrylic/glass. Acrylic radius 48, Glass frost 20/depth 60/refraction 0.8/dispersion 0.6/intensity 0.2. Это набор материала, не одноимённый overlay-компонент."
           },
           "native": {
-            "scope": "Рецепт в LabMaterials; визуальные варианты требуют проверки."
+            "scope": "LabMaterials.base через LabCard: Solid/Acrylic/Glass, Light/Dark, общие paint роли/noise и параметры 48/20/60/0.8/0.6/0.2. Acrylic/Glass используют LabScene; reducedTransparency выбирает Solid. Полное пиксельное равенство Figma не утверждается."
           }
         },
         {
@@ -2010,13 +2758,6 @@
         },
         {
           "page": "Layers",
-          "name": "Ghost",
-          "type": "component",
-          "family": "materials",
-          "role": "material"
-        },
-        {
-          "page": "Layers",
           "name": "Muted",
           "type": "component-set",
           "family": "materials",
@@ -2031,29 +2772,15 @@
         {
           "page": "Layers",
           "name": "Soft",
-          "type": "component",
-          "family": "materials",
-          "role": "material"
-        },
-        {
-          "page": "Layers",
-          "name": "Soft",
           "type": "component-set",
           "family": "materials",
           "role": "material",
           "web": {
-            "scope": "Уровень в общем materialProfile; визуальные варианты требуют проверки."
+            "scope": "Material tier soft: Light/Dark, normal + theme blend paints и общий noise; solid/acrylic/glass. Acrylic radius 24, Glass frost 12/depth 60/refraction 0.8/dispersion 0.6/intensity 0.1. Отдельный overlay Soft сюда не входит."
           },
           "native": {
-            "scope": "Рецепт в LabMaterials; визуальные варианты требуют проверки."
+            "scope": "LabMaterials.soft через LabCard: Solid/Acrylic/Glass, Light/Dark, общий профиль 24/12/60/0.8/0.6/0.1; Acrylic/Glass в LabScene, reducedTransparency — Solid. Это набор поверхностного материала, не overlay Soft."
           }
-        },
-        {
-          "page": "Layers",
-          "name": "Strong",
-          "type": "component",
-          "family": "materials",
-          "role": "material"
         },
         {
           "page": "Layers",
