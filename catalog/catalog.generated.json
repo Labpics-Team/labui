@@ -58,7 +58,7 @@
         "native": {
           "symbol": "LabButton",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabButton.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -100,7 +100,7 @@
         "native": {
           "symbol": "LabDragButton",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDragButton.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -142,7 +142,7 @@
         "native": {
           "symbol": "LabInput",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabInput.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -223,7 +223,7 @@
         "native": {
           "symbol": "LabInput",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabInput.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -307,7 +307,7 @@
         "native": {
           "symbol": "LabCheckbox",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCheckbox.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -349,7 +349,7 @@
         "native": {
           "symbol": "LabRadioGroup",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabRadioGroup.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -391,7 +391,7 @@
         "native": {
           "symbol": "LabSwitch",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSwitch.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -433,7 +433,7 @@
         "native": {
           "symbol": "LabSelect",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSelect.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -492,7 +492,7 @@
         "native": {
           "symbol": "LabCombobox",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCombobox.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": []
@@ -519,7 +519,7 @@
         "native": {
           "symbol": "LabNumberInput",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabNumberInput.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": []
@@ -546,7 +546,7 @@
         "native": {
           "symbol": "LabTagsInput",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTagsInput.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": []
@@ -574,7 +574,7 @@
         "native": {
           "symbol": "LabPinInput",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabPinInput.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -629,7 +629,7 @@
         "native": {
           "symbol": "LabSlider",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSlider.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -707,7 +707,7 @@
         "native": {
           "symbol": "LabChip",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChip.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -751,7 +751,7 @@
         "native": {
           "symbol": "LabChoicebox",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChoicebox.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -793,7 +793,7 @@
         "native": {
           "symbol": "LabColorPicker",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabColorPicker.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -835,7 +835,7 @@
         "native": {
           "symbol": "LabSegmentedControl",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSegmentedControl.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -890,7 +890,7 @@
         "native": {
           "symbol": "LabFileUpload",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabFileUpload.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -945,7 +945,7 @@
         "native": {
           "symbol": "LabCalendar",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCalendar.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1013,7 +1013,7 @@
         "native": {
           "symbol": "LabDatePicker",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDatePicker.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1055,7 +1055,7 @@
         "native": {
           "symbol": "LabTabs",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTabs.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1123,7 +1123,7 @@
         "native": {
           "symbol": "LabBreadcrumb",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabBreadcrumb.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1168,7 +1168,7 @@
         "native": {
           "symbol": "LabPagination",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabPagination.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1251,7 +1251,7 @@
         "native": {
           "symbol": "LabMenu",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1306,7 +1306,7 @@
         "native": {
           "symbol": "LabContextMenu",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1361,7 +1361,7 @@
         "native": {
           "symbol": "LabMenubar",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMenu.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1416,7 +1416,7 @@
         "native": {
           "symbol": "LabDock",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDock.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1471,7 +1471,7 @@
         "native": {
           "symbol": "LabAlert",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAlert.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1513,7 +1513,7 @@
         "native": {
           "symbol": "LabAlertDialog",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1555,7 +1555,7 @@
         "native": {
           "symbol": "LabSnackbar",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSnackbar.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1610,7 +1610,7 @@
         "native": {
           "symbol": "LabProgress",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabProgress.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1673,7 +1673,7 @@
         "native": {
           "symbol": "LabLoader",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabLoader.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1715,7 +1715,7 @@
         "native": {
           "symbol": "LabTooltip",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1770,7 +1770,7 @@
         "native": {
           "symbol": "LabBadge",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabBadge.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1812,7 +1812,7 @@
         "native": {
           "symbol": "LabAvatar",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAvatar.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1874,7 +1874,7 @@
         "native": {
           "symbol": "LabKbd",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabKbd.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1916,7 +1916,7 @@
         "native": {
           "symbol": "LabAccordion",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabAccordion.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -1958,7 +1958,7 @@
         "native": {
           "symbol": "LabCharts",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabCharts.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -2221,7 +2221,7 @@
         "native": {
           "symbol": "LabDataTable",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabDataTable.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -2289,7 +2289,7 @@
         "native": {
           "symbol": "LabChatBubble",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabChatBubble.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -2298,14 +2298,26 @@
           "name": "Additional",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "author + quote составляют Signature, Reply и их сочетание в семи color: orange/blue/mint/green/indigo/purple/pink. Общие padding8, border2, radius8, thumbnail44/radius2 и компактные строки цитаты. quote.thumbnail — необязательное изображение приложения. Цветные подписи имеют общую readable-производную; исходные accent/tint сохранены."
+          },
+          "native": {
+            "scope": "LabChatBubble author/quote/color и необязательный quotePreview: три сочетания Additional, семь цветов, общий профиль геометрии и читаемых подписей. Изображение предоставляет приложение; текст цитаты доступен полностью при визуальном ellipsis."
+          }
         },
         {
           "page": "Chats",
           "name": "Chat-bubble",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "root"
+          "role": "root",
+          "web": {
+            "scope": "incoming/outgoing × text/contented-text/content/file/voice/link. Content выводит медиа без подложки и хвоста; Contented-text отделяет медиа от нижней текстовой подложки; Link содержит текст перед accent-preview. Общие max560/r16/pad16×12 и compact12. Перенос текста и footer автоматические: отдельная ручная Last-Line Figma не становится обязанностью приложения. mediaItems — один ряд до четырёх элементов; сложные галереи составляются через media/default slots."
+          },
+          "native": {
+            "scope": "LabChatBubble поддерживает два направления и шесть LabChatContentKind из общего профиля: Content с overlay на media, ContentedText с нижней текстовой поверхностью, Link с текстом перед preview. Медиа и сложное содержимое предоставляет приложение через mediaPreview/media/content. Текст переносится автоматически; копия ручной Figma Last-Line не требуется."
+          }
         },
         {
           "page": "Chats",
@@ -2327,10 +2339,10 @@
           "family": "chat-bubble",
           "role": "part",
           "web": {
-            "scope": "ChatBubble.mediaItems derives one to four square cells and a 1 px gap from the accepted keyed list. Narrow video rows scroll to preserve control geometry."
+            "scope": "ChatBubble.mediaItems derives one to four cells and a 1 px gap from the accepted keyed list. Square is the default; aspectRatio preserves authored media ratios. Narrow video rows scroll to preserve control geometry."
           },
           "native": {
-            "scope": "LabChatBubble.mediaItems derives one to four square cells; mediaPreview supplies application imagery inside the same geometry."
+            "scope": "LabChatBubble.mediaItems derives one to four cells with a 1 dp gap; mediaPreview supplies application imagery and aspectRatio sets its geometry (square by default). Narrow video rows scroll."
           }
         },
         {
@@ -2338,14 +2350,26 @@
           "name": "Direction arrow",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "Исходный вектор с fill/border: canvas19×32, overhang7; исходная layout-ширина12 не обрезает вынесенный paint. incoming/outgoing и RTL выбирают сторону; hideTail убирает хвост, Content всегда без хвоста."
+          },
+          "native": {
+            "scope": "Foundation Canvas рисует общий точный контур fill/border с overhang7 и RTL-зеркалированием. hideTail и Content исключают хвост; остальные формы используют его на текстовой поверхности."
+          }
         },
         {
           "page": "Chats",
           "name": "Placeholder",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "mediaItems.kind image/video, posterSrc и aspectRatio представляют восемь авторских отношений сторон от 1:2 до 3:1, radius2. По умолчанию квадрат; конечное положительное число проверяется общим контрактом Lit/React. Видео сохраняет место управления за счёт прокрутки ряда. Изображения образцов Figma не входят в пакет."
+          },
+          "native": {
+            "scope": "LabChatMediaItem.kind/aspectRatio и mediaPreview задают изображение/видео приложения в авторской геометрии radius2. Square по умолчанию, восемь исходных ratios доступны; invalid finite/positive проверяется до layout. Широкое видео сохраняет место управления, ряд прокручивается."
+          }
         },
         {
           "page": "Chats",
@@ -2378,7 +2402,13 @@
           "name": "Status",
           "type": "component-set",
           "family": "chat-bubble",
-          "role": "part"
+          "role": "part",
+          "web": {
+            "scope": "timestamp/dateTime + необязательный delivery: Sent→sent (neutral secondary single), Received→delivered (info single), Read→read (info double). Geist12/12, time48 и glyph16. Content автоматически использует overlay padding8/radius12/inset4 с белыми glyphs и приглушённым Sent через общую chat-status-overlay-sent (white72% во всех режимах). Общая Colors role усиливает авторский Dark@20 до normal60%/more70% для читаемости времени на любом sRGB media; геометрия исходника сохраняется. Sending/failed — расширения API с доступными текстовыми подписями."
+          },
+          "native": {
+            "scope": "LabChatDelivery Sent/Delivered/Read сохраняют исходные single/double контуры, timestamp — общий caption12/12. Sent получает readable secondary вместо авторского tertiary на обычной поверхности; overlay Sent использует общую white72% role и остаётся отличимым от Delivered в more. Готовая Colors role overlay60%/70% обеспечивает time≥4.5/7 и glyph≥3 на белом media. Content размещает overlay внутри media; прочие композиции используют footer. Отсутствующий delivery соответствует скрытому Checkmark; Sending/Failed — доступные расширения API."
+          }
         },
         {
           "page": "Chats",
@@ -2418,7 +2448,7 @@
         "native": {
           "symbol": "LabTimeline",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabTimeline.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -2499,7 +2529,7 @@
         "native": {
           "symbol": "LabCard",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSurface.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -2541,7 +2571,7 @@
         "native": {
           "symbol": "LabSheetHost",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabSheet.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -2582,7 +2612,7 @@
         "native": {
           "symbol": "LabDialog",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": []
@@ -2609,7 +2639,7 @@
         "native": {
           "symbol": "LabPopover",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabOverlays.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": []
@@ -2641,7 +2671,7 @@
         "native": {
           "symbol": "LabOverlayLayer",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabVeil.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
@@ -2726,7 +2756,7 @@
         "native": {
           "symbol": "LabMaterials",
           "file": "native/compose/src/commonMain/kotlin/pics/lab/ui/LabMaterials.kt",
-          "revision": "4f96e7fb70f199bf70a74e6a5728fe4b5abf8871"
+          "revision": "cd2f43b27158d9ee57e960e723767aa4d88c485a"
         }
       },
       "sources": [
