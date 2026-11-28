@@ -65,8 +65,8 @@ test('ordinary layers blur actual pixels instead of only tinting them', async ({
   browserName,
 }) => {
   test.skip(
-    browserName === 'firefox',
-    'Firefox drawSnapshot omits backdrop effects: https://bugzilla.mozilla.org/show_bug.cgi?id=1657997',
+    browserName !== 'chromium',
+    'Firefox/WebKit snapshots omit backdrop effects; Material pixels verifies the real compositor against a plain CSS control.',
   );
   for (const name of ['soft', 'base', 'strong']) {
     const region = page.getByTestId(name);
@@ -83,19 +83,21 @@ test('ordinary layers blur actual pixels instead of only tinting them', async ({
   }
 });
 
-test('public Ghost is one progressive pass and its actual blur follows the chosen edge', async ({
-  page,
-  browserName,
-}) => {
+test('public Ghost is one progressive pass without a second host blur', async ({ page }) => {
+  const layer = page.getByTestId('ghost').locator('[data-overlay]');
+  await expect.poll(() => layer.locator('.lab-veil__strip').count()).toBeGreaterThan(0);
+  await expect(layer.locator('.lab-veil__noise')).toHaveCount(1);
+  expect(await layer.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe('none');
+});
+
+test('public Ghost actual blur follows the chosen edge', async ({ page, browserName }) => {
   test.skip(
-    browserName === 'firefox',
-    'Firefox drawSnapshot omits backdrop effects: https://bugzilla.mozilla.org/show_bug.cgi?id=1657997',
+    browserName !== 'chromium',
+    'Firefox/WebKit snapshots omit backdrop effects; Material pixels verifies the real compositor against a plain CSS control.',
   );
   const region = page.getByTestId('ghost');
   const layer = region.locator('[data-overlay]');
   await expect.poll(() => layer.locator('.lab-veil__strip').count()).toBeGreaterThan(0);
-  await expect(layer.locator('.lab-veil__noise')).toHaveCount(1);
-  expect(await layer.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe('none');
   const top = await variance(page, region, 0.1, 0.25);
   const bottom = await variance(page, region, 0.85, 0.95);
   expect(top).toBeLessThan(bottom * 0.5);

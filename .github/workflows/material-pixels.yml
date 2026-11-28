@@ -11,6 +11,7 @@ on:
       - 'docs/evidence/materials-20261117/render-material-paints.mjs'
       - 'docs/evidence/materials-20261117/verify-scroll-paint.mjs'
       - 'docs/evidence/materials-20261117/verify-surface-shape.mjs'
+      - 'docs/evidence/materials-20261117/verify-overlay-layers.mjs'
       - 'packages/materials/src/**'
       - 'packages/materials/scripts/**'
       - 'packages/materials/package.json'

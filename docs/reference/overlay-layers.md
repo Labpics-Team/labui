@@ -77,11 +77,16 @@ Unavailable web backdrop filtering uses the same opaque fallback.
 Shadow DOM, recipe transitions, pointer access and preference changes.
 `OverlayLayersRenderTest` checks native rendered pixels and fallback behavior.
 
-Firefox lifecycle and preference checks run normally. Pixel comparisons use
-Chromium because Firefox's automated `drawSnapshot` capture omits backdrop blur
-([Mozilla 1657997](https://bugzilla.mozilla.org/show_bug.cgi?id=1657997)). Those
-captures cannot validate Firefox's composited blur; they are not counted as a
-pixel-level pass for that renderer.
+Lifecycle, structure and preference checks run in Chromium, Firefox and WebKit.
+The ordinary Playwright pixel assertions use Chromium: Firefox and WebKit
+snapshots omit backdrop effects which can be visible in the real window
+([Mozilla 1657997](https://bugzilla.mozilla.org/show_bug.cgi?id=1657997)).
+The Material pixels job checks the public Base, Soft, Strong and Ghost recipes
+in both themes through the actual compositor, including WebKit on macOS and
+Firefox on Linux/macOS. A separate plain CSS blur control qualifies the capture
+before SDK assertions. A capture which cannot render that control is recorded
+as unavailable, never as a successful SDK pixel comparison. Supported display
+captures must pass the control and the layer assertions.
 
 The public `layers.html` page and `OverlayLayersExample.kt` demonstrate actual
 compositions. Reference APIs:
