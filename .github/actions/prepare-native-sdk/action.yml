@@ -56,11 +56,11 @@ runs:
         bash native/compose/gradlew -p native/compose "${tasks[@]}" \
           "-PpublicationVersion=$sdk_version" "-PpublicationRepository=$sdk_repository" --console=plain
         cp native/compose/colors-release.json "$sdk_repository/colors-release.json"
-        complete=()
-        if [[ "$SDK_TARGETS" == all ]]; then complete=(--complete); fi
-        python native/compose/scripts/maven-repository.py record "$sdk_repository" \
-          --version "$sdk_version" --source "$GITHUB_SHA" "${complete[@]}" \
-          --workflow "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        record=(python native/compose/scripts/maven-repository.py record "$sdk_repository"
+          --version "$sdk_version" --source "$GITHUB_SHA"
+          --workflow "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+        if [[ "$SDK_TARGETS" == all ]]; then record+=(--complete); fi
+        "${record[@]}"
         {
           printf 'ORG_GRADLE_PROJECT_installedSdk=true\n'
           printf 'ORG_GRADLE_PROJECT_uiVersion=%s\n' "$sdk_version"

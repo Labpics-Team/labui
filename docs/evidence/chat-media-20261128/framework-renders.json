@@ -1,0 +1,327 @@
+{
+  "playwright": "1.55.1",
+  "platform": "win32",
+  "passed": 32,
+  "results": [
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "framework": "vue",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "framework": "vue",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "framework": "solid",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "framework": "solid",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "framework": "svelte",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "framework": "svelte",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "framework": "astro",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "framework": "astro",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "framework": "vue",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "framework": "vue",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "framework": "solid",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "framework": "solid",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "framework": "svelte",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "framework": "svelte",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "framework": "astro",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "framework": "astro",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "framework": "vue",
+      "phase": "ssr",
+      "natural": [274, 205],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "framework": "vue",
+      "phase": "hydrated",
+      "natural": [274, 205],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "framework": "solid",
+      "phase": "ssr",
+      "natural": [274, 205],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "framework": "solid",
+      "phase": "hydrated",
+      "natural": [274, 205],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "framework": "svelte",
+      "phase": "ssr",
+      "natural": [274, 205],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "framework": "svelte",
+      "phase": "hydrated",
+      "natural": [274, 205],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "framework": "astro",
+      "phase": "ssr",
+      "natural": [274, 205],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "framework": "astro",
+      "phase": "hydrated",
+      "natural": [274, 205],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "framework": "vue",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "framework": "vue",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "framework": "solid",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "framework": "solid",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "framework": "svelte",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "framework": "svelte",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "framework": "astro",
+      "phase": "ssr",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "framework": "astro",
+      "phase": "hydrated",
+      "natural": [640, 480],
+      "rendered": [274, 205.5],
+      "retained": true
+    }
+  ]
+}

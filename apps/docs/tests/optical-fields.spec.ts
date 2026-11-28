@@ -313,7 +313,8 @@ test('textarea: shared field styles retain multiline spacing without optical row
     const control = page.getByTestId(`${renderer}-neutral`).locator('textarea');
     await expect(control).toBeVisible();
     await expect(control).not.toHaveAttribute('data-lab-optical');
-    await expect(control).toHaveCSS('padding-inline-start', '16px');
+    // The authored multiline profile has asymmetric 20/16 px padding.
+    await expect(control).toHaveCSS('padding-inline-start', '20px');
     await expect(control).toHaveCSS('padding-inline-end', '16px');
   }
 });

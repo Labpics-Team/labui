@@ -1,0 +1,102 @@
+{
+  "playwright": "1.55.1",
+  "platform": "win32",
+  "results": [
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "mode": "unconstrained",
+      "natural": [640, 480],
+      "rendered": [640, 480]
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "mode": "plain-fit",
+      "natural": [640, 480],
+      "rendered": [274, 205.5]
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "svg",
+      "mode": "nested-dsd",
+      "natural": [640, 480],
+      "rendered": [274, 205.5]
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "mode": "unconstrained",
+      "natural": [640, 480],
+      "rendered": [640, 480]
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "mode": "plain-fit",
+      "natural": [640, 480],
+      "rendered": [274, 205.5]
+    },
+    {
+      "engine": "chromium",
+      "version": "140.0.7339.186",
+      "format": "png",
+      "mode": "nested-dsd",
+      "natural": [640, 480],
+      "rendered": [274, 205.5]
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "mode": "unconstrained",
+      "natural": [640, 480],
+      "rendered": [640, 480]
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "mode": "plain-fit",
+      "natural": [274, 205],
+      "rendered": [274, 205.5]
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "svg",
+      "mode": "nested-dsd",
+      "natural": [274, 205],
+      "rendered": [274, 205.5]
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "mode": "unconstrained",
+      "natural": [640, 480],
+      "rendered": [640, 480]
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "mode": "plain-fit",
+      "natural": [640, 480],
+      "rendered": [274, 205.5]
+    },
+    {
+      "engine": "webkit",
+      "version": "26.0",
+      "format": "png",
+      "mode": "nested-dsd",
+      "natural": [640, 480],
+      "rendered": [274, 205.5]
+    }
+  ]
+}

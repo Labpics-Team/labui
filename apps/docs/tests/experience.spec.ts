@@ -48,7 +48,10 @@ test('мобильная панель: тема, положение, Escape и �
   const handle = dialog.getByRole('button', { name: 'Изменить высоту панели' });
   await handle.press('Home');
   await expect(page.locator('.lab-sheet-positioner')).toHaveAttribute('data-position', 'full');
-  await expect.poll(async () => (await dialog.boundingBox())?.y).toBeCloseTo(68, 0);
+  // The native dialog owns the full viewport; its visible sheet moves inside it.
+  await expect
+    .poll(async () => (await dialog.locator('.lab-sheet-content').boundingBox())?.y)
+    .toBeCloseTo(68, 0);
   const axe = await new AxeBuilder({ page }).analyze();
   expect(
     axe.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),

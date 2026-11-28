@@ -25,6 +25,16 @@
 Регистрирующие Web Component входы и CSS имеют побочные эффекты;
 используйте объявленные exports пакета.
 
+Все CSS-файлы Core сохраняются общим правилом `sideEffects: ["**/*.css", ...]`.
+Перечень отдельных стилей не ведётся: новый компонент должен попадать в
+production-сборку вместе со своим CSS. React включает импортированные стили
+через штатный `injectStyle` tsup. Проверка
+`packages/react/test/css-delivery.test.mjs` берёт все CSS-входы из exports Core,
+собирает каждый с minification/tree shaking и исполняет результат, подтверждая
+доставку стиля. Dev-сервер эту гарантию не проверяет. Основания:
+[esbuild: tree shaking и side effects](https://esbuild.github.io/api/#tree-shaking),
+[побочные эффекты CSS в библиотеке](https://webpack.js.org/guides/tree-shaking/#full-example-understanding-side-effects-with-css-files).
+
 `@labpics/ui/button` и `@labpics/ui/lit/button` перенаправляют к Core;
 `@labpics/ui/react/button` — к React. Renderer-пакеты являются optional peers
 основного пакета. Генератор использует package manifests и общий каталог:

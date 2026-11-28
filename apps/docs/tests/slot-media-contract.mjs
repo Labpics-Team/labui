@@ -15,7 +15,12 @@ const svelteRequire = createRequire(join(root, 'packages/svelte/package.json'));
 const { compile } = svelteRequire('svelte/compiler');
 const serverDevelopment = process.execArgv.includes('--conditions=development');
 const temporary = await mkdtemp(join(tmpdir(), 'labui-slot-media-'));
-const src = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="steelblue"/></svg>')}`;
+// A raster fixture makes natural dimensions an independent source-size oracle.
+// WebKit 26 reports a CSS-constrained SVG's rendered size here, even without
+// components. Keep the strict 640×480 assertion; see chat-media-20261128 evidence.
+const src = `data:image/png;base64,${(
+  await readFile(join(root, 'apps/docs/tests/fixtures/media-640x480.png'))
+).toString('base64')}`;
 const image = { src, width: 640, height: 480, alt: 'Source media' };
 const imageLiteral = JSON.stringify(image);
 const imageHtml = `<img src="${src}" width="640" height="480" alt="Source media">`;

@@ -363,6 +363,18 @@ test('слоты и длинная подпись сохраняют досту�
   await host.evaluate((element: LabInput) => {
     element.style.width = '240px';
     element.label = 'Электронная почта администратора рабочего пространства';
+  });
+  const frame = host.locator('.lab-input-frame');
+  const input = host.getByRole('textbox', {
+    name: 'Электронная почта администратора рабочего пространства',
+  });
+  await expect(input).toBeVisible();
+  const unadornedInset = await frame.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return (element.querySelector('label')?.getBoundingClientRect().left ?? 0) - box.left;
+  });
+  expect(unadornedInset).toBeGreaterThan(0);
+  await host.evaluate((element) => {
     for (const name of ['leading', 'trailing']) {
       const icon = document.createElement('span');
       icon.slot = name;
@@ -371,11 +383,6 @@ test('слоты и длинная подпись сохраняют досту�
       element.append(icon);
     }
   });
-  const frame = host.locator('.lab-input-frame');
-  const input = host.getByRole('textbox', {
-    name: 'Электронная почта администратора рабочего пространства',
-  });
-  await expect(input).toBeVisible();
   await expect
     .poll(async () =>
       frame.evaluate((element) => {
@@ -393,7 +400,7 @@ test('слоты и длинная подпись сохраняют досту�
         return (element.querySelector('label')?.getBoundingClientRect().left ?? 0) - box.left;
       }),
     )
-    .toBe(16);
+    .toBeCloseTo(unadornedInset, 2);
 });
 
 test('tokens: re-pointing --lab-border-danger re-skins BOTH invalid controls', async ({ page }) => {

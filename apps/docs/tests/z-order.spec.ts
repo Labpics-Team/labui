@@ -61,7 +61,7 @@ test.describe('z-index scale reaches the DOM and preserves stacking order', () =
   }) => {
     await page.goto('/dialog.html');
     const host = page.getByTestId('lit-dialog');
-    const portal = page.locator('[data-portal-for="lit-dialog"]');
+    const plane = host.locator('dialog');
 
     // Сначала докажем, что контракт токенов реально загружен на :root — иначе
     // computed z-index ниже свалился бы в ЛИТЕРАЛ-фолбэк (1100/1200) и тест прошёл
@@ -70,14 +70,13 @@ test.describe('z-index scale reaches the DOM and preserves stacking order', () =
     expect(await rootZ(page, '--lab-z-modal')).toBe(1200);
 
     await host.locator('.trigger').click();
-    await expect(portal.locator('.content')).toBeVisible();
+    await expect(plane.locator('.content')).toBeVisible();
+    expect(await plane.evaluate((element) => element.matches(':modal'))).toBe(true);
 
     // .backdrop (скрим) и .positioner (слой панели) — оба position:fixed, поэтому их
     // computed z-index — реальное число стека, а не 'auto'.
-    const scrimZ = await portal.locator('.backdrop').evaluate((el) => getComputedStyle(el).zIndex);
-    const modalZ = await portal
-      .locator('.positioner')
-      .evaluate((el) => getComputedStyle(el).zIndex);
+    const scrimZ = await plane.locator('.backdrop').evaluate((el) => getComputedStyle(el).zIndex);
+    const modalZ = await plane.locator('.positioner').evaluate((el) => getComputedStyle(el).zIndex);
 
     expect(scrimZ, 'scrim resolves --lab-z-modal-underlay').toBe('1100');
     expect(modalZ, 'panel layer resolves --lab-z-modal').toBe('1200');
