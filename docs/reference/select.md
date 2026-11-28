@@ -77,8 +77,8 @@ a controlled empty array. The positioned listbox is interactive after connection
 its keyboard navigation, typeahead, RTL and dismissal use Zag on web. Compose
 uses Foundation actions and a native popup, with arrows, Home/End and Escape.
 
-Sources: [Figma Dropdown](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2?node-id=6212-445),
-[Multiselect](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2?node-id=6214-4162),
+Sources: [Figma Dropdown](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1),
+[Multiselect](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1),
 [Zag Select](https://zagjs.com/components/select#controlled-select-value),
 [form-associated custom elements](https://web.dev/articles/more-capable-form-controls),
 [HTML selected options](https://developer.mozilla.org/en-US/docs/Web/API/HTMLSelectElement/selectedOptions),

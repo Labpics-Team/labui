@@ -41,7 +41,7 @@ Acrylic сохраняют точный контур. В официальном 
 Glass. При reduced transparency остаётся Solid. Continuous Glass optics пока
 обозначены в upstream Unreleased; SDK не зависит от snapshot или собственного fork.
 
-Источники: [Figma Alert Dialog](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2?node-id=6109-3720),
+Источники: [Figma Alert Dialog](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1),
 [Compose Shape](https://developer.android.com/develop/ui/compose/graphics/draw/shapes),
 [Haze 2.1.0 Glass](https://chrisbanes.github.io/haze/2.1.0/effects/glass/),
 [Haze Unreleased](https://chrisbanes.github.io/haze/dev/changelog/),

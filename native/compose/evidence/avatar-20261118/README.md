@@ -30,7 +30,7 @@ image, двух Figma Texture-слоёв и вложенных HUE/COLOR; гот
 
 Исследованные первоисточники:
 
-- [Figma Avatar](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2/?node-id=6107-10719)
+- [Figma Avatar](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1)
 - [W3C non-separable blending](https://www.w3.org/TR/compositing-1/#blendingnonseparable)
 - [Coil Compose](https://coil-kt.github.io/coil/compose/)
 - [Coil network](https://coil-kt.github.io/coil/network/)

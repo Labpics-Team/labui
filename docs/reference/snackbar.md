@@ -41,5 +41,5 @@ Lit и React используют общий CSS и один runtime. Elevated, 
 закрытии фокус возвращается к предыдущему доступному элементу. Для критичного
 действия обеспечьте постоянный путь выполнения вне временного сообщения.
 
-Источники: [Figma Snackbar](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2/Lab-UI?node-id=6109-6735),
+Источники: [Figma Snackbar](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1),
 [WAI ARIA22](https://www.w3.org/WAI/WCAG21/Techniques/aria/ARIA22).

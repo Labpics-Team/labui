@@ -1,6 +1,6 @@
 # Calendar / DatePicker — проверка реализации
 
-Источник — [Calendar/Mini, Medium](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2?node-id=6094-6043), страница Calendar `6091:4097`. Измерения находятся в `source.json`; единый профиль — `packages/tokens/src/components.json`, ключ `calendar`. Small: 320×364, Medium: 400×472, шесть недель, радиус 24. Числа дней вычисляются календарной библиотекой: статический пример Figma с подписью May 2025 сдвинут на один день относительно настоящего календаря.
+Источник — [Calendar/Mini, Medium](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), страница Calendar `6091:4097`. Измерения находятся в `source.json`; единый профиль — `packages/tokens/src/components.json`, ключ `calendar`. Small: 320×364, Medium: 400×472, шесть недель, радиус 24. Числа дней вычисляются календарной библиотекой: статический пример Figma с подписью May 2025 сдвинут на один день относительно настоящего календаря.
 
 Поддержанное поведение — Zag Date Picker 1.41.2 и его date-only `CalendarDate`; Compose — публичный `kotlinx.datetime.LocalDate` 0.8.0. Диапазон публичных дат: 0001-01-01…9999-12-31. Нет неявного преобразования в timestamp или выбора текущей даты вместо пустого значения. Неверные границы выключают взаимодействие; интервал через недоступный день отклоняется целиком.
 

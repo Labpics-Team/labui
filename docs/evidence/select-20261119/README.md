@@ -1,6 +1,6 @@
 # Select: authored composition and installed consumers
 
-Source: Figma file `LuaiBd4anRi4DMZayKAnY2`, version
+Source: Figma file [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), version
 `2423213750570316842`; Dropdown `6212:445`, Multiselect `6214:4162`.
 The immutable identifiers and decorative leading path are in `source.json`.
 The read-only source cache was used; no Figma document was changed.

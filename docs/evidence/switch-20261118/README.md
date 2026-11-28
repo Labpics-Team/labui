@@ -1,6 +1,6 @@
 # Авторский Switch
 
-Источник: [Figma Switch 4111:884](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2/?node-id=4111-884), версия `2422536133022859436`. Figma не изменялась. Геометрия, типографика, paints, четыре слоя тени, состояния и пути вырезов читаются из `packages/tokens/src/components.json`. Общий `switchCss` и публичный LabMotion исполняются Lit и React; Vue/Solid/Svelte/Astro получают обновлённые обёртки из анализа ядра.
+Источник: [Figma Switch 4111:884](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), версия `2422536133022859436`. Figma не изменялась. Геометрия, типографика, paints, четыре слоя тени, состояния и пути вырезов читаются из `packages/tokens/src/components.json`. Общий `switchCss` и публичный LabMotion исполняются Lit и React; Vue/Solid/Svelte/Astro получают обновлённые обёртки из анализа ядра.
 
 Рендеры Chromium, DPR 2, Geist: [светлый](light.png), [тёмный](dark.png), [Figma](figma.png). Размеры S/M/L — 28×16, 36×20, 44×24 при корневом шрифте 16 px. [Lit](lit-320.png) и [React](react-320.png) показывают длинную русскую подпись при ширине окна 320 px и корневом шрифте 32 px. Текст остаётся целиком доступен; узкая область переносит длинные слова.
 

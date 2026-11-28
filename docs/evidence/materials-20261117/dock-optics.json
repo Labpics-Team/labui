@@ -1,13 +1,13 @@
 {
   "date": "2026-11-17",
-  "sourceFile": "LuaiBd4anRi4DMZayKAnY2",
+  "communityUrl": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
   "sourceNode": "7671:9049",
   "sourceGeometry": "figma-dock-details.json",
   "results": {
     "circular": {
       "date": "2026-11-17T16:15:38.342Z",
       "browser": "140.0.7339.186",
-      "source": "LuaiBd4anRi4DMZayKAnY2",
+      "source": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
       "model": "circular-production-before",
       "exteriorMae": 0.04472222222222222,
       "rows": [
@@ -31,7 +31,7 @@
     "maskOnly": {
       "date": "2026-11-17T16:21:30.401Z",
       "browser": "140.0.7339.186",
-      "source": "LuaiBd4anRi4DMZayKAnY2",
+      "source": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
       "model": "shape",
       "exteriorMae": 0.04472222222222222,
       "rows": [
@@ -55,7 +55,7 @@
     "contourAndWhiteSoftLight": {
       "date": "2026-11-17T17:07:43.636Z",
       "browser": "140.0.7339.186",
-      "source": "LuaiBd4anRi4DMZayKAnY2",
+      "source": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
       "model": "shape-pegtop-contour",
       "exteriorMae": 0.04472222222222222,
       "rows": [
@@ -79,7 +79,7 @@
     "paintsBeforeLens": {
       "date": "2026-11-17T16:28:44.383Z",
       "browser": "140.0.7339.186",
-      "source": "LuaiBd4anRi4DMZayKAnY2",
+      "source": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
       "model": "shape-paint-before-lens",
       "exteriorMae": 0.04472222222222222,
       "rows": [
@@ -103,7 +103,7 @@
     "blurAfterLens": {
       "date": "2026-11-17T16:28:45.991Z",
       "browser": "140.0.7339.186",
-      "source": "LuaiBd4anRi4DMZayKAnY2",
+      "source": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
       "model": "shape-blur-after-lens",
       "exteriorMae": 0.04472222222222222,
       "rows": [
@@ -127,7 +127,7 @@
     "strength085": {
       "date": "2026-11-17T17:47:25.112Z",
       "browser": "140.0.7339.186",
-      "source": "LuaiBd4anRi4DMZayKAnY2",
+      "source": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
       "model": "shape-pegtop-contour-refraction-0.85",
       "exteriorMae": 0.04472222222222222,
       "rows": [

@@ -2,7 +2,7 @@
   "success": true,
   "result": {
     "capturedAt": "2026-11-17T15:52:38.104Z",
-    "fileKey": "LuaiBd4anRi4DMZayKAnY2",
+    "communityUrl": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
     "nodes": [
       {
         "id": "7671:9049",
@@ -119,6 +119,6 @@
   },
   "fileContext": {
     "fileName": "🧪Lab UI (v2.1)",
-    "fileKey": "LuaiBd4anRi4DMZayKAnY2"
+    "communityUrl": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1"
   }
 }

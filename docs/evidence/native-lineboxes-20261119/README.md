@@ -1,7 +1,7 @@
 # Native lineboxes: 19 ноября 2026
 
 Исправление относится к Compose **1.12.2**, Skiko **0.150.2**, Skia
-**m150-a3f509bf52**. Исходная Figma `LuaiBd4anRi4DMZayKAnY2`, версия
+**m150-a3f509bf52**. Исходная Figma [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), версия
 `2423213750570316842`, не менялась. Geist остаётся **1.400** для всех ролей.
 
 ## Причина и различающие опыты

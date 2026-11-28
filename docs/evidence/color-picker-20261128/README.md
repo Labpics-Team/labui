@@ -1,6 +1,6 @@
 # Color Picker — 28 November 2026
 
-Source: Figma `LuaiBd4anRi4DMZayKAnY2`, page `6387:6015`, component set `6387:45035`.
+Source: Figma [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), page `6387:6015`, component set `6387:45035`.
 `source.json` records the measured geometry, all 120 authored swatches, semantic roles and exported SVG paths.
 The changing profile is `packages/tokens/src/components.json:colorPicker`; both web renderers and the native generator consume it.
 

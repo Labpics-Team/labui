@@ -1,6 +1,6 @@
 # Accordion и формирование текста — 19 ноября 2026
 
-Источник: неизменённый [Lab UI 2.1](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2?node-id=6088-4234),
+Источник: неизменённый [Lab UI 2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1),
 REST version `2423213750570316842`. `source-text.json` сохраняет семейство,
 PostScriptName, стиль, tracking, line height, обычные и видимые bounds.
 `source/` содержит прямые SVG с контурами. Figma-console не использовалась.

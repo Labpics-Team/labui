@@ -1,7 +1,7 @@
 # Avatar material — 19 November 2026
 
 The flat fallback is replaced by a finite offline material family shared by web
-and Compose. The immutable source file is `LuaiBd4anRi4DMZayKAnY2`, version
+and Compose. The immutable source file is [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), version
 `2423213750570316842`, Avatar set `6107:10719`. No Figma writes, copies, mode
 switches or browser windows were used.
 
@@ -107,4 +107,4 @@ in the common manifest; renderer color lists are generated from it/profile.
 - [CSS Properties and Values API](https://www.w3.org/TR/css-properties-values-api-1/#calculation-of-computed-values)
 - [Compose resource usage](https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-multiplatform-resources-usage.html)
 - [Google lossless WebP](https://developers.google.com/speed/webp/docs/webp_lossless_bitstream_specification)
-- [Immutable Avatar source](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2/?node-id=6107-10719)
+- [Immutable Avatar source](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1)

@@ -27,7 +27,7 @@ LabAvatar(name = "Даниил", initials = "Д", color = LabAvatarColor.Blue,
 
 ## Геометрия и источник
 
-Исходник — [Avatar 6107:10719](https://www.figma.com/design/LuaiBd4anRi4DMZayKAnY2/?node-id=6107-10719).
+Исходник — [Avatar 6107:10719](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1).
 В Figma авторский размер 32×32 px; S=24 и L=48 — пропорциональные расширения.
 Единственный профиль геометрии и семантических цветов —
 [`components.json#avatar`](../../packages/tokens/src/components.json).
