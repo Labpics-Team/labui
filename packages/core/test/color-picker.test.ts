@@ -3,6 +3,7 @@ import {
   colorAlphaChange,
   colorChannelChange,
   colorChannels,
+  colorEditorChange,
   colorFromChannels,
   colorHex,
   colorInGamut,
@@ -44,6 +45,32 @@ describe('Color Picker contract', () => {
       for (const index of [0, 1, 2] as const)
         expect(result.rgb[index]).toBeCloseTo(source.rgb[index], 3);
     }
+  });
+  it.each([
+    ['rgb(255, 0, 0, 0.2)', 0.2],
+    ['rgb(255, 0, 0, 1)', 1],
+    ['rgba(255, 0, 0, 0.2)', 0.2],
+    ['rgba(255 0 0)', 0.4],
+    ['rgba(255 0 0 / 100%)', 1],
+    ['hsl(0, 100%, 50%, 0.2)', 0.2],
+    ['hsl(0, 100%, 50%, 1)', 1],
+    ['hsla(0 100% 50%)', 0.4],
+    ['rgb(255 0 0)', 0.4],
+    ['lch(54 106 40)', 0.4],
+    ['lch(54 106 40 / 0.2)', 0.2],
+    ['color(display-p3 1 0 0 / 1)', 1],
+    ['color(display-p3 1 0 0)', 0.4],
+    ['#f00', 0.4],
+    ['#f00f', 1],
+    ['#ff0000ff', 1],
+    ['#ff000033', 0.2],
+    ['transparent', 0],
+    ['red', 0.4],
+  ] as const)('uses the supplied opacity only when %s specifies it', (text, expected) => {
+    const source = requireColor('rgb(0 0 255 / 0.4)');
+    const result = requireColor(colorEditorChange(source, text));
+    expect(result.alpha).toBeCloseTo(expected, 7);
+    expect(result.lch[0]).toBeCloseTo(requireColor(text).lch[0], 5);
   });
   it('draws real gamut differences and alpha-independent LCH planes', () => {
     const color = requireColor('lch(65 70 30)');
