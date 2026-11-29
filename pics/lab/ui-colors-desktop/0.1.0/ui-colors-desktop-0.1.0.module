@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../ui-colors/0.1.0/ui-colors-0.1.0.module",
+    "group": "pics.lab",
+    "module": "ui-colors",
+    "version": "0.1.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.3.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "desktopApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "pics.lab",
+          "module": "ui-compose",
+          "version": {
+            "requires": "0.1.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "ui-colors-desktop-0.1.0.jar",
+          "url": "ui-colors-desktop-0.1.0.jar",
+          "size": 10188,
+          "sha512": "010e36b1738f4a2b1d36bd902e13923b9d62ca843662a2f046d2195bd984c2234ef1c0996275d2daf476242801466e3d7c9520b0d73ce860b6dbb40564356972",
+          "sha256": "0309c3881c5e8d4d0acbfba01b6b5cf730cf022c4d208823a1c8ab4ef4583263",
+          "sha1": "e47ed6f4d704f58fabc3016ce6eb834686bdf23a",
+          "md5": "2e7024745c971f0db2badc4d48aba4b1"
+        }
+      ]
+    },
+    {
+      "name": "desktopRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "pics.lab",
+          "module": "ui-compose",
+          "version": {
+            "requires": "0.1.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        },
+        {
+          "group": "pics.lab",
+          "module": "colors-desktop",
+          "version": {
+            "requires": "0.3.0-de69c1cebcd355e0cff1232047d944fbb436f7a3"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "ui-colors-desktop-0.1.0.jar",
+          "url": "ui-colors-desktop-0.1.0.jar",
+          "size": 10188,
+          "sha512": "010e36b1738f4a2b1d36bd902e13923b9d62ca843662a2f046d2195bd984c2234ef1c0996275d2daf476242801466e3d7c9520b0d73ce860b6dbb40564356972",
+          "sha256": "0309c3881c5e8d4d0acbfba01b6b5cf730cf022c4d208823a1c8ab4ef4583263",
+          "sha1": "e47ed6f4d704f58fabc3016ce6eb834686bdf23a",
+          "md5": "2e7024745c971f0db2badc4d48aba4b1"
+        }
+      ]
+    },
+    {
+      "name": "desktopSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "ui-colors-desktop-0.1.0-sources.jar",
+          "url": "ui-colors-desktop-0.1.0-sources.jar",
+          "size": 2064,
+          "sha512": "312f3ba627e956b0d69cb7735c09abb021a91ce78f178e73e65bbdb54889dcc7625169bbd54455e66388e52bba92741c110da0870e806d4ad292170c10bb7758",
+          "sha256": "9ac32d299e180afd3985501406dd52f071d1a54a18df176774da3fba83e501b1",
+          "sha1": "bfae229404d6172c8b0a26214e9dfe2c734fe1aa",
+          "md5": "708c1c56da0a601683134d401692b46a"
+        }
+      ]
+    }
+  ]
+}

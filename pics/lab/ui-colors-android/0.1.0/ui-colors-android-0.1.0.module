@@ -1,0 +1,123 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../ui-colors/0.1.0/ui-colors-0.1.0.module",
+    "group": "pics.lab",
+    "module": "ui-colors",
+    "version": "0.1.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.3.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "pics.lab",
+          "module": "ui-compose",
+          "version": {
+            "requires": "0.1.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "ui-colors.aar",
+          "url": "ui-colors-android-0.1.0.aar",
+          "size": 9894,
+          "sha512": "f8f1c7502daa5d885d225d0db186ae44006cd07df12df9bb917023fe138e53238a5856dedc0347b85473e3e073e81bc71f850271a8f286f1b684f8e5278c95f4",
+          "sha256": "7ec6ab25735084906ac1f94d8ce4aafb555275a272e84fbe3c5103e8b9a0b5de",
+          "sha1": "9c9f03cbb811b34abb6a33ec641454a7fdff3cc8",
+          "md5": "c293a14a0c525b4d9756c0643a5d518a"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "pics.lab",
+          "module": "ui-compose",
+          "version": {
+            "requires": "0.1.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        },
+        {
+          "group": "pics.lab",
+          "module": "colors-android",
+          "version": {
+            "requires": "0.3.0-de69c1cebcd355e0cff1232047d944fbb436f7a3"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "ui-colors.aar",
+          "url": "ui-colors-android-0.1.0.aar",
+          "size": 9894,
+          "sha512": "f8f1c7502daa5d885d225d0db186ae44006cd07df12df9bb917023fe138e53238a5856dedc0347b85473e3e073e81bc71f850271a8f286f1b684f8e5278c95f4",
+          "sha256": "7ec6ab25735084906ac1f94d8ce4aafb555275a272e84fbe3c5103e8b9a0b5de",
+          "sha1": "9c9f03cbb811b34abb6a33ec641454a7fdff3cc8",
+          "md5": "c293a14a0c525b4d9756c0643a5d518a"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "ui-colors-android-0.1.0-sources.jar",
+          "url": "ui-colors-android-0.1.0-sources.jar",
+          "size": 2064,
+          "sha512": "b3545471f2eb554fc1b284a987a3365ce62eadbe4045852a33b22f15c5201dee08c309ac94f0d1f0de8f85fe51514a36eeeef5e006eda5c13b66a4cf6a581f37",
+          "sha256": "a04a8fde4160cfef8c73af0c6da2c0c1843d67f567aab1d5c7471b641aab4361",
+          "sha1": "c1aeceea48bcbeccb4bef232f6e5988859237c2c",
+          "md5": "9da0bb260f685054201197b2cfb21de4"
+        }
+      ]
+    }
+  ]
+}
