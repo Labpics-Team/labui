@@ -89,7 +89,7 @@ jobs:
             native/compose/consumer/build/compose/binaries/main/dmg/*.dmg
             native/compose/consumer/build/compose/binaries/main/deb/*.deb
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 5
       - name: Preserve interaction evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -108,7 +108,7 @@ jobs:
             native/compose/build/switch-render
             native/compose/build/chat-source-render
             native/compose/colors/build/test-results
-          retention-days: 7
+          retention-days: 5
 
   android:
     name: Android application interaction (API ${{ matrix.api-level }})
@@ -166,7 +166,7 @@ jobs:
             native/compose/consumer/androidApp/build/emulator-diagnostics
             native/compose/consumer/androidApp/build/application-evidence
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 5
 
   apple:
     name: iOS application interaction
@@ -215,4 +215,4 @@ jobs:
             native/compose/consumer/build/ui-attachments
             native/compose/consumer/build/bin/*/debugFramework/*/Headers
             native/compose/consumer/build/xcode/Build/Products/Debug-iphonesimulator/*.app
-          retention-days: 7
+          retention-days: 5

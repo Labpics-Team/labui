@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import yaml from 'js-yaml';
 
 const directory = new URL('../../.github/workflows/', import.meta.url);
 const usesStorage = /actions\/(?:upload-artifact|upload-pages-artifact)@|@actions\/artifact/iu;
@@ -41,4 +42,41 @@ test('ordinary diagnostic uploads cannot return', () => {
   }
   assert.throws(() => validate("const client = require('@actions/artifact');"));
   validate('steps:\n  - run: pnpm test:e2e\n');
+});
+
+// Keep the effective five-day ceiling when the organization extends check retention.
+const uploadAction = /^actions\/(?:upload-artifact|upload-pages-artifact)@/iu;
+const verifyRetention = (source, name) => {
+  const workflow = yaml.load(source);
+  for (const [jobName, job] of Object.entries(workflow?.jobs ?? {})) {
+    for (const step of job.steps ?? []) {
+      if (!uploadAction.test(step.uses ?? '')) continue;
+      assert.match(
+        String(step.with?.['retention-days']),
+        /^[1-5]$/u,
+        [name, jobName, step.name ?? step.uses].join(': ') + ' must declare 1–5 artifact retention days',
+      );
+    }
+  }
+};
+
+test('artifact uploads retain their current storage ceiling independently of check retention', () => {
+  for (const name of readdirSync(directory)) {
+    if (!/\.ya?ml$/u.test(name)) continue;
+    verifyRetention(readFileSync(new URL(name, directory), 'utf8'), name);
+  }
+});
+
+test('artifact retention rejects inherited, unbounded and dynamic values', () => {
+  for (const action of ['upload-artifact', 'upload-pages-artifact']) {
+    const prefix = 'jobs:\n  build:\n    steps:\n      - uses: actions/' + action + '@v4\n';
+    assert.throws(() => verifyRetention(prefix, 'fixture'));
+    for (const value of ['0', '6', '90', 'null', 'true', '"$' + '{{ inputs.retention }}"']) {
+      assert.throws(() => verifyRetention(prefix + '        with:\n          retention-days: ' + value + '\n', 'fixture'));
+    }
+    for (const value of ['1', '5', '"5"']) {
+      verifyRetention(prefix + '        with:\n          retention-days: ' + value + '\n', 'fixture');
+    }
+    verifyRetention(prefix.replace('actions/', 'other/') + '        with: {}\n', 'fixture');
+  }
 });
