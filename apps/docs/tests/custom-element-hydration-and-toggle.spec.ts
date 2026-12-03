@@ -64,6 +64,7 @@ test('changing the document theme updates the custom element without remounting'
   // Read a role the theme rebinds: the unpressed border uses --lab-border-base,
   // which the demo theme defines distinctly per theme.
   const darkBorder = await button.evaluate((el) => getComputedStyle(el).borderTopColor);
+  const initialHost = await proof.elementHandle();
 
   // One attribute flip on the root — the element does not know about themes.
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
@@ -71,4 +72,5 @@ test('changing the document theme updates the custom element without remounting'
   await expect
     .poll(() => button.evaluate((el) => getComputedStyle(el).borderTopColor))
     .not.toBe(darkBorder);
+  expect(await proof.evaluate((element, before) => element === before, initialHost)).toBe(true);
 });
