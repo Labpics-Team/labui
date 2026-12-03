@@ -51,10 +51,11 @@ const verifyRetention = (source, name) => {
   for (const [jobName, job] of Object.entries(workflow?.jobs ?? {})) {
     for (const step of job.steps ?? []) {
       if (!uploadAction.test(step.uses ?? '')) continue;
+      const location = [name, jobName, step.name ?? step.uses].join(': ');
       assert.match(
         String(step.with?.['retention-days']),
         /^[1-5]$/u,
-        [name, jobName, step.name ?? step.uses].join(': ') + ' must declare 1–5 artifact retention days',
+        `${location} must declare 1–5 artifact retention days`,
       );
     }
   }
@@ -69,14 +70,15 @@ test('artifact uploads retain their current storage ceiling independently of che
 
 test('artifact retention rejects inherited, unbounded and dynamic values', () => {
   for (const action of ['upload-artifact', 'upload-pages-artifact']) {
-    const prefix = 'jobs:\n  build:\n    steps:\n      - uses: actions/' + action + '@v4\n';
+    const prefix = `jobs:\n  build:\n    steps:\n      - uses: actions/${action}@v4\n`;
+    const withRetention = (value) => `${prefix}        with:\n          retention-days: ${value}\n`;
     assert.throws(() => verifyRetention(prefix, 'fixture'));
-    for (const value of ['0', '6', '90', 'null', 'true', '"$' + '{{ inputs.retention }}"']) {
-      assert.throws(() => verifyRetention(prefix + '        with:\n          retention-days: ' + value + '\n', 'fixture'));
+    for (const value of ['0', '6', '90', 'null', 'true', '"${{ inputs.retention }}"']) {
+      assert.throws(() => verifyRetention(withRetention(value), 'fixture'));
     }
     for (const value of ['1', '5', '"5"']) {
-      verifyRetention(prefix + '        with:\n          retention-days: ' + value + '\n', 'fixture');
+      verifyRetention(withRetention(value), 'fixture');
     }
-    verifyRetention(prefix.replace('actions/', 'other/') + '        with: {}\n', 'fixture');
+    verifyRetention(`${prefix.replace('actions/', 'other/')}        with: {}\n`, 'fixture');
   }
 });
