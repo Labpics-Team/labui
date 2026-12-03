@@ -1,21 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Core-scaffold PROOF smoke — proves the whole seam works on the Lit renderer.
- *
- * `<lab-proof>` is a PROOF element, not the production Button. These checks are
- * the scaffold's definition of done on the browser side:
- *   1. SSR — the delivered HTML carries declarative shadow DOM (styled first
- *      paint, no FOUC) before any JS runs.
- *   2. Render — the element upgrades and shows its inner button.
- *   3. Behavior — a click runs the Zag toggle machine: aria-pressed flips and
- *      the host's reflected `pressed` attribute follows.
- *   4. Tokens — the pressed surface resolves a `--lab-*` role, and re-pointing
- *      that role on the root re-skins the element (proves var() consumption, not
- *      a hardcoded colour).
- *   5. Theme — flipping `[data-theme]` on the root re-skins the element with
- *      zero element edits.
- */
+// The <lab-proof> fixture exercises the Lit adapter from server HTML through
+// client hydration, the toggle state machine and live theme updates.
 
 test('SSR: delivered HTML carries declarative shadow DOM with a token', async ({ request }) => {
   // Read the raw HTML the server delivers — NOT the hydrated DOM. The SSR island
@@ -27,9 +13,7 @@ test('SSR: delivered HTML carries declarative shadow DOM with a token', async ({
   expect(body).toMatch(/var\(--lab-/);
 });
 
-test('render + toggle behavior: click flips aria-pressed and the host attribute', async ({
-  page,
-}) => {
+test('a hydrated toggle reflects pressed state on the button and host', async ({ page }) => {
   await page.goto('/_fixtures/proof.html');
   const proof = page.getByTestId('proof-client');
   await expect(proof).toBeVisible();
@@ -70,7 +54,7 @@ test('tokens: pressed surface follows the --lab-fill-accent role', async ({ page
     .toBe('rgb(1, 2, 3)');
 });
 
-test('theme: flipping [data-theme] re-skins the proof with zero element edits', async ({
+test('changing the document theme updates the custom element without remounting', async ({
   page,
 }) => {
   await page.goto('/_fixtures/proof.html');

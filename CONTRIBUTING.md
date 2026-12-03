@@ -69,9 +69,10 @@ Playwright покажет имя проекта, сценарий и резул�
 Icons с именами `icons-*` и `prepare-icons-inputs*` запускает
 [проверка установленного пакета](.github/workflows/icons-consumer.yml).
 
-Во вкладке Checks вашего PR шаг `Unit tests` задания `lint · typecheck · build`
+Во вкладке Checks вашего PR шаг `Package behavior and adapter compatibility` задания
+`Packages · Public API and distribution`
 показывает результаты пакетов. Сценарий с клавишей пробела входит в
-`playwright smoke (critical path)` того же [CI](.github/workflows/ci.yml).
+`Web · Rendering and interactions` того же [CI](.github/workflows/ci.yml).
 [Полный браузерный прогон](.github/workflows/e2e-full.yml) находит все `*.spec.ts`
 и запускается по расписанию или вручную.
 Lab UI, LabColors, LabMotion и LabIcons публичны и используют стандартные

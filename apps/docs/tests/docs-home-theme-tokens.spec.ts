@@ -1,23 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Smoke + colors-integration test.
- *
- * Two guarantees for the bootstrap skeleton:
- *  1. The docs page renders (title visible).
- *  2. The `--lab-*` color contract from `@labpics/ui-colors` is applied — the
- *     heading's resolved color equals the `--lab-label-primary` token value,
- *     proving the integration point, not a hardcoded hex.
- *
- * Component/visual tests are added in `qa-playwright`, on this same harness.
- */
+// The home page consumes the installed color package through its CSS tokens.
 
 // Helper: parse a CSS color string to normalized rgb for comparison.
 function normalizeColor(value: string): string {
   return value.replace(/\s+/g, '').toLowerCase();
 }
 
-test('docs page renders', async ({ page }) => {
+test('documentation home renders the heading and tagline', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('title')).toHaveText('LabUI');
   await expect(page.getByTestId('title')).toBeVisible();
