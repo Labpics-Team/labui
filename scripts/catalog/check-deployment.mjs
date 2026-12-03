@@ -44,9 +44,14 @@ for (const url of assets) {
   assert.doesNotMatch(response.headers.get('content-type') ?? '', /text\/html/);
   assert((await response.arrayBuffer()).byteLength > 0, `Empty asset: ${url}`);
 }
-for (const path of ['/missing-catalog-file', '/_fixtures/proof.html']) {
+for (const path of [
+  '/missing-catalog-file',
+  '/assets/missing-catalog-file.js',
+  '/_fixtures/proof.html',
+]) {
   const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(10_000) });
   assert.equal(response.status, 404, `${path}: expected HTTP 404`);
+  assert.equal(response.headers.get('cache-control'), 'no-store', `${path}: do not cache errors`);
 }
 console.info(
   `Catalog ${revision}: pages, ${assets.size} assets and source identity verified at ${base.origin}`,
