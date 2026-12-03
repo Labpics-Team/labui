@@ -390,34 +390,42 @@ test('CSS comparison radii use the same lens as their resolved pixel geometry', 
 }) => {
   test.skip(browserName !== 'chromium');
   const surface = page.locator('#surface');
-  const image = page.locator('body > .lab-lg-defs feImage');
+  const filter = page.locator('body > .lab-lg-defs filter');
+  const image = filter.locator('feImage');
+  const displacement = filter.locator('feDisplacementMap').first();
+  const mapHref = () => image.getAttribute('href');
+  const scale = () => displacement.getAttribute('scale');
   await surface.evaluate((el) => {
     el.style.width = '200px';
     el.style.height = '100px';
     el.style.borderRadius = '0px';
   });
-  await expect(page.locator('body > .lab-lg-defs filter')).toHaveAttribute('width', '200');
+  await expect(filter).toHaveAttribute('width', '200');
   await expect(image).toHaveCount(1);
-  for (const [math, pixels] of [
-    ['min(10%, 30px)', '20px 10px'],
-    ['max(10%, 30px)', '30px'],
-    ['clamp(10px, 10%, 30px)', '20px 10px'],
-    ['calc(min(10%, 30px) + 4px) max(5%, 12px)', '24px 12px'],
+  for (const [math, pixels, refraction] of [
+    ['min(10%, 30px)', '20px 10px', '.5'],
+    ['max(10%, 30px)', '30px', '.75'],
+    ['clamp(10px, 10%, 30px)', '20px 10px', '.5'],
+    ['calc(min(10%, 30px) + 4px) max(5%, 12px)', '24px 12px', '.75'],
   ] as const) {
+    const previous = await mapHref();
     await surface.evaluate((el, value) => {
       el.style.borderTopLeftRadius = value;
     }, pixels);
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    await expect.poll(mapHref).not.toBe(previous);
+    const expected = await mapHref();
+    const previousScale = await scale();
+    // Refraction changes the applied scale without changing the map geometry.
+    // The new scale proves that the CSS expression has already been rendered.
+    await surface.evaluate(
+      (el, { radius, strength }) => {
+        el.style.borderTopLeftRadius = radius;
+        el.style.setProperty('--_lg-refraction', strength);
+      },
+      { radius: math, strength: refraction },
     );
-    const expected = await image.getAttribute('href');
-    await surface.evaluate((el, value) => {
-      el.style.borderTopLeftRadius = value;
-    }, math);
-    await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    );
-    expect(await image.getAttribute('href')).toBe(expected);
+    await expect.poll(scale).not.toBe(previousScale);
+    expect(await mapHref()).toBe(expected);
   }
 });
 
