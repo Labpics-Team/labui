@@ -411,18 +411,18 @@ test('CSS comparison radii use the same lens as their resolved pixel geometry', 
     const previous = await mapHref();
     await surface.evaluate((el, value) => {
       el.style.borderTopLeftRadius = value;
-    }, pixels);
+    }, math);
     await expect.poll(mapHref).not.toBe(previous);
     const expected = await mapHref();
     const previousScale = await scale();
-    // Refraction changes the applied scale without changing the map geometry.
-    // The new scale proves that the CSS expression has already been rendered.
+    // The scale makes the equivalent pixel radius observably render again.
+    // It must use the map already produced from the CSS expression.
     await surface.evaluate(
       (el, { radius, strength }) => {
         el.style.borderTopLeftRadius = radius;
         el.style.setProperty('--_lg-refraction', strength);
       },
-      { radius: math, strength: refraction },
+      { radius: pixels, strength: refraction },
     );
     await expect.poll(scale).not.toBe(previousScale);
     expect(await mapHref()).toBe(expected);
