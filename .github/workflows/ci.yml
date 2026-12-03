@@ -19,6 +19,7 @@ env:
 
 jobs:
   security:
+    name: Source · Dependency, configuration and secret safety
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,7 +51,7 @@ jobs:
           source .github/scripts/secret-scan-contract.sh
 
   quality:
-    name: lint · typecheck · build
+    name: Packages · Public API and distribution
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -108,11 +109,11 @@ jobs:
           pnpm release:pack --dir "$RUNNER_TEMP/labui-release"
           pnpm release:verify --dir "$RUNNER_TEMP/labui-release"
 
-      - name: Unit tests
+      - name: Package behavior and adapter compatibility
         run: pnpm test
 
   e2e:
-    name: playwright smoke (critical path)
+    name: Web · Rendering and interactions
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.55.1-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c
@@ -127,7 +128,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify browser rendering and smoke tests in pinned Playwright runtime
+      - name: Verify component rendering, themes and user interactions
         id: browser
         shell: bash
         env:
@@ -140,7 +141,7 @@ jobs:
       - security
       - quality
       - e2e
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
