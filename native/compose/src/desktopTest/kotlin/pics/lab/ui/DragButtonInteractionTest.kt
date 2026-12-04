@@ -44,6 +44,30 @@ class DragButtonInteractionTest {
         }
     }
 
+    @Test fun disablingDuringTouchDragCancelsAndNextDragConfirmsOnce() {
+        var confirmations = emptyList<LabDragConfirmSource>()
+        var enabled by mutableStateOf(true)
+        val preferences = LabPreferences(reducedMotion = true)
+        val theme = LabThemeState(initialLabColors(preferences), preferences)
+        compose.setContent { LabTheme(theme) {
+            LabDragButton({ confirmations = confirmations + it }, Modifier.width(352.dp).testTag("drag"), enabled = enabled)
+        } }
+        val track = compose.onNodeWithTag("drag")
+        val button = compose.onNodeWithContentDescription("Подтвердить")
+        track.performTouchInput { down(Offset(width * 28f / 352f, centerY)); moveTo(center) }
+        compose.runOnIdle { enabled = false }
+        button.assertIsNotEnabled()
+        track.performTouchInput { moveTo(Offset(width * 324f / 352f, centerY)); up() }
+        compose.runOnIdle { assertEquals(emptyList(), confirmations) }
+
+        compose.runOnIdle { enabled = true }
+        button.assertIsEnabled()
+        track.performTouchInput {
+            swipe(Offset(width * 28f / 352f, centerY), Offset(width * 324f / 352f, centerY), 400)
+        }
+        compose.runOnIdle { assertEquals(listOf(LabDragConfirmSource.Drag), confirmations) }
+    }
+
     @Test fun escapeCancelsAnActiveGestureAndKeyboardRemainsAnAlternative() {
         var confirmations = emptyList<LabDragConfirmSource>()
         var enabled by mutableStateOf(true)
