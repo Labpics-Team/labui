@@ -116,6 +116,71 @@ test('Glass retains all four optical edges across Sheet detents and restores the
   await expect(page.locator('body > .lab-lg-defs')).toHaveCount(0);
 });
 
+test('Glass dispersion preserves sampled coverage and premultiplied channels', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium renders SVG backdrop refraction');
+  await page.evaluate(() => {
+    window.materialFixture.stopShadow();
+    const el = document.querySelector<HTMLElement>('#surface');
+    if (!el) throw new Error('Missing surface');
+    el.className = 'lab-material lab-material--elevated';
+    el.style.cssText = 'width:240px;height:160px;border-radius:24px;--_lg-dispersion:1';
+  });
+  const filter = page.locator('body > .lab-lg-defs filter');
+  await expect(filter.locator('feDisplacementMap')).toHaveCount(3);
+  const rows = await filter.evaluate(async (node) => {
+    const children = Array.from(node.children);
+    const first = children.findIndex((child) => child.localName === 'feDisplacementMap');
+    const cases = [
+      { rgb: [255, 128, 64], alpha: [1, 0.25, 0.25] },
+      { rgb: [255, 128, 64], alpha: [0.25, 0.25, 0.25] },
+      { rgb: [255, 128, 64], alpha: [1, 1, 1] },
+      { rgb: [255, 128, 64], alpha: [0, 0, 0] },
+      { rgb: [255, 128, 64], alpha: [0, 0.75, 0.25] },
+      { rgb: [0, 0, 0], alpha: [0.8, 0.4, 0.2] },
+      { rgb: [64, 128, 255], alpha: [0.1, 0.2, 0.9] },
+      { rgb: [255, 255, 255], alpha: [0.1, 0.1, 0.1] },
+    ];
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 8;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Missing canvas context');
+    const rows = [];
+    for (const { rgb, alpha } of cases) {
+      // Replace only the displacement samples; exercise the mounted production
+      // recombination graph in the real SVG renderer, not a second implementation.
+      let channel = 0;
+      const primitives = children
+        .slice(first)
+        .map((child) => {
+          if (child.localName !== 'feDisplacementMap') return child.outerHTML;
+          const opacity = alpha[channel++];
+          return `<feFlood flood-color="rgb(${rgb.join(',')})" flood-opacity="${opacity}" result="${child.getAttribute('result')}"/>`;
+        })
+        .join('');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><filter id="f" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">${primitives}</filter><rect width="8" height="8" filter="url(#f)"/></svg>`;
+      const image = new Image();
+      image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+      await image.decode();
+      context.clearRect(0, 0, 8, 8);
+      context.drawImage(image, 0, 0);
+      const [r, g, b, a] = context.getImageData(4, 4, 1, 1).data;
+      rows.push({
+        measured: [(r * a) / 255, (g * a) / 255, (b * a) / 255, a],
+        expected: [...rgb.map((color, i) => color * alpha[i]), 255 * Math.max(...alpha)],
+      });
+    }
+    return rows;
+  });
+  for (const row of rows) {
+    for (let i = 0; i < row.expected.length; i++) {
+      expect(Math.abs(row.measured[i] - row.expected[i])).toBeLessThanOrEqual(2);
+    }
+  }
+});
+
 test('nearest mode paints the same material across a shadow boundary and respects contrast', async ({
   page,
   browserName,
