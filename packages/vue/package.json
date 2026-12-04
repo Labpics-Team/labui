@@ -67,7 +67,7 @@
     "tsup": "8.3.6",
     "typescript": "5.8.3",
     "vitest": "3.2.6",
-    "vue": "3.5.42"
+    "vue": "3.5.46"
   },
   "repository": {
     "type": "git",
