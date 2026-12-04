@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@types/css-tree": "3.2.0",
-    "@types/node": "22.10.5",
+    "@types/node": "26.6.10",
     "css-tree": "3.2.1",
     "postcss": "8.5.28",
     "typescript": "5.8.3",
