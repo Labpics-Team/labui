@@ -69,10 +69,10 @@ test('PR checks stay independent when an older attempt joins after the current o
   }
 });
 
-test('CI reports every required result when a PR check is cancelled', () => {
+test('CI stops with the workflow and rejects incomplete prerequisite results', () => {
   const gate = workflow.jobs.ci;
   assert.equal(gate.name, 'CI');
-  assert.equal(gate.if, '${{ always() }}');
+  assert.equal(gate.if, '${{ !cancelled() }}');
   assert.equal(gate.concurrency, undefined);
   assert.deepEqual(new Set(gate.needs), new Set(workers));
   const step = gate.steps.find((item) => item.env?.NEEDS_RESULTS);

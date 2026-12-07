@@ -6,6 +6,7 @@ import {
   HSV,
   LCH,
   P3,
+  type ParseOptions,
   REC_2020,
   parse,
   sRGB,
@@ -118,15 +119,28 @@ const coordinates = (color: ColorObject, space: ColorSpace): ColorTriplet => {
 };
 /** Concrete CSS colors only. Values retain their source gamut and alpha. */
 export function readColor(value: string): ColorState | null {
+  return readColorWithAlpha(value);
+}
+function readColorWithAlpha(value: string, implicitAlpha?: number): ColorState | null {
   try {
-    if (!value.trim()) return null;
-    const parsed = parse(value);
+    const text = value.trim();
+    if (!text) return null;
+    const parseMeta: NonNullable<ParseOptions['parseMeta']> = {};
+    const parsed = parse(text, implicitAlpha === undefined ? undefined : { parseMeta });
     if (
       !parsed.coords.every((n) => n === null || Number.isFinite(n)) ||
       !Number.isFinite(parsed.alpha ?? 1)
     )
       return null;
-    const alpha = clamp(parsed.alpha ?? 1);
+    const suppliedAlpha = parsed.alpha ?? 1;
+    // The parser knows whether a functional color supplied an alpha argument.
+    // Hex has no argument metadata; its four/eight digits encode alpha directly.
+    // Non-opaque named colors (transparent) also supply their own alpha.
+    const explicitAlpha =
+      suppliedAlpha !== 1 ||
+      Object.hasOwn(parseMeta, 'alphaType') ||
+      (parseMeta.formatId === 'hex' && (text.length === 5 || text.length === 9));
+    const alpha = clamp(explicitAlpha ? suppliedAlpha : (implicitAlpha ?? suppliedAlpha));
     const color = { ...parsed, alpha };
     let hsb = coordinates(color, HSV);
     let hsl = coordinates(color, HSL);
@@ -210,12 +224,7 @@ export function colorEditorText(state: ColorState, format: 'hex' | 'lch'): strin
 }
 /** Opacity has its own editor; a pasted explicit alpha still takes precedence. */
 export function colorEditorChange(state: ColorState, text: string): string {
-  const parsed = readColor(text);
-  if (!parsed) return text;
-  const explicitAlpha = /\/|^(?:rgba|hsla)\(|^transparent$|^#(?:[a-f\d]{4}|[a-f\d]{8})$/i.test(
-    text.trim(),
-  );
-  return explicitAlpha ? parsed.css : colorAlphaChange(parsed, state.alpha);
+  return readColorWithAlpha(text, state.alpha)?.css ?? text;
 }
 export interface ColorChannelSpec {
   key: keyof LabColorPickerMessages;

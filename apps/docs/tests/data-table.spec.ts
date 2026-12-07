@@ -62,10 +62,10 @@ for (const renderer of ['lit', 'react']) {
   }) => {
     const host = page.getByTestId(renderer);
     const sort = host.getByRole('button', { name: 'Сумма: сортировать по возрастанию' });
+    const rows = host.locator('tbody tr[data-row-key]');
     const rowKeys = () =>
-      host
-        .locator('tbody tr[data-row-key]')
-        .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-row-key')));
+      rows.evaluateAll((items) => items.map((row) => row.getAttribute('data-row-key')));
+    await expect(rows).toHaveCount(3);
     const before = await rowKeys();
     await host.getByRole('checkbox', { name: 'Принимать изменения' }).uncheck();
     await sort.focus();

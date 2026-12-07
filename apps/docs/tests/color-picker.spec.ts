@@ -117,6 +117,31 @@ for (const renderer of ['lit', 'react'])
       await expect(form.getByRole('slider', { name: 'Opacity', exact: true })).toHaveValue('25');
       expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(true);
     });
+    test('native reset discards drafts even when the accepted color is unchanged', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-wide`);
+      const css = form.getByRole('textbox', { name: 'LCH', exact: true });
+      const initial = await css.inputValue();
+      await css.fill('bad color');
+      await css.blur();
+      await expect(form.getByRole('alert')).toBeVisible();
+      await form.evaluate((node) => (node as HTMLFormElement).reset());
+      await expect(form.getByRole('alert')).toHaveCount(0);
+      await expect(css).toHaveValue(initial);
+      await css.fill('lch(20 30 40)');
+      await form.evaluate((node) => (node as HTMLFormElement).reset());
+      await expect(css).toHaveValue(initial);
+      await expect(css).toBeFocused();
+      await css.blur();
+      await form.getByRole('combobox', { name: 'Color model' }).selectOption('rgb');
+      const red = form.getByRole('spinbutton', { name: 'Red', exact: true });
+      const initialRed = await red.inputValue();
+      await red.fill('17');
+      await form.evaluate((node) => (node as HTMLFormElement).reset());
+      await expect(red).toHaveValue(initialRed);
+      await expect(red).toBeFocused();
+    });
     test('LCH graphs, wide gamut switches and authored geometry remain accessible', async ({
       page,
     }, testInfo) => {
