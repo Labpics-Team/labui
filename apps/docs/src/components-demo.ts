@@ -19,11 +19,13 @@ if (entry?.documentation) {
       if (doc) renderComponentPage(mount, REGISTRY, doc);
     })
     .catch(() => {
+      const retry = el('button', { type: 'button' }, ['Повторить']);
+      retry.addEventListener('click', () => window.location.reload());
       mount.replaceChildren(
         el('main', { class: 'doc-main doc-loading' }, [
           el('h1', {}, [entry.title]),
           el('p', { role: 'alert' }, ['Не удалось загрузить пример.']),
-          el('a', { href: window.location.href }, ['Повторить']),
+          retry,
         ]),
       );
     });

@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const SMOKE_SPECS = [
   'docs-home-theme-tokens.spec.ts',
+  'document-recovery.spec.ts',
   'fonts.spec.ts',
   'colors.spec.ts',
   'custom-element-hydration-and-toggle.spec.ts',
