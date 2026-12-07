@@ -52,7 +52,7 @@
     "css-tree": "3.2.1",
     "postcss": "8.5.28",
     "typescript": "5.8.3",
-    "vitest": "3.2.6"
+    "vitest": "4.1.11"
   },
   "repository": {
     "type": "git",
