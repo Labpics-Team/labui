@@ -77,9 +77,24 @@ export interface ColorPickerProps {
   className?: string;
   style?: CSSProperties;
 }
+/** A draft belongs to one accepted field value and editing revision.
+ * Reset or a new accepted edit invalidates it before commit without remounting
+ * the input (which would destroy keyboard focus).
+ */
+function useColorDraft(value: string, revision: number): [string, (text: string) => void] {
+  const [stored, setStored] = useState({ value, revision, text: value });
+  const current =
+    stored.value === value && stored.revision === revision
+      ? stored
+      : { value, revision, text: value };
+  if (current !== stored) setStored(current);
+  return [current.text, (text) => setStored({ value, revision, text })];
+}
+
 function NumberField({
   id,
   value,
+  revision,
   max,
   step,
   label,
@@ -89,6 +104,7 @@ function NumberField({
 }: {
   id?: string;
   value: number;
+  revision: number;
   max: number;
   step: number;
   label: string;
@@ -96,10 +112,7 @@ function NumberField({
   readOnly: boolean;
   onCommit: (value: number) => void;
 }): ReactNode {
-  const [draft, setDraft] = useState(colorNumber(value));
-  useEffect(() => {
-    setDraft(colorNumber(value));
-  }, [value]);
+  const [draft, setDraft] = useColorDraft(colorNumber(value), revision);
   return (
     <input
       id={id}
@@ -134,19 +147,20 @@ function NumberField({
 }
 function CssField({
   value,
+  revision,
   label,
   disabled,
   readOnly,
   onCommit,
 }: {
   value: string;
+  revision: number;
   label: string;
   disabled: boolean;
   readOnly: boolean;
   onCommit: (value: string) => void;
 }): ReactNode {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
+  const [draft, setDraft] = useColorDraft(value, revision);
   return (
     <input
       className="lab-color-field lab-color-css"
@@ -265,7 +279,7 @@ export function ColorPicker({
   const [showP3, setShowP3] = useState(false);
   const [showRec2020, setShowRec2020] = useState(false);
   const [eyeAvailable, setEyeAvailable] = useState(false);
-  const [, setRevision] = useState(0);
+  const [revision, setRevision] = useState(0);
   const currentValue = value ?? localValue;
   const error = errorState?.value === currentValue ? errorState.message : '';
   const setError = (message: string) =>
@@ -373,6 +387,7 @@ export function ColorPicker({
           onChange={(event) => commit(event.currentTarget.valueAsNumber)}
         />
         <NumberField
+          revision={revision}
           value={channelValue}
           max={max}
           step={step}
@@ -556,6 +571,7 @@ export function ColorPicker({
         </select>
         {currentFormat === 'hex' || currentFormat === 'lch' ? (
           <CssField
+            revision={revision}
             value={colorEditorText(state, currentFormat)}
             label={currentFormat.toUpperCase()}
             disabled={effectiveDisabled}
@@ -567,6 +583,7 @@ export function ColorPicker({
             <label key={channel.key} htmlFor={`${machineId}:field:${channel.key}`}>
               {text[channel.key]}
               <NumberField
+                revision={revision}
                 id={`${machineId}:field:${channel.key}`}
                 value={channel.value}
                 max={channel.max}

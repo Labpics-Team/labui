@@ -2,6 +2,7 @@
  * shared author profile; this engine owns only the retained displacement map. */
 import { materialProfile } from '../profile';
 import { readBorderBox } from './border-box';
+import { chromaticCompositeMarkup } from './chromatic-composite';
 import { type MaterialContour, contourGeometry, materialContour } from './contour';
 import {
   type GlassAtlas,
@@ -756,8 +757,8 @@ function dispersionSpread(dispersion: number): number {
  * Compose the <filter> body:
  *   1. feImage(map)                          → R/G displacement field
  *   2. feDisplacementMap                     → resample (bend) the backdrop
- *      · dispersion > 0 → split R/G/B at fanned scales, screen-recombine for a
- *        chromatic fringe. The map is neutral in the interior, so the fringe
+ *      · dispersion > 0 → split R/G/B at fanned scales and preserve their
+ *        premultiplied colors and maximum coverage. The map is neutral in the interior, so the fringe
  *        only appears where it displaces — the rim — with no extra mask needed.
  */
 function filterMarkup(
@@ -778,7 +779,7 @@ function filterMarkup(
     return `${atlas}${dm(scale)}/>`;
   }
   const k = dispersionSpread(dispersion);
-  return `${atlas}${dm(scale * (1 + k))} result="dR"/><feColorMatrix in="dR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cR"/>${dm(scale)} result="dG"/><feColorMatrix in="dG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cG"/>${dm(scale * (1 - k))} result="dB"/><feColorMatrix in="dB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cB"/><feBlend in="cR" in2="cG" mode="screen" result="cRG"/><feBlend in="cRG" in2="cB" mode="screen"/>`;
+  return `${atlas}${dm(scale * (1 + k))} result="dR"/>${dm(scale)} result="dG"/>${dm(scale * (1 - k))} result="dB"/>${chromaticCompositeMarkup}`;
 }
 
 /**
