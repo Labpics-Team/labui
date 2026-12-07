@@ -51,13 +51,11 @@ const reviewed = {
     'micromatch -> picomatch',
     'unstorage -> anymatch',
   ],
-  'CVE-2026-112366 pkg:npm/picomatch@4.0.4': [
-    '@labpics/ui-astro devDependencies <- astro',
-    'astro -> picomatch',
-  ],
   'CVE-2026-112366 pkg:npm/picomatch@4.0.7': [
     '@astrojs/internal-helpers -> picomatch',
     '@astrojs/markdown-satteri -> @astrojs/internal-helpers',
+    '@astrojs/vite-plugin-astro -> @astrojs/internal-helpers',
+    '@astrojs/vite-plugin-astro -> vite',
     '@labpics/adapter-codegen devDependencies <- vitest',
     '@labpics/fonts devDependencies <- vitest',
     '@labpics/ui-astro devDependencies <- astro',
@@ -90,6 +88,8 @@ const reviewed = {
     '@vitest/mocker -> vite',
     'astro -> @astrojs/internal-helpers',
     'astro -> @astrojs/markdown-satteri',
+    'astro -> @astrojs/vite-plugin-astro',
+    'astro -> picomatch',
     'astro -> tinyglobby',
     'astro -> vite',
     'astro -> vitefu',
@@ -150,10 +150,6 @@ const reviewed = {
     'globby -> fast-glob',
     'labui devDependencies <- @changesets/cli',
     'micromatch -> braces',
-  ],
-  'CVE-2026-93748 pkg:npm/http-cache-semantics@4.2.0': [
-    '@labpics/ui-astro devDependencies <- astro',
-    'astro -> http-cache-semantics',
   ],
 };
 
