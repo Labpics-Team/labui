@@ -51,10 +51,6 @@ const reviewed = {
     'micromatch -> picomatch',
     'unstorage -> anymatch',
   ],
-  'CVE-2026-112366 pkg:npm/picomatch@4.0.4': [
-    '@labpics/ui-astro devDependencies <- astro',
-    'astro -> picomatch',
-  ],
   'CVE-2026-112366 pkg:npm/picomatch@4.0.7': [
     '@astrojs/internal-helpers -> picomatch',
     '@astrojs/markdown-satteri -> @astrojs/internal-helpers',
@@ -90,6 +86,7 @@ const reviewed = {
     '@vitest/mocker -> vite',
     'astro -> @astrojs/internal-helpers',
     'astro -> @astrojs/markdown-satteri',
+    'astro -> picomatch',
     'astro -> tinyglobby',
     'astro -> vite',
     'astro -> vitefu',
