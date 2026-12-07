@@ -1,25 +1,9 @@
-/*
- * `lab-dialog` documentation config — the first TRUE modal overlay.
- *
- * The matrix and live example render REAL `<lab-dialog>` elements. The panel is hidden
- * until the machine opens it on the trigger click, so the grid shows the live TRIGGERS
- * across size; clicking any cell genuinely opens the dialog, locks scroll, shows the
- * scrim, TRAPS focus, and dismisses on Escape / outside-click — all from the Zag
- * machine, nothing faked.
- *
- * Focus-trap — the honest story: unlike `<lab-popover>` (which keeps content in its own
- * shadow root, so a slotted focusable escapes the trap), `<lab-dialog>` PORTALS its
- * floating layer to `document.body` and RELOCATES the projected `slot="content"` body
- * into that portal. The body therefore lives inside the content element's subtree the
- * trap walks, so slotted controls ARE trapped — a real modal trap, no caveat. That is
- * required: a modal that leaks focus is an a11y bug.
- */
+/** Live dialog examples; slots remain in the consumer tree. */
 import '@labpics/ui-core/dialog';
 import type { ComponentDoc } from '../template/component-doc.js';
 
 /** Build a real `<lab-dialog>` with the given attribute map applied. The default slot
- * becomes the trigger; a slot="content" child is the dialog body (relocated into the
- * portal on first render). */
+ * becomes the trigger; a slot="content" child is the dialog body (kept in the content slot). */
 function makeDialog(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
   const el = document.createElement('lab-dialog');
   el.append(document.createTextNode('Open dialog'));
@@ -47,7 +31,7 @@ export const dialogDoc: ComponentDoc = {
   tag: 'lab-dialog',
   title: 'Dialog',
   summary:
-    'A modal task surface anchored to nothing — centered, scrim-backed, focus-trapping. Runs the @zag-js/dialog machine through the LabUI seam: the machine owns open-on-click, focus move-in and restore-on-close, dismiss (Escape / outside-click), the modal focus-trap + scroll-lock + outside-content hiding, role="dialog" + aria. The Lit element portals its floating layer to <body> and relocates the slotted body there so the trap is real for slotted controls. The element only paints with semantic --lab-* roles.',
+    'A centered task surface with a scrim, keyboard dismissal and focus return. Native dialog modality in both renderers includes nested controls and keeps the original DOM, forms and local theme inheritance. Both accept controlled open or local defaultOpen state.',
   status: { kind: 'stable' },
 
   statesMatrix: {
@@ -82,9 +66,9 @@ export const dialogDoc: ComponentDoc = {
     },
     {
       index: 2,
-      name: 'Portal',
+      name: 'Top-layer dialog',
       description:
-        'A light-DOM host appended to document.body with its own shadow root carrying the floating styles. The floating layer renders here (not in the element shadow) so the relocated body sits in the focus-trap subtree. It mirrors the page data-theme / data-material so roles resolve identically.',
+        'A native dialog in the component shadow root. The browser lifts it into the top layer while its DOM, CSS inheritance and slots remain at the call site.',
     },
     {
       index: 3,
@@ -114,7 +98,7 @@ export const dialogDoc: ComponentDoc = {
       index: 7,
       name: 'Body',
       description:
-        'The relocated slot="content" nodes — physically moved out of the host light DOM into the portal content so they live inside the trap subtree (slotted focusables ARE trapped).',
+        'The content slot retains the original consumer nodes, including dynamic additions, listeners and framework ownership.',
     },
     {
       index: 8,
@@ -126,12 +110,12 @@ export const dialogDoc: ComponentDoc = {
 
   meaning: {
     purpose:
-      'A dialog is a blocking task surface: it opens from a trigger, dims and locks the page behind a scrim, traps focus inside the panel, and returns focus to the trigger on close. Use it for a self-contained task that must be finished or explicitly dismissed — a form, a confirmation with detail, a focused flow. Unlike the Lit popover, the dialog portals its floating layer to <body> and relocates the projected body there, so the focus-trap is REAL for slotted controls (a modal that leaks focus is an a11y bug). It is NOT a popover (a compact panel anchored to its trigger) and NOT a tooltip (a passive hint). For a decision that must not be dismissed by an accidental outside click, reach for the Alert-Dialog.',
+      'A dialog focuses a self-contained task: a form, a confirmation with details, or a short flow. It dims the page, contains document focus and returns focus on close. Project content normally; native modality includes slotted controls. Use AlertDialog when an outside click must not dismiss a decision.',
     dos: [
       'Use for a self-contained, blocking task that owns the screen until done or dismissed.',
       'Let the machine own focus — it moves focus into the panel on open and restores it to the trigger on close.',
       'Give the dialog a heading and description so the machine can wire aria-labelledby / aria-describedby.',
-      'Project interactive controls through slot="content" — they are relocated into the portal and trapped.',
+      'Project interactive controls through slot="content"; their original DOM and focus order are preserved.',
     ],
     donts: [
       "Don't use it for a passive hint (tooltip) or a compact anchored panel (popover).",
@@ -170,6 +154,24 @@ export const dialogDoc: ComponentDoc = {
   api: {
     props: [
       {
+        name: 'open',
+        type: 'boolean | null',
+        default: 'null (Lit); undefined (React)',
+        description:
+          'Explicit Boolean controls visibility. Omit it for local state; open-change proposes a change and never overwrites a controlled value.',
+      },
+      {
+        name: 'defaultOpen',
+        type: 'boolean',
+        default: 'false',
+        description: 'Initial visibility for local state; default-open in HTML.',
+      },
+      {
+        name: 'currentOpen',
+        type: 'boolean (read-only, Lit)',
+        description: 'The accepted current visibility.',
+      },
+      {
         name: 'size',
         type: "'s' | 'm' | 'l'",
         default: "'m'",
@@ -180,7 +182,7 @@ export const dialogDoc: ComponentDoc = {
         type: 'boolean',
         default: 'true',
         description:
-          'When true: focus trap + scroll lock + outside-content hidden + scrim shown. The Lit element portals the floating layer to <body> and relocates the slotted body there, so the trap is real for slotted controls (no popover-style caveat).',
+          'Modal focus containment, document scroll lock and scrim. HTML modal="false" selects non-modal behavior; property/React modal is Boolean.',
       },
       {
         name: 'closable',
@@ -203,10 +205,15 @@ export const dialogDoc: ComponentDoc = {
       {
         name: 'open-change',
         description:
-          'CustomEvent<{ open: boolean }> fired when the Zag machine opens or closes the dialog. The machine is the source of truth.',
+          'CustomEvent<{ open: boolean }> requests a visibility change. Local mode applies it; controlled mode waits for the consumer to update open.',
       },
     ],
     slots: [
+      {
+        name: 'trigger',
+        description:
+          'One native button with type="button", or one LabButton. React uses trigger={({props, ref}) => <Button {...props} ref={ref}>Open</Button>}. Forward both props and ref; keep the label noninteractive.',
+      },
       {
         name: '(default)',
         description: 'The trigger content — wrapped in the accessible trigger button.',
@@ -214,7 +221,7 @@ export const dialogDoc: ComponentDoc = {
       {
         name: 'content',
         description:
-          'The dialog body — relocated into the portal content so its focusables are inside the trap.',
+          'The dialog body; nodes stay in their content slot and remain dynamically updateable.',
       },
     ],
   },

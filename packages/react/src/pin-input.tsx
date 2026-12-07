@@ -40,9 +40,10 @@ import {
 } from '@labpics/ui-core';
 import type { LabPinInputValueType } from '@labpics/ui-core/pin-input';
 import * as pinInputMachine from '@zag-js/pin-input';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
+import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
-import './pin-input.css';
+import '@labpics/ui-core/pin-input.css';
 
 export type { LabFieldSize as LabPinInputSize, LabFieldType as LabPinInputType };
 
@@ -88,6 +89,8 @@ export interface PinInputProps {
   invalid?: boolean;
   /** Native form field name (rides the machine's hidden input). */
   name?: string;
+  /** Associate with a form outside this component subtree. */
+  form?: string;
   /** Fires when the machine changes the value (machine is source of truth). */
   onValueChange?: (value: string[], valueAsString: string) => void;
   /** Fires when all segments are filled. */
@@ -105,7 +108,7 @@ export function PinInput({
   valueType = 'numeric',
   mask = false,
   otp = false,
-  placeholder = '○',
+  placeholder = '',
   value,
   defaultValue,
   readOnly = false,
@@ -113,9 +116,15 @@ export function PinInput({
   required = false,
   invalid = false,
   name,
+  form,
   onValueChange,
   onValueComplete,
 }: PinInputProps): ReactNode {
+  const nativeInput = useRef<HTMLInputElement>(null);
+  const resettingForm = useRef(false);
+  const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
+  const [, refreshForm] = useState(0);
+  const initialValue = useRef(defaultValue ?? []);
   const baseId = useId();
   const ids = fieldPartIds(baseId);
   const hasHelper = helper != null && helper !== '';
@@ -147,18 +156,56 @@ export function PinInput({
     placeholder,
     value,
     defaultValue,
-    disabled,
+    disabled: disabled || fieldsetDisabled,
     readOnly,
     invalid,
     required,
     name,
-    onValueChange: onValueChange
-      ? (details) => onValueChange(details.value, details.valueAsString)
-      : undefined,
+    form,
+    onValueChange: (details) => {
+      if (!resettingForm.current) onValueChange?.(details.value, details.valueAsString);
+      refreshForm((revision) => revision + 1);
+    },
     onValueComplete: onValueComplete
-      ? (details) => onValueComplete(details.value, details.valueAsString)
+      ? (details) => {
+          if (!resettingForm.current) onValueComplete(details.value, details.valueAsString);
+        }
       : undefined,
   });
+
+  useNativeForm(
+    nativeInput,
+    () => {
+      resettingForm.current = true;
+      try {
+        if (value === undefined) api.setValue(initialValue.current);
+      } finally {
+        queueMicrotask(() =>
+          queueMicrotask(() => {
+            resettingForm.current = false;
+          }),
+        );
+      }
+      refreshForm((revision) => revision + 1);
+    },
+    setFieldsetDisabled,
+  );
+  useClientLayoutEffect(() => {
+    const native = nativeInput.current;
+    if (!native) return;
+    native.value = api.valueAsString;
+    native.required = false;
+    const segments =
+      native.parentElement?.querySelectorAll<HTMLInputElement>('.lab-pin-input-segment');
+    segments?.forEach((segment, index) => {
+      segment.value = api.value[index] ?? '';
+      segment.required = required;
+      segment.setCustomValidity(
+        invalid ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
+      );
+    });
+  });
+
   const segmentNoun = valueType === 'numeric' ? 'digit' : 'character';
 
   return (
@@ -166,11 +213,12 @@ export function PinInput({
       {...api.getRootProps()}
       className="lab-field"
       data-lab-pin-input=""
+      data-mask={mask || undefined}
       data-type={type}
       data-size={size}
       data-label-hidden={labelHidden || undefined}
       data-readonly={readOnly || undefined}
-      data-disabled={disabled || undefined}
+      data-disabled={disabled || fieldsetDisabled || undefined}
       data-required={required || undefined}
       data-invalid={invalid || undefined}
     >
@@ -193,12 +241,14 @@ export function PinInput({
           <input
             key={index}
             {...api.getInputProps({ index })}
+            form={form}
+            required={required}
             aria-required={fieldAria['aria-required']}
             aria-label={`${label}, ${segmentNoun} ${index + 1} of ${count}`}
             className="lab-pin-input-segment"
           />
         ))}
-        <input {...api.getHiddenInputProps()} className="lab-pin-input-hidden" />
+        <input {...api.getHiddenInputProps()} ref={nativeInput} className="lab-pin-input-hidden" />
       </div>
       {hasHelper ? (
         <span id={ids.helper} className="lab-field-helper">

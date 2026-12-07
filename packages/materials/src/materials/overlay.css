@@ -1,0 +1,60 @@
+/* Authored singleton overlays; independent of material tiers and progressive styles. */
+:where([data-overlay]) {
+  position: relative;
+  pointer-events: none;
+}
+
+[data-overlay]:not([data-overlay="ghost"]) {
+  background: var(--_overlay-color, var(--_overlay-paint));
+  backdrop-filter: var(--_overlay-filter, blur(var(--_overlay-blur)));
+  -webkit-backdrop-filter: var(--_overlay-filter, blur(var(--_overlay-blur)));
+}
+
+[data-overlay]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  display: var(--_overlay-noise-display, block);
+  background-image: var(--_overlay-noise);
+  background-size: var(--_overlay-noise-size);
+  mix-blend-mode: var(--_overlay-noise-blend);
+}
+
+/* The existing veil runtime paints progressive blur and grain before this fill. */
+[data-overlay="ghost"]::after {
+  display: block;
+  background: var(--_overlay-color, var(--_overlay-paint));
+  mix-blend-mode: normal;
+}
+
+[data-contrast="normal"] {
+  --_overlay-filter: initial;
+  --_overlay-color: initial;
+  --_overlay-noise-display: initial;
+}
+
+[data-contrast="more"] {
+  --_overlay-filter: none;
+  --_overlay-color: var(--lab-bg-primary);
+  --_overlay-noise-display: none;
+}
+
+/* No blur backend: retain a useful opaque separation with no pretend optics. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-overlay] {
+    --_overlay-filter: none;
+    --_overlay-color: var(--_overlay-solid);
+    --_overlay-noise-display: none;
+  }
+}
+
+/* biome-ignore lint/correctness/noUnknownMediaFeatureName: Media Queries Level 5. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  [data-overlay] {
+    --_overlay-filter: none;
+    --_overlay-color: var(--_overlay-solid);
+    --_overlay-noise-display: none;
+  }
+}

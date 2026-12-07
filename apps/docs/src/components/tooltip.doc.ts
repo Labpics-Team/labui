@@ -1,14 +1,4 @@
-/*
- * `lab-tooltip` documentation config — the FIRST positioned-overlay page, the
- * reference every later overlay (Popover, Menu, Select, Dialog) follows.
- *
- * The states matrix and live example render REAL `<lab-tooltip>` elements. A
- * tooltip's surface is hidden until the machine opens it on hover/focus, so the
- * grid shows the live TRIGGERS across placement and size; hovering or focusing any
- * cell genuinely opens the floating layer through the Zag machine (nothing is
- * faked, nothing is force-painted open — no misleading stop-gaps). The live
- * controls re-point the same axes the machine reads.
- */
+/** Live tooltip examples; slots remain in the consumer tree. */
 import '@labpics/ui-core/tooltip';
 import type { ComponentDoc } from '../template/component-doc.js';
 
@@ -35,7 +25,7 @@ export const tooltipDoc: ComponentDoc = {
   tag: 'lab-tooltip',
   title: 'Tooltip',
   summary:
-    'A passive hint that appears on hover or focus, positioned against its trigger. Runs the @zag-js/tooltip machine through the LabUI seam: the machine owns the open lifecycle, openDelay/closeDelay, Escape-to-dismiss, role="tooltip" + aria-describedby, and dynamic positioning (Floating UI). The element only paints with semantic --lab-* roles.',
+    'Краткая подсказка по наведению и клавиатурному фокусу. Авторские Neutral/Inverted/Accent и хвосты Chevron/Bubble используют общий профиль Lit, React и Compose. Подсказка следует за элементом при прокрутке и переворачивается у края окна; Escape закрывает её, сохраняя фокус.',
   status: { kind: 'stable' },
 
   statesMatrix: {
@@ -44,19 +34,23 @@ export const tooltipDoc: ComponentDoc = {
         name: 'Placement',
         attribute: 'placement',
         options: [
+          { label: 'Top start', value: 'top-start' },
           { label: 'Top', value: 'top' },
+          { label: 'Top end', value: 'top-end' },
           { label: 'Right', value: 'right' },
+          { label: 'Bottom start', value: 'bottom-start' },
           { label: 'Bottom', value: 'bottom' },
+          { label: 'Bottom end', value: 'bottom-end' },
           { label: 'Left', value: 'left' },
         ],
       },
       {
-        name: 'Size',
-        attribute: 'size',
+        name: 'Type',
+        attribute: 'type',
         options: [
-          { label: 'S', value: 's' },
-          { label: 'M', value: 'm' },
-          { label: 'L', value: 'l' },
+          { label: 'Neutral', value: 'neutral' },
+          { label: 'Inverted', value: 'inverted' },
+          { label: 'Accent', value: 'accent' },
         ],
       },
     ],
@@ -74,7 +68,7 @@ export const tooltipDoc: ComponentDoc = {
       index: 2,
       name: 'Positioner',
       description:
-        'The Zag positioner. Floating UI writes the computed --x / --y onto it each frame and mirrors the content z-index into --z-index. It uses position:fixed so the surface escapes overflow:hidden and stacking ancestors without a portal.',
+        'The Zag positioner. Floating UI writes the computed --x / --y onto it each frame and mirrors the content z-index into --z-index. It uses fixed positioning inside the native top layer, preserving local theme inheritance.',
     },
     {
       index: 3,
@@ -86,7 +80,7 @@ export const tooltipDoc: ComponentDoc = {
       index: 4,
       name: 'Arrow',
       description:
-        'The optional Zag arrow + tip. The tip inherits --arrow-background (the same inverted surface role), so it reads as one shape pointing at the trigger.',
+        'Авторские Chevron/Bubble используют точные контуры, ширину 28 px и вылет 8/15 px. Цвет совпадает с поверхностью; хвост поворачивается вместе с фактическим положением подсказки.',
     },
   ],
 
@@ -134,11 +128,61 @@ export const tooltipDoc: ComponentDoc = {
         ],
       },
       { kind: 'toggle', label: 'Disabled', attribute: 'disabled' },
+      {
+        kind: 'select',
+        label: 'Type',
+        attribute: 'type',
+        options: [
+          { label: 'Neutral', value: 'neutral' },
+          { label: 'Inverted', value: 'inverted' },
+          { label: 'Accent', value: 'accent' },
+        ],
+      },
+      {
+        kind: 'select',
+        label: 'Tail',
+        attribute: 'tail',
+        options: [
+          { label: 'Chevron', value: 'chevron' },
+          { label: 'Bubble', value: 'bubble' },
+        ],
+      },
     ],
   },
 
   api: {
     props: [
+      {
+        name: 'type',
+        type: "'neutral' | 'inverted' | 'accent'",
+        default: "'inverted'",
+        description: 'Авторские цветовые типы; surface и label получаются из общего профиля.',
+      },
+      {
+        name: 'tail',
+        type: "'chevron' | 'bubble'",
+        default: "'chevron'",
+        description:
+          'Точный контур Tail: ширина 28 px, вылет 8 или 15 px. Поворот следует фактической стороне после flip. Compose: tail и логические placement/alignment с поддержкой RTL.',
+      },
+      {
+        name: 'open',
+        type: 'boolean | null',
+        default: 'null (Lit); undefined (React)',
+        description:
+          'Explicit Boolean controls visibility. Omit it for local state; open-change proposes a change and never overwrites a controlled value.',
+      },
+      {
+        name: 'defaultOpen',
+        type: 'boolean',
+        default: 'false',
+        description: 'Initial visibility for local state; default-open in HTML.',
+      },
+      {
+        name: 'currentOpen',
+        type: 'boolean (read-only, Lit)',
+        description: 'The accepted current visibility.',
+      },
       {
         name: 'placement',
         type: "Placement ('top' | 'right' | 'bottom' | 'left' (+ '-start' | '-end'))",
@@ -185,10 +229,15 @@ export const tooltipDoc: ComponentDoc = {
       {
         name: 'open-change',
         description:
-          'CustomEvent<{ open: boolean }> fired when the Zag machine opens or closes the tooltip. The machine is the source of truth.',
+          'CustomEvent<{ open: boolean }> requests a visibility change. Local mode applies it; controlled mode waits for the consumer to update open.',
       },
     ],
     slots: [
+      {
+        name: 'trigger',
+        description:
+          'One native button with type="button", or one LabButton. React uses trigger={({props, ref}) => <Button {...props} ref={ref}>Open</Button>}. Forward both props and ref; keep the label noninteractive.',
+      },
       {
         name: '(default)',
         description: 'The trigger content — wrapped in the accessible trigger button.',

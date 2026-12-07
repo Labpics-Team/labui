@@ -20,8 +20,8 @@ import * as pinInputMachine from '@zag-js/pin-input';
  * group owns `aria-labelledby`, `aria-describedby`, `aria-errormessage` and
  * `aria-invalid`. `aria-required` is not valid on role="group"; it lands on every
  * visible textbox segment instead, while the machine owns native `required` on the
- * hidden input. Neither layer re-implements the other. Visual surface reuses the
- * shared `field-styles`.
+ * hidden input. Neither layer re-implements the other. The visual surface uses the shared authored
+ * `pinInputProfile` and CSS on both web renderers.
  *
  * Axes (the form-field model — Type × Size × State, plus the segmented count):
  *   - type:       neutral | danger | warning | success   (sentiment of the field)
@@ -33,7 +33,7 @@ import * as pinInputMachine from '@zag-js/pin-input';
  *   - state:      disabled · readonly · invalid · required   (reflected, drive CSS + ARIA)
  *
  * Token contract (core-CONTRACT §2): ONLY semantic --lab-* roles + dimensions via the
- * shared `field-styles` plus the segment surface here. No hex, no primitive, no
+ * shared `pinInputProfile`. No hex, no primitive, no
  * colour-role fallback.
  *
  * SSR (core-CONTRACT §7): structure (label + N boxes + hidden input) is always present;
@@ -41,10 +41,9 @@ import * as pinInputMachine from '@zag-js/pin-input';
  * `@lit-labs/ssr` emits a meaningful, styled control in the declarative shadow DOM
  * before any JS upgrades it.
  */
-import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
+import { type PropertyValues, type TemplateResult, css, html, nothing, unsafeCSS } from 'lit';
 import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
-import { litVar } from '../../css.js';
-import { LabElement } from '../../lit/lab-element.js';
+import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
 import {
   type FieldA11yInput,
@@ -54,7 +53,7 @@ import {
   fieldErrorIsActive,
   fieldPartIds,
 } from '../field/field-a11y.js';
-import { fieldStyles } from '../field/field-styles.js';
+import { pinInputCss } from './styles.js';
 
 export type { LabFieldSize as LabPinInputSize, LabFieldType as LabPinInputType };
 
@@ -75,7 +74,7 @@ const pinInputModule: MachineModule<PinInputSchema, PinInputApi> = pinInputMachi
  * the derived helper/error ids collision-free across instances. */
 let pinInputSeq = 0;
 
-export class LabPinInput extends LabElement {
+export class LabPinInput extends LabFormElement {
   static override properties = {
     type: { reflect: true },
     size: { reflect: true },
@@ -97,10 +96,13 @@ export class LabPinInput extends LabElement {
     otp: { type: Boolean, reflect: true },
     /** Placeholder character shown in each empty box. */
     placeholder: {},
-    /** Controlled value (array of single chars, mirrors the machine). */
+    /** Controlled value. Null selects local state; an array belongs to the consumer. */
     value: {
       attribute: 'value',
-      converter: { fromAttribute: (raw: string | null): string[] => parseChars(raw) },
+      converter: {
+        fromAttribute: (raw: string | null): string[] | null =>
+          raw === null ? null : parseChars(raw),
+      },
     },
     /** Uncontrolled initial value — read once by the machine at init. */
     defaultValue: {
@@ -115,8 +117,8 @@ export class LabPinInput extends LabElement {
     required: { type: Boolean, reflect: true },
     /** Invalid — drives aria-invalid / aria-errormessage and the danger styling. */
     invalid: { type: Boolean, reflect: true },
-    /** Имя скрытого input машины; Lit-элемент пока не связан с нативной формой. */
-    name: {},
+    /** Имя значения в нативной форме; связь обеспечивает ElementInternals. */
+    name: { reflect: true },
   };
 
   declare type: LabFieldType;
@@ -130,7 +132,7 @@ export class LabPinInput extends LabElement {
   declare mask: boolean;
   declare otp: boolean;
   declare placeholder: string;
-  declare value: string[];
+  declare value: string[] | null;
   declare defaultValue: string[];
   declare readonly: boolean;
   declare disabled: boolean;
@@ -141,7 +143,10 @@ export class LabPinInput extends LabElement {
   private readonly machineCtl: ZagController<PinInputSchema, PinInputApi>;
   /** Stable machine id — the input/label/control ids and the derived helper/error ids
    * all key off this, so nothing collides across instances. */
-  private readonly fieldId = `lab-pin-input-${++pinInputSeq}`;
+  private fieldId = `lab-pin-input-${++pinInputSeq}`;
+
+  private initialValue?: string[];
+  private resumeValue?: string[];
 
   constructor() {
     super();
@@ -155,8 +160,8 @@ export class LabPinInput extends LabElement {
     this.valueType = 'numeric';
     this.mask = false;
     this.otp = false;
-    this.placeholder = '○';
-    this.value = [];
+    this.placeholder = '';
+    this.value = null;
     this.defaultValue = [];
     this.readonly = false;
     this.disabled = false;
@@ -164,7 +169,7 @@ export class LabPinInput extends LabElement {
     this.invalid = false;
     this.name = '';
     // Wire the Zag pin-input behavior. `value` is passed only when the consumer set the
-    // attribute (controlled); otherwise the machine owns it from `defaultValue`
+    // non-null value (controlled); otherwise the machine owns it from `defaultValue`
     // (uncontrolled) — the same honest two-mode contract as the other controls. The
     // machine owns each box's value + roving focus + keyboard + paste-fill + masking +
     // the complete/invalid lifecycle; the element only paints.
@@ -179,15 +184,16 @@ export class LabPinInput extends LabElement {
       mask: this.mask,
       otp: this.otp,
       placeholder: this.placeholder,
-      value: this.hasAttribute('value') ? this.value : undefined,
-      defaultValue: this.defaultValue.length ? this.defaultValue : undefined,
-      disabled: this.disabled,
+      value: this.value ?? undefined,
+      defaultValue: this.resumeValue ?? this.defaultValue,
+      disabled: this.disabled || this.disabledByForm,
       readOnly: this.readonly,
       invalid: this.invalid,
       required: this.required,
       name: this.name || undefined,
       onValueChange: (details: pinInputMachine.ValueChangeDetails) => {
-        this.value = details.value;
+        if (this.restoringForm) return;
+        this.requestUpdate();
         this.dispatchEvent(
           new CustomEvent<pinInputMachine.ValueChangeDetails>('value-change', {
             detail: details,
@@ -197,6 +203,7 @@ export class LabPinInput extends LabElement {
         );
       },
       onValueComplete: (details: pinInputMachine.ValueChangeDetails) => {
+        if (this.restoringForm) return;
         this.dispatchEvent(
           new CustomEvent<pinInputMachine.ValueChangeDetails>('value-complete', {
             detail: details,
@@ -206,6 +213,7 @@ export class LabPinInput extends LabElement {
         );
       },
       onValueInvalid: (details: pinInputMachine.ValueInvalidDetails) => {
+        if (this.restoringForm) return;
         this.dispatchEvent(
           new CustomEvent<pinInputMachine.ValueInvalidDetails>('value-invalid', {
             detail: details,
@@ -217,115 +225,39 @@ export class LabPinInput extends LabElement {
     }));
   }
 
+  override connectedCallback(): void {
+    this.initialValue ??= [...this.defaultValue];
+    const existing = this.shadowRoot?.querySelector<HTMLElement>('[data-lab-field-id]');
+    if (!this.hasUpdated && existing?.dataset.labFieldId)
+      this.fieldId = existing.dataset.labFieldId;
+    super.connectedCallback();
+  }
+
+  override disconnectedCallback(): void {
+    if (this.value === null) this.resumeValue = [...this.machineCtl.api.value];
+    super.disconnectedCallback();
+  }
+
+  protected restoreFormState(state: string | undefined): void {
+    if (this.value === null)
+      this.machineCtl.api.setValue(
+        state === undefined ? (this.initialValue ?? []) : parseChars(state),
+      );
+  }
+
+  /** Accepted state; value is the optional controlled input. */
+  get currentValue(): string[] {
+    if (!this.isConnected) return this.value ?? this.resumeValue ?? this.defaultValue;
+    try {
+      return this.machineCtl.api.value;
+    } catch {
+      return this.value ?? this.defaultValue;
+    }
+  }
+
   static override styles = [
-    fieldStyles,
-    css`
-      /* The control row: a horizontal track of single-character boxes. Here .control is a
-         WRAPPER <div> (not the editable input it is in Input/Textarea), so the shared
-         field-styles' input-oriented surface rules (.control:read-only — which a <div>
-         matches, .control:disabled, .control:hover) must NOT decide its surface. We
-         neutralise the wrapper to a bare transparent flex container (the combobox lesson:
-         the field surface lands on ONE box only — here, on each segment input — never on
-         the wrapper), so the wrapper never paints a second box around the segments. The
-         label/helper/error parts still come from field-styles unchanged (true reuse). */
-      :host .control {
-        box-sizing: border-box;
-        display: inline-flex;
-        align-items: center;
-        gap: var(--_field-gap);
-        width: auto;
-        margin: 0;
-        padding: 0;
-        background: transparent;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-      }
-      :host([disabled]) .control {
-        cursor: not-allowed;
-        opacity: 0.5;
-      }
-
-      /* One segment — a real single-character <input>. THIS is the painted field surface
-         (border + background + focus ring + sentiment), so it reads exactly like
-         <lab-input>. Square by default; centred text. */
-      .segment {
-        box-sizing: border-box;
-        width: ${litVar('--lab-size-control-h-m', '2.5rem')};
-        height: ${litVar('--lab-size-control-h-m', '2.5rem')};
-        margin: 0;
-        padding: 0;
-        font: inherit;
-        font-size: var(--_field-font);
-        letter-spacing: var(--_field-tracking);
-        line-height: var(--_field-line);
-        text-align: center;
-        color: ${litVar('--lab-label-primary')};
-        background-color: ${litVar('--lab-bg-primary')};
-        border: ${litVar('--lab-stroke-hairline')} solid ${litVar('--lab-border-base')};
-        border-radius: var(--_field-radius);
-        transition: border-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
-        appearance: none;
-      }
-      .segment::placeholder {
-        color: ${litVar('--lab-label-tertiary')};
-        opacity: 1;
-      }
-
-      :host([size='s']) .segment {
-        width: ${litVar('--lab-size-control-h-s', '2rem')};
-        height: ${litVar('--lab-size-control-h-s', '2rem')};
-      }
-      :host([size='l']) .segment {
-        width: ${litVar('--lab-size-control-h-l', '3rem')};
-        height: ${litVar('--lab-size-control-h-l', '3rem')};
-      }
-
-      :host(:not([disabled]):not([readonly])) .segment:hover {
-        border-color: ${litVar('--lab-border-strong')};
-      }
-
-      /* Sentiment: the type axis re-points each segment's border. Driven by the reflected
-         host attribute (the styling contract), independent of size. */
-      :host([type='danger']) .segment {
-        border-color: ${litVar('--lab-border-danger')};
-      }
-      :host([type='warning']) .segment {
-        border-color: ${litVar('--lab-border-warning-strong')};
-      }
-      :host([type='success']) .segment {
-        border-color: ${litVar('--lab-border-success-strong')};
-      }
-
-      /* Readonly / disabled surfaces. */
-      :host([readonly]) .segment {
-        background-color: ${litVar('--lab-fill-primary')};
-        border-color: ${litVar('--lab-border-soft')};
-      }
-      .segment:disabled {
-        cursor: not-allowed;
-      }
-
-      /* Focus ring from the focus role — never a removed outline. The segment carries its
-         own border, so the ring lights on the focused box. */
-      .segment:focus-visible {
-        border-color: ${litVar('--lab-border-focus')};
-        outline: ${litVar('--lab-focus-ring-width')} solid ${litVar('--lab-border-focus')};
-        outline-offset: ${litVar('--lab-focus-ring-offset')};
-      }
-      :host([type='danger']) .segment:focus-visible {
-        outline: ${litVar('--lab-focus-ring-width')} solid ${litVar('--lab-border-danger')};
-        outline-offset: ${litVar('--lab-focus-ring-offset')};
-      }
-      :host([type='warning']) .segment:focus-visible {
-        outline: ${litVar('--lab-focus-ring-width')} solid ${litVar('--lab-border-warning-strong')};
-        outline-offset: ${litVar('--lab-focus-ring-offset')};
-      }
-      :host([type='success']) .segment:focus-visible {
-        outline: ${litVar('--lab-focus-ring-width')} solid ${litVar('--lab-border-success-strong')};
-        outline-offset: ${litVar('--lab-focus-ring-offset')};
-      }
-    `,
+    css`:host { display: block; min-inline-size: 0; }`,
+    unsafeCSS(pinInputCss),
   ];
 
   /** The semantic inputs the shared a11y helper resolves the helper/error contract from.
@@ -369,6 +301,7 @@ export class LabPinInput extends LabElement {
       const inputEl = root.querySelector<HTMLInputElement>(`.segment[data-index="${index}"]`);
       if (inputEl) {
         this.machineCtl.spread(inputEl, api.getInputProps({ index }));
+        inputEl.value = api.value[index] ?? '';
         setOrRemove(inputEl, 'aria-required', aria['aria-required']);
         inputEl.setAttribute(
           'aria-label',
@@ -390,6 +323,24 @@ export class LabPinInput extends LabElement {
       setOrRemove(controlEl, 'aria-errormessage', aria['aria-errormessage']);
       controlEl.removeAttribute('aria-required');
     }
+    if (hiddenEl) {
+      hiddenEl.value = api.valueAsString;
+      this.internals?.setFormValue(
+        hiddenEl.disabled ? null : api.valueAsString,
+        JSON.stringify(api.value),
+      );
+      const anchor = root.querySelector<HTMLInputElement>('.segment');
+      if (anchor)
+        this.syncNativeValidity(
+          hiddenEl,
+          this.invalid
+            ? this.error || 'Invalid value.'
+            : this.required && api.value.filter(Boolean).length < this.count
+              ? 'Complete every character.'
+              : '',
+          anchor,
+        );
+    }
   }
 
   override render(): TemplateResult {
@@ -401,31 +352,44 @@ export class LabPinInput extends LabElement {
     // SSR emits this real markup so first paint is meaningful before any JS upgrades it.
     const segments = Array.from({ length: Math.max(0, this.count) }, (_unused, index) => index);
     return html`
-      <div class="field" part="field">
-        <label id=${ids.label} class="label" part="label">
+      <div class="field" data-lab-pin-input data-size=${this.size} data-type=${this.type}
+        ?data-disabled=${this.disabled || this.disabledByForm} ?data-readonly=${this.readonly}
+        ?data-invalid=${this.invalid} ?data-required=${this.required} ?data-mask=${this.mask}
+        ?data-label-hidden=${this.labelHidden} part="field" data-lab-field-id=${this.fieldId}>
+        <label id=${ids.label} for=${`pin-input:${this.fieldId}:0`} class="label lab-field-label" part="label">
           <span class="label-text">${this.label}</span
-          >${this.required ? html`<span class="required-mark" aria-hidden="true"> *</span>` : nothing}
+          >${this.required ? html`<span class="required-mark lab-field-required-mark" aria-hidden="true"> *</span>` : nothing}
         </label>
-        <div class="control" part="control">
+        <div class="control lab-pin-input-control" part="control" role="group" aria-labelledby=${ids.label}>
           ${segments.map(
             (index) =>
               html`<input
-                class="segment"
+                id=${`pin-input:${this.fieldId}:${index}`}
+                class="segment lab-pin-input-segment"
                 part="segment"
                 data-index=${index}
+                ?data-filled=${Boolean(this.currentValue[index])}
                 inputmode=${this.valueType === 'numeric' ? 'numeric' : 'text'}
+                type=${this.mask ? 'password' : this.valueType === 'numeric' ? 'tel' : 'text'}
+                .value=${this.currentValue[index] ?? ''}
+                ?disabled=${this.disabled || this.disabledByForm} ?readonly=${this.readonly}
+                aria-required=${this.required ? 'true' : nothing}
+                aria-label=${`${this.label}, ${this.valueType === 'numeric' ? 'digit' : 'character'} ${index + 1} of ${this.count}`}
+                autocomplete=${this.otp ? 'one-time-code' : 'off'}
               />`,
           )}
-          <input class="hidden-input" part="hidden-input" />
+          <input class="hidden-input" part="hidden-input" hidden name=${this.name || nothing}
+            .value=${this.currentValue.join('')} ?disabled=${this.disabled || this.disabledByForm}
+            ?readonly=${this.readonly} ?required=${this.required} />
         </div>
         ${
           this.helper
-            ? html`<span id=${ids.helper} class="helper" part="helper">${this.helper}</span>`
+            ? html`<span id=${ids.helper} class="helper lab-field-helper" part="helper">${this.helper}</span>`
             : nothing
         }
         ${
           showError
-            ? html`<span id=${ids.error} class="error" part="error" role="alert">${this.error}</span>`
+            ? html`<span id=${ids.error} class="error lab-field-error" part="error" role="alert">${this.error}</span>`
             : nothing
         }
       </div>

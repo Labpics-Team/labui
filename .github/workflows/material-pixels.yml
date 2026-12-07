@@ -11,6 +11,7 @@ on:
       - 'docs/evidence/materials-20261117/render-material-paints.mjs'
       - 'docs/evidence/materials-20261117/verify-scroll-paint.mjs'
       - 'docs/evidence/materials-20261117/verify-surface-shape.mjs'
+      - 'docs/evidence/materials-20261117/verify-overlay-layers.mjs'
       - 'packages/materials/src/**'
       - 'packages/materials/scripts/**'
       - 'packages/materials/package.json'
@@ -30,7 +31,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: material-pixels-${{ github.ref }}
+  group: material-pixels-${{ github.event_name == 'pull_request' && format('pr-run-{0}-{1}', github.run_id, github.run_attempt) || github.ref }}
   cancel-in-progress: true
 
 jobs:

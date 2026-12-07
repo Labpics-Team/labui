@@ -13,7 +13,7 @@ export { mountSurfaceShape } from './engine/contour-surface';
 export type { SurfaceShapeOptions, SurfaceShapeHandle } from './engine/contour-surface';
 export type { MaterialRuntimeOptions } from './engine/runtime';
 export { materialProfile, materialRoles, materialBlendMode } from './profile';
-export type { MaterialBlendMode } from './profile';
+export type { MaterialBlendMode, OverlayKind } from './profile';
 export { materialPaintOver, materialPaintTables, blendChannel } from './material-paints';
 export type { MaterialPaints } from './material-paints';
 export { compileMaterialTheme } from './material-theme';

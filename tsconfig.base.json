@@ -9,7 +9,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
@@ -17,25 +16,33 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "forceConsistentCasingInFileNames": true,
-
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-
     "paths": {
       "@labpics/ui-core": ["./packages/core/src/index.ts"],
       "@labpics/ui-core/ssr": ["./packages/core/src/ssr/index.ts"],
+      "@labpics/ui-core/element-ssr": ["./packages/core/src/ssr/element.ts"],
       "@labpics/ui-core/proof": ["./packages/core/src/proof/lab-proof.ts"],
-      "@labpics/ui-core/*": ["./packages/core/src/components/*/index.ts"],
+      "@labpics/ui-core/*": [
+        "./packages/core/src/components/*/index.ts",
+        "./packages/core/src/components/*.ts",
+        "./packages/core/src/*.ts"
+      ],
       "@labpics/ui-react": ["./packages/react/src/index.ts"],
       "@labpics/ui-react/*": ["./packages/react/src/*.tsx"],
       "@labpics/ui-vue": ["./packages/vue/src/index.ts"],
       "@labpics/ui-vue/ssr": ["./packages/vue/src/ssr.ts"],
       "@labpics/ui-vue/*": ["./packages/vue/src/generated/*.ts"],
       "@labpics/ui-materials": ["./packages/materials/src/index.ts"],
-      "@labpics/ui-materials/css": ["./packages/materials/src/css.d.ts"]
+      "@labpics/ui-materials/css": ["./packages/materials/src/css.d.ts"],
+      "@labpics/ui-shadow": ["./packages/shadow/src/index.ts"],
+      "@labpics/ui-tokens": ["./packages/tokens/src/index.ts"],
+      "@labpics/ui-core/alert-dialog/runtime": [
+        "./packages/core/src/components/alert-dialog/runtime.ts"
+      ]
     }
   }
 }

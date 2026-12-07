@@ -33,7 +33,7 @@ describe('файлы-материалы: закон порядка склейк�
     }
   });
 
-  it('порядок мод в законе — glass, acrylic, solid, degradations, veil', () => {
+  it('порядок мод в законе — glass, acrylic, solid, degradations, veil, overlay', () => {
     expect(MATERIAL_CSS_ORDER).toEqual([
       'base.css',
       'glass.css',
@@ -41,6 +41,7 @@ describe('файлы-материалы: закон порядка склейк�
       'solid.css',
       'degradations.css',
       'veil.css',
+      'overlay.css',
     ]);
   });
 });

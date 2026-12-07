@@ -38,3 +38,25 @@ test('a previous scene cannot satisfy the next display-frame marker', () => {
     );
   }
 });
+
+test('a requested display row remains distinct at each supported screen scale', () => {
+  for (const scale of [1, 2, 3]) {
+    const top = [
+      [201, 23, 55, 255],
+      [12, 144, 236, 255],
+    ];
+    const bottom = [
+      [73, 219, 16, 255],
+      [151, 62, 193, 255],
+    ];
+    const image = frame(nextMarker, scale, 25, top);
+    for (const [index, pixel] of bottom.entries()) {
+      const x = (50 + index * 100) * scale;
+      image.pixels.set(pixel, (80 * scale * image.width + x) * 4);
+    }
+    assert.deepEqual(sampleDisplay(image, [50, 150], nextMarker), top);
+    assert.deepEqual(sampleDisplay(image, [50, 150], nextMarker, 80), bottom);
+    for (const invalid of [-1, 100, Number.NaN])
+      assert.throws(() => sampleDisplay(image, [50], nextMarker, invalid), /within the display/);
+  }
+});

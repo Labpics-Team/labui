@@ -1,0 +1,40 @@
+{
+  "communityUrl": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
+  "observed": "2026-11-28",
+  "method": "Read-only Figma Plugin API: existing Left-content components; no design mutations",
+  "componentSet": "6045:8082",
+  "variants": [
+    {
+      "id": "6044:2097",
+      "name": "State=Default, Size=Small, Show Left-icon=true",
+      "width": 32,
+      "height": 36,
+      "paddingLeft": 12,
+      "paddingRight": 4,
+      "icon": { "id": "6044:1624", "name": "search", "x": 12, "y": 10, "width": 16, "height": 16 }
+    },
+    {
+      "id": "6044:2094",
+      "name": "State=Default, Size=Medium, Show Left-icon=true",
+      "width": 32,
+      "height": 48,
+      "paddingLeft": 12,
+      "paddingRight": 4,
+      "icon": { "id": "6044:1622", "name": "search", "x": 12, "y": 16, "width": 16, "height": 16 }
+    },
+    {
+      "id": "6044:2085",
+      "name": "State=Default, Size=Large, Show Left-icon=true",
+      "width": 32,
+      "height": 56,
+      "paddingLeft": 12,
+      "paddingRight": 4,
+      "icon": { "id": "6044:1620", "name": "search", "x": 12, "y": 20, "width": 16, "height": 16 }
+    }
+  ],
+  "emptyVariants": [
+    { "id": "6044:2115", "size": "Small", "width": 16, "height": 36 },
+    { "id": "6044:2109", "size": "Medium", "width": 16, "height": 48 },
+    { "id": "6044:2103", "size": "Large", "width": 16, "height": 56 }
+  ]
+}

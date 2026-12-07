@@ -15,7 +15,7 @@ test('public docs never link browser fixtures', async () => {
 test('docs do not depend on the Lab Colors runtime engine', async () => {
   const pkg = JSON.parse(await read(app, 'package.json'));
   assert.equal(pkg.dependencies?.['@labpics/colors'], undefined);
-  assert.equal(pkg.dependencies?.['@labui/colors'], 'workspace:*');
+  assert.equal(pkg.dependencies?.['@labpics/ui-colors'], 'workspace:*');
 });
 
 test('retired live color-engine harness cannot re-enter the build graph', async () => {

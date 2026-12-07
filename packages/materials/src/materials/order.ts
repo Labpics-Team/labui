@@ -6,4 +6,5 @@ export const MATERIAL_CSS_ORDER = [
   'solid.css',
   'degradations.css',
   'veil.css',
+  'overlay.css',
 ] as const;

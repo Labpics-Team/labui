@@ -33,9 +33,15 @@ import {
   fieldErrorIsActive,
   fieldPartIds,
 } from '@labpics/ui-core';
-import type { MachineModule, SchemaOf } from '@labpics/ui-core';
+import {
+  type MachineModule,
+  type SchemaOf,
+  numberInputValidationMessage,
+  rendererOwnedForm,
+} from '@labpics/ui-core';
 import * as numberInputMachine from '@zag-js/number-input';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
+import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import './number-input.css';
 
@@ -44,7 +50,8 @@ export type { LabFieldSize as LabNumberInputSize, LabFieldType as LabNumberInput
 type NumberInputSchema = SchemaOf<numberInputMachine.Service>;
 type NumberInputApi = numberInputMachine.Api;
 
-const numberInputModule: MachineModule<NumberInputSchema, NumberInputApi> = numberInputMachine;
+const numberInputModule: MachineModule<NumberInputSchema, NumberInputApi> =
+  rendererOwnedForm(numberInputMachine);
 
 export interface NumberInputProps {
   /** Sentiment of the field. */
@@ -83,6 +90,8 @@ export interface NumberInputProps {
   invalid?: boolean;
   /** Native form field name. */
   name?: string;
+  /** Associate with a form outside this component subtree. */
+  form?: string;
   /** Fires when the machine changes the value (machine is source of truth). */
   onValueChange?: (value: string, valueAsNumber: number) => void;
 }
@@ -106,8 +115,14 @@ export function NumberInput({
   required = false,
   invalid = false,
   name,
+  form,
   onValueChange,
 }: NumberInputProps): ReactNode {
+  const nativeInput = useRef<HTMLInputElement>(null);
+  const resettingForm = useRef(false);
+  const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
+  const [, refreshForm] = useState(0);
+  const initialValue = useRef(defaultValue ?? '');
   const baseId = useId();
   const ids = fieldPartIds(baseId);
   const hasHelper = helper != null && helper !== '';
@@ -125,15 +140,50 @@ export function NumberInput({
     min,
     max,
     step,
-    disabled,
+    disabled: disabled || fieldsetDisabled,
     readOnly,
     invalid,
     required,
     name,
+    form,
     allowMouseWheel,
-    onValueChange: onValueChange
-      ? (details) => onValueChange(details.value, details.valueAsNumber)
-      : undefined,
+    onValueChange: (details) => {
+      if (!resettingForm.current) onValueChange?.(details.value, details.valueAsNumber);
+      refreshForm((revision) => revision + 1);
+    },
+  });
+
+  useNativeForm(
+    nativeInput,
+    () => {
+      resettingForm.current = true;
+      try {
+        if (value === undefined) {
+          if (initialValue.current === '') api.clearValue();
+          else api.setValue(Number(initialValue.current));
+        }
+      } finally {
+        queueMicrotask(() =>
+          queueMicrotask(() => {
+            resettingForm.current = false;
+          }),
+        );
+      }
+      refreshForm((revision) => revision + 1);
+    },
+    setFieldsetDisabled,
+  );
+  useClientLayoutEffect(() => {
+    const native = nativeInput.current;
+    if (!native) return;
+    native.value = api.value;
+    native.setCustomValidity(
+      invalid
+        ? typeof error === 'string' && error
+          ? error
+          : 'Invalid value.'
+        : numberInputValidationMessage(api.value, api.valueAsNumber, min, max),
+    );
   });
 
   return (
@@ -145,7 +195,7 @@ export function NumberInput({
       data-size={size}
       data-label-hidden={labelHidden || undefined}
       data-readonly={readOnly || undefined}
-      data-disabled={disabled || undefined}
+      data-disabled={disabled || fieldsetDisabled || undefined}
       data-required={required || undefined}
       data-invalid={invalid || undefined}
     >
@@ -160,6 +210,7 @@ export function NumberInput({
       </label>
       <div {...api.getControlProps()} className="lab-field-control">
         <input
+          ref={nativeInput}
           {...api.getInputProps()}
           {...fieldControlAriaProps(fieldAria)}
           className="lab-number-input-input"

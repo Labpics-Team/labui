@@ -15,7 +15,7 @@ import { attach as attachPaint } from './paint';
 import { attach as attachVeil, supportsBackdropBlur } from './veil';
 
 const SURFACE = '.lab-material';
-const VEIL = '[data-veil]';
+const VEIL = '[data-veil],[data-overlay="ghost"]';
 const MODE_ATTR = 'data-lab-material-mode';
 const THEME_ATTR = 'data-lab-material-theme';
 const paintRefs = new WeakMap<HTMLElement, number>();
@@ -278,6 +278,7 @@ export function mountMaterialRuntime(
     'class',
     'style',
     'data-veil',
+    'data-overlay',
     'data-veil-profile',
     'data-veil-paint',
     'slot',

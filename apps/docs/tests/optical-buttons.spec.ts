@@ -197,6 +197,7 @@ test('shared styles: loading another React entry preserves component overrides',
       const indicator = element.querySelector('.lab-select-indicator')?.getBoundingClientRect();
       return {
         width: rect.width,
+        height: rect.height,
         minWidth: style.minInlineSize,
         inset: style.paddingInlineEnd,
         border: style.getPropertyValue('--_lab-optical-border'),
@@ -204,7 +205,8 @@ test('shared styles: loading another React entry preserves component overrides',
       };
     });
   const before = await measure();
-  expect(before.width).toBeGreaterThanOrEqual(192);
+  expect(before.height).toBe(48);
+  expect(before.width).toBeGreaterThanOrEqual(before.height);
   await page.getByTestId('load-component').click();
   await expect(page.getByTestId('import-order').getByText('Подключён')).toBeVisible();
   expect(await measure()).toEqual(before);

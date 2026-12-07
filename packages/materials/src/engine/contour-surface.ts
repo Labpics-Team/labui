@@ -14,11 +14,18 @@ function authorSmoothing(css: CSSStyleDeclaration): number {
 
 export interface SurfaceShapeOptions {
   readonly smoothing: number;
+  readonly strokeAlignment?: 'inside' | 'center';
 }
 export interface SurfaceShapeHandle {
   refresh(): void;
   destroy(): void;
 }
+
+interface SharedContour {
+  readonly leases: Map<symbol, SurfaceShapeOptions | undefined>;
+  readonly handle: SurfaceShapeHandle;
+}
+const contours = new WeakMap<HTMLElement, SharedContour>();
 
 /** Explicit component lifecycle port. Image/rim children may consume
  * --lab-contour-clip; --lab-material-shadow supplies the complete CSS stack.
@@ -66,6 +73,47 @@ function shadows(css: string): Shadow[] {
 }
 
 export function attach(el: HTMLElement, options?: SurfaceShapeOptions): EngineHandle {
+  const lease = Symbol();
+  let shared = contours.get(el);
+  if (!shared) {
+    const leases = new Map([[lease, options]]);
+    const handle = createContour(el, () => {
+      // A component's explicit geometry is authoritative; a surrounding app
+      // runtime acquires the same contour without replacing that geometry.
+      let authored: SurfaceShapeOptions | undefined;
+      for (const value of leases.values()) if (value) authored = value;
+      return authored;
+    });
+    shared = { leases, handle };
+    contours.set(el, shared);
+  } else {
+    shared.leases.set(lease, options);
+    shared.handle.refresh();
+  }
+  const instance = shared;
+  let released = false;
+  return {
+    refresh() {
+      if (!released) instance.handle.refresh();
+    },
+    destroy() {
+      if (released) return;
+      released = true;
+      instance.leases.delete(lease);
+      if (instance.leases.size) instance.handle.refresh();
+      else {
+        instance.handle.destroy();
+        contours.delete(el);
+      }
+    },
+  };
+}
+
+/** One paint/observer instance shared by explicit component and app-runtime leases. */
+function createContour(
+  el: HTMLElement,
+  readOptions: () => SurfaceShapeOptions | undefined,
+): SurfaceShapeHandle {
   let clear: (() => void) | undefined;
   let refreshShape: (() => void) | undefined;
   let observer: ResizeObserver | undefined;
@@ -74,6 +122,7 @@ export function attach(el: HTMLElement, options?: SurfaceShapeOptions): EngineHa
   const refresh = (): void => {
     if (disposed) return;
     const css = getComputedStyle(el);
+    const options = readOptions();
     const smoothing = options?.smoothing ?? authorSmoothing(css);
     if (!(smoothing > 0)) {
       clear?.();
@@ -169,7 +218,6 @@ export function attach(el: HTMLElement, options?: SurfaceShapeOptions): EngineHa
     const strokeSvg = el.ownerDocument.createElementNS(NS, 'svg');
     const strokePath = el.ownerDocument.createElementNS(NS, 'path');
     strokePath.setAttribute('fill', 'none');
-    strokePath.setAttribute('clip-path', `url(#${id})`);
     strokeSvg.append(strokePath);
     strokeBox.append(strokeSvg);
     let strokePlacement: EngineHandle | undefined;
@@ -185,6 +233,7 @@ export function attach(el: HTMLElement, options?: SurfaceShapeOptions): EngineHa
       suppressShadow();
       placement.refresh?.();
       const cs = getComputedStyle(el);
+      const options = readOptions();
       const box = readBorderBox(el, cs);
       const w = Math.max(1, box.width);
       const h = Math.max(1, box.height);
@@ -220,11 +269,19 @@ export function attach(el: HTMLElement, options?: SurfaceShapeOptions): EngineHa
           item.drawing.setAttribute('d', contour.path);
         }
       }
-      const stroke = `${decoration.borderTopWidth}|${decoration.borderTopColor}`;
+      const centered = options?.strokeAlignment === 'center';
+      const stroke = `${decoration.borderTopWidth}|${decoration.borderTopColor}|${centered}`;
       if (stroke !== strokeKey) {
         strokeKey = stroke;
         const width = Number.parseFloat(decoration.borderTopWidth) || 0;
-        strokePath.setAttribute('stroke-width', String(width * 2));
+        strokePath.setAttribute('stroke-width', String(width * (centered ? 1 : 2)));
+        if (centered) {
+          strokeSvg.style.overflow = 'visible';
+          strokePath.removeAttribute('clip-path');
+        } else {
+          strokeSvg.style.removeProperty('overflow');
+          strokePath.setAttribute('clip-path', `url(#${id})`);
+        }
         strokePath.setAttribute('stroke', decoration.borderTopColor);
         if (width > 0 && !strokePlacement) strokePlacement = placePaintCapture(el, strokeBox, 2);
         if (!width && strokePlacement) {

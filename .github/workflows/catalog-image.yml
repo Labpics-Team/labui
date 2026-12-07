@@ -1,0 +1,84 @@
+name: Publish component catalog
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ fromJSON(github.event.repository.visibility == 'public' && '["ubuntu-latest"]' || vars.CI_RUNNER || '') }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install the recorded dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the catalog and its SDK dependencies
+        run: pnpm build
+
+      - name: Build and check the serving image
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-catalog:${GITHUB_SHA}"
+          docker build --network=none --build-arg "SOURCE_REVISION=$GITHUB_SHA" \
+            --tag "$image" apps/docs
+          container=$(docker run --detach --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges --memory=128m \
+            --publish 127.0.0.1::8080 "$image")
+          trap 'docker rm --force "$container" >/dev/null 2>&1 || true' EXIT
+          port=$(docker port "$container" 8080/tcp | cut -d: -f2)
+          node scripts/catalog/check-deployment.mjs "http://127.0.0.1:$port" "$GITHUB_SHA"
+          echo "reference=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the checked image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ steps.image.outputs.reference }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$RUNNER_TEMP/catalog-docker-auth"
+          mkdir -p "$DOCKER_CONFIG"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          [[ "$digest" =~ @sha256:[0-9a-f]{64}$ ]]
+          {
+            echo '## Component catalog image'
+            echo
+            echo "Source: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+            echo
+            echo 'Deploy this immutable reference through the Labpics Infra PR:'
+            echo
+            echo "\`$digest\`"
+            echo
+            echo 'Public route: https://ui.lab.pics/components.html'
+          } >> "$GITHUB_STEP_SUMMARY"

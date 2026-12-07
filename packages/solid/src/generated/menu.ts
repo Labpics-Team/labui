@@ -5,24 +5,26 @@
  * Регенерация: pnpm --filter @labpics/adapter-codegen generate.
  * Правки вносить в генератор/манифест, иначе перегенерация их сотрёт.
  */
+import { type LabSolidComponent, createLabComponent } from '../runtime/create-lab-component.js';
 import '@labpics/ui-core/menu';
 import type { LabMenu } from '@labpics/ui-core/menu';
-import { type LabSolidComponent, createLabComponent } from '../runtime/create-lab-component.js';
 
 /** Пропы <lab-menu>, взятые прямо из класса ядра (LabMenu). */
-export type MenuProps = Pick<LabMenu, 'size' | 'placement' | 'disabled' | 'label' | 'items'>;
+export type MenuProps = Pick<LabMenu, 'items' | 'label' | 'size' | 'placement' | 'disabled' | 'open' | 'defaultOpen'>;
 
 /** <Menu> — тонкая Solid-обёртка над <lab-menu>. */
-export const Menu: LabSolidComponent<MenuProps, 'open-change' | 'select'> = createLabComponent<
+export const Menu: LabSolidComponent<MenuProps, 'checked-change' | 'open-change' | 'select'> = createLabComponent<
   MenuProps,
-  'open-change' | 'select'
+  'checked-change' | 'open-change' | 'select'
 >('lab-menu', {
   specs: [
+    { name: 'items', attr: 'items', kind: 'prop' },
+    { name: 'label', attr: 'label', kind: 'string' },
     { name: 'size', attr: 'size', kind: 'string' },
     { name: 'placement', attr: 'placement', kind: 'string' },
     { name: 'disabled', attr: 'disabled', kind: 'boolean' },
-    { name: 'label', attr: 'label', kind: 'string' },
-    { name: 'items', attr: 'items', kind: 'prop' },
+    { name: 'open', attr: 'open', kind: 'prop' },
+    { name: 'defaultOpen', attr: 'default-open', kind: 'boolean' },
   ],
-  events: ['open-change', 'select'],
+  events: ['checked-change', 'open-change', 'select'],
 });

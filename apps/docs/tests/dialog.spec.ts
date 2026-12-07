@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { overlayFocus } from './overlay-focus';
 
 /**
  * Dialog suite — the first TRUE modal overlay, verified on BOTH renderers.
@@ -12,9 +13,9 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
  *   4. aria wiring — aria-labelledby → heading id, aria-describedby → description id.
  *   5. Escape dismiss + focus restore — Escape closes and focus returns to the trigger.
  *   6. Outside-click dismiss — clicking the scrim closes a modal dialog.
- *   7. Scroll-lock — body overflow:hidden while a modal dialog is open.
+ *   7. Scroll-lock — document overflow:hidden while a modal dialog is open.
  *   8. REAL focus trap — Tab cycles WITHIN the dialog and the SLOTTED body focusables
- *      ARE reachable/trapped (the dialog portals + relocates its body, unlike popover).
+ *      ARE reachable/trapped (native modality includes the composed slot tree).
  *   9. Visual parity — Lit and React resolve the SAME panel colour when open.
  *
  * Determinism: every dismiss is gated on the machine having moved focus INTO the dialog
@@ -22,17 +23,17 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
  * there is no open→dismiss race and no arbitrary sleep.
  */
 
-const PORTAL = (testid: string) => `[data-portal-for="${testid}"]`;
+const HOST = (testid: string) => `[data-testid="${testid}"]`;
 
 function litHost(page: Page, testid: string): Locator {
   return page.getByTestId(testid);
 }
-/** The Lit floating content lives in the portal's shadow root (in document.body). */
+/** The semantic dialog is in the host shadow root and enters the top layer. */
 function litContent(page: Page, testid: string): Locator {
-  return page.locator(PORTAL(testid)).locator('.content');
+  return page.locator(HOST(testid)).locator('dialog');
 }
 function litBackdrop(page: Page, testid: string): Locator {
-  return page.locator(PORTAL(testid)).locator('.backdrop');
+  return page.locator(HOST(testid)).locator('.backdrop');
 }
 function litTrigger(page: Page, testid: string): Locator {
   return litHost(page, testid).locator('.trigger');
@@ -44,30 +45,32 @@ function reactTrigger(page: Page, testid: string): Locator {
   return reactWrap(page, testid).locator('.lab-dialog-trigger');
 }
 function reactOpenContent(page: Page): Locator {
-  return page.locator('.lab-dialog-content[data-state="open"]');
+  return page.locator('dialog.lab-native-dialog[data-scope="dialog"][data-state="open"]');
 }
 
 const bg = (el: HTMLElement) => getComputedStyle(el).backgroundColor;
 
 /**
- * Wait until the machine's focus management has moved focus INTO the open dialog. Zag
- * attaches its document-level Escape / outside-click listeners as part of the same open
- * effects, so once focus is inside the panel those dismissers are live — the honest gate
- * that removes the open→dismiss race (no arbitrary sleep). The Lit content lives in the
- * portal host's shadow root; its activeElement sits inside .content.
+ * Wait until native dialog focus has entered its composed tree, including the
+ * caller-owned slotted controls, before exercising dismissal.
  */
 async function litFocusInDialog(page: Page, testid: string): Promise<void> {
   await expect
     .poll(() =>
       page
-        .locator(PORTAL(testid))
-        .evaluate((host) => host.shadowRoot?.activeElement?.closest('.content') != null),
+        .locator(HOST(testid))
+        .evaluate(overlayFocus)
+        .then((focus) => focus.inside),
     )
     .toBe(true);
 }
 async function reactFocusInDialog(page: Page): Promise<void> {
   await expect
-    .poll(() => page.evaluate(() => document.activeElement?.closest('.lab-dialog-content') != null))
+    .poll(() =>
+      page.evaluate(
+        () => document.activeElement?.closest('dialog.lab-native-dialog[open]') != null,
+      ),
+    )
     .toBe(true);
 }
 
@@ -141,7 +144,7 @@ test('aria-modal: present + true on the open modal dialog (both renderers)', asy
 test('aria: trigger advertises the dialog, and labelledby/describedby resolve to real nodes', async ({
   page,
 }) => {
-  // Lit — trigger in the element shadow root, content/heading/description in the portal.
+  // Lit — the native dialog includes the caller-owned slotted content.
   await litTrigger(page, 'lit-dialog').click();
   await expect(litContent(page, 'lit-dialog')).toBeVisible();
 
@@ -153,9 +156,9 @@ test('aria: trigger advertises the dialog, and labelledby/describedby resolve to
       controls: trigger?.getAttribute('aria-controls') ?? null,
     };
   });
-  const contentWiring = await page.locator(PORTAL('lit-dialog')).evaluate((host) => {
+  const contentWiring = await page.locator(HOST('lit-dialog')).evaluate((host) => {
     const sr = host.shadowRoot;
-    const content = sr?.querySelector('.content');
+    const content = sr?.querySelector('dialog');
     const heading = sr?.querySelector('.heading');
     const description = sr?.querySelector('.description');
     return {
@@ -181,7 +184,7 @@ test('aria: trigger advertises the dialog, and labelledby/describedby resolve to
   // Close the Lit modal before the React renderer (its scrim would block the click).
   await closeLitModal(page, 'lit-dialog');
 
-  // React — content portalled to <body>.
+  // React — content in the native top layer and original DOM scope.
   await reactTrigger(page, 'react-dialog').click();
   await expect(reactOpenContent(page)).toBeVisible();
   const reactWiring = await reactOpenContent(page).evaluate((content) => {
@@ -232,34 +235,28 @@ test('dismiss: clicking the scrim (outside) closes a modal dialog', async ({ pag
   await expect(litContent(page, 'lit-dialog')).toBeHidden();
 });
 
-test('scroll-lock: a modal dialog locks body scroll while open (machine)', async ({ page }) => {
-  const overflowBefore = await page.evaluate(() => getComputedStyle(document.body).overflow);
+test('scroll-lock: a modal dialog locks document scroll while open', async ({ page }) => {
+  const overflowBefore = await page.evaluate(
+    () => getComputedStyle(document.documentElement).overflow,
+  );
   expect(overflowBefore).not.toBe('hidden');
 
   await litTrigger(page, 'lit-dialog').click();
   await expect(litContent(page, 'lit-dialog')).toBeVisible();
-  // @zag-js/remove-scroll sets body { overflow: hidden } for the modal lifetime.
+  // Native dialog runtime owns the document scroll lock.
   await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
     .toBe('hidden');
 
   await litFocusInDialog(page, 'lit-dialog');
   await page.keyboard.press('Escape');
   await expect(litContent(page, 'lit-dialog')).toBeHidden();
   await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
     .not.toBe('hidden');
 });
 
-/**
- * REAL focus trap — the dialog's defining contract, and the inverse of the popover
- * caveat. The dialog portals its floating layer to <body> and RELOCATES the projected
- * slot="content" body into it, so the slotted focusables (a link + an Action button)
- * physically live inside the content subtree Zag's trap walks. Tabbing must therefore:
- *   - keep focus INSIDE the dialog the whole cycle (never escape to the trigger/body);
- *   - actually LAND on the slotted Action button (proof the body is trapped, not just
- *     the shadow-rendered close button as in the popover).
- */
+/** Native modal focus follows the composed tree, including consumer-owned slots. */
 test('focus-trap: Tab stays inside the dialog AND reaches the slotted body (Lit, real trap)', async ({
   page,
 }) => {
@@ -269,15 +266,10 @@ test('focus-trap: Tab stays inside the dialog AND reaches the slotted body (Lit,
 
   let reachedSlottedAction = false;
   // Cycle Tab enough to traverse close + link + action; focus must remain in .content,
-  // and at some point land on the relocated, slotted Action button.
+  // and at some point land on the original slotted Action button.
   for (let i = 0; i < 8; i++) {
-    const probe = await page.locator(PORTAL('lit-dialog')).evaluate((host) => {
-      const active = host.shadowRoot?.activeElement as HTMLElement | null | undefined;
-      return {
-        inContent: active?.closest('.content') != null,
-        onAction: active?.getAttribute('data-testid') === 'lit-dialog-action',
-      };
-    });
+    const focus = await page.locator(HOST('lit-dialog')).evaluate(overlayFocus);
+    const probe = { inContent: focus.inside, onAction: focus.onAction === 'lit-dialog-action' };
     expect(probe.inContent, `Tab #${i}: focus stays inside the dialog`).toBe(true);
     if (probe.onAction) reachedSlottedAction = true;
     await page.keyboard.press('Tab');
@@ -297,7 +289,9 @@ test('focus-trap: Tab stays inside the dialog AND reaches the slotted body (Reac
     const probe = await page.evaluate(() => {
       const active = document.activeElement as HTMLElement | null;
       return {
-        inContent: active?.closest('.lab-dialog-content') != null,
+        inContent:
+          active?.closest('dialog.lab-native-dialog[open]') != null ||
+          (active === document.body && !!document.querySelector('dialog.lab-native-dialog:modal')),
         onAction: active?.getAttribute('data-testid') === 'react-dialog-action',
       };
     });
@@ -311,14 +305,14 @@ test('focus-trap: Tab stays inside the dialog AND reaches the slotted body (Reac
 test('visual parity: Lit and React resolve the same panel colour when open', async ({ page }) => {
   await litTrigger(page, 'lit-dialog').click();
   await expect(litContent(page, 'lit-dialog')).toBeVisible();
-  const litPanelBg = await litContent(page, 'lit-dialog').evaluate(bg);
+  const litPanelBg = await litHost(page, 'lit-dialog').locator('.content').evaluate(bg);
 
   // Close the Lit modal before the React renderer (its scrim would block the click).
   await closeLitModal(page, 'lit-dialog');
 
   await reactTrigger(page, 'react-dialog').click();
   await expect(reactOpenContent(page)).toBeVisible();
-  const reactPanelBg = await reactOpenContent(page).evaluate(bg);
+  const reactPanelBg = await reactOpenContent(page).locator('.lab-dialog-content').evaluate(bg);
 
   expect(reactPanelBg, 'dialog panel background parity').toBe(litPanelBg);
 });

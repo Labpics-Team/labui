@@ -1,0 +1,285 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { basename } from 'node:path';
+import { type Page, expect, test } from '@playwright/test';
+
+// These tests serve the production output. An obsolete HTML/entry graph points
+// at absent files; the next document response serves the current build. No
+// synthetic error events or development-server module semantics are involved.
+const dist = new URL('../dist/', import.meta.url);
+let html: string;
+let entry: string;
+let helper: string;
+let stylesheet: string;
+let entrySource: string;
+let doc: string;
+
+test.beforeAll(() => {
+  // Collection (--list, clean checkout) precedes the production webServer build.
+  html = readFileSync(new URL('components.html', dist), 'utf8');
+  const entryPath = html.match(/<script\b[^>]*\bsrc="([^"]+)"/)?.[1];
+  const helperPath = html.match(/href="([^"]*preload-helper-[^"]+\.js)"/)?.[1];
+  const cssPath = html.match(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/)?.[1];
+  if (!entryPath || !helperPath || !cssPath)
+    throw new Error('Missing production catalog resources');
+  entry = entryPath;
+  helper = helperPath;
+  stylesheet = cssPath;
+  entrySource = readFileSync(new URL(entry, dist), 'utf8');
+  const docPath = entrySource.match(/["'](?:\.\/)?(proof\.doc-[^"']+\.js)["']/)?.[1];
+  if (!docPath) throw new Error('Missing production lazy documentation import');
+  doc = docPath;
+});
+
+const address = '/components.html?component=proof&source=a%2Fb&filter=one&filter=two#states';
+const obsoleteEntry = 'components-obsolete.js';
+const missing = {
+  entry: obsoleteEntry,
+  dependency: 'preload-helper-obsolete.js',
+  modulepreload: 'preload-hint-obsolete.js',
+  css: 'components-obsolete.css',
+  lazy: 'proof.doc-obsolete.js',
+};
+
+async function serveSkew(
+  page: Page,
+  kind: keyof typeof missing,
+  options: { permanent?: boolean; holdFailure?: Promise<void>; extraModule?: boolean } = {},
+) {
+  let documents = 0;
+  let current = false;
+  let staleHtml = html.replaceAll(basename(entry), obsoleteEntry);
+  let staleEntry = entrySource;
+  if (kind === 'dependency') {
+    staleHtml = staleHtml.replaceAll(basename(helper), missing.dependency);
+    staleEntry = staleEntry.replaceAll(basename(helper), missing.dependency);
+  } else if (kind === 'modulepreload') {
+    staleHtml = staleHtml.replaceAll(basename(helper), missing.modulepreload);
+  } else if (kind === 'css') {
+    staleHtml = staleHtml.replaceAll(basename(stylesheet), missing.css);
+  } else if (kind === 'lazy') {
+    staleEntry = staleEntry.replaceAll(doc, missing.lazy);
+  }
+  if (options.extraModule) {
+    staleHtml = staleHtml.replace(
+      '</head>',
+      '<script type="module" src="./assets/held-module.js"></script></head>',
+    );
+  }
+  await page.route('**/components.html*', async (route) => {
+    documents++;
+    await route.fulfill({
+      contentType: 'text/html',
+      headers: { 'Cache-Control': 'no-store' },
+      body: current || (!options.permanent && documents > 1) ? html : staleHtml,
+    });
+  });
+  await page.route('**/assets/*', async (route) => {
+    const name = basename(new URL(route.request().url()).pathname);
+    if (name === missing[kind]) {
+      await options.holdFailure;
+      await route.fulfill({ status: 404, headers: { 'Cache-Control': 'no-store' }, body: '' });
+    } else if (name === obsoleteEntry) {
+      await route.fulfill({ contentType: 'text/javascript', body: staleEntry });
+    } else await route.continue();
+  });
+  return {
+    get documents() {
+      return documents;
+    },
+    useCurrent() {
+      current = true;
+    },
+  };
+}
+
+async function expectReady(page: Page) {
+  await expect(page.locator('#doc-title')).toContainText('lab-proof');
+  await expect(page.locator('.live-stage lab-proof button')).toBeVisible();
+  await expect(page.locator('#document-recovery')).toBeHidden();
+  await page.waitForLoadState('networkidle');
+}
+
+test('one early inline recovery is present in every public production document', () => {
+  for (const name of readdirSync(dist).filter((name) => name.endsWith('.html'))) {
+    const document = readFileSync(new URL(name, dist), 'utf8');
+    expect(document.match(/const marker = '__labuiDocumentRecovery'/g), name).toHaveLength(1);
+    expect(document.indexOf('const marker'), name).toBeLessThan(document.indexOf('<link'));
+    // The complete declaration must occur within the first 1024 bytes.
+    expect(Buffer.from(document).subarray(0, 1024).toString('utf8'), name).toMatch(
+      /<meta\b[^>]*\bcharset\s*=\s*["']utf-8["'][^>]*>/i,
+    );
+  }
+  const fixture = readFileSync(new URL('_fixtures/proof.html', dist), 'utf8');
+  expect(fixture).not.toContain('__labuiDocumentRecovery');
+});
+
+for (const kind of ['entry', 'dependency', 'modulepreload', 'css'] as const) {
+  test(`${kind} 404 obtains fresh HTML once and renders the selected component`, async ({
+    page,
+  }) => {
+    const skew = await serveSkew(page, kind);
+    await page.goto(address, { waitUntil: 'commit' });
+    await expectReady(page);
+    expect(skew.documents).toBe(2);
+    expect(
+      new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash,
+    ).toBe(address);
+  });
+}
+
+test('a delayed old lazy chunk recovers after deployment through real Vite loading', async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const skew = await serveSkew(page, 'lazy', { holdFailure: held });
+  const requested = page.waitForRequest(`**/${missing.lazy}`);
+  await page.goto(address, { waitUntil: 'commit' });
+  await requested;
+  await expect(page.getByRole('status')).toContainText('Загрузка');
+  skew.useCurrent();
+  release();
+  await expectReady(page);
+  expect(skew.documents).toBe(2);
+});
+
+test('persistent 404 stops, remains usable without CSS, and manual retry reloads the same hash', async ({
+  page,
+}) => {
+  const skew = await serveSkew(page, 'entry', { permanent: true });
+  await page.route('**/*.css', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(address, { waitUntil: 'commit' });
+  const retry = page.getByRole('button', { name: 'Повторить загрузку' });
+  await expect(retry).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(skew.documents).toBe(2);
+  await page.screenshot({ path: test.info().outputPath('recovery-mobile.png') });
+  await retry.click();
+  await expect(retry).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(skew.documents).toBe(3);
+  expect(new URL(page.url()).hash).toBe('#states');
+  skew.useCurrent();
+  await page.unroute('**/*.css');
+  await retry.click();
+  await expectReady(page);
+  expect(skew.documents).toBe(4);
+});
+
+test('manual retry works while an unrelated module still blocks DOMContentLoaded', async ({
+  page,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const skew = await serveSkew(page, 'entry', { permanent: true, extraModule: true });
+  await page.route('**/held-module.js', async (route) => {
+    await held;
+    await route.fulfill({ contentType: 'text/javascript', body: '' }).catch(() => {});
+  });
+  try {
+    await page.goto(address, { waitUntil: 'commit' });
+    const retry = page.getByRole('button', { name: 'Повторить загрузку' });
+    await expect(retry).toBeVisible();
+    expect(skew.documents).toBe(2);
+    expect(await page.evaluate(() => document.readyState)).toBe('interactive');
+    skew.useCurrent();
+    await retry.click();
+    await expectReady(page);
+    expect(skew.documents).toBe(3);
+  } finally {
+    release();
+  }
+});
+
+test('entry runtime exceptions remain observable and do not reload', async ({ page }) => {
+  const skew = await serveSkew(page, 'entry');
+  await page.route(`**/${obsoleteEntry}`, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `throw new TypeError('Failed to fetch dynamically imported module: runtime example');\n${entrySource}`,
+    }),
+  );
+  const error = page.waitForEvent('pageerror');
+  await page.goto(address, { waitUntil: 'commit' });
+  expect((await error).message).toContain('runtime example');
+  await page.waitForLoadState('networkidle');
+  expect(skew.documents).toBe(1);
+  await expect(page.locator('#document-recovery')).toBeHidden();
+});
+
+test('Vite evaluation TypeError with a network-like message does not authorize reload', async ({
+  page,
+}) => {
+  const skew = await serveSkew(page, 'lazy');
+  let preloadErrors = 0;
+  await page.exposeFunction('recordPreloadError', () => preloadErrors++);
+  await page.addInitScript(() => {
+    window.addEventListener('vite:preloadError', () => {
+      void (window as unknown as { recordPreloadError(): Promise<void> }).recordPreloadError();
+    });
+  });
+  await page.route(`**/${missing.lazy}`, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "throw new TypeError('Failed to fetch dynamically imported module: runtime example');",
+    }),
+  );
+  await page.goto(address, { waitUntil: 'commit' });
+  await expect(page.locator('#document-recovery')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(preloadErrors).toBe(1);
+  expect(skew.documents).toBe(1);
+  expect(await page.evaluate(() => history.state)).toBeNull();
+  // The component's own error action must also perform a document request,
+  // rather than navigating to the same fragment and leaving the error intact.
+  skew.useCurrent();
+  await page.getByRole('button', { name: 'Повторить', exact: true }).click();
+  await expectReady(page);
+  expect(skew.documents).toBe(2);
+  expect(new URL(page.url()).hash).toBe('#states');
+});
+
+test('storage denial keeps the URL and other history state through a bounded retry', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (history.state === null) history.replaceState({ foreign: { scroll: 37 } }, '');
+    Object.defineProperty(window, 'sessionStorage', {
+      get() {
+        throw new DOMException('Storage denied', 'SecurityError');
+      },
+    });
+  });
+  const skew = await serveSkew(page, 'entry');
+  await page.goto(address, { waitUntil: 'commit' });
+  await expectReady(page);
+  expect(skew.documents).toBe(2);
+  expect(await page.evaluate(() => history.state)).toMatchObject({ foreign: { scroll: 37 } });
+  expect(new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash).toBe(
+    address,
+  );
+});
+
+for (const mode of ['throws', 'readback', 'primitive'] as const) {
+  test(`unavailable history persistence (${mode}) offers only a manual retry`, async ({ page }) => {
+    await page.addInitScript((failure) => {
+      if (failure === 'primitive') history.replaceState('foreign-state', '');
+      else
+        history.replaceState = () => {
+          if (failure === 'throws') throw new DOMException('History denied', 'SecurityError');
+        };
+    }, mode);
+    const skew = await serveSkew(page, 'entry', { permanent: true });
+    await page.goto(address, { waitUntil: 'commit' });
+    await expect(page.getByRole('button', { name: 'Повторить загрузку' })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(skew.documents).toBe(1);
+    if (mode === 'primitive')
+      expect(await page.evaluate(() => history.state)).toBe('foreign-state');
+  });
+}

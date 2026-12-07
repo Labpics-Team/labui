@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  seroval@<1.6.8: 1.6.8
   tmp@<0.2.6: '>=0.2.6'
   esbuild@<0.25.0: '>=0.25.0'
   js-yaml@<3.15.2: 3.15.2
@@ -17,6 +18,8 @@ overrides:
   undici@>=8 <8.12.2: 8.12.2
   astro@7.2.8>vite: 8.3.3
   zod@>=4 <4.6.6: 4.6.7
+  cross-spawn@>=7.0.0 <7.1.0: 7.1.2
+  ws@>=8.0.0 <8.23.0: 8.23.0
 
 importers:
 
@@ -33,16 +36,19 @@ importers:
         version: 4.3.2
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
 
   apps/docs:
     dependencies:
       '@labpics/fonts':
         specifier: workspace:*
         version: link:../../packages/fonts
+      '@labpics/ui-colors':
+        specifier: workspace:*
+        version: link:../../packages/colors
       '@labpics/ui-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -61,9 +67,6 @@ importers:
       '@labpics/ui-vue':
         specifier: workspace:*
         version: link:../../packages/vue
-      '@labui/colors':
-        specifier: workspace:*
-        version: link:../../packages/colors
       '@lit-labs/ssr-client':
         specifier: 1.1.8
         version: 1.1.8
@@ -78,7 +81,7 @@ importers:
         version: 18.3.1(react@18.3.1)
       vue:
         specifier: 3.5.42
-        version: 3.5.42(typescript@5.7.3)
+        version: 3.5.42(typescript@5.8.3)
     devDependencies:
       '@axe-core/playwright':
         specifier: 4.12.1
@@ -96,11 +99,11 @@ importers:
         specifier: 18.3.5
         version: 18.3.5(@types/react@18.3.18)
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vite:
-        specifier: 6.4.4
-        version: 6.4.4(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
+        specifier: 6.4.6
+        version: 6.4.6(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
 
   packages/adapter-codegen:
     devDependencies:
@@ -111,8 +114,8 @@ importers:
         specifier: 4.19.2
         version: 4.19.2
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.10.5)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
@@ -143,10 +146,10 @@ importers:
         version: 21.0.4
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.15.3)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
@@ -156,26 +159,50 @@ importers:
       '@labpics/colors':
         specifier: 1.0.3
         version: 1.0.3
+      '@labpics/ui-tokens':
+        specifier: workspace:*
+        version: link:../tokens
     devDependencies:
+      '@types/css-tree':
+        specifier: 3.2.0
+        version: 3.2.0
       '@types/node':
         specifier: 22.10.5
         version: 22.10.5
+      css-tree:
+        specifier: 3.2.1
+        version: 3.2.1
+      postcss:
+        specifier: 8.5.28
+        version: 8.5.28
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.10.5)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
 
   packages/core:
     dependencies:
+      '@internationalized/date':
+        specifier: 3.12.4
+        version: 3.12.4
+      '@labpics/motion':
+        specifier: 0.5.0
+        version: 0.5.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.19.0)(vue@3.5.42(typescript@5.8.3))
+      '@labpics/ui-materials':
+        specifier: workspace:*
+        version: link:../materials
       '@labpics/ui-shadow':
         specifier: workspace:*
         version: link:../shadow
+      '@labpics/ui-tokens':
+        specifier: workspace:*
+        version: link:../tokens
       '@zag-js/accordion':
         specifier: 1.41.2
         version: 1.41.2
-      '@zag-js/checkbox':
+      '@zag-js/color-picker':
         specifier: 1.41.2
         version: 1.41.2
       '@zag-js/combobox':
@@ -184,7 +211,16 @@ importers:
       '@zag-js/core':
         specifier: 1.41.2
         version: 1.41.2
+      '@zag-js/date-picker':
+        specifier: 1.41.2
+        version: 1.41.2(@internationalized/date@3.12.4)
       '@zag-js/dialog':
+        specifier: 1.41.2
+        version: 1.41.2
+      '@zag-js/dom-query':
+        specifier: 1.41.2
+        version: 1.41.2
+      '@zag-js/file-upload':
         specifier: 1.41.2
         version: 1.41.2
       '@zag-js/menu':
@@ -200,12 +236,6 @@ importers:
         specifier: 1.41.2
         version: 1.41.2
       '@zag-js/popover':
-        specifier: 1.41.2
-        version: 1.41.2
-      '@zag-js/progress':
-        specifier: 1.41.2
-        version: 1.41.2
-      '@zag-js/radio-group':
         specifier: 1.41.2
         version: 1.41.2
       '@zag-js/select':
@@ -235,6 +265,9 @@ importers:
       '@zag-js/vanilla':
         specifier: 1.41.2
         version: 1.41.2
+      colorjs.io:
+        specifier: 0.7.1
+        version: 0.7.1
       lit:
         specifier: 3.3.3
         version: 3.3.3
@@ -244,13 +277,13 @@ importers:
         version: 4.1.0(@types/node@22.15.3)
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       tsx:
         specifier: 4.19.2
         version: 4.19.2
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.15.3)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
@@ -263,7 +296,7 @@ importers:
 
   packages/materials:
     devDependencies:
-      '@labui/colors':
+      '@labpics/ui-colors':
         specifier: workspace:*
         version: link:../colors
       '@types/node':
@@ -271,35 +304,50 @@ importers:
         version: 22.10.5
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       tsx:
         specifier: 4.19.2
         version: 4.19.2
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.10.5)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
 
   packages/react:
     dependencies:
+      '@internationalized/date':
+        specifier: 3.12.4
+        version: 3.12.4
       '@labpics/ui-core':
         specifier: workspace:*
         version: link:../core
+      '@labpics/ui-materials':
+        specifier: workspace:*
+        version: link:../materials
       '@labpics/ui-shadow':
         specifier: workspace:*
         version: link:../shadow
+      '@labpics/ui-tokens':
+        specifier: workspace:*
+        version: link:../tokens
       '@zag-js/accordion':
         specifier: 1.41.2
         version: 1.41.2
-      '@zag-js/checkbox':
+      '@zag-js/color-picker':
         specifier: 1.41.2
         version: 1.41.2
       '@zag-js/combobox':
         specifier: 1.41.2
         version: 1.41.2
+      '@zag-js/date-picker':
+        specifier: 1.41.2
+        version: 1.41.2(@internationalized/date@3.12.4)
       '@zag-js/dialog':
+        specifier: 1.41.2
+        version: 1.41.2
+      '@zag-js/file-upload':
         specifier: 1.41.2
         version: 1.41.2
       '@zag-js/menu':
@@ -315,12 +363,6 @@ importers:
         specifier: 1.41.2
         version: 1.41.2
       '@zag-js/popover':
-        specifier: 1.41.2
-        version: 1.41.2
-      '@zag-js/progress':
-        specifier: 1.41.2
-        version: 1.41.2
-      '@zag-js/radio-group':
         specifier: 1.41.2
         version: 1.41.2
       '@zag-js/react':
@@ -362,10 +404,10 @@ importers:
         version: 18.3.1(react@18.3.1)
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
 
   packages/shadow:
     devDependencies:
@@ -374,13 +416,13 @@ importers:
         version: 22.10.5
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       tsx:
         specifier: 4.19.2
         version: 4.19.2
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.10.5)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
@@ -402,10 +444,10 @@ importers:
         version: 1.9.4
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.15.3)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
@@ -421,10 +463,10 @@ importers:
         version: 4.1.0(@types/node@22.15.3)
       '@sveltejs/package':
         specifier: 2.3.7
-        version: 2.3.7(svelte@5.19.0)(typescript@5.7.3)
+        version: 2.3.7(svelte@5.19.0)(typescript@5.8.3)
       '@sveltejs/vite-plugin-svelte':
         specifier: 5.0.3
-        version: 5.0.3(svelte@5.19.0)(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
+        version: 5.0.3(svelte@5.19.0)(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
       happy-dom:
         specifier: 21.0.4
         version: 21.0.4
@@ -433,13 +475,13 @@ importers:
         version: 5.19.0
       svelte-check:
         specifier: 4.1.4
-        version: 4.1.4(picomatch@4.0.7)(svelte@5.19.0)(typescript@5.7.3)
+        version: 4.1.4(picomatch@4.0.7)(svelte@5.19.0)(typescript@5.8.3)
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vite:
-        specifier: 6.4.4
-        version: 6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
+        specifier: 6.4.6
+        version: 6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.15.3)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
@@ -447,23 +489,59 @@ importers:
   packages/tokens:
     devDependencies:
       '@labpics/motion':
-        specifier: 0.3.0
-        version: 0.3.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.19.0)(vue@3.5.42(typescript@5.7.3))
+        specifier: 0.5.0
+        version: 0.5.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.19.0)(vue@3.5.42(typescript@5.8.3))
       '@types/node':
         specifier: 22.10.5
         version: 22.10.5
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       tsx:
         specifier: 4.19.2
         version: 4.19.2
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.10.5)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
+
+  packages/ui:
+    dependencies:
+      '@labpics/fonts':
+        specifier: workspace:*
+        version: link:../fonts
+      '@labpics/ui-astro':
+        specifier: workspace:*
+        version: link:../astro
+      '@labpics/ui-colors':
+        specifier: workspace:*
+        version: link:../colors
+      '@labpics/ui-core':
+        specifier: workspace:*
+        version: link:../core
+      '@labpics/ui-materials':
+        specifier: workspace:*
+        version: link:../materials
+      '@labpics/ui-react':
+        specifier: workspace:*
+        version: link:../react
+      '@labpics/ui-shadow':
+        specifier: workspace:*
+        version: link:../shadow
+      '@labpics/ui-solid':
+        specifier: workspace:*
+        version: link:../solid
+      '@labpics/ui-svelte':
+        specifier: workspace:*
+        version: link:../svelte
+      '@labpics/ui-tokens':
+        specifier: workspace:*
+        version: link:../tokens
+      '@labpics/ui-vue':
+        specifier: workspace:*
+        version: link:../vue
 
   packages/vue:
     dependencies:
@@ -479,16 +557,16 @@ importers:
         version: 21.0.4
       tsup:
         specifier: 8.3.6
-        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3)
+        version: 8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3)
       typescript:
-        specifier: 5.7.3
-        version: 5.7.3
+        specifier: 5.8.3
+        version: 5.8.3
       vitest:
         specifier: 3.2.6
         version: 3.2.6(@types/debug@4.1.13)(@types/node@22.15.3)(happy-dom@21.0.4)(lightningcss@1.33.0)(tsx@4.19.2)
       vue:
         specifier: 3.5.42
-        version: 3.5.42(typescript@5.7.3)
+        version: 3.5.42(typescript@5.8.3)
 
 packages:
 
@@ -1284,6 +1362,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@internationalized/date@3.12.4':
+    resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
+
   '@internationalized/number@3.6.6':
     resolution: {integrity: sha512-iFgmQaXHE0vytNfpLZWOC2mEJCBRzcUxt53Xf/yCXG93lRvqas237i3r7X4RKMwO3txiyZD4mQjKAByFv6UGSQ==}
 
@@ -1307,8 +1388,8 @@ packages:
     resolution: {integrity: sha512-ekmI75wAicArJsipg4VFZtLXLyDgPymaRKoCW/MpJ/fQindFZf1DgiyYa3v2ykycTyhPftt/x+teMNb1lzmwAg==}
     engines: {node: '>=22.11.0'}
 
-  '@labpics/motion@0.3.0':
-    resolution: {integrity: sha512-mGgd7tB9bTPBRU0Yj+kJU7P6WktMX4wAQm0005XQH8owtC1vhDWlYi6cGcz7r7qEb9xgnYXywkriKSW6k2ajcw==}
+  '@labpics/motion@0.5.0':
+    resolution: {integrity: sha512-HtZceGmhBc4ldefBRpW6mg0cTLSINsyH1fXGKm9TXn57btjTnA3LPwq41Rdkd+cWWd2dA3qXGulPnJo+EcRFlQ==}
     engines: {node: '>=22'}
     peerDependencies:
       '@angular/core': '>=16.0.0'
@@ -1693,6 +1774,9 @@ packages:
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
 
+  '@types/css-tree@3.2.0':
+    resolution: {integrity: sha512-J5KXmk6BFIepOT7280FdFyNs4c5fh0Uee0otjKEvzchrRs38Ii9qminqc4ds0L19X8Zd/rT+brR9jkBthygjWw==}
+
   '@types/debug@4.1.13':
     resolution: {integrity: sha512-KSVgmQmzMwPlmtljOomayoR89W4FynCAi3E8PPs7vmDVPe84hT+vGPKkJfThkmXs0x0jAaa9U8uW8bbfyS2fWw==}
 
@@ -1823,17 +1907,30 @@ packages:
   '@zag-js/auto-resize@1.41.2':
     resolution: {integrity: sha512-CYq+JQ1TTkEiK7OcNcMTS0f4wFvtmManvUltije5o50gDQ7vFYA81oQh4A9pAB1keUi9Zv06CNefFARaTcne5w==}
 
-  '@zag-js/checkbox@1.41.2':
-    resolution: {integrity: sha512-aQ5dZWHUHRIw4cbLtzrR+dc8M0N6wSiiCml/zbU3ciHOTBXSrs2rKnp/L99xhi97Lj2uCEhpIZ704Ou/MjGuCg==}
-
   '@zag-js/collection@1.41.2':
     resolution: {integrity: sha512-ZZWuvfPZI8ccWd4aLpuU47k1jSc9eO+F3FM3iBJuvgegCH6g3+HDEwGN6wdePHnYfv7zyIKCGKr816zXcIWQbw==}
+
+  '@zag-js/color-picker@1.41.2':
+    resolution: {integrity: sha512-UynyJ/bTBeSlq6ziHr9GVrFycDjVxfLFIb8Aivu/XvihrAAvkhXUxwy+1ax+hj7peGlTY590xoQAvQixV+McBA==}
+
+  '@zag-js/color-utils@1.41.2':
+    resolution: {integrity: sha512-Lsi5c2ztGZqud0oeDtAn3xFhgrYMaeaz1zi4p+mr0zXOuQNuZzfsrJ0stQ45s8L/xT8UJtGhYyEVy1+xjE4ARA==}
 
   '@zag-js/combobox@1.41.2':
     resolution: {integrity: sha512-V9jQteyQHs8ZNQx/FcA98P1NVZas/yjiW1V7s4L+h8MnRS3AK97+FAHAT83KCiZ34/vkpLF6ZEHI2zkcQpNXcg==}
 
   '@zag-js/core@1.41.2':
     resolution: {integrity: sha512-xXTN3zKwOtMI4+5dG2cG+T1B4WR3X9alXiYaPJKaGd4N2eYRj9JEPte3Hv9gtFm+RM0b9VIwksHEg25rqE4apw==}
+
+  '@zag-js/date-picker@1.41.2':
+    resolution: {integrity: sha512-j9LaznCV4QCfrq/y/mNAN9XgIRFFg+414TxGT4TK8mfWouIaFvxEoKdGP0l/LL4DFv1NRDaRdSBBcw3eXtMVnA==}
+    peerDependencies:
+      '@internationalized/date': '>=3.0.0'
+
+  '@zag-js/date-utils@1.41.2':
+    resolution: {integrity: sha512-jdcWLa5fYLTsvGWJkx4v/9Hzqf6UHdvJDeP6NxHpwoEmzYy7+AghYKBNSnRrJIBCQJgl1vM9OkpMvYrLNHr9jw==}
+    peerDependencies:
+      '@internationalized/date': '>=3.0.0'
 
   '@zag-js/dialog@1.41.2':
     resolution: {integrity: sha512-t1N72snpFGiKj7cg2PivPdsy+X1YdgXPv7bzovpqjMLy0kN+gYTPoV1Iy/hQA+g021dz9XGgXzkDuU45sJqsFA==}
@@ -1844,11 +1941,20 @@ packages:
   '@zag-js/dom-query@1.41.2':
     resolution: {integrity: sha512-+eBk1nlJA312mNmY/GSThLRwcCRqMIL+A1pLsWvTlQLQjmH1/UxoAuv6l2yvRCT33XmC8FBlBIKnXhOCpDvIZA==}
 
+  '@zag-js/file-upload@1.41.2':
+    resolution: {integrity: sha512-WFwIaKvHpCUjyYMvp42VoydT1WIP5DhDlpmG/nrF4i0ro7pLGb1A4dvyBrAfGcozCB88yR1y1iZKPDY1I9/uUw==}
+
+  '@zag-js/file-utils@1.41.2':
+    resolution: {integrity: sha512-Ih+8ULbId0M+CFR4IsqG5y/0VLCk2l+1rgPH+21L40dlSB6z6qKSP2tG7W69Cj2/3vryZsn67ibn26iCPG/vOw==}
+
   '@zag-js/focus-trap@1.41.2':
     resolution: {integrity: sha512-3QTtGUjFU2OLbyrDlyoYWvKZecCmtn/+bsfsHW159jJHiEGHVYK6CY8AI1ePsMk9gVay48bXh008j+lVli7gAw==}
 
   '@zag-js/focus-visible@1.41.2':
     resolution: {integrity: sha512-oRjwtgafUdGVwLJUN6mKsnBQbez/CHYAPkPg1FxOnr5GFpEpr8oMTOZJ3wdPM2U1ynS9QnUUu/sXc3KQv/jX0Q==}
+
+  '@zag-js/i18n-utils@1.41.2':
+    resolution: {integrity: sha512-f1xqaEY79awBxgUyjFso0UEpIoEHZq+zRvB0nUVFHJRW7Ds/QhaFHKSRnf2QBTlP/ObvCT225R+piNAAc17Aaw==}
 
   '@zag-js/interact-outside@1.41.2':
     resolution: {integrity: sha512-dM4Fn9iyqQeqkCMRYZP+bAgWEPKRVQRqMmcPsN0OXBhhFKC31Em15LTIZXaOtVKAjH+iwx+UvSYFRiWwEjkOEA==}
@@ -1873,12 +1979,6 @@ packages:
 
   '@zag-js/popper@1.41.2':
     resolution: {integrity: sha512-Iz4D5YAIiIPn4IHGjhX3QatR/RyGaDt43lBSZv0RYcPQYtFg9sUuek3wizjW9qXgdvItevvNMqRdpl7f3es09g==}
-
-  '@zag-js/progress@1.41.2':
-    resolution: {integrity: sha512-SnzrqN+Z568NoO4rrgjrIc/S4EXMEne5CDgWwt2kQ8yq9VysdH8TtHAjyciFRIio7cdgEZNHKw9jSccpMWgRwA==}
-
-  '@zag-js/radio-group@1.41.2':
-    resolution: {integrity: sha512-EZjos61jKHZlNw8ez80vG2T9gUwpooxcVpYOKS2hyhuEXn3wEoefS5v1WFbmpoA/8TUpUQnYxisAeNuQfEQCuQ==}
 
   '@zag-js/react@1.41.2':
     resolution: {integrity: sha512-5Bx7mQAron4LFWI8Hhs/uw5kwQ19s2Tn30HhctozLqmCu4nnJSTSh7GRvX+uwRZnztGXBXoOrgBWIepU4RXFGg==}
@@ -2058,6 +2158,9 @@ packages:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
 
+  colorjs.io@0.7.1:
+    resolution: {integrity: sha512-LY7OHnJZxHwT5UlzNa9bbhHHDbzB6yE5+3MIPwJEQKRvSCt/T4G7epsj+9j2BExUIIfXFIJGsIXUKdfrK9Q5tA==}
+
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
 
@@ -2084,8 +2187,8 @@ packages:
     resolution: {integrity: sha512-yuToqVvRrj6pfDXREyQAAv8SkAEk/8GS3jQRTiUMm66TVtBYmqQeoEjL2Lmq8Rpo6271vH76InTChTitEAm65w==}
     engines: {node: '>=22'}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   crossws@0.3.5:
@@ -2925,11 +3028,11 @@ packages:
     resolution: {integrity: sha512-S0xQPhUTefAhNvNWFg0c1J8qJArHt5KdtJ/cFAofo06KD1MVSeFWyl4iiu+ApDIuw0WhjpOfCdgConOfAnLgkw==}
     engines: {node: '>=10'}
     peerDependencies:
-      seroval: ^1.0
+      seroval: 1.6.8
 
-  seroval@1.8.2:
-    resolution: {integrity: sha512-zmMxi/9MdLK1MKazLmIP6Rk39RuK0Xydd+QHeOYntS37olJeTjB3+nwVj4ce/ZWiZJeRhcO5htfxt0mUzQBscQ==}
-    engines: {node: '>=20'}
+  seroval@1.6.8:
+    resolution: {integrity: sha512-HlSgSAkTk4EqHcje1ptJjfZi1YDv5KbhVJ/d3P7T/nAXua2VmDu+AKDX5VTdFfZf48nDkWB2TKYt0DrCSa+3wg==}
+    engines: {node: '>=10'}
 
   sharp@0.35.5:
     resolution: {integrity: sha512-Ywn4OnzGukp7CDMrp08RQ50YKmuwG47brZgIVPTvBaaAfQlRlygrRqSrxdCiL9M+LlzLBiJ68IR1QqvzHyjC7g==}
@@ -3138,8 +3241,8 @@ packages:
     engines: {node: '>=18.0.0'}
     hasBin: true
 
-  typescript@5.7.3:
-    resolution: {integrity: sha512-84MVSjMEHP+FQRPy3pX9sTVV/INIex71s9TL2Gm5FG/WG1SqXeKyZ0k7/blY/4FdOzI12CBy1vGc4og/eus0fw==}
+  typescript@5.8.3:
+    resolution: {integrity: sha512-p1diW6TqL9L07nNxvRMM7hMMw4c5XOo/1ibL4aAIGmSAt9slTE1Xgw5KWuof2uTOvCg9BY7ZRi+GaF+7sfgPeQ==}
     engines: {node: '>=14.17'}
     hasBin: true
 
@@ -3260,8 +3363,8 @@ packages:
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
 
-  vite@6.4.4:
-    resolution: {integrity: sha512-xGjU/SyjeNyb0E4KxXBvYz/1C+3JXuujvf2hXNOtnlcE+58o5ajd9N2/n2VhkiJvpCP2qQasnUpx5PXNeI+p1Q==}
+  vite@6.4.6:
+    resolution: {integrity: sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==}
     engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
     hasBin: true
     peerDependencies:
@@ -3411,8 +3514,8 @@ packages:
     engines: {node: '>=8'}
     hasBin: true
 
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.0:
+    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -4086,6 +4189,10 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
+  '@internationalized/date@3.12.4':
+    dependencies:
+      '@swc/helpers': 0.5.23
+
   '@internationalized/number@3.6.6':
     dependencies:
       '@swc/helpers': 0.5.23
@@ -4108,13 +4215,13 @@ snapshots:
 
   '@labpics/colors@1.0.3': {}
 
-  '@labpics/motion@0.3.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.19.0)(vue@3.5.42(typescript@5.7.3))':
+  '@labpics/motion@0.5.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.19.0)(vue@3.5.42(typescript@5.8.3))':
     optionalDependencies:
       lit: 3.3.3
       react: 18.3.1
       solid-js: 1.9.4
       svelte: 5.19.0
-      vue: 3.5.42(typescript@5.7.3)
+      vue: 3.5.42(typescript@5.8.3)
 
   '@lit-labs/ssr-client@1.1.8':
     dependencies:
@@ -4359,36 +4466,36 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.0.2': {}
 
-  '@sveltejs/package@2.3.7(svelte@5.19.0)(typescript@5.7.3)':
+  '@sveltejs/package@2.3.7(svelte@5.19.0)(typescript@5.8.3)':
     dependencies:
       chokidar: 4.0.3
       kleur: 4.1.5
       sade: 1.8.1
       semver: 7.8.4
       svelte: 5.19.0
-      svelte2tsx: 0.7.57(svelte@5.19.0)(typescript@5.7.3)
+      svelte2tsx: 0.7.57(svelte@5.19.0)(typescript@5.8.3)
     transitivePeerDependencies:
       - typescript
 
-  '@sveltejs/vite-plugin-svelte-inspector@4.0.1(@sveltejs/vite-plugin-svelte@5.0.3(svelte@5.19.0)(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)))(svelte@5.19.0)(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))':
+  '@sveltejs/vite-plugin-svelte-inspector@4.0.1(@sveltejs/vite-plugin-svelte@5.0.3(svelte@5.19.0)(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)))(svelte@5.19.0)(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))':
     dependencies:
-      '@sveltejs/vite-plugin-svelte': 5.0.3(svelte@5.19.0)(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
+      '@sveltejs/vite-plugin-svelte': 5.0.3(svelte@5.19.0)(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
       debug: 4.4.3
       svelte: 5.19.0
-      vite: 6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
+      vite: 6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
     transitivePeerDependencies:
       - supports-color
 
-  '@sveltejs/vite-plugin-svelte@5.0.3(svelte@5.19.0)(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))':
+  '@sveltejs/vite-plugin-svelte@5.0.3(svelte@5.19.0)(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))':
     dependencies:
-      '@sveltejs/vite-plugin-svelte-inspector': 4.0.1(@sveltejs/vite-plugin-svelte@5.0.3(svelte@5.19.0)(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)))(svelte@5.19.0)(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
+      '@sveltejs/vite-plugin-svelte-inspector': 4.0.1(@sveltejs/vite-plugin-svelte@5.0.3(svelte@5.19.0)(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)))(svelte@5.19.0)(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
       debug: 4.4.3
       deepmerge: 4.3.1
       kleur: 4.1.5
       magic-string: 0.30.21
       svelte: 5.19.0
-      vite: 6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
-      vitefu: 1.1.3(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
+      vite: 6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
+      vitefu: 1.1.3(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
     transitivePeerDependencies:
       - supports-color
 
@@ -4405,6 +4512,8 @@ snapshots:
     dependencies:
       '@types/deep-eql': 4.0.2
       assertion-error: 2.0.1
+
+  '@types/css-tree@3.2.0': {}
 
   '@types/debug@4.1.13':
     dependencies:
@@ -4479,21 +4588,21 @@ snapshots:
       chai: 5.3.3
       tinyrainbow: 2.0.0
 
-  '@vitest/mocker@3.2.6(vite@6.4.4(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2))':
+  '@vitest/mocker@3.2.6(vite@6.4.6(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2))':
     dependencies:
       '@vitest/spy': 3.2.6
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 6.4.4(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
+      vite: 6.4.6(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
 
-  '@vitest/mocker@3.2.6(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))':
+  '@vitest/mocker@3.2.6(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))':
     dependencies:
       '@vitest/spy': 3.2.6
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
+      vite: 6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
 
   '@vitest/pretty-format@3.2.6':
     dependencies:
@@ -4593,16 +4702,22 @@ snapshots:
     dependencies:
       '@zag-js/dom-query': 1.41.2
 
-  '@zag-js/checkbox@1.41.2':
+  '@zag-js/collection@1.41.2':
+    dependencies:
+      '@zag-js/utils': 1.41.2
+
+  '@zag-js/color-picker@1.41.2':
     dependencies:
       '@zag-js/anatomy': 1.41.2
+      '@zag-js/color-utils': 1.41.2
       '@zag-js/core': 1.41.2
+      '@zag-js/dismissable': 1.41.2
       '@zag-js/dom-query': 1.41.2
-      '@zag-js/focus-visible': 1.41.2
+      '@zag-js/popper': 1.41.2
       '@zag-js/types': 1.41.2
       '@zag-js/utils': 1.41.2
 
-  '@zag-js/collection@1.41.2':
+  '@zag-js/color-utils@1.41.2':
     dependencies:
       '@zag-js/utils': 1.41.2
 
@@ -4623,6 +4738,23 @@ snapshots:
     dependencies:
       '@zag-js/dom-query': 1.41.2
       '@zag-js/utils': 1.41.2
+
+  '@zag-js/date-picker@1.41.2(@internationalized/date@3.12.4)':
+    dependencies:
+      '@internationalized/date': 3.12.4
+      '@zag-js/anatomy': 1.41.2
+      '@zag-js/core': 1.41.2
+      '@zag-js/date-utils': 1.41.2(@internationalized/date@3.12.4)
+      '@zag-js/dismissable': 1.41.2
+      '@zag-js/dom-query': 1.41.2
+      '@zag-js/live-region': 1.41.2
+      '@zag-js/popper': 1.41.2
+      '@zag-js/types': 1.41.2
+      '@zag-js/utils': 1.41.2
+
+  '@zag-js/date-utils@1.41.2(@internationalized/date@3.12.4)':
+    dependencies:
+      '@internationalized/date': 3.12.4
 
   '@zag-js/dialog@1.41.2':
     dependencies:
@@ -4646,11 +4778,29 @@ snapshots:
     dependencies:
       '@zag-js/types': 1.41.2
 
+  '@zag-js/file-upload@1.41.2':
+    dependencies:
+      '@zag-js/anatomy': 1.41.2
+      '@zag-js/core': 1.41.2
+      '@zag-js/dom-query': 1.41.2
+      '@zag-js/file-utils': 1.41.2
+      '@zag-js/i18n-utils': 1.41.2
+      '@zag-js/types': 1.41.2
+      '@zag-js/utils': 1.41.2
+
+  '@zag-js/file-utils@1.41.2':
+    dependencies:
+      '@zag-js/i18n-utils': 1.41.2
+
   '@zag-js/focus-trap@1.41.2':
     dependencies:
       '@zag-js/dom-query': 1.41.2
 
   '@zag-js/focus-visible@1.41.2':
+    dependencies:
+      '@zag-js/dom-query': 1.41.2
+
+  '@zag-js/i18n-utils@1.41.2':
     dependencies:
       '@zag-js/dom-query': 1.41.2
 
@@ -4715,23 +4865,6 @@ snapshots:
     dependencies:
       '@floating-ui/dom': 1.7.6
       '@zag-js/dom-query': 1.41.2
-      '@zag-js/utils': 1.41.2
-
-  '@zag-js/progress@1.41.2':
-    dependencies:
-      '@zag-js/anatomy': 1.41.2
-      '@zag-js/core': 1.41.2
-      '@zag-js/dom-query': 1.41.2
-      '@zag-js/types': 1.41.2
-      '@zag-js/utils': 1.41.2
-
-  '@zag-js/radio-group@1.41.2':
-    dependencies:
-      '@zag-js/anatomy': 1.41.2
-      '@zag-js/core': 1.41.2
-      '@zag-js/dom-query': 1.41.2
-      '@zag-js/focus-visible': 1.41.2
-      '@zag-js/types': 1.41.2
       '@zag-js/utils': 1.41.2
 
   '@zag-js/react@1.41.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
@@ -5015,6 +5148,8 @@ snapshots:
 
   clsx@2.1.1: {}
 
+  colorjs.io@0.7.1: {}
+
   comma-separated-tokens@2.0.3: {}
 
   commander@11.1.0: {}
@@ -5029,7 +5164,7 @@ snapshots:
 
   cookie@2.0.1: {}
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -5203,7 +5338,7 @@ snapshots:
 
   esrap@1.4.9:
     dependencies:
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   estree-walker@2.0.2: {}
 
@@ -5344,7 +5479,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.22.0
+      ws: 8.23.0
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -5874,11 +6009,11 @@ snapshots:
   semver@7.8.5:
     optional: true
 
-  seroval-plugins@1.5.4(seroval@1.8.2):
+  seroval-plugins@1.5.4(seroval@1.6.8):
     dependencies:
-      seroval: 1.8.2
+      seroval: 1.6.8
 
-  seroval@1.8.2: {}
+  seroval@1.6.8: {}
 
   sharp@0.35.5(@types/node@22.15.3):
     dependencies:
@@ -5944,8 +6079,8 @@ snapshots:
   solid-js@1.9.4:
     dependencies:
       csstype: 3.2.3
-      seroval: 1.8.2
-      seroval-plugins: 1.5.4(seroval@1.8.2)
+      seroval: 1.6.8
+      seroval-plugins: 1.5.4(seroval@1.6.8)
 
   source-map-js@1.2.2: {}
 
@@ -5957,7 +6092,7 @@ snapshots:
 
   spawndamnit@3.0.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       signal-exit: 4.1.0
 
   sprintf-js@1.0.3: {}
@@ -5991,7 +6126,7 @@ snapshots:
       tinyglobby: 0.2.17
       ts-interface-checker: 0.1.13
 
-  svelte-check@4.1.4(picomatch@4.0.7)(svelte@5.19.0)(typescript@5.7.3):
+  svelte-check@4.1.4(picomatch@4.0.7)(svelte@5.19.0)(typescript@5.8.3):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       chokidar: 4.0.3
@@ -5999,21 +6134,21 @@ snapshots:
       picocolors: 1.1.1
       sade: 1.8.1
       svelte: 5.19.0
-      typescript: 5.7.3
+      typescript: 5.8.3
     transitivePeerDependencies:
       - picomatch
 
-  svelte2tsx@0.7.57(svelte@5.19.0)(typescript@5.7.3):
+  svelte2tsx@0.7.57(svelte@5.19.0)(typescript@5.8.3):
     dependencies:
       dedent-js: 1.0.1
       scule: 1.3.0
       svelte: 5.19.0
-      typescript: 5.7.3
+      typescript: 5.8.3
 
   svelte@5.19.0:
     dependencies:
       '@ampproject/remapping': 2.3.0
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/sourcemap-codec': 1.6.0
       '@types/estree': 1.0.9
       acorn: 8.17.0
       acorn-typescript: 1.4.13(acorn@8.17.0)
@@ -6090,7 +6225,7 @@ snapshots:
 
   tslib@2.8.1: {}
 
-  tsup@8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.7.3):
+  tsup@8.3.6(postcss@8.5.18)(tsx@4.19.2)(typescript@5.8.3):
     dependencies:
       bundle-require: 5.1.0(esbuild@0.28.2)
       cac: 6.7.14
@@ -6110,7 +6245,7 @@ snapshots:
       tree-kill: 1.2.2
     optionalDependencies:
       postcss: 8.5.18
-      typescript: 5.7.3
+      typescript: 5.8.3
     transitivePeerDependencies:
       - jiti
       - supports-color
@@ -6119,12 +6254,12 @@ snapshots:
 
   tsx@4.19.2:
     dependencies:
-      esbuild: 0.25.12
+      esbuild: 0.28.2
       get-tsconfig: 4.14.0
     optionalDependencies:
       fsevents: 2.3.3
 
-  typescript@5.7.3: {}
+  typescript@5.8.3: {}
 
   ufo@1.6.4: {}
 
@@ -6206,7 +6341,7 @@ snapshots:
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 2.0.3
-      vite: 6.4.4(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
+      vite: 6.4.6(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -6227,7 +6362,7 @@ snapshots:
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 2.0.3
-      vite: 6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
+      vite: 6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -6242,7 +6377,7 @@ snapshots:
       - tsx
       - yaml
 
-  vite@6.4.4(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2):
+  vite@6.4.6(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.7)
@@ -6256,7 +6391,7 @@ snapshots:
       lightningcss: 1.33.0
       tsx: 4.19.2
 
-  vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2):
+  vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.7)
@@ -6283,9 +6418,9 @@ snapshots:
       fsevents: 2.3.3
       tsx: 4.19.2
 
-  vitefu@1.1.3(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)):
+  vitefu@1.1.3(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)):
     optionalDependencies:
-      vite: 6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
+      vite: 6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
 
   vitefu@1.1.3(vite@8.3.3(@types/node@22.15.3)(esbuild@0.28.2)(tsx@4.19.2)):
     optionalDependencies:
@@ -6295,7 +6430,7 @@ snapshots:
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.6
-      '@vitest/mocker': 3.2.6(vite@6.4.4(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2))
+      '@vitest/mocker': 3.2.6(vite@6.4.6(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2))
       '@vitest/pretty-format': 3.2.6
       '@vitest/runner': 3.2.6
       '@vitest/snapshot': 3.2.6
@@ -6313,7 +6448,7 @@ snapshots:
       tinyglobby: 0.2.17
       tinypool: 2.1.2
       tinyrainbow: 2.0.0
-      vite: 6.4.4(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
+      vite: 6.4.6(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
       vite-node: 3.2.4(@types/node@22.10.5)(lightningcss@1.33.0)(tsx@4.19.2)
       why-is-node-running: 2.3.0
     optionalDependencies:
@@ -6338,7 +6473,7 @@ snapshots:
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.6
-      '@vitest/mocker': 3.2.6(vite@6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
+      '@vitest/mocker': 3.2.6(vite@6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2))
       '@vitest/pretty-format': 3.2.6
       '@vitest/runner': 3.2.6
       '@vitest/snapshot': 3.2.6
@@ -6356,7 +6491,7 @@ snapshots:
       tinyglobby: 0.2.17
       tinypool: 2.1.2
       tinyrainbow: 2.0.0
-      vite: 6.4.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
+      vite: 6.4.6(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
       vite-node: 3.2.4(@types/node@22.15.3)(lightningcss@1.33.0)(tsx@4.19.2)
       why-is-node-running: 2.3.0
     optionalDependencies:
@@ -6377,7 +6512,7 @@ snapshots:
       - tsx
       - yaml
 
-  vue@3.5.42(typescript@5.7.3):
+  vue@3.5.42(typescript@5.8.3):
     dependencies:
       '@vue/compiler-dom': 3.5.42
       '@vue/compiler-sfc': 3.5.42
@@ -6385,7 +6520,7 @@ snapshots:
       '@vue/server-renderer': 3.5.42
       '@vue/shared': 3.5.42
     optionalDependencies:
-      typescript: 5.7.3
+      typescript: 5.8.3
 
   web-streams-polyfill@3.3.3: {}
 
@@ -6408,7 +6543,7 @@ snapshots:
       siginfo: 2.0.0
       stackback: 0.0.2
 
-  ws@8.22.0: {}
+  ws@8.23.0: {}
 
   xxhash-wasm@1.1.0: {}
 

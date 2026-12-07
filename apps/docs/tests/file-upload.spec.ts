@@ -1,0 +1,207 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+const artifactDirectory = process.env.LABUI_FILE_ARTIFACTS;
+if (artifactDirectory) mkdirSync(artifactDirectory, { recursive: true });
+
+const file = (name: string, content = 'hello') => ({
+  name,
+  mimeType: name.endsWith('.txt') ? 'text/plain' : 'image/png',
+  buffer: Buffer.from(content),
+});
+for (const renderer of ['lit', 'react'])
+  test.describe(`${renderer} file upload`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/_fixtures/file-upload.html');
+    });
+    test('compact input keeps its three authored sizes and controlled selection', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-upload`);
+      await form.getByRole('combobox', { name: 'Layout', exact: true }).selectOption('input');
+      const button = form.locator('.lab-file-compact');
+      for (const [size, height, radius] of [
+        ['s', '40px', '9999px'],
+        ['m', '48px', '16px'],
+        ['l', '56px', '16px'],
+      ] as const) {
+        await form.getByRole('combobox', { name: 'Size', exact: true }).selectOption(size);
+        await expect(button).toHaveCSS('height', height);
+        await expect(button).toHaveCSS('border-radius', radius);
+      }
+      await expect(button).toHaveCSS('font-size', '16px');
+      await expect(button).toContainText('No files selected.');
+      const chooserPromise = page.waitForEvent('filechooser');
+      await button.focus();
+      await button.press('Enter');
+      await (await chooserPromise).setFiles(file('report.txt'));
+      await expect(form.locator('[data-request]')).toHaveText('["report.txt"]');
+      await expect(button).toContainText('No files selected.');
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      await form.locator('input[type=file]').setInputFiles(file('report.txt'));
+      await expect(button).toContainText('report.txt');
+      await expect(button.locator('.lab-file-icon')).toHaveCSS('width', '24px');
+      await form.getByRole('combobox', { name: 'Layout', exact: true }).selectOption('dropzone');
+      await expect(form.locator('.lab-file-selected')).toContainText('report.txt');
+      await form.getByRole('combobox', { name: 'Layout', exact: true }).selectOption('input');
+      expect(
+        await form.evaluate((node) =>
+          new FormData(node as HTMLFormElement)
+            .getAll('files')
+            .map((entry) => (entry as File).name),
+        ),
+      ).toEqual(['report.txt']);
+      await form.getByRole('button', { name: 'Remove report.txt', exact: true }).click();
+      await expect(button).toContainText('No files selected.');
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
+      const report = await new AxeBuilder({ page })
+        .include(`[data-testid="${renderer}-upload"]`)
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      expect(report.violations).toEqual([]);
+    });
+    test('authored artwork, accepted file, real drag feedback and disabled state render together', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-upload`);
+      const zone = form.locator('.lab-file-zone');
+      await page.mouse.move(0, 0);
+      await expect(zone).toHaveCSS('border-radius', '24px');
+      await expect(zone.locator('.lab-file-label')).toHaveCSS('font-size', '24px');
+      await expect(zone.locator('.lab-file-art')).toHaveCSS('width', '256px');
+      await expect(zone.locator('.lab-file-art')).toHaveCSS('height', '128px');
+      await expect(zone.locator('[data-art-state="rest"]')).toHaveCSS('display', 'inline');
+      if (artifactDirectory)
+        await zone.screenshot({ path: join(artifactDirectory, `${renderer}-dropzone.png`) });
+      await zone.hover();
+      await expect(zone.locator('[data-art-state="hover"]')).toHaveCSS('display', 'inline');
+      const data = await page.evaluateHandle(() => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(['hello'], 'report.txt', { type: 'text/plain' }));
+        return transfer;
+      });
+      await zone.dispatchEvent('dragenter', { dataTransfer: data });
+      await zone.dispatchEvent('dragover', { dataTransfer: data });
+      await expect(zone).toHaveAttribute('data-dragging', '');
+      await expect(zone.locator('[data-art-state="drag"]')).toHaveCSS('display', 'inline');
+      await expect(zone.locator('[data-art-state="hover"]')).toHaveCSS('display', 'none');
+      await expect(zone.locator('.lab-file-art')).toHaveCSS('width', '320px');
+      const bounds = await zone.evaluate((element) => {
+        const border = element.querySelector('.lab-file-drop-border');
+        if (!border) throw new Error('Missing drag border');
+        return {
+          zone: element.getBoundingClientRect().height,
+          border: border.getBoundingClientRect().height,
+        };
+      });
+      expect(Math.abs(bounds.zone - bounds.border)).toBeLessThan(1);
+      await expect(zone.locator('.lab-file-drop-border rect')).toHaveCSS(
+        'stroke-dasharray',
+        '0.01px, 8px',
+      );
+      if (artifactDirectory)
+        await zone.screenshot({ path: join(artifactDirectory, `${renderer}-drag.png`) });
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      await zone.dispatchEvent('drop', { dataTransfer: data });
+      await data.dispose();
+      await expect(zone.locator('[data-art-state="active"]')).toHaveCSS('display', 'inline');
+      await expect(zone.locator('.lab-file-selected')).toContainText('report.txt');
+      if (artifactDirectory)
+        await zone.screenshot({ path: join(artifactDirectory, `${renderer}-active.png`) });
+      await form.getByRole('combobox', { name: 'Layout', exact: true }).selectOption('input');
+      if (artifactDirectory)
+        await zone.screenshot({ path: join(artifactDirectory, `${renderer}-input.png`) });
+      await form.getByRole('group', { name: 'Documents', exact: true }).evaluate((node) => {
+        (node as HTMLFieldSetElement).disabled = true;
+      });
+      await expect(zone.locator('.lab-file-compact')).toBeDisabled();
+      expect(
+        await zone.locator('.lab-file-icon').evaluate((icon) => getComputedStyle(icon).color),
+      ).toBe(await zone.evaluate((element) => getComputedStyle(element).color));
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(true);
+    });
+    test('controlled refusal preserves accepted data, choosing and removal update actual FormData', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-upload`);
+      const input = form.locator('input[type=file]');
+      await input.setInputFiles(file('report.txt'));
+      await expect(form.locator('[data-request]')).toHaveText('["report.txt"]');
+      await expect(form.locator('.lab-file-item')).toHaveCount(0);
+      expect(
+        await form.evaluate((node) =>
+          new FormData(node as HTMLFormElement).getAll('files').map((file) => (file as File).name),
+        ),
+      ).toEqual([]);
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      await input.setInputFiles(file('report.txt'));
+      await expect(form.locator('.lab-file-name')).toHaveText('report.txt');
+      expect(
+        await form.evaluate((node) =>
+          new FormData(node as HTMLFormElement).getAll('files').map((file) => (file as File).name),
+        ),
+      ).toEqual(['report.txt']);
+      await form.getByRole('button', { name: 'Remove report.txt', exact: true }).click();
+      await expect(form.locator('.lab-file-item')).toHaveCount(0);
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
+    });
+    test('file type, size and total count are real selection constraints', async ({ page }) => {
+      const form = page.getByTestId(`${renderer}-local`);
+      const input = form.locator('input[type=file]');
+      await input.setInputFiles(file('image.png'));
+      await expect(form.getByRole('status')).toContainText('File type is not accepted');
+      await input.setInputFiles(file('large.txt', '123456789'));
+      await expect(form.getByRole('status')).toContainText('File is too large');
+      await input.setInputFiles(file('empty.txt', ''));
+      await expect(form.getByRole('status')).toContainText('File is too small');
+      await input.setInputFiles([file('one.txt'), file('two.txt')]);
+      await expect(form.locator('.lab-file-item')).toHaveCount(2);
+      await input.setInputFiles(file('three.txt'));
+      await expect(form.getByRole('status')).toContainText('Too many files');
+      await expect(form.locator('.lab-file-item')).toHaveCount(2);
+    });
+    test('reset cancellation and fieldset disabling follow the native form', async ({ page }) => {
+      const local = page.getByTestId(`${renderer}-local`);
+      await local.locator('input[type=file]').setInputFiles(file('one.txt'));
+      await expect(local.locator('.lab-file-item')).toHaveCount(1);
+      await local.evaluate((node) =>
+        node.addEventListener('reset', (event) => event.preventDefault(), { once: true }),
+      );
+      await local.getByRole('button', { name: 'Reset form' }).click();
+      await expect(local.locator('.lab-file-item')).toHaveCount(1);
+      await local.getByRole('button', { name: 'Reset form' }).click();
+      await expect(local.locator('.lab-file-item')).toHaveCount(0);
+      const form = page.getByTestId(`${renderer}-upload`);
+      await form.getByRole('group', { name: 'Documents', exact: true }).evaluate((node) => {
+        (node as HTMLFieldSetElement).disabled = true;
+      });
+      await expect(form.getByRole('button', { name: 'Choose files', exact: true })).toBeDisabled();
+      expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(true);
+    });
+    test('native chooser, drag and drop, and accessible structure work on the public path', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-local`);
+      const chooserPromise = page.waitForEvent('filechooser');
+      await form.getByRole('button', { name: 'Choose files', exact: true }).click();
+      await (await chooserPromise).setFiles(file('one.txt'));
+      await expect(form.locator('.lab-file-item')).toHaveCount(1);
+      const data = await page.evaluateHandle(() => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(['two'], 'two.txt', { type: 'text/plain' }));
+        return transfer;
+      });
+      await form.locator('.lab-file-zone').dispatchEvent('dragover', { dataTransfer: data });
+      await form.locator('.lab-file-zone').dispatchEvent('drop', { dataTransfer: data });
+      await data.dispose();
+      await expect(form.locator('.lab-file-item')).toHaveCount(2);
+      await form.locator('input[type=file]').setInputFiles(file('image.png'));
+      await expect(form.getByRole('status')).toContainText('File type is not accepted');
+      const report = await new AxeBuilder({ page })
+        .include(`[data-testid="${renderer}-local"]`)
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      expect(report.violations).toEqual([]);
+    });
+  });

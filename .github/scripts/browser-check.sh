@@ -23,7 +23,13 @@ pnpm install --frozen-lockfile
 if [ "$#" -eq 0 ]; then
   pnpm build
   pnpm --filter @labpics/ui-docs exec playwright install chromium webkit firefox
-  pnpm --filter @labui/colors fx:render
+  pnpm --filter @labpics/ui-docs test:framework-ssr
+  node apps/docs/tests/machine-contract.mjs
+  node apps/docs/tests/overlay-contract.mjs
+  node apps/docs/tests/alert-dialog-contract.mjs
+  node apps/docs/tests/composition-contract.mjs
+  node apps/docs/tests/slot-media-contract.mjs
+  pnpm --filter @labpics/ui-colors fx:render
   # Firefox requires a home owned by its effective user. Actions mounts /github/home
   # with the host's UID, which can differ from the pinned container's UID.
   browser_home="${HOME:-}"

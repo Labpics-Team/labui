@@ -244,11 +244,11 @@ export const buttonDoc: ComponentDoc = {
       {
         name: 'description',
         description:
-          'Secondary text beside the action. Lit: slot="description"; React: description.',
+          'Второстепенная подпись рядом с действием. Lit: slot="description"; React: description.',
       },
       {
         name: 'icon-end / iconEnd',
-        description: 'Trailing decorative icon. Lit: slot="icon-end"; React: iconEnd.',
+        description: 'Декоративная иконка после подписи. Lit: slot="icon-end"; React: iconEnd.',
       },
     ],
   },
