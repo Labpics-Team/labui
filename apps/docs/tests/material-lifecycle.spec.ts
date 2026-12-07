@@ -142,7 +142,7 @@ test('Glass dispersion preserves sampled coverage and premultiplied channels', a
       { rgb: [0, 0, 0], alpha: [0.8, 0.4, 0.2] },
       { rgb: [64, 128, 255], alpha: [0.1, 0.2, 0.9] },
       { rgb: [255, 255, 255], alpha: [0.1, 0.1, 0.1] },
-    ];
+    ] as const;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 8;
     const context = canvas.getContext('2d');
@@ -157,6 +157,7 @@ test('Glass dispersion preserves sampled coverage and premultiplied channels', a
         .map((child) => {
           if (child.localName !== 'feDisplacementMap') return child.outerHTML;
           const opacity = alpha[channel++];
+          if (opacity === undefined) throw new Error('Unexpected displacement sample');
           return `<feFlood flood-color="rgb(${rgb.join(',')})" flood-opacity="${opacity}" result="${child.getAttribute('result')}"/>`;
         })
         .join('');
@@ -167,15 +168,23 @@ test('Glass dispersion preserves sampled coverage and premultiplied channels', a
       context.clearRect(0, 0, 8, 8);
       context.drawImage(image, 0, 0);
       const [r, g, b, a] = context.getImageData(4, 4, 1, 1).data;
+      if (r === undefined || g === undefined || b === undefined || a === undefined) {
+        throw new Error('Incomplete RGBA sample');
+      }
       rows.push({
-        measured: [(r * a) / 255, (g * a) / 255, (b * a) / 255, a],
-        expected: [...rgb.map((color, i) => color * alpha[i]), 255 * Math.max(...alpha)],
+        measured: [(r * a) / 255, (g * a) / 255, (b * a) / 255, a] as const,
+        expected: [
+          rgb[0] * alpha[0],
+          rgb[1] * alpha[1],
+          rgb[2] * alpha[2],
+          255 * Math.max(...alpha),
+        ] as const,
       });
     }
     return rows;
   });
   for (const row of rows) {
-    for (let i = 0; i < row.expected.length; i++) {
+    for (const i of [0, 1, 2, 3] as const) {
       expect(Math.abs(row.measured[i] - row.expected[i])).toBeLessThanOrEqual(2);
     }
   }
