@@ -214,8 +214,11 @@
   transition: color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing),
     background-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
 }
+[data-lab-tags-input] .lab-tags-input-item[data-highlighted] .lab-tags-input-item-delete {
+  color: inherit;
+}
 [data-lab-tags-input] .lab-tags-input-item-delete:hover:not([data-disabled]) {
-  color: var(--lab-label-primary);
+  color: var(--lab-label-on-neutral);
   background-color: var(--lab-fill-neutral);
 }
 [data-lab-tags-input] .lab-tags-input-item-delete:focus-visible {

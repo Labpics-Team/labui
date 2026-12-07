@@ -25,10 +25,10 @@ export { LabProofReact, type LabProofReactProps } from './proof.js';
 // PRODUCTION Button — the native-React twin of the Lit `<lab-button>`.
 export { Button, type ButtonProps } from './button.js';
 
-// PRODUCTION machine-driven form controls — native-React twins of the Lit
-// `<lab-switch>` / `<lab-checkbox>`, running the SAME Zag machines via `useZag`.
+// Native form controls share the authored profile and browser behavior with Lit.
 export { Switch, type SwitchProps } from './switch.js';
 export { Checkbox, type CheckboxProps } from './checkbox.js';
+export { Choicebox, type ChoiceboxProps, type ChoiceboxItem } from './choicebox.js';
 
 // PRODUCTION text fields — native-React twins of the Lit `<lab-input>` /
 // `<lab-textarea>`. PRESENTATIONAL (no machine: the native control owns
@@ -59,10 +59,10 @@ export {
   type SliderProps,
   type LabSliderOrientation,
   type LabSliderSize,
+  type LabSliderVariant,
 } from './slider.js';
 
-// PRODUCTION compound form control — `<RadioGroup>` + `<Radio>` over the SAME
-// `@zag-js/radio-group` machine as the Lit `<lab-radio-group>`.
+// Compound native radio group, sharing keyboard and paint with the Lit renderer.
 export { RadioGroup, type RadioGroupProps, Radio, type RadioProps } from './radio-group.js';
 
 // PRESENTATIONAL primitives — native-React twins of the Lit elements.
@@ -105,6 +105,9 @@ export { Pagination, type PaginationProps } from './pagination.js';
 // (popover): a trigger + a body-portalled, machine-positioned listbox / menu.
 export { Select, type SelectProps } from './select.js';
 export { Menu, type MenuProps } from './menu.js';
+export { ContextMenu, type ContextMenuProps } from './context-menu.js';
+export { Menubar, type MenubarProps } from './menubar.js';
+export { Dock, type DockProps } from './dock.js';
 
 // COMPOUND + POSITIONED + FILTERED — the native-React twin of the Lit `<lab-combobox>`,
 // running the SAME `@zag-js/combobox` machine via `useZag`. It FUSES the Select listbox
@@ -139,3 +142,41 @@ export {
 } from './tags-input.js';
 
 export const PACKAGE_NAME = '@labpics/ui-react';
+
+export { Sheet, type SheetProps, type LabSheetPosition } from './sheet.js';
+export { Snackbar, type SnackbarProps } from './snackbar.js';
+
+export { Chip, type ChipProps } from './chip.js';
+export {
+  DataTable,
+  DataTableCell,
+  type DataTableProps,
+  type DataTableCellProps,
+} from './data-table.js';
+
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedItem,
+} from './segmented-control.js';
+export { Alert, type AlertProps } from './alert.js';
+export { Timeline, type TimelineProps } from './timeline.js';
+export {
+  ChatBubble,
+  type ChatBubbleProps,
+  type LabChatMediaItem,
+  type LabChatAttachment,
+  type LabChatAttachmentKind,
+  type LabChatMediaAction,
+  type LabChatMediaLabels,
+} from './chat-bubble.js';
+export { Calendar, type CalendarProps } from './calendar.js';
+export { FileUpload, type FileUploadProps } from './file-upload.js';
+export type {
+  LabFileUploadVariant,
+  LabFileUploadSize,
+} from '@labpics/ui-core/file-upload/contract';
+export { ColorPicker, type ColorPickerProps } from './color-picker.js';
+export { DatePicker, type DatePickerProps } from './date-picker.js';
+export { DragButton, type DragButtonProps } from './drag-button.js';
+export { Charts, type ChartsProps } from './charts.js';

@@ -19,11 +19,9 @@
         <code>&lt;AlertDialog&gt;</code> (React)
       </h1>
       <p>
-        The stricter dialog: <code>role="alertdialog"</code>, which the
-        <code>@zag-js/dialog</code> machine reads to REFUSE outside-click dismissal —
-        the decision must be an explicit confirm or cancel (Escape still cancels). Same
-        body portal, focus-trap, scroll-lock and aria as the dialog. Both renderers
-        paint with the same <code>--lab-*</code> roles.
+        The authored 480 px confirmation with equal Medium actions. Cancel receives
+        initial focus. Native modality keeps focus inside the local theme; outside
+        clicks leave the decision open. This example accepts confirmation explicitly.
       </p>
 
       <div class="row">
@@ -40,15 +38,13 @@
         <div class="specimens">
           <lab-alert-dialog
             data-testid="lit-alert"
-            heading="Delete this item?"
-            description="This action cannot be undone."
-            closable
+            heading="Are you absolutely sure?"
+            description="This action cannot be undone. This will permanently delete your account and remove your data from our servers."
+            confirm-label="Continue"
+            cancel-label="Cancel"
+            open="false"
           >
-            Delete item
-            <div slot="content">
-              <button type="button" data-testid="lit-alert-confirm">Delete</button>
-              <button type="button" data-testid="lit-alert-cancel">Cancel</button>
-            </div>
+            <lab-button slot="trigger">Open alert</lab-button>
           </lab-alert-dialog>
         </div>
       </section>

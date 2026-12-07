@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import profile from '../src/components.json' with { type: 'json' };
+import profile from '../src/components.js';
 import { defaultConfig } from '../src/config/default-config.js';
 import { buildTokens } from '../src/domain/build.js';
 import { buildComponentTokens } from '../src/domain/components.js';

@@ -5,12 +5,12 @@
  * Регенерация: pnpm --filter @labpics/adapter-codegen generate.
  * Правки вносить в генератор/манифест, иначе перегенерация их сотрёт.
  */
+import { type LabSolidComponent, createLabComponent } from '../runtime/create-lab-component.js';
 import '@labpics/ui-core/button';
 import type { LabButton } from '@labpics/ui-core/button';
-import { type LabSolidComponent, createLabComponent } from '../runtime/create-lab-component.js';
 
 /** Пропы <lab-button>, взятые прямо из класса ядра (LabButton). */
-export type ButtonProps = Pick<LabButton, 'type' | 'kind' | 'size' | 'icon' | 'loading' | 'disabled' | 'htmlType'>;
+export type ButtonProps = Pick<LabButton, 'type' | 'kind' | 'size' | 'icon' | 'loading' | 'disabled' | 'htmlType' | 'name' | 'value' | 'formAction' | 'formMethod' | 'formEnctype' | 'formTarget' | 'formNoValidate'>;
 
 /** <Button> — тонкая Solid-обёртка над <lab-button>. */
 export const Button: LabSolidComponent<ButtonProps, never> = createLabComponent<
@@ -25,6 +25,13 @@ export const Button: LabSolidComponent<ButtonProps, never> = createLabComponent<
     { name: 'loading', attr: 'loading', kind: 'boolean' },
     { name: 'disabled', attr: 'disabled', kind: 'boolean' },
     { name: 'htmlType', attr: 'html-type', kind: 'string' },
+    { name: 'name', attr: 'name', kind: 'string' },
+    { name: 'value', attr: 'value', kind: 'string' },
+    { name: 'formAction', attr: 'formaction', kind: 'string' },
+    { name: 'formMethod', attr: 'formmethod', kind: 'string' },
+    { name: 'formEnctype', attr: 'formenctype', kind: 'string' },
+    { name: 'formTarget', attr: 'formtarget', kind: 'string' },
+    { name: 'formNoValidate', attr: 'formnovalidate', kind: 'boolean' },
   ],
   events: [],
 });

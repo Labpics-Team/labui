@@ -1,71 +1,32 @@
-/**
- * `<lab-slider>` — a value slider: a track with a filled range and one or more
- * draggable thumbs, driven end-to-end by the `@zag-js/slider` machine.
- *
- * MACHINE, not opt-out (core-CONTRACT §1): a slider HAS shared interaction state a
- * machine owns — a numeric value (or value tuple for a range), min/max/step, the
- * thumb's `role="slider"` + `aria-valuenow/valuemin/valuemax/valuetext/orientation`,
- * Arrow/Home/End/PageUp-Down keyboard stepping, pointer drag + track-click, multi-thumb
- * collision handling, and a hidden input per thumb for forms. Hand-rolling roving
- * focus + value math is exactly the "machinery Zag ships" the seam exists to consume.
- * So this element runs the machine through `ZagController`: the machine owns
- * value/keyboard/drag/ARIA; the element only paints (DIP — it depends on the injected
- * `MachineModule`, never on hand-written stepping or roving).
- *
- * REUSES the field a11y seam (core-CONTRACT §4), it does NOT duplicate it: the
- * GROUP label / helper / error association is the same shared `field-a11y` helper
- * that `<lab-input>` / `<lab-textarea>` / `<lab-number-input>` use. The MACHINE owns
- * each thumb's `role="slider"` + value ARIA and points the thumb's `aria-labelledby`
- * at the label part it spreads — so the label is rendered as the machine's label
- * part (giving the thumbs their accessible name). The helper/error are linked from the
- * field's `aria-describedby`/`aria-errormessage` on each focusable `role="slider"`
- * THUMB — the element a reader lands on, mirroring number-input's field ARIA on its
- * `<input>` — so the description is actually announced (the inert group label never
- * receives focus, so a describedby there is never read). Neither layer re-implements
- * the other.
- *
- * Compound, keyed by INDEX (the slider's stable thumb key): the machine's per-thumb
- * getters take `{ index }` and the id it puts on each thumb is `slider:<id>:thumb:<i>`.
- * Each thumb node carries `data-index`; `updated()` spreads the per-thumb getters by
- * that index, never a positional DOM query that could drift. We do NOT clearSpreads()
- * between renders — `data-focus`/`data-dragging` MOVE between thumbs as the user
- * navigates, and spreadProps' per-node diff removes attributes that drop out; clearing
- * it each render would leave a stale state on the previously-active thumb (the
- * select/tabs canon).
- *
- * Axes (the Figma model — Size × Orientation × State):
- *   - size:        s | m | l   (track thickness + thumb diameter)
- *   - orientation: horizontal (default) | vertical
- *   - state:       disabled · readonly · invalid   (reflected, drive CSS + ARIA)
- *
- * Token contract (core-CONTRACT §2): ONLY semantic --lab-* roles + dimensions via
- * `litVar`. The track is `--lab-fill-primary`; the filled range is
- * `--lab-fill-accent`; the thumb is `--lab-control-bg` with a `--lab-border-base`
- * ring; the focus ring is `--lab-border-focus`. No hex, no primitive, no colour-role
- * fallback.
- *
- * SSR (core-CONTRACT §7): structure is always present; the machine spreads the
- * slider role + value ARIA in `updated()`, so `@lit-labs/ssr` emits a meaningful,
- * styled control in the declarative shadow DOM before any JS upgrades it.
- */
+import { sliderProfile } from '@labpics/ui-tokens';
+/** Author Slider family. Zag owns values, bounds, keyboard, ARIA and native forms. */
 import * as sliderMachine from '@zag-js/slider';
-import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
+import { normalizeProps } from '@zag-js/vanilla';
+import { type PropertyValues, type TemplateResult, css, html, nothing, svg, unsafeCSS } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
+import { rendererOwnedForm } from '../../behaviors/native-form.js';
 import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
-import { litVar } from '../../css.js';
-import { LabElement } from '../../lit/lab-element.js';
+import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
 import {
   type FieldA11yInput,
-  type LabFieldSize,
   fieldControlAria,
   fieldErrorIsActive,
   fieldPartIds,
 } from '../field/field-a11y.js';
+import {
+  type LabSliderOrientation,
+  type LabSliderSize,
+  type LabSliderVariant,
+  circularSliderArc,
+  circularSliderPoint,
+  sliderPercent,
+  sliderThumbStyle,
+} from './contract.js';
+import { bindSliderPointer } from './runtime.js';
+import { sliderCss } from './styles.js';
 
-/** Control size — drives track thickness and thumb diameter. */
-export type LabSliderSize = LabFieldSize;
-/** Slider orientation. */
-export type LabSliderOrientation = 'horizontal' | 'vertical';
+export type { LabSliderSize, LabSliderOrientation, LabSliderVariant } from './contract.js';
 
 type SliderSchema = SchemaOf<sliderMachine.Service>;
 type SliderApi = sliderMachine.Api;
@@ -75,15 +36,17 @@ type SliderApi = sliderMachine.Api;
  * `MachineModule` shape the Lit base binds for every machine-driven component, no
  * casts. The namespace already matches `MachineModule` structurally.
  */
-const sliderModule: MachineModule<SliderSchema, SliderApi> = sliderMachine;
+const sliderModule: MachineModule<SliderSchema, SliderApi> = rendererOwnedForm(sliderMachine);
 
 /** Per-instance machine id source — keeps the root/thumb/label ids deterministic
  * and the derived helper/error ids collision-free. */
 let sliderSeq = 0;
 
-export class LabSlider extends LabElement {
+export class LabSlider extends LabFormElement {
   static override properties = {
     size: { reflect: true },
+    variant: { reflect: true },
+    dir: { reflect: true },
     orientation: { reflect: true },
     /** Visible group label text. Rendered as the machine's label part (the thumbs'
      * accessible name) and carries the field's required mark. */
@@ -101,7 +64,10 @@ export class LabSlider extends LabElement {
      */
     value: {
       attribute: 'value',
-      converter: { fromAttribute: (raw: string | null): number[] => parseValues(raw) },
+      converter: {
+        fromAttribute: (raw: string | null): number[] | null =>
+          raw === null ? null : parseValues(raw),
+      },
     },
     /** Uncontrolled initial value(s) — read once by the machine at init. */
     defaultValue: {
@@ -128,16 +94,17 @@ export class LabSlider extends LabElement {
     /** Invalid — drives aria-invalid / aria-errormessage and the danger styling. */
     invalid: { type: Boolean, reflect: true },
     /** Native form field name for the hidden input(s). */
-    name: {},
+    name: { reflect: true },
   };
 
   declare size: LabSliderSize;
+  declare variant: LabSliderVariant;
   declare orientation: LabSliderOrientation;
   declare label: string;
   declare labelHidden: boolean;
   declare helper: string;
   declare error: string;
-  declare value: number[];
+  declare value: number[] | null;
   declare defaultValue: number[];
   declare min: number;
   declare max: number;
@@ -152,17 +119,23 @@ export class LabSlider extends LabElement {
   private readonly machineCtl: ZagController<SliderSchema, SliderApi>;
   /** Stable machine id — the root/thumb/label ids and the derived helper/error ids
    * all key off this, so nothing collides across instances. */
-  private readonly fieldId = `lab-slider-${++sliderSeq}`;
+  private fieldId = `lab-slider-${++sliderSeq}`;
+
+  private initialValue?: number[];
+  private pointerControl?: HTMLElement;
+  private unbindPointer?: () => void;
+  private resumeValue?: number[];
 
   constructor() {
     super();
     this.size = 'm';
+    this.variant = 'linear';
     this.orientation = 'horizontal';
     this.label = '';
     this.labelHidden = false;
     this.helper = '';
     this.error = '';
-    this.value = [];
+    this.value = null;
     this.defaultValue = [50];
     this.min = 0;
     this.max = 100;
@@ -174,29 +147,32 @@ export class LabSlider extends LabElement {
     this.invalid = false;
     this.name = '';
     // Wire the Zag slider behavior. `value` is passed only when the consumer set the
-    // attribute (controlled); otherwise the machine owns it from `defaultValue`
+    // non-null value (controlled); otherwise the machine owns it from `defaultValue`
     // (uncontrolled) — the same honest two-mode contract as the other controls. The
     // machine owns the slider role, value ARIA, keyboard, drag, collision and the
     // hidden inputs; the element only paints.
     this.machineCtl = this.runMachine(sliderModule, () => ({
       id: this.fieldId,
-      value: this.hasAttribute('value') ? this.value : undefined,
-      defaultValue: this.defaultValue.length ? this.defaultValue : undefined,
+      ids: { label: fieldPartIds(this.fieldId).label },
+      value: this.value ?? undefined,
+      defaultValue: this.resumeValue ?? this.defaultValue,
       min: this.min,
       max: this.max,
       step: this.step,
       orientation: this.orientation,
+      dir: this.dir === 'rtl' ? 'rtl' : 'ltr',
       // Centre the thumb on the value point (our CSS translates -50%): the standard
       // slider look, and — unlike the "contain" default — it does NOT hide the thumb
       // behind a thumb-size measurement, which is brittle inside a shadow root. The
       // `.control` reserves half-a-thumb of padding so a centred thumb never clips.
       thumbAlignment: 'center',
-      disabled: this.disabled,
+      disabled: this.disabled || this.disabledByForm,
       readOnly: this.readonly,
       invalid: this.invalid,
       name: this.name || undefined,
       onValueChange: (details: sliderMachine.ValueChangeDetails) => {
-        this.value = details.value;
+        if (this.restoringForm) return;
+        this.requestUpdate();
         this.dispatchEvent(
           new CustomEvent<sliderMachine.ValueChangeDetails>('value-change', {
             detail: details,
@@ -206,6 +182,7 @@ export class LabSlider extends LabElement {
         );
       },
       onValueChangeEnd: (details: sliderMachine.ValueChangeDetails) => {
+        if (this.restoringForm) return;
         this.dispatchEvent(
           new CustomEvent<sliderMachine.ValueChangeDetails>('value-change-end', {
             detail: details,
@@ -217,199 +194,40 @@ export class LabSlider extends LabElement {
     }));
   }
 
-  static override styles = css`
-    :host {
-      /* Size knobs the size axis maps onto. Dimension tokens may carry a literal
-         fallback so the control is usable before tokens load; colour roles never do. */
-      --_track-thickness: 0.375rem;
-      --_thumb: 1.125rem;
-      --_gap: ${litVar('--lab-space-xs', '0.25rem')};
-      --_font: ${litVar('--lab-font-size-md', '1rem')};
-      --_label-font: ${litVar('--lab-font-size-xs', '0.8333rem')};
-      --_label-tracking: ${litVar('--lab-letter-spacing-xs', '-0.0009em')};
-      --_help-font: ${litVar('--lab-font-size-xxs', '0.6944rem')};
-      --_help-tracking: ${litVar('--lab-letter-spacing-xxs', '0.0064em')};
-      --_line: ${litVar('--lab-line-height-md', '1.5')};
+  override connectedCallback(): void {
+    this.initialValue ??= [...this.defaultValue];
+    const existing = this.shadowRoot?.querySelector<HTMLElement>('[data-lab-field-id]');
+    if (!this.hasUpdated && existing?.dataset.labFieldId)
+      this.fieldId = existing.dataset.labFieldId;
+    super.connectedCallback();
+  }
 
-      display: block;
-    }
+  override disconnectedCallback(): void {
+    this.unbindPointer?.();
+    this.unbindPointer = undefined;
+    this.pointerControl = undefined;
+    if (this.value === null) this.resumeValue = [...this.machineCtl.api.value];
+    super.disconnectedCallback();
+  }
 
-    :host([size='s']) {
-      --_track-thickness: 0.25rem;
-      --_thumb: 0.875rem;
-    }
-    :host([size='l']) {
-      --_track-thickness: 0.5rem;
-      --_thumb: 1.375rem;
-    }
+  protected restoreFormState(state: string | undefined): void {
+    if (this.value === null)
+      this.machineCtl.api.setValue(
+        state === undefined ? (this.initialValue ?? [50]) : parseValues(state),
+      );
+  }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: var(--_gap);
-      font: inherit;
+  /** Accepted state; value is the optional controlled input. */
+  get currentValue(): number[] {
+    if (!this.isConnected) return this.value ?? this.resumeValue ?? this.defaultValue;
+    try {
+      return this.machineCtl.api.value;
+    } catch {
+      return this.value ?? this.defaultValue;
     }
+  }
 
-    .label-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: ${litVar('--lab-space-sm', '0.5rem')};
-    }
-
-    .label {
-      font-size: var(--_label-font);
-      letter-spacing: var(--_label-tracking);
-      line-height: var(--_line);
-      color: ${litVar('--lab-label-secondary')};
-    }
-    :host([label-hidden]) .label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      border: 0;
-      clip: rect(0 0 0 0);
-      clip-path: inset(50%);
-      overflow: hidden;
-      white-space: nowrap;
-    }
-
-    /* The live value readout (the Zag valueText part). */
-    .value-text {
-      font-size: var(--_label-font);
-      letter-spacing: var(--_label-tracking);
-      line-height: var(--_line);
-      color: ${litVar('--lab-label-primary')};
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* The control frame holds the track; padding reserves room for the thumb so it
-       never clips at the ends (the machine positions the thumb in [0,100]%). */
-    .control {
-      position: relative;
-      display: flex;
-      align-items: center;
-      padding-block: calc(var(--_thumb) / 2);
-    }
-    :host([orientation='vertical']) .control {
-      height: 12rem;
-      padding-block: 0;
-      padding-inline: calc(var(--_thumb) / 2);
-    }
-
-    /* The track — the Zag track element. A neutral tint the range fills over. */
-    .track {
-      position: relative;
-      flex: 1 1 auto;
-      border-radius: ${litVar('--lab-radius-full', '9999px')};
-      background-color: ${litVar('--lab-fill-primary')};
-    }
-    :host([orientation='horizontal']) .track {
-      width: 100%;
-      height: var(--_track-thickness);
-    }
-    :host([orientation='vertical']) .track {
-      width: var(--_track-thickness);
-      height: 100%;
-    }
-
-    /* The filled range — the Zag range element. Floating UI writes its inset via the
-       machine's style, so it spans from the origin to the thumb(s). */
-    .range {
-      position: absolute;
-      border-radius: inherit;
-      background-color: ${litVar('--lab-fill-accent')};
-    }
-    :host([orientation='horizontal']) .range {
-      top: 0;
-      bottom: 0;
-    }
-    :host([orientation='vertical']) .range {
-      left: 0;
-      right: 0;
-    }
-    :host([invalid]) .range {
-      background-color: ${litVar('--lab-fill-danger')};
-    }
-
-    /* The thumb — the Zag thumb element (role=slider). The machine writes its
-       inset-inline/block-start as a percentage; we centre it on that point. */
-    .thumb {
-      position: absolute;
-      width: var(--_thumb);
-      height: var(--_thumb);
-      border-radius: ${litVar('--lab-radius-full', '9999px')};
-      background-color: ${litVar('--lab-control-bg')};
-      border: ${litVar('--lab-stroke-hairline')} solid ${litVar('--lab-border-base')};
-      box-shadow: var(--lab-elevation-raised);
-      cursor: grab;
-      transform: translate(-50%, -50%);
-      transition: border-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
-    }
-    :host([orientation='horizontal']) .thumb {
-      top: 50%;
-    }
-    :host([orientation='vertical']) .thumb {
-      left: 50%;
-    }
-    .thumb:focus-visible {
-      border-color: ${litVar('--lab-border-focus')};
-      outline: ${litVar('--lab-focus-ring-width')} solid ${litVar('--lab-border-focus')};
-      outline-offset: ${litVar('--lab-focus-ring-offset')};
-    }
-    :host([invalid]) .thumb:focus-visible {
-      border-color: ${litVar('--lab-border-danger')};
-      outline: ${litVar('--lab-focus-ring-width')} solid ${litVar('--lab-border-danger')};
-      outline-offset: ${litVar('--lab-focus-ring-offset')};
-    }
-    .thumb[data-dragging] {
-      cursor: grabbing;
-    }
-
-    /* Markers along the track — the Zag marker-group + marker elements. */
-    .marker-group {
-      position: absolute;
-      inset: 0;
-    }
-    .marker {
-      position: absolute;
-      width: 0.125rem;
-      height: 0.125rem;
-      border-radius: ${litVar('--lab-radius-full', '9999px')};
-      background-color: ${litVar('--lab-border-strong')};
-      transform: translate(-50%, -50%);
-    }
-    :host([orientation='horizontal']) .marker {
-      top: 50%;
-    }
-    :host([orientation='vertical']) .marker {
-      left: 50%;
-    }
-
-    :host([disabled]) .control {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-    :host([disabled]) .thumb {
-      cursor: not-allowed;
-    }
-
-    /* Helper / error text, reusing the field's low-emphasis treatment. */
-    .helper {
-      font-size: var(--_help-font);
-      letter-spacing: var(--_help-tracking);
-      line-height: var(--_line);
-      color: ${litVar('--lab-label-tertiary')};
-    }
-    .error {
-      font-size: var(--_help-font);
-      letter-spacing: var(--_help-tracking);
-      line-height: var(--_line);
-      color: ${litVar('--lab-label-danger')};
-    }
-  `;
+  static override styles = [css`:host { display: block; }`, unsafeCSS(sliderCss)];
 
   /** The semantic inputs the shared a11y helper resolves the helper/error contract
    * from. The base id is the machine id, so the derived helper/error ids sit in the
@@ -430,18 +248,17 @@ export class LabSlider extends LabElement {
    * `api.value` (Lit SSR runs render() before hostConnected starts the machine,
    * so the api getter throws there; the client upgrade re-renders live). */
   private declaredValue(): number[] {
-    const value = this.value ?? [];
-    return value.length > 0 ? value : (this.defaultValue ?? []);
+    return this.value ?? this.resumeValue ?? this.defaultValue;
   }
 
   /** The number of thumbs the machine is driving this render — one per value entry. */
   private thumbCount(): number {
     try {
       const count = this.machineCtl.api.value.length;
-      return count > 0 ? count : 1;
+      return count;
     } catch {
       const count = this.declaredValue().length;
-      return count > 0 ? count : 1;
+      return count;
     }
   }
 
@@ -481,7 +298,28 @@ export class LabSlider extends LabElement {
     if (valueTextEl) this.machineCtl.spread(valueTextEl, api.getValueTextProps());
 
     const controlEl = root.querySelector<HTMLElement>('.control');
-    if (controlEl) this.machineCtl.spread(controlEl, api.getControlProps());
+    if (controlEl) {
+      this.machineCtl.spread(controlEl, api.getControlProps());
+      if (controlEl !== this.pointerControl) {
+        this.unbindPointer?.();
+        this.pointerControl = controlEl;
+        this.unbindPointer = bindSliderPointer(controlEl, () => ({
+          api: this.machineCtl.api,
+          variant: this.variant,
+          orientation: this.orientation,
+          size: this.size,
+          interactive: !this.disabled && !this.disabledByForm && !this.readonly,
+          onEnd: () =>
+            this.dispatchEvent(
+              new CustomEvent<sliderMachine.ValueChangeDetails>('value-change-end', {
+                detail: { value: [...this.machineCtl.api.value] },
+                bubbles: true,
+                composed: true,
+              }),
+            ),
+        }));
+      }
+    }
 
     const trackEl = root.querySelector<HTMLElement>('.track');
     if (trackEl) this.machineCtl.spread(trackEl, api.getTrackProps());
@@ -506,13 +344,31 @@ export class LabSlider extends LabElement {
     for (const thumbEl of thumbs) {
       const index = Number(thumbEl.dataset.index);
       if (Number.isNaN(index)) continue;
-      this.machineCtl.spread(thumbEl, api.getThumbProps({ index }));
+      const props = api.getThumbProps({ index });
+      this.machineCtl.spread(thumbEl, {
+        ...props,
+        ...normalizeProps.element({
+          style: sliderThumbStyle(
+            api.getThumbPercent(index),
+            this.variant,
+            this.orientation,
+            this.size,
+          ),
+        }),
+        'aria-readonly': this.readonly ? 'true' : undefined,
+      });
       // Apply the field description AFTER the machine spread (so it cannot be clobbered):
       // every focusable thumb announces the helper/error wherever roving focus lands.
       setOrRemove(thumbEl, 'aria-describedby', fieldAria['aria-describedby']);
       setOrRemove(thumbEl, 'aria-errormessage', fieldAria['aria-errormessage']);
       const hiddenInput = thumbEl.querySelector<HTMLInputElement>('input');
-      if (hiddenInput) this.machineCtl.spread(hiddenInput, api.getHiddenInputProps({ index }));
+      if (hiddenInput) {
+        this.machineCtl.spread(hiddenInput, {
+          ...api.getHiddenInputProps({ index }),
+          disabled: this.disabled || this.disabledByForm,
+        });
+        hiddenInput.value = String(api.value[index] ?? '');
+      }
     }
 
     // Markers, keyed by their value (the machine keys getMarkerProps by value).
@@ -522,8 +378,39 @@ export class LabSlider extends LabElement {
     for (const markerEl of markerEls) {
       const value = Number(markerEl.dataset.value);
       if (Number.isNaN(value)) continue;
-      this.machineCtl.spread(markerEl, api.getMarkerProps({ value }));
+      const props = api.getMarkerProps({ value });
+      const point = circularSliderPoint(sliderPercent(value, this.min, this.max));
+      this.machineCtl.spread(
+        markerEl,
+        this.variant === 'circular'
+          ? {
+              ...props,
+              ...normalizeProps.element({
+                style: {
+                  position: 'absolute',
+                  left: `${(point.x / sliderProfile.circular.diameter) * 100}%`,
+                  top: `${(point.y / sliderProfile.circular.diameter) * 100}%`,
+                  transform: 'translate(-50%, -50%)',
+                },
+              }),
+            }
+          : props,
+      );
     }
+    const data = new FormData();
+    for (const input of root.querySelectorAll<HTMLInputElement>('.thumb input')) {
+      if (input.name && !input.disabled) data.append(input.name, input.value);
+    }
+    this.internals?.setFormValue(
+      this.disabled || this.disabledByForm ? null : data,
+      JSON.stringify(api.value),
+    );
+    const anchor = root.querySelector<HTMLElement>('.thumb');
+    this.internals?.setValidity(
+      this.invalid ? { customError: true } : {},
+      this.invalid ? this.error || 'Invalid value.' : '',
+      anchor ?? undefined,
+    );
   }
 
   override render(): TemplateResult {
@@ -534,33 +421,61 @@ export class LabSlider extends LabElement {
     // form value) is spread in updated() from the machine. The group label / helper /
     // error association is the shared field-a11y contract. SSR emits this real markup
     // so first paint is meaningful before any JS upgrades the element.
+    const arc = circularSliderArc(this.currentValue, this.min, this.max);
+    const circle = sliderProfile.circular;
     return html`
-      <div class="field" part="field">
-        <div class="label-row">
-          <label class="label" part="label">${this.label}</label>
+      <div class="field lab-slider" part="field" data-lab-field-id=${this.fieldId}
+        data-variant=${this.variant} data-size=${this.size} data-orientation=${this.orientation}
+        ?data-multiple=${this.currentValue.length > 1} ?data-label-hidden=${this.labelHidden}
+        ?data-disabled=${this.disabled || this.disabledByForm} ?data-readonly=${this.readonly} ?data-invalid=${this.invalid}
+        style=${styleMap({ '--slider-range-start': `${arc.start * 100}%`, '--slider-range-end': `${(1 - arc.end) * 100}%` })}>
+        <div class="label-row lab-slider-label-row">
+          <label id=${ids.label} class="label lab-slider-label" part="label">${this.label}</label>
           ${
             this.showValue
-              ? html`<span class="value-text" part="value-text">${this.valueText()}</span>`
+              ? html`<span class="value-text lab-slider-value-text" part="value-text">${this.valueText()}</span>`
               : nothing
           }
         </div>
-        <div class="control" part="control">
-          <div class="track" part="track">
-            <div class="range" part="range"></div>
+        <div class="control lab-slider-control" part="control">
+          <div class="track lab-slider-track" part="track">
+            ${
+              this.variant === 'circular'
+                ? html`
+              <svg class="lab-slider-ring" viewBox=${`0 0 ${circle.diameter} ${circle.diameter}`} aria-hidden="true">
+                ${svg`<circle class="lab-slider-ring-track" cx=${circle.diameter / 2} cy=${circle.diameter / 2} r=${(circle.diameter - circle.track) / 2} />
+                <circle class="lab-slider-ring-range" cx=${circle.diameter / 2} cy=${circle.diameter / 2} r=${(circle.diameter - circle.track) / 2}
+                  stroke-dasharray=${`${arc.length} ${arc.circumference}`} stroke-dashoffset=${-arc.start * arc.circumference} />`}
+              </svg>
+              ${this.currentValue.length === 1 ? html`<span class="lab-slider-origin" aria-hidden="true"></span>` : nothing}
+            `
+                : nothing
+            }
+            ${this.variant === 'large' ? html`<span class="lab-slider-track-label" aria-hidden="true">${this.label}</span>` : nothing}
+            <div class="range lab-slider-range" part="range">
+              ${this.variant === 'large' ? html`<span class="lab-slider-track-label" aria-hidden="true">${this.label}</span>` : nothing}
+            </div>
             ${
               (this.marks ?? []).length
-                ? html`<div class="marker-group" part="marker-group">
+                ? html`<div class="marker-group lab-slider-marker-group" part="marker-group">
                     ${(this.marks ?? []).map(
                       (markValue) =>
-                        html`<span class="marker" part="marker" data-value="${markValue}"></span>`,
+                        html`<span class="marker lab-slider-marker" part="marker" data-value="${markValue}"></span>`,
                     )}
                   </div>`
                 : nothing
             }
             ${thumbIndices.map(
               (index) => html`
-                <div class="thumb" part="thumb" data-index="${index}">
-                  <input />
+                <div class="thumb lab-slider-thumb" part="thumb" data-index="${index}" ?data-at-min=${(this.currentValue[index] ?? this.min) <= this.min} role="slider"
+                  style=${styleMap(sliderThumbStyle(sliderPercent(this.currentValue[index] ?? this.min, this.min, this.max), this.variant, this.orientation, this.size))}
+                  aria-labelledby=${ids.label} aria-valuenow=${this.currentValue[index] ?? this.min}
+                  aria-valuemin=${this.min} aria-valuemax=${this.max} aria-orientation=${this.orientation}
+                  aria-disabled=${this.disabled || this.disabledByForm ? 'true' : nothing}
+                  aria-readonly=${this.readonly ? 'true' : nothing} tabindex=${this.disabled || this.disabledByForm ? -1 : 0}>
+                  <input hidden .value=${String(this.currentValue[index] ?? this.min)}
+                    name=${this.name ? `${this.name}${this.currentValue.length > 1 ? '[]' : ''}` : nothing}
+                    ?disabled=${this.disabled || this.disabledByForm} />
                 </div>
               `,
             )}
@@ -568,12 +483,12 @@ export class LabSlider extends LabElement {
         </div>
         ${
           this.helper
-            ? html`<span id=${ids.helper} class="helper" part="helper">${this.helper}</span>`
+            ? html`<span id=${ids.helper} class="helper lab-slider-helper" part="helper">${this.helper}</span>`
             : nothing
         }
         ${
           showError
-            ? html`<span id=${ids.error} class="error" part="error" role="alert">${this.error}</span>`
+            ? html`<span id=${ids.error} class="error lab-slider-error" part="error" role="alert">${this.error}</span>`
             : nothing
         }
       </div>

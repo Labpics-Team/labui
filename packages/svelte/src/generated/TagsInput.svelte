@@ -4,10 +4,11 @@
 <!-- Регенерация: pnpm --filter @labpics/adapter-codegen generate. -->
 <!-- Правки вносить в генератор/манифест, иначе перегенерация их сотрёт. -->
 <script lang="ts">
+  import { renderElementParts } from '@labpics/ui-core/element-ssr';
   import '@labpics/ui-core/tags-input';
   import type { LabTagsInput } from '@labpics/ui-core/tags-input';
-  import type { Snippet } from 'svelte';
-  import { type LabPropSpec, forwardDeclared, forwardEvents } from '../runtime/forward.js';
+  import { type Snippet, untrack } from 'svelte';
+  import { LAB_INPUTS_PROPERTY, type LabPropSpec, forwardEvents } from '../runtime/forward.js';
 
   /** Пропы <lab-tags-input> — типы взяты прямо из класса ядра (LabTagsInput). */
   interface Props {
@@ -34,10 +35,11 @@
     onValueChange?: (event: CustomEvent) => void;
     onValueInvalid?: (event: CustomEvent) => void;
     children?: Snippet;
+    slots?: Readonly<Record<string, Snippet | undefined>>;
     [key: string]: unknown;
   }
 
-  let { type, size, label, labelHidden, helper, error, placeholder, max, delimiter, editable, addOnPaste, allowDuplicates, value, defaultValue, readonly, disabled, required, invalid, name, onInputValueChange, onValueChange, onValueInvalid, children, ...rest }: Props = $props();
+  let { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, placeholder: labInput6, max: labInput7, delimiter: labInput8, editable: labInput9, addOnPaste: labInput10, allowDuplicates: labInput11, value: labInput12, defaultValue: labInput13, readonly: labInput14, disabled: labInput15, required: labInput16, invalid: labInput17, name: labInput18, onInputValueChange: labInput19, onValueChange: labInput20, onValueInvalid: labInput21, children: labInput22, slots: labInput23, ...rest }: Props = $props();
 
   const specs: LabPropSpec[] = [
     { name: 'type', attr: 'type', kind: 'string' },
@@ -61,13 +63,20 @@
     { name: 'name', attr: 'name', kind: 'string' },
   ];
 
+  const server = untrack(() => renderElementParts('lab-tags-input', {
+    specs, props: { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, placeholder: labInput6, max: labInput7, delimiter: labInput8, editable: labInput9, addOnPaste: labInput10, allowDuplicates: labInput11, value: labInput12, defaultValue: labInput13, readonly: labInput14, disabled: labInput15, required: labInput16, invalid: labInput17, name: labInput18 }, attributes: rest,
+  }));
+  let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ ...labInput23 });
+
+
   let el: HTMLElement | undefined = $state();
 
-  $effect(() => {
-    forwardDeclared(el, specs, { type, size, label, labelHidden, helper, error, placeholder, max, delimiter, editable, addOnPaste, allowDuplicates, value, defaultValue, readonly, disabled, required, invalid, name });
-  });
-  $effect(() => forwardEvents(el, { 'input-value-change': onInputValueChange, 'value-change': onValueChange, 'value-invalid': onValueInvalid }));
+  $effect(() => forwardEvents(el, { 'input-value-change': labInput19, 'value-change': labInput20, 'value-invalid': labInput21 }));
 </script>
 
-<lab-tags-input bind:this={el} {...rest}>
+<lab-tags-input bind:this={el} {...server?.attributes} {...rest} {...server ? {} : { [LAB_INPUTS_PROPERTY]: { specs, props: { type: labInput0, size: labInput1, label: labInput2, labelHidden: labInput3, helper: labInput4, error: labInput5, placeholder: labInput6, max: labInput7, delimiter: labInput8, editable: labInput9, addOnPaste: labInput10, allowDuplicates: labInput11, value: labInput12, defaultValue: labInput13, readonly: labInput14, disabled: labInput15, required: labInput16, invalid: labInput17, name: labInput18 } } }}>
+  {@html server?.shadowHtml ?? ''}
+  {#each Object.entries(namedContent) as [name, content] (name)}
+    {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
+  {/each}
 </lab-tags-input>

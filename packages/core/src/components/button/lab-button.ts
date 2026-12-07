@@ -21,7 +21,7 @@
  * carries the correct role, keyboard activation (Enter/Space), and focus. Wiring
  * a Zag machine here would add a dependency and a render cycle to reflect state
  * the platform already owns — machinery for a checkbox the platform ships. So
- * this element extends `LabElement` (for `delegatesFocus` + the shared base
+ * this element extends `LabFormElement` (for `delegatesFocus` + the shared base
  * conventions) but does NOT call `runMachine`. The seam stays available for
  * components that need it; Button honestly opts out. (craft-arch: do not build
  * an onion for a button.)
@@ -38,7 +38,7 @@
 import { type TemplateResult, css, html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { litVar } from '../../css.js';
-import { LabElement } from '../../lit/lab-element.js';
+import { LabFormElement } from '../../lit/lab-form-element.js';
 import { registerButtonIcon } from './button-icon.js';
 
 /** Semantic intent of the action. */
@@ -50,7 +50,12 @@ export type LabButtonSize = 's' | 'm' | 'l';
 /** HTML type of the internal button in Shadow DOM. */
 export type LabButtonHtmlType = 'button' | 'submit' | 'reset';
 
-export class LabButton extends LabElement {
+interface LabButtonInteractionTarget {
+  readonly current: HTMLButtonElement | null;
+  readonly subscribe: (listener: (target: HTMLButtonElement | null) => void) => () => void;
+}
+
+export class LabButton extends LabFormElement {
   /** Adapter-created icon containers use the same Core box on client and SSR. */
   static readonly slotWrappers = {
     icon: 'lab-button-icon',
@@ -65,6 +70,13 @@ export class LabButton extends LabElement {
     loading: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     htmlType: { attribute: 'html-type' },
+    name: {},
+    value: {},
+    formAction: { attribute: 'formaction' },
+    formMethod: { attribute: 'formmethod' },
+    formEnctype: { attribute: 'formenctype' },
+    formTarget: { attribute: 'formtarget' },
+    formNoValidate: { type: Boolean, attribute: 'formnovalidate' },
     /**
      * A consumer's `aria-label` does not cross the shadow boundary. Forward it
      * to the native button, where the platform applies its usual precedence
@@ -84,7 +96,19 @@ export class LabButton extends LabElement {
   declare loading: boolean;
   declare disabled: boolean;
   declare htmlType: LabButtonHtmlType;
+  declare name: string;
+  declare value: string;
+  declare formAction: string;
+  declare formMethod: string;
+  declare formEnctype: string;
+  declare formTarget: string;
+  declare formNoValidate: boolean;
   declare ariaLabel: string | null;
+
+  private nativeTarget: HTMLButtonElement | null = null;
+  private readonly targetListeners = new Set<(target: HTMLButtonElement | null) => void>();
+  /** Компоненты используют настоящий control без знания устройства Shadow DOM. */
+  readonly interactionTarget: LabButtonInteractionTarget;
 
   constructor() {
     super();
@@ -95,7 +119,107 @@ export class LabButton extends LabElement {
     this.loading = false;
     this.disabled = false;
     this.htmlType = 'button';
+    this.name = '';
+    this.value = '';
+    this.formAction = '';
+    this.formMethod = '';
+    this.formEnctype = '';
+    this.formTarget = '';
+    this.formNoValidate = false;
     this.ariaLabel = null;
+    const owner = this;
+    this.interactionTarget = Object.freeze({
+      get current(): HTMLButtonElement | null {
+        return owner.nativeTarget;
+      },
+      subscribe(listener: (target: HTMLButtonElement | null) => void): () => void {
+        owner.targetListeners.add(listener);
+        try {
+          listener(owner.nativeTarget);
+        } catch (error) {
+          owner.targetListeners.delete(listener);
+          throw error;
+        }
+        return () => owner.targetListeners.delete(listener);
+      },
+    });
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.requestUpdate();
+  }
+  override updated(): void {
+    if (this.isConnected) this.publishInteractionTarget(this.renderRoot.querySelector('button'));
+  }
+  override disconnectedCallback(): void {
+    try {
+      this.publishInteractionTarget(null);
+    } finally {
+      super.disconnectedCallback();
+    }
+  }
+  protected override restoreFormState(): void {
+    // A button contributes its value only when it is the submitter.
+  }
+  override click(): void {
+    this.nativeTarget?.click();
+  }
+  private readonly activate = (event: MouseEvent): void => {
+    // Shadow controls cannot submit a form outside their tree. Wait until the
+    // composed click has reached the application so preventDefault is respected,
+    // then use a real, temporary submitter in the associated form. Native form
+    // validation, submit events and submitter overrides remain browser-owned.
+    setTimeout(() => {
+      if (
+        event.defaultPrevented ||
+        !this.isConnected ||
+        this.disabled ||
+        this.disabledByForm ||
+        this.loading
+      )
+        return;
+      const form = this.form;
+      if (!form || this.htmlType === 'button') return;
+      if (this.htmlType === 'reset') {
+        form.reset();
+        return;
+      }
+      const submitter = this.ownerDocument.createElement('button');
+      submitter.type = 'submit';
+      submitter.hidden = true;
+      submitter.tabIndex = -1;
+      submitter.name = this.name;
+      submitter.value = this.value;
+      submitter.formNoValidate = this.formNoValidate;
+      for (const [attribute, value] of [
+        ['formaction', this.formAction],
+        ['formmethod', this.formMethod],
+        ['formenctype', this.formEnctype],
+        ['formtarget', this.formTarget],
+      ] as const)
+        if (value) submitter.setAttribute(attribute, value);
+      form.append(submitter);
+      try {
+        form.requestSubmit(submitter);
+      } finally {
+        submitter.remove();
+      }
+    }, 0);
+  };
+  private publishInteractionTarget(target: HTMLButtonElement | null): void {
+    this.nativeTarget = target;
+    const failures: unknown[] = [];
+    for (const listener of [...this.targetListeners]) {
+      if (!this.targetListeners.has(listener)) continue;
+      try {
+        listener(target);
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length === 1) throw failures[0];
+    if (failures.length) throw new AggregateError(failures, 'LabButton interaction target');
   }
 
   static override styles = css`
@@ -377,7 +501,7 @@ export class LabButton extends LabElement {
     // attributes out of the attribute position (no bare `nothing`), and the
     // spinner is always present (CSS hides it) so @lit-labs/ssr never sees a
     // conditional child template.
-    const inactive = this.disabled || this.loading;
+    const inactive = this.disabled || this.disabledByForm || this.loading;
     // Ordinary captions always participate in layout and the accessible name,
     // including text nodes whose data arrives after the first render. Only the
     // explicit icon mode hides them. Forward aria-label like a native button
@@ -386,6 +510,7 @@ export class LabButton extends LabElement {
       <button
         data-lab-optical
         type=${this.htmlType}
+        @click=${this.activate}
         ?disabled=${inactive}
         aria-label=${ifDefined(this.ariaLabel ?? undefined)}
         aria-busy=${ifDefined(this.loading ? 'true' : undefined)}

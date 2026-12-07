@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ChatSourceRenderTest[desktop]" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-28T22:14:08.992Z" time="4.124">
+  <properties/>
+  <testcase name="everyAuthoredColorPaintsItsOwnBorderAndSignatureInEveryTheme[desktop]" classname="pics.lab.ui.ChatSourceRenderTest" time="0.614"/>
+  <testcase name="contentAndContentedTextKeepSeparateMediaAndLinkKeepsMessageBeforePreview[desktop]" classname="pics.lab.ui.ChatSourceRenderTest" time="0.344"/>
+  <testcase name="statusKeepsItsGeometryAndReadableColorsOnBothSurfacesAndWhiteMedia[desktop]" classname="pics.lab.ui.ChatSourceRenderTest" time="1.088"/>
+  <testcase name="quoteRetainsThumbnailBorderAndTextGeometryInBothDirectionsAndAtLargeText[desktop]" classname="pics.lab.ui.ChatSourceRenderTest" time="0.962"/>
+  <testcase name="malformedRatiosFailBeforeLayoutWhileNonterminalStatusesRemainReadable[desktop]" classname="pics.lab.ui.ChatSourceRenderTest" time="0.139"/>
+  <testcase name="mediaRetainsAllAuthoredRatiosAndWideVideoHasRoomForLargeTextControls[desktop]" classname="pics.lab.ui.ChatSourceRenderTest" time="0.975"/>
+  <system-out><![CDATA[Chat status Light/false/Ltr: {normal-Incoming/time=4.784919030958707, normal-Incoming/glyph=3.4345063205285844, normal-Outgoing/time=4.630085949885979, normal-Outgoing/glyph=3.2320696097465627, overlay/time=4.946917345518079, overlay/glyph=3.4371298647616815}
+Chat status Light/false/Rtl: {normal-Incoming/time=4.784919030958707, normal-Incoming/glyph=3.4345063205285844, normal-Outgoing/time=4.630085949885979, normal-Outgoing/glyph=3.2320696097465627, overlay/time=4.946917345518079, overlay/glyph=3.4371298647616815}
+Chat status Light/true/Ltr: {normal-Incoming/time=19.006541729119736, normal-Incoming/glyph=6.888716854207021, normal-Outgoing/time=17.886257929382232, normal-Outgoing/glyph=6.482682026686389, overlay/time=7.209609267155991, overlay/glyph=4.677669867390179}
+Chat status Light/true/Rtl: {normal-Incoming/time=19.006541729119736, normal-Incoming/glyph=6.888716854207021, normal-Outgoing/time=17.886257929382232, normal-Outgoing/glyph=6.482682026686389, overlay/time=7.209609267155991, overlay/glyph=4.677669867390179}
+Chat status Dark/false/Ltr: {normal-Incoming/time=5.054287719061022, normal-Incoming/glyph=5.054287719061022, normal-Outgoing/time=4.769285267644743, normal-Outgoing/glyph=4.769285267644743, overlay/time=4.946917345518079, overlay/glyph=3.4371298647616815}
+Chat status Dark/false/Rtl: {normal-Incoming/time=5.054287719061022, normal-Incoming/glyph=5.054287719061022, normal-Outgoing/time=4.769285267644743, normal-Outgoing/glyph=4.769285267644743, overlay/time=4.946917345518079, overlay/glyph=3.4371298647616815}
+Chat status Dark/true/Ltr: {normal-Incoming/time=17.853434672589703, normal-Incoming/glyph=10.19272584424024, normal-Outgoing/time=15.982468843316331, normal-Outgoing/glyph=9.124570494222155, overlay/time=7.209609267155991, overlay/glyph=4.677669867390179}
+Chat status Dark/true/Rtl: {normal-Incoming/time=17.853434672589703, normal-Incoming/glyph=10.19272584424024, normal-Outgoing/time=15.982468843316331, normal-Outgoing/glyph=9.124570494222155, overlay/time=7.209609267155991, overlay/glyph=4.677669867390179}
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

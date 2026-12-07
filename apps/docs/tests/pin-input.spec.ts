@@ -77,6 +77,55 @@ test('render: both renderers paint N single-character segment inputs', async ({ 
   }
 });
 
+test('authored cells share 48×56 geometry, 12px gap and an 8px masked dot', async ({ page }) => {
+  for (const [field, control, segment, masked] of [
+    [
+      litHost(page, 'lit-neutral'),
+      litControl(page, 'lit-neutral'),
+      litSegment(page, 'lit-neutral', 0),
+      litSegment(page, 'lit-masked', 0),
+    ],
+    [
+      reactField(page, 'react-neutral'),
+      reactControl(page, 'react-neutral'),
+      reactSegment(page, 'react-neutral', 0),
+      reactSegment(page, 'react-masked', 0),
+    ],
+  ] as const) {
+    await expect(segment).toBeVisible();
+    const shape = await segment.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        width: rect.width,
+        height: rect.height,
+        radius: style.borderRadius,
+        stroke: style.borderTopWidth,
+      };
+    });
+    expect(shape).toEqual({ width: 48, height: 56, radius: '12px', stroke: '2px' });
+    expect(await control.evaluate((element) => getComputedStyle(element).columnGap)).toBe('12px');
+    await masked.fill('7');
+    await expect(masked).toHaveAttribute('data-filled', '');
+    expect(await masked.evaluate((element) => getComputedStyle(element).backgroundSize)).toBe(
+      '8px 8px, auto',
+    );
+    await field.evaluate((element) => {
+      (element as HTMLElement).style.inlineSize = '160px';
+    });
+    const bounds = await control.boundingBox();
+    expect(bounds).not.toBeNull();
+    const cells = await control
+      .locator('input:not([hidden])')
+      .evaluateAll((elements) =>
+        elements
+          .filter((element) => element.getAttribute('type') !== 'hidden')
+          .map((element) => element.getBoundingClientRect().right),
+      );
+    expect(Math.max(...cells)).toBeLessThanOrEqual((bounds?.x ?? 0) + (bounds?.width ?? 0) + 0.5);
+  }
+});
+
 /**
  * Group a11y — the machine wires each box; the SHARED field-a11y helper adds the group
  * association the machine does not: role="group", aria-labelledby → the label id, and
@@ -125,8 +174,8 @@ test('group a11y: the control is a labelled, described group on both renderers',
 
 /**
  * Ошибка относится к группе, а required — к реальным сегментам textbox:
- * role="group" не поддерживает aria-required. Машина сохраняет required на
- * скрытом input; Lit-элемент пока не связан с нативной формой.
+ * role="group" не поддерживает aria-required. Lit использует ElementInternals,
+ * а React проверяет реальные видимые inputs, не скрытый переносчик значения.
  */
 test('field-a11y: invalid stays on the group; required lands on textbox segments', async ({
   page,
@@ -164,14 +213,19 @@ test('field-a11y: invalid stays on the group; required lands on textbox segments
     await expect(reactSegment(page, 'react-required', index)).toHaveAccessibleName(name);
   }
 
-  const litHidden = litHost(page, 'lit-required').locator('.hidden-input');
-  const reactHidden = reactField(page, 'react-required').locator('.lab-pin-input-hidden');
-  for (const hidden of [litHidden, reactHidden]) {
+  expect(
+    await litHost(page, 'lit-required').evaluate((el) =>
+      (el as HTMLElement & { checkValidity(): boolean }).checkValidity(),
+    ),
+    'an empty required Lit code is invalid through ElementInternals',
+  ).toBe(false);
+  for (let index = 0; index < 4; index++)
     expect(
-      await hidden.evaluate((el) => (el as HTMLInputElement).required),
-      'machine hidden input keeps required; form association is separate',
+      await reactSegment(page, 'react-required', index).evaluate(
+        (el) => (el as HTMLInputElement).validity.valueMissing,
+      ),
+      'the visible React segment owns native validation',
     ).toBe(true);
-  }
 });
 
 test('letter and mixed-code segments have type-neutral accessible names', async ({ page }) => {

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru" class="lab-scope" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Слои фона · Lab UI</title>
+    <link rel="stylesheet" href="./layers.css" />
+  </head>
+  <body>
+    <main>
+      <nav aria-label="Каталог"><a href="./index.html">← Компоненты</a></nav>
+      <header><h1>Слои фона</h1><p>Четыре авторских способа отделить передний план от изображения или интерфейса за ним.</p></header>
+      <div class="layer-controls">
+        <label for="theme-select">Тема</label><select id="theme-select" data-testid="theme-select"><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+        <label><input type="checkbox" id="contrast-more" /> Увеличить контраст</label>
+      </div>
+      <section class="layer-grid" id="layer-examples" aria-label="Авторские слои"></section>
+      <section class="layer-use">
+        <h2>В диалоге</h2>
+        <p>Base размывает фон, сохраняя чёткое содержимое задачи. Закрытие, фокус и клавиатура остаются частью диалога.</p>
+        <div class="layer-controls"><lab-dialog heading="Настройки проекта" description="Изменения применятся к текущему рабочему пространству." close-button><lab-button slot="trigger">Открыть Lit Dialog</lab-button><p slot="content">Передний план остаётся читаемым поверх авторского слоя Base.</p></lab-dialog><div id="react-dialog"></div></div>
+      </section>
+      <section class="layer-use">
+        <h2>Один рецепт для Web и Compose</h2>
+        <p>Soft, Base и Strong используют равномерное размытие. Ghost постепенно переходит от размытого верхнего края к чёткому нижнему. Это отдельные слои, у них собственные рецепты — даже когда имя совпадает с материалом поверхности.</p>
+        <pre><code>&lt;div data-overlay="base" aria-hidden="true"&gt;&lt;/div&gt;
+&lt;div data-overlay="ghost" data-veil="bottom" aria-hidden="true"&gt;&lt;/div&gt;</code></pre>
+        <p>Подключите <code>@labpics/ui-materials/material.css</code>. Для Ghost вызовите <code>mountMaterialRuntime</code> на области интерфейса и освободите её при размонтировании.</p>
+        <pre><code>LabScene(background = { ProjectContent() }) {
+    LabOverlayLayer(LabOverlayRecipes.base, Modifier.matchParentSize())
+}</code></pre>
+        <p>В режиме сниженной прозрачности или увеличенного контраста слои становятся непрозрачными, без оптических эффектов. В Compose такой же fallback действует без источника LabScene.</p>
+        <p><a href="./experience.html">Материалы в рабочем пространстве →</a></p>
+      </section>
+    </main>
+    <script type="module" src="./layers-demo.tsx"></script>
+  </body>
+</html>

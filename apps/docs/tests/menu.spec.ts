@@ -417,7 +417,7 @@ test('danger item: the destructive action paints the danger label role', async (
 
   await reactTrigger(page, 'react-menu').click();
   const reactDangerColor = await reactOpenContent(page)
-    .locator('.lab-menu-item[data-danger]')
+    .getByRole('menuitem', { name: 'Delete', exact: true })
     .evaluate(color);
   expect(reactDangerColor, 'danger label parity').toBe(litDangerColor);
 });

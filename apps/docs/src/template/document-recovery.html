@@ -1,0 +1,127 @@
+<script>
+  (() => {
+    // The marker belongs to this history entry, survives reload and is never
+    // reset by a partly loaded page. Normal links create a fresh entry.
+    const marker = '__labuiDocumentRecovery';
+    let handled = false;
+    let resourceFailed = false;
+
+    function showFailure() {
+      // This works even before body parsing and while another module is still
+      // pending. Neither the fallback nor its button waits for DOMContentLoaded.
+      document.documentElement.setAttribute('data-docs-load-failed', '');
+    }
+
+    function recover() {
+      if (handled) return;
+      handled = true;
+      try {
+        const state = history.state;
+        // Preserve another consumer's state rather than changing its shape.
+        if (
+          state !== null &&
+          (typeof state !== 'object' || Object.getPrototypeOf(state) !== Object.prototype)
+        ) {
+          showFailure();
+          return;
+        }
+        if (state && Object.prototype.hasOwnProperty.call(state, marker)) {
+          showFailure();
+          return;
+        }
+        history.replaceState({ ...state, [marker]: true }, '');
+        if (history.state?.[marker] !== true) {
+          showFailure();
+          return;
+        }
+        location.reload();
+      } catch {
+        // A denied or unavailable History API must not turn a retry into a loop.
+        showFailure();
+      }
+    }
+
+    window.addEventListener(
+      'error',
+      (event) => {
+        const target = event.target;
+        const url =
+          target instanceof HTMLScriptElement && target.type === 'module'
+            ? target.src
+            : target instanceof HTMLLinkElement &&
+                (target.relList.contains('stylesheet') || target.relList.contains('modulepreload'))
+              ? target.href
+              : '';
+        // Runtime ErrorEvents target window, not the failed resource element.
+        if (!url || new URL(url, document.baseURI).origin !== location.origin) return;
+        resourceFailed = true;
+        recover();
+      },
+      true,
+    );
+
+    window.addEventListener('vite:preloadError', () => {
+      // Vite also emits this for module evaluation exceptions. Its payload is
+      // not proof of a missing asset. Only a browser resource error authorizes
+      // the automatic retry; otherwise keep the original rejection observable.
+      if (resourceFailed) recover();
+      else showFailure();
+    });
+
+    document.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('#document-retry')) {
+        location.reload();
+      }
+    });
+  })();
+</script>
+<style>
+  #document-recovery {
+    display: none;
+    box-sizing: border-box;
+    width: min(42rem, calc(100% - 2rem));
+    margin: 2rem auto;
+    padding: 1.5rem;
+    border: 1px solid GrayText;
+    border-radius: 1rem;
+    color-scheme: light dark;
+    color: var(--lab-label-primary, CanvasText);
+    background: var(--lab-bg-primary, Canvas);
+    font: 1rem/1.5 system-ui, sans-serif;
+  }
+  html[data-docs-load-failed] #document-recovery {
+    display: block;
+  }
+  #document-recovery h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.25rem;
+  }
+  #document-recovery p {
+    margin: 0 0 1rem;
+  }
+  #document-recovery button,
+  #document-recovery a {
+    display: inline-block;
+    margin: 0.25rem 0.75rem 0.25rem 0;
+    color: inherit;
+    font: inherit;
+  }
+  #document-recovery button {
+    padding: 0.5rem 1rem;
+    border: 1px solid currentColor;
+    border-radius: 0.5rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  #document-recovery :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+</style>
+<!-- recovery-body -->
+<section id="document-recovery" lang="ru" role="alert" aria-labelledby="document-recovery-title">
+  <h2 id="document-recovery-title">Не удалось загрузить страницу</h2>
+  <p>Часть страницы недоступна. Попробуйте обновить её — выбранный раздел сохранится.</p>
+  <button id="document-retry" type="button">Повторить загрузку</button>
+  <a href="./">На главную</a>
+</section>

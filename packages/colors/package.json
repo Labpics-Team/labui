@@ -1,7 +1,7 @@
 {
-  "name": "@labui/colors",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@labpics/ui-colors",
+  "version": "0.1.0",
+  "private": false,
   "description": "Lab UI color boundary: Figma-derived reference, generated semantic CSS contract, and conformance checks over @labpics/colors.",
   "license": "MIT",
   "type": "module",
@@ -30,21 +30,45 @@
     "program.mjs",
     "program-source.mjs",
     "program-source.d.mts",
-    "profile.mjs"
+    "profile.mjs",
+    "authored-paints.mjs",
+    "LICENSE"
   ],
   "scripts": {
     "generate": "node generate-contract.mjs",
     "build": "node generate-contract.mjs && node ../../scripts/minify-contract.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "fx:render": "node test/fx-render/render-fx.mjs"
+    "fx:render": "node test/fx-render/render-fx.mjs",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
-    "@labpics/colors": "1.0.3"
+    "@labpics/colors": "1.0.3",
+    "@labpics/ui-tokens": "workspace:*"
   },
   "devDependencies": {
+    "@types/css-tree": "3.2.0",
     "@types/node": "22.10.5",
-    "typescript": "5.7.3",
+    "css-tree": "3.2.1",
+    "postcss": "8.5.28",
+    "typescript": "5.8.3",
     "vitest": "3.2.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/colors"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "colors"
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

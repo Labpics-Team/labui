@@ -101,7 +101,7 @@ Backdrop radius переводится в CSS blur делением на два,
 функцию paints; рефракция остаётся доступна только Chromium.
 
 Первый кадр стандартных Colors готов в CSS: normal-композиция и остаточный
-SVG data-URL сгенерированы из `@labui/colors/contract.css`. Runtime обновляет
+SVG data-URL сгенерированы из `@labpics/ui-colors/contract.css`. Runtime обновляет
 результат по живым scoped-ролям и делит один неизменяемый фильтр между одинаковыми
 рецептами в Document/ShadowRoot. Для собственной темы `compileMaterialTheme(theme,
 roles)` возвращает неизменяемый набор CSS properties для первого SSR-кадра.
@@ -185,7 +185,7 @@ ESM/CJS строка и типы генерируются вместе с `mater
 заменяет корневую инициализацию:
 
 ```ts
-import '@labui/colors/contract.css';
+import '@labpics/ui-colors/contract.css';
 import '@labpics/ui-materials/material.css';
 import { materialCss } from '@labpics/ui-materials/css';
 
@@ -217,6 +217,11 @@ reduced transparency и forced colors снимают эффекты и возв�
 [W3C overlay](https://www.w3.org/TR/compositing-1/#blendingoverlay),
 [Backdrop Root](https://drafts.csswg.org/filter-effects-2/#BackdropRoot),
 [Figma GlassEffect](https://developers.figma.com/docs/plugins/api/Effect/#glasseffect).
+
+Дисперсия сохраняет premultiplied R/G/B трёх раздельных выборок и их
+максимальное покрытие: одинаковая прозрачность остаётся неизменной, а яркий
+канал не обрезается при разной прозрачности выборок. Непрозрачный фон
+сохраняет прежний цветовой результат.
 
 Сравнение оптики и порядок progressive paint:
 [исходные изображения, числа и ограничения](../../docs/evidence/materials-20261117/glass-optics.md).

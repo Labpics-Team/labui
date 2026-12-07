@@ -1,0 +1,148 @@
+{
+  "sourceHead": "dba61aa94ae1934299c8b7004d740abea1591555",
+  "environment": {
+    "platform": "Windows",
+    "node": "22.22.0",
+    "playwright": "1.55.1",
+    "chromium": "140.0.7339.186",
+    "webkit": "26.0"
+  },
+  "runs": [
+    {
+      "name": "baseline-results",
+      "stats": {
+        "startTime": "2026-11-28T21:28:05.495Z",
+        "duration": 63478.453,
+        "expected": 25,
+        "skipped": 0,
+        "unexpected": 11,
+        "flaky": 0
+      },
+      "groups": [
+        {
+          "project": "webkit",
+          "file": "navigation.spec.ts",
+          "total": 18,
+          "passed": 11,
+          "failed": [
+            "navigation.spec.ts > lit action menus and Dock > nested commands select once and a disabled submenu never opens",
+            "navigation.spec.ts > lit action menus and Dock > checked option requests preserve accepted state when refused",
+            "navigation.spec.ts > lit action menus and Dock > submenu remains reachable within a narrow viewport",
+            "navigation.spec.ts > lit action menus and Dock > accepted checkbox and radio requests update without dismissing the menu",
+            "navigation.spec.ts > lit action menus and Dock > disabling an already open menu removes every actionable panel",
+            "navigation.spec.ts > lit action menus and Dock > Escape closes commands while preserving an enclosing native modal",
+            "navigation.spec.ts > react action menus and Dock > Dock magnifies one item and its neighbors while keeping real navigation"
+          ]
+        },
+        {
+          "project": "webkit",
+          "file": "compositions.spec.ts",
+          "total": 9,
+          "passed": 8,
+          "failed": ["compositions.spec.ts > accessible compositions in dark"]
+        },
+        {
+          "project": "webkit",
+          "file": "data-table.spec.ts",
+          "total": 9,
+          "passed": 6,
+          "failed": [
+            "data-table.spec.ts > lit: sorting requests data, preserves rejected state and exposes only accepted aria-sort",
+            "data-table.spec.ts > react: sorting requests data, preserves rejected state and exposes only accepted aria-sort",
+            "data-table.spec.ts > authored geometry and local scroll survive mobile width and both themes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fixture-fixed-results",
+      "stats": {
+        "startTime": "2026-11-28T21:33:00.376Z",
+        "duration": 78195.715,
+        "expected": 76,
+        "skipped": 0,
+        "unexpected": 2,
+        "flaky": 0
+      },
+      "groups": [
+        {
+          "project": "chromium",
+          "file": "navigation.spec.ts",
+          "total": 21,
+          "passed": 21,
+          "failed": []
+        },
+        {
+          "project": "chromium",
+          "file": "compositions.spec.ts",
+          "total": 9,
+          "passed": 9,
+          "failed": []
+        },
+        {
+          "project": "chromium",
+          "file": "data-table.spec.ts",
+          "total": 9,
+          "passed": 9,
+          "failed": []
+        },
+        {
+          "project": "webkit",
+          "file": "navigation.spec.ts",
+          "total": 21,
+          "passed": 21,
+          "failed": []
+        },
+        {
+          "project": "webkit",
+          "file": "compositions.spec.ts",
+          "total": 9,
+          "passed": 9,
+          "failed": []
+        },
+        {
+          "project": "webkit",
+          "file": "data-table.spec.ts",
+          "total": 9,
+          "passed": 7,
+          "failed": [
+            "data-table.spec.ts > lit: sorting requests data, preserves rejected state and exposes only accepted aria-sort",
+            "data-table.spec.ts > react: sorting requests data, preserves rejected state and exposes only accepted aria-sort"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "results",
+      "stats": {
+        "startTime": "2026-11-28T21:35:22.406Z",
+        "duration": 13815.034,
+        "expected": 18,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "groups": [
+        {
+          "project": "chromium",
+          "file": "data-table.spec.ts",
+          "total": 9,
+          "passed": 9,
+          "failed": []
+        },
+        {
+          "project": "webkit",
+          "file": "data-table.spec.ts",
+          "total": 9,
+          "passed": 9,
+          "failed": []
+        }
+      ]
+    }
+  ],
+  "finalCoverage": {
+    "unique": 78,
+    "passed": 78,
+    "failed": []
+  }
+}

@@ -1,7 +1,7 @@
 {
   "name": "@labpics/ui-core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "description": "Компоненты Lab UI на Lit, общие типы и поведение, темы, материалы и серверный рендеринг для веб-привязок.",
   "license": "MIT",
   "type": "module",
@@ -9,61 +9,556 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./element-ssr": {
+      "browser": {
+        "import": {
+          "types": "./dist/ssr/element-browser.d.ts",
+          "default": "./dist/ssr/element-browser.js"
+        },
+        "require": {
+          "types": "./dist/ssr/element-browser.d.cts",
+          "default": "./dist/ssr/element-browser.cjs"
+        }
+      },
+      "import": {
+        "types": "./dist/ssr/element.d.ts",
+        "default": "./dist/ssr/element.js"
+      },
+      "require": {
+        "types": "./dist/ssr/element.d.cts",
+        "default": "./dist/ssr/element.cjs"
+      }
+    },
+    "./adapter-runtime": {
+      "import": {
+        "types": "./dist/adapter-runtime.d.ts",
+        "default": "./dist/adapter-runtime.js"
+      },
+      "require": {
+        "types": "./dist/adapter-runtime.d.cts",
+        "default": "./dist/adapter-runtime.cjs"
+      }
+    },
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./ssr": {
-      "types": "./dist/ssr/index.d.ts",
-      "import": "./dist/ssr/index.js",
-      "require": "./dist/ssr/index.cjs"
+      "import": {
+        "types": "./dist/ssr/index.d.ts",
+        "default": "./dist/ssr/index.js"
+      },
+      "require": {
+        "types": "./dist/ssr/index.d.cts",
+        "default": "./dist/ssr/index.cjs"
+      }
     },
     "./proof": {
-      "types": "./dist/proof/lab-proof.d.ts",
-      "import": "./dist/proof/lab-proof.js",
-      "require": "./dist/proof/lab-proof.cjs"
+      "import": {
+        "types": "./dist/proof/lab-proof.d.ts",
+        "default": "./dist/proof/lab-proof.js"
+      },
+      "require": {
+        "types": "./dist/proof/lab-proof.d.cts",
+        "default": "./dist/proof/lab-proof.cjs"
+      }
     },
     "./*": {
-      "types": "./dist/components/*/index.d.ts",
-      "import": "./dist/components/*/index.js",
-      "require": "./dist/components/*/index.cjs"
+      "import": {
+        "types": "./dist/components/*/index.d.ts",
+        "default": "./dist/components/*/index.js"
+      },
+      "require": {
+        "types": "./dist/components/*/index.d.cts",
+        "default": "./dist/components/*/index.cjs"
+      }
     },
     "./theme.css": "./dist/theme.css",
     "./selection.css": "./dist/selection.css",
     "./shadow.css": "./dist/shadow.css",
+    "./tokens.css": "./dist/tokens.css",
+    "./sheet.css": "./dist/sheet.css",
+    "./input.css": "./dist/input.css",
+    "./snackbar.css": "./dist/snackbar.css",
+    "./card.css": "./dist/card.css",
+    "./switch.css": "./dist/switch.css",
+    "./switch/runtime": {
+      "import": {
+        "types": "./dist/components/switch/runtime.d.ts",
+        "default": "./dist/components/switch/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/switch/runtime.d.cts",
+        "default": "./dist/components/switch/runtime.cjs"
+      }
+    },
     "./package.json": "./package.json",
-    "./control-geometry.css": "./dist/control-geometry.css"
+    "./dialog/shared": {
+      "import": {
+        "types": "./dist/components/dialog/shared.d.ts",
+        "default": "./dist/components/dialog/shared.js"
+      },
+      "require": {
+        "types": "./dist/components/dialog/shared.d.cts",
+        "default": "./dist/components/dialog/shared.cjs"
+      }
+    },
+    "./sheet/positions": {
+      "import": {
+        "types": "./dist/components/sheet/positions.d.ts",
+        "default": "./dist/components/sheet/positions.js"
+      },
+      "require": {
+        "types": "./dist/components/sheet/positions.d.cts",
+        "default": "./dist/components/sheet/positions.cjs"
+      }
+    },
+    "./motion/sheet": {
+      "import": {
+        "types": "./dist/motion/sheet.d.ts",
+        "default": "./dist/motion/sheet.js"
+      },
+      "require": {
+        "types": "./dist/motion/sheet.d.cts",
+        "default": "./dist/motion/sheet.cjs"
+      }
+    },
+    "./snackbar/runtime": {
+      "import": {
+        "types": "./dist/components/snackbar/runtime.d.ts",
+        "default": "./dist/components/snackbar/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/snackbar/runtime.d.cts",
+        "default": "./dist/components/snackbar/runtime.cjs"
+      }
+    },
+    "./card/runtime": {
+      "import": {
+        "types": "./dist/components/card/runtime.d.ts",
+        "default": "./dist/components/card/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/card/runtime.d.cts",
+        "default": "./dist/components/card/runtime.cjs"
+      }
+    },
+    "./sheet/measure": {
+      "import": {
+        "types": "./dist/components/sheet/measure.d.ts",
+        "default": "./dist/components/sheet/measure.js"
+      },
+      "require": {
+        "types": "./dist/components/sheet/measure.d.cts",
+        "default": "./dist/components/sheet/measure.cjs"
+      }
+    },
+    "./badge.css": "./dist/badge.css",
+    "./badge/contract": {
+      "import": {
+        "types": "./dist/components/badge/contract.d.ts",
+        "default": "./dist/components/badge/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/badge/contract.d.cts",
+        "default": "./dist/components/badge/contract.cjs"
+      }
+    },
+    "./selection/runtime": {
+      "import": {
+        "types": "./dist/components/selection/runtime.d.ts",
+        "default": "./dist/components/selection/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/selection/runtime.d.cts",
+        "default": "./dist/components/selection/runtime.cjs"
+      }
+    },
+    "./selection-controls.css": "./dist/selection-controls.css",
+    "./kbd.css": "./dist/kbd.css",
+    "./kbd/contract": {
+      "import": {
+        "types": "./dist/components/kbd/contract.d.ts",
+        "default": "./dist/components/kbd/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/kbd/contract.d.cts",
+        "default": "./dist/components/kbd/contract.cjs"
+      }
+    },
+    "./progress/runtime": {
+      "import": {
+        "types": "./dist/components/progress/runtime.d.ts",
+        "default": "./dist/components/progress/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/progress/runtime.d.cts",
+        "default": "./dist/components/progress/runtime.cjs"
+      }
+    },
+    "./progress.css": "./dist/progress.css",
+    "./textarea/runtime": {
+      "import": {
+        "types": "./dist/components/textarea/runtime.d.ts",
+        "default": "./dist/components/textarea/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/textarea/runtime.d.cts",
+        "default": "./dist/components/textarea/runtime.cjs"
+      }
+    },
+    "./chip.css": "./dist/chip.css",
+    "./data-table.css": "./dist/data-table.css",
+    "./menu.css": "./dist/menu.css",
+    "./dock.css": "./dist/dock.css",
+    "./slider.css": "./dist/slider.css",
+    "./slider/contract": {
+      "import": {
+        "types": "./dist/components/slider/contract.d.ts",
+        "default": "./dist/components/slider/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/slider/contract.d.cts",
+        "default": "./dist/components/slider/contract.cjs"
+      }
+    },
+    "./slider/runtime": {
+      "import": {
+        "types": "./dist/components/slider/runtime.d.ts",
+        "default": "./dist/components/slider/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/slider/runtime.d.cts",
+        "default": "./dist/components/slider/runtime.cjs"
+      }
+    },
+    "./menu/contract": {
+      "import": {
+        "types": "./dist/components/menu/contract.d.ts",
+        "default": "./dist/components/menu/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/menu/contract.d.cts",
+        "default": "./dist/components/menu/contract.cjs"
+      }
+    },
+    "./menu/runtime": {
+      "import": {
+        "types": "./dist/components/menu/runtime.d.ts",
+        "default": "./dist/components/menu/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/menu/runtime.d.cts",
+        "default": "./dist/components/menu/runtime.cjs"
+      }
+    },
+    "./dock/contract": {
+      "import": {
+        "types": "./dist/components/dock/contract.d.ts",
+        "default": "./dist/components/dock/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/dock/contract.d.cts",
+        "default": "./dist/components/dock/contract.cjs"
+      }
+    },
+    "./dock/runtime": {
+      "import": {
+        "types": "./dist/components/dock/runtime.d.ts",
+        "default": "./dist/components/dock/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/dock/runtime.d.cts",
+        "default": "./dist/components/dock/runtime.cjs"
+      }
+    },
+    "./calendar.css": "./dist/calendar.css",
+    "./color-picker.css": "./dist/color-picker.css",
+    "./color-picker/contract": {
+      "import": {
+        "types": "./dist/components/color-picker/contract.d.ts",
+        "default": "./dist/components/color-picker/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/color-picker/contract.d.cts",
+        "default": "./dist/components/color-picker/contract.cjs"
+      }
+    },
+    "./color-picker/runtime": {
+      "import": {
+        "types": "./dist/components/color-picker/runtime.d.ts",
+        "default": "./dist/components/color-picker/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/color-picker/runtime.d.cts",
+        "default": "./dist/components/color-picker/runtime.cjs"
+      }
+    },
+    "./file-upload.css": "./dist/file-upload.css",
+    "./file-upload/contract": {
+      "import": {
+        "types": "./dist/components/file-upload/contract.d.ts",
+        "default": "./dist/components/file-upload/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/file-upload/contract.d.cts",
+        "default": "./dist/components/file-upload/contract.cjs"
+      }
+    },
+    "./calendar/contract": {
+      "import": {
+        "types": "./dist/components/calendar/contract.d.ts",
+        "default": "./dist/components/calendar/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/calendar/contract.d.cts",
+        "default": "./dist/components/calendar/contract.cjs"
+      }
+    },
+    "./calendar/runtime": {
+      "import": {
+        "types": "./dist/components/calendar/runtime.d.ts",
+        "default": "./dist/components/calendar/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/calendar/runtime.d.cts",
+        "default": "./dist/components/calendar/runtime.cjs"
+      }
+    },
+    "./data-table/contract": {
+      "import": {
+        "types": "./dist/components/data-table/contract.d.ts",
+        "default": "./dist/components/data-table/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/data-table/contract.d.cts",
+        "default": "./dist/components/data-table/contract.cjs"
+      }
+    },
+    "./chip/contract": {
+      "import": {
+        "types": "./dist/components/chip/contract.d.ts",
+        "default": "./dist/components/chip/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/chip/contract.d.cts",
+        "default": "./dist/components/chip/contract.cjs"
+      }
+    },
+    "./tabs.css": "./dist/tabs.css",
+    "./tabs/runtime": {
+      "import": {
+        "types": "./dist/components/tabs/runtime.d.ts",
+        "default": "./dist/components/tabs/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/tabs/runtime.d.cts",
+        "default": "./dist/components/tabs/runtime.cjs"
+      }
+    },
+    "./breadcrumb.css": "./dist/breadcrumb.css",
+    "./breadcrumb/contract": {
+      "import": {
+        "types": "./dist/components/breadcrumb/contract.d.ts",
+        "default": "./dist/components/breadcrumb/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/breadcrumb/contract.d.cts",
+        "default": "./dist/components/breadcrumb/contract.cjs"
+      }
+    },
+    "./pagination.css": "./dist/pagination.css",
+    "./pagination/contract": {
+      "import": {
+        "types": "./dist/components/pagination/contract.d.ts",
+        "default": "./dist/components/pagination/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/pagination/contract.d.cts",
+        "default": "./dist/components/pagination/contract.cjs"
+      }
+    },
+    "./accordion.css": "./dist/accordion.css",
+    "./accordion/runtime": {
+      "types": "./dist/components/accordion/runtime.d.ts",
+      "import": "./dist/components/accordion/runtime.js",
+      "require": "./dist/components/accordion/runtime.cjs"
+    },
+    "./segmented-control.css": "./dist/segmented-control.css",
+    "./segmented-control/runtime": {
+      "import": {
+        "types": "./dist/components/segmented-control/runtime.d.ts",
+        "default": "./dist/components/segmented-control/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/segmented-control/runtime.d.cts",
+        "default": "./dist/components/segmented-control/runtime.cjs"
+      }
+    },
+    "./select.css": "./dist/select.css",
+    "./select/behavior": {
+      "import": {
+        "types": "./dist/components/select/behavior.d.ts",
+        "default": "./dist/components/select/behavior.js"
+      },
+      "require": {
+        "types": "./dist/components/select/behavior.d.cts",
+        "default": "./dist/components/select/behavior.cjs"
+      }
+    },
+    "./avatar.css": "./dist/avatar.css",
+    "./avatar/contract": {
+      "import": {
+        "types": "./dist/components/avatar/contract.d.ts",
+        "default": "./dist/components/avatar/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/avatar/contract.d.cts",
+        "default": "./dist/components/avatar/contract.cjs"
+      }
+    },
+    "./control-geometry.css": "./dist/control-geometry.css",
+    "./alert.css": "./dist/alert.css",
+    "./alert/contract": {
+      "import": {
+        "types": "./dist/components/alert/contract.d.ts",
+        "default": "./dist/components/alert/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/alert/contract.d.cts",
+        "default": "./dist/components/alert/contract.cjs"
+      }
+    },
+    "./timeline.css": "./dist/timeline.css",
+    "./timeline/contract": {
+      "import": {
+        "types": "./dist/components/timeline/contract.d.ts",
+        "default": "./dist/components/timeline/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/timeline/contract.d.cts",
+        "default": "./dist/components/timeline/contract.cjs"
+      }
+    },
+    "./chat-bubble.css": "./dist/chat-bubble.css",
+    "./tooltip.css": "./dist/tooltip.css",
+    "./tooltip/contract": {
+      "import": {
+        "types": "./dist/components/tooltip/contract.d.ts",
+        "default": "./dist/components/tooltip/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/tooltip/contract.d.cts",
+        "default": "./dist/components/tooltip/contract.cjs"
+      }
+    },
+    "./chat-bubble/contract": {
+      "import": {
+        "types": "./dist/components/chat-bubble/contract.d.ts",
+        "default": "./dist/components/chat-bubble/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/chat-bubble/contract.d.cts",
+        "default": "./dist/components/chat-bubble/contract.cjs"
+      }
+    },
+    "./drag-button.css": "./dist/drag-button.css",
+    "./drag-button/contract": {
+      "import": {
+        "types": "./dist/components/drag-button/contract.d.ts",
+        "default": "./dist/components/drag-button/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/drag-button/contract.d.cts",
+        "default": "./dist/components/drag-button/contract.cjs"
+      }
+    },
+    "./drag-button/runtime": {
+      "import": {
+        "types": "./dist/components/drag-button/runtime.d.ts",
+        "default": "./dist/components/drag-button/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/drag-button/runtime.d.cts",
+        "default": "./dist/components/drag-button/runtime.cjs"
+      }
+    },
+    "./charts.css": "./dist/charts.css",
+    "./charts/contract": {
+      "import": {
+        "types": "./dist/components/charts/contract.d.ts",
+        "default": "./dist/components/charts/contract.js"
+      },
+      "require": {
+        "types": "./dist/components/charts/contract.d.cts",
+        "default": "./dist/components/charts/contract.cjs"
+      }
+    },
+    "./charts/layout": {
+      "import": {
+        "types": "./dist/components/charts/layout.d.ts",
+        "default": "./dist/components/charts/layout.js"
+      },
+      "require": {
+        "types": "./dist/components/charts/layout.d.cts",
+        "default": "./dist/components/charts/layout.cjs"
+      }
+    },
+    "./pin-input.css": "./dist/pin-input.css",
+    "./alert-dialog.css": "./dist/alert-dialog.css",
+    "./alert-dialog/runtime": {
+      "import": {
+        "types": "./dist/components/alert-dialog/runtime.d.ts",
+        "default": "./dist/components/alert-dialog/runtime.js"
+      },
+      "require": {
+        "types": "./dist/components/alert-dialog/runtime.d.cts",
+        "default": "./dist/components/alert-dialog/runtime.cjs"
+      }
+    }
   },
-  "files": ["dist"],
+  "files": ["dist", "LICENSE"],
   "sideEffects": [
-    "./dist/theme.css",
-    "./dist/selection.css",
-    "./dist/shadow.css",
-    "./dist/control-geometry.css",
+    "**/*.css",
+    "./src/ssr/environment.ts",
+    "./src/components/*/index.ts",
     "./dist/proof/lab-proof.js",
     "./dist/proof/lab-proof.cjs",
-    "./dist/components/**"
+    "./dist/components/**",
+    "./dist/chunk-*.js",
+    "./dist/chunk-*.cjs"
   ],
   "scripts": {
-    "build": "tsup && tsx scripts/copy-artifacts.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "build": "node ../../scripts/packages/bundle.mjs && node --import tsx scripts/copy-artifacts.ts && node ../../scripts/packages/dual-entry.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
+    "test": "vitest run",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
+    "@internationalized/date": "3.12.4",
+    "@labpics/motion": "0.5.0",
+    "@labpics/ui-materials": "workspace:*",
     "@labpics/ui-shadow": "workspace:*",
+    "@labpics/ui-tokens": "workspace:*",
     "@zag-js/accordion": "1.41.2",
-    "@zag-js/checkbox": "1.41.2",
+    "@zag-js/color-picker": "1.41.2",
     "@zag-js/combobox": "1.41.2",
     "@zag-js/core": "1.41.2",
+    "@zag-js/date-picker": "1.41.2",
     "@zag-js/dialog": "1.41.2",
+    "@zag-js/dom-query": "1.41.2",
+    "@zag-js/file-upload": "1.41.2",
     "@zag-js/menu": "1.41.2",
     "@zag-js/number-input": "1.41.2",
+    "@zag-js/pagination": "1.41.2",
     "@zag-js/pin-input": "1.41.2",
     "@zag-js/popover": "1.41.2",
-    "@zag-js/pagination": "1.41.2",
-    "@zag-js/progress": "1.41.2",
-    "@zag-js/radio-group": "1.41.2",
     "@zag-js/select": "1.41.2",
     "@zag-js/slider": "1.41.2",
     "@zag-js/switch": "1.41.2",
@@ -73,6 +568,7 @@
     "@zag-js/tooltip": "1.41.2",
     "@zag-js/types": "1.41.2",
     "@zag-js/vanilla": "1.41.2",
+    "colorjs.io": "0.7.1",
     "lit": "3.3.3"
   },
   "peerDependencies": {
@@ -87,7 +583,25 @@
     "@lit-labs/ssr": "4.1.0",
     "tsup": "8.3.6",
     "tsx": "4.19.2",
-    "typescript": "5.7.3",
+    "typescript": "5.8.3",
     "vitest": "3.2.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "lit",
+    "default": true
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

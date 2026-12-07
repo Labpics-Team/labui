@@ -1,7 +1,7 @@
 {
   "name": "@labpics/ui-vue",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "description": "Vue adapter for LabUI (ADR-0001, A-prime): thin Vue wrappers that mount the shared Lit Web Components (<lab-button>, …) from @labpics/ui-core and forward props/events/slots. Vue consumes the custom elements — it does not re-implement them. Axis types come from @labpics/ui-core.",
   "license": "MIT",
   "type": "module",
@@ -10,28 +10,44 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./ssr": {
-      "types": "./dist/ssr.d.ts",
-      "import": "./dist/ssr.js",
-      "require": "./dist/ssr.cjs"
+      "import": {
+        "types": "./dist/ssr.d.ts",
+        "default": "./dist/ssr.js"
+      },
+      "require": {
+        "types": "./dist/ssr.d.cts",
+        "default": "./dist/ssr.cjs"
+      }
     },
     "./*": {
-      "types": "./dist/*.d.ts",
-      "import": "./dist/*.js",
-      "require": "./dist/*.cjs"
+      "import": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      },
+      "require": {
+        "types": "./dist/*.d.cts",
+        "default": "./dist/*.cjs"
+      }
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
+  "files": ["dist", "LICENSE"],
   "sideEffects": ["**/*.css"],
   "scripts": {
-    "build": "tsup",
+    "build": "node ../../scripts/packages/bundle.mjs && node ../../scripts/packages/dual-entry.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
     "@labpics/ui-core": "workspace:*"
@@ -49,8 +65,26 @@
     "@lit-labs/ssr": "4.1.0",
     "happy-dom": "21.0.4",
     "tsup": "8.3.6",
-    "typescript": "5.7.3",
+    "typescript": "5.8.3",
     "vitest": "3.2.6",
     "vue": "3.5.42"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/vue"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "vue",
+    "optional": true
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

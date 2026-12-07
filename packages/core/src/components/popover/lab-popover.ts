@@ -1,72 +1,17 @@
-/**
- * `<lab-popover>` — the second positioned overlay, and the first DISMISSABLE,
- * FOCUS-MANAGED one. It extends the overlay canon set by `<lab-tooltip>` from a
- * passive hint to an interactive panel.
- *
- * Axes (the Figma model — Placement × Size × Modal × State):
- *   - placement:  where the panel sits relative to the trigger (Zag popper).
- *   - size:       s | m | l — panel padding and width band.
- *   - modal:      when true the machine traps focus (see the Lit focus-trap caveat
- *                 below), locks scroll and disables outside interaction; a scrim is
- *                 shown. When false it is a lightweight non-modal panel that dismisses
- *                 on outside-click/Esc.
- *   - closable:   render a built-in close button (the machine wires its handler).
- *
- * Why a machine: a popover is dense interaction state — open on click, focus moved
- * into the panel on open and RESTORED to the trigger on close, dismiss on Escape
- * or outside-click, optional focus trap + scroll lock when modal, `role="dialog"` +
- * `aria-modal` + `aria-labelledby`/`aria-describedby`, and dynamic positioning.
- * Every bit of that is the platform/Zag machinery LabUI consumes rather than
- * rebuilds. So this element runs `@zag-js/popover` through `ZagController`.
- *
- * ── The overlay canon (Lit half), continued ──────────────────────────────────
- * Trigger, positioner and content all live inside the shadow root (style
- * encapsulation; Zag's `getRootNode` scoped to it). The positioner uses
- * `strategy:'fixed'` to escape clipping/stacking ancestors without a portal, so the
- * machine is told `portalled:false` — the content already sits next to the trigger
- * in the shadow tree, not in a document portal. (The React twin sets
- * `portalled:true` and renders into a body portal; the dismiss + focus behaviour is
- * identical because both come from the machine.)
- *
- * ── Focus-trap caveat (Lit half) — READ BEFORE USING modal WITH SLOTTED CONTENT ──
- * Zag's modal trap runs `@zag-js/focus-trap` over the CONTENT element and finds
- * tabbables by walking that element's DOM subtree (`getShadowRoot:true` pierces
- * NESTED shadow roots, not the light DOM). In this Lit element the panel body arrives
- * through `<slot name="content">`, so slotted nodes physically live in the host's
- * LIGHT DOM, OUTSIDE the content's shadow subtree the trap walks. Consequence: a
- * focusable placed in `slot="content"` (e.g. a `<button>` or `<a>` you project in) is
- * NOT part of the trap and Tab can leave the panel through it. Focusables that DO live
- * in the shadow subtree — the built-in `closable` close button, the content element
- * itself (`tabindex=-1`) — ARE trapped, and `aria-modal`/scroll-lock/scrim still apply.
- * So a `modal` Lit popover with ONLY shadow-rendered focusables (the common case:
- * a message + the close button) traps correctly; one whose ONLY interactive controls
- * are slotted does not fully contain Tab.
- * If you need a hard trap around a focusable BODY, either render that control inside
- * the shadow tree (extend the element / use `closable`) or use the React `<Popover>`
- * twin, whose body-portal content lives in the trap's own DOM subtree and is trapped
- * correctly. This is a deliberate consequence of the shadow-DOM, no-portal canon
- * (style encapsulation), not a bug in the machine.
- *
- * Token contract (core-CONTRACT §2): ONLY semantic `--lab-*` roles. The panel is the
- * raised surface (`--lab-bg-secondary` + `--lab-label-primary`) with a `--lab-
- * border-soft` hairline, `--lab-fx-shadow-major` lift, and layering by
- * `--lab-z-dropdown` (non-modal) / `--lab-z-modal` (modal). The scrim is
- * `--lab-bg-overlay-base` at `--lab-z-modal-underlay`. No hex, no primitive, no
- * invented role, and no literal fallback on a colour role (css.ts: a missing
- * role is a contract bug, not something to paper over with a baked-in colour).
- *
- * SSR (core-CONTRACT §7): a popover is client-only. The server emits the trigger and
- * a `hidden` panel; the machine upgrades it on the client. No flash, no pre-work.
- */
+/** Popover keeps consumer slots in place and floats through the native top layer. */
 import * as popoverMachine from '@zag-js/popover';
 import { type TemplateResult, css, html } from 'lit';
+import { nativeOverlayModule } from '../../behaviors/native-overlay.js';
 import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
 import { LabElement } from '../../lit/lab-element.js';
+import { OverlayTrigger } from '../../lit/overlay-trigger.js';
 import type { ZagController } from '../../lit/zag-controller.js';
+import type { LabPlacement } from '../../placement.js';
+import { type NativeDialog, mountNativeDialog } from '../dialog/native.js';
 
 /** Where the panel sits relative to the trigger (Zag popper placement). */
-export type LabPopoverPlacement = popoverMachine.Placement;
+export type LabPopoverPlacement = LabPlacement;
 /** Control size — drives panel padding and width band. */
 export type LabPopoverSize = 's' | 'm' | 'l';
 
@@ -74,7 +19,8 @@ type PopoverSchema = SchemaOf<popoverMachine.Service>;
 type PopoverApi = popoverMachine.Api;
 
 /** The `@zag-js/popover` package seen through the renderer-agnostic seam. */
-const popoverModule: MachineModule<PopoverSchema, PopoverApi> = popoverMachine;
+// Native dialog owns composed-tree focus/dismissal. Zag keeps state, ARIA and placement.
+const popoverModule: MachineModule<PopoverSchema, PopoverApi> = nativeOverlayModule(popoverMachine);
 
 /** Per-instance machine id source. Overlays are client-only, so a client counter
  * is SSR-safe; an explicit id keeps the machine's element ids deterministic. */
@@ -82,10 +28,15 @@ let popoverInstanceSeq = 0;
 
 export class LabPopover extends LabElement {
   static override properties = {
+    open: {
+      converter: {
+        fromAttribute: (value: string | null) => (value === null ? null : value !== 'false'),
+      },
+    },
+    defaultOpen: { type: Boolean, attribute: 'default-open' },
     placement: { reflect: true },
     size: { reflect: true },
-    /** When true: focus trap (over shadow-subtree focusables — see the slotted-content
-     * caveat in the file header) + scroll lock + outside-interaction disabled + scrim. */
+    /** Native modality traps focus including slotted controls. */
     modal: { type: Boolean, reflect: true },
     /** Render a built-in close button wired to the machine. */
     closable: { type: Boolean, reflect: true },
@@ -97,6 +48,10 @@ export class LabPopover extends LabElement {
     description: {},
   };
 
+  /** null keeps local state; an explicit Boolean controls the overlay. */
+  declare open: boolean | null;
+  declare defaultOpen: boolean;
+  private resumeOpen?: boolean;
   declare placement: LabPopoverPlacement;
   declare size: LabPopoverSize;
   declare modal: boolean;
@@ -111,6 +66,8 @@ export class LabPopover extends LabElement {
 
   constructor() {
     super();
+    this.open = null;
+    this.defaultOpen = false;
     this.placement = 'bottom';
     this.size = 'm';
     this.modal = false;
@@ -123,9 +80,17 @@ export class LabPopover extends LabElement {
     // overlay canon for escaping clipping/stacking ancestors without one.
     this.machineCtl = this.runMachine(popoverModule, () => ({
       id: this.machineId,
-      modal: this.modal,
+      open: this.open ?? undefined,
+      defaultOpen: this.open === null ? (this.resumeOpen ?? this.defaultOpen) : undefined,
+      modal: false,
+      autoFocus: false,
+      restoreFocus: false,
       portalled: false,
-      positioning: { placement: this.placement, strategy: 'fixed' },
+      positioning: {
+        placement: this.placement,
+        strategy: 'fixed',
+        getAnchorElement: () => this.triggerBinding.target,
+      },
       onOpenChange: (details: popoverMachine.OpenChangeDetails) => {
         this.dispatchEvent(
           new CustomEvent<popoverMachine.OpenChangeDetails>('open-change', {
@@ -136,6 +101,27 @@ export class LabPopover extends LabElement {
         );
       },
     }));
+  }
+
+  private boundary?: NativeDialog;
+  private readonly triggerBinding = new OverlayTrigger(this, {
+    content: () => this.renderRoot.querySelector('dialog'),
+    props: () => this.machineCtl.api.getTriggerProps(),
+  });
+
+  get currentOpen(): boolean {
+    if (!this.isConnected) return this.open ?? this.resumeOpen ?? this.defaultOpen;
+    try {
+      return this.machineCtl.api.open;
+    } catch {
+      return this.open ?? this.defaultOpen;
+    }
+  }
+  override disconnectedCallback(): void {
+    if (this.open === null) this.resumeOpen = this.machineCtl.api.open;
+    this.boundary?.dispose();
+    this.boundary = undefined;
+    super.disconnectedCallback();
   }
 
   static override styles = css`
@@ -189,6 +175,16 @@ export class LabPopover extends LabElement {
     .backdrop[hidden] {
       display: none;
     }
+
+    .plane {
+      position: fixed; inset: 0; box-sizing: border-box;
+      width: 100%; height: 100dvh; max-width: none; max-height: none;
+      margin: 0; padding: 0; border: 0; background: transparent;
+      overflow: visible; color: inherit; font: inherit; pointer-events: none;
+    }
+    .plane::backdrop { background: transparent; }
+    .plane:not([open]) { display: none; }
+    .backdrop, .content { pointer-events: auto; }
 
     /* The Zag positioner — Floating UI writes --x/--y here and mirrors the content
        z-index into --z-index for layering. */
@@ -281,12 +277,10 @@ export class LabPopover extends LabElement {
     // Spread the machine's connect props onto the real shadow nodes. Clear prior
     // spreads first so listeners/props never stack; the positioner's Floating-UI
     // --x/--y survive because the floating style string is invariant across renders.
-    this.machineCtl.clearSpreads();
     const api = this.machineCtl.api;
     const root = this.renderRoot;
-    const trigger = root.querySelector<HTMLElement>('.trigger');
     const positioner = root.querySelector<HTMLElement>('.positioner');
-    const content = root.querySelector<HTMLElement>('.content');
+    const content = root.querySelector<HTMLDialogElement>('dialog');
     const heading = root.querySelector<HTMLElement>('.heading');
     const description = root.querySelector<HTMLElement>('.description');
     const close = root.querySelector<HTMLElement>('.close');
@@ -294,9 +288,24 @@ export class LabPopover extends LabElement {
     const arrowTip = root.querySelector<HTMLElement>('.arrow-tip');
     const backdrop = root.querySelector<HTMLElement>('.backdrop');
 
-    if (trigger) this.machineCtl.spread(trigger, api.getTriggerProps());
     if (positioner) this.machineCtl.spread(positioner, api.getPositionerProps());
-    if (content) this.machineCtl.spread(content, api.getContentProps());
+    if (content) {
+      const {
+        hidden: _hidden,
+        tabIndex: _tabIndex,
+        tabindex: _tabindex,
+        ...contentProps
+      } = api.getContentProps();
+      this.machineCtl.spread(content, { ...contentProps, 'aria-modal': String(this.modal) });
+      this.triggerBinding.update();
+      this.boundary ??= mountNativeDialog(content, {
+        content: () => this.renderRoot.querySelector('.content'),
+        trigger: () => this.triggerBinding.target,
+        closeOnFocusOutside: () => !this.modal,
+        onDismiss: () => this.machineCtl.api.setOpen(false),
+      });
+      this.boundary.update(api.open, this.modal, api.open);
+    }
     if (heading) this.machineCtl.spread(heading, api.getTitleProps());
     if (description) this.machineCtl.spread(description, api.getDescriptionProps());
     if (this.closable && close) this.machineCtl.spread(close, api.getCloseTriggerProps());
@@ -312,10 +321,13 @@ export class LabPopover extends LabElement {
     // Structure only; behaviour (open/close, dialog role, aria, focus management,
     // dismiss, positioning) is spread in updated() from the machine.
     return html`
-      <button class="trigger" type="button" part="trigger"><slot></slot></button>
+      <slot name="trigger" @slotchange=${() => this.triggerBinding.update()}>
+        <button class="trigger" type="button" part="trigger"><slot></slot></button>
+      </slot>
+      <dialog class="plane">
       <div class="backdrop" part="backdrop" hidden></div>
       <div class="positioner" part="positioner">
-        <div class="content" part="content" hidden>
+        <div class="content" part="content">
           ${this.heading ? html`<h2 class="heading" part="heading">${this.heading}</h2>` : null}
           ${
             this.description
@@ -335,6 +347,7 @@ export class LabPopover extends LabElement {
           }
         </div>
       </div>
+      </dialog>
     `;
   }
 }

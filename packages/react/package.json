@@ -1,7 +1,7 @@
 {
   "name": "@labpics/ui-react",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "private": false,
   "description": "React-компоненты Lab UI: DOM-рендеринг с общими типами и поведением из @labpics/ui-core.",
   "license": "MIT",
   "type": "module",
@@ -10,37 +10,52 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./*": {
-      "types": "./dist/*.d.ts",
-      "import": "./dist/*.js",
-      "require": "./dist/*.cjs"
+      "import": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      },
+      "require": {
+        "types": "./dist/*.d.cts",
+        "default": "./dist/*.cjs"
+      }
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
+  "files": ["dist", "LICENSE"],
   "sideEffects": ["**/*.css"],
   "scripts": {
-    "build": "tsup",
-    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json"
+    "build": "node ../../scripts/packages/bundle.mjs && node ../../scripts/packages/dual-entry.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
+    "test": "node --test test/*.test.mjs",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
+    "@internationalized/date": "3.12.4",
     "@labpics/ui-core": "workspace:*",
+    "@labpics/ui-materials": "workspace:*",
     "@labpics/ui-shadow": "workspace:*",
+    "@labpics/ui-tokens": "workspace:*",
     "@zag-js/accordion": "1.41.2",
-    "@zag-js/checkbox": "1.41.2",
+    "@zag-js/color-picker": "1.41.2",
     "@zag-js/combobox": "1.41.2",
+    "@zag-js/date-picker": "1.41.2",
     "@zag-js/dialog": "1.41.2",
+    "@zag-js/file-upload": "1.41.2",
     "@zag-js/menu": "1.41.2",
     "@zag-js/number-input": "1.41.2",
+    "@zag-js/pagination": "1.41.2",
     "@zag-js/pin-input": "1.41.2",
     "@zag-js/popover": "1.41.2",
-    "@zag-js/pagination": "1.41.2",
-    "@zag-js/progress": "1.41.2",
-    "@zag-js/radio-group": "1.41.2",
     "@zag-js/react": "1.41.2",
     "@zag-js/select": "1.41.2",
     "@zag-js/slider": "1.41.2",
@@ -60,6 +75,24 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "tsup": "8.3.6",
-    "typescript": "5.7.3"
+    "typescript": "5.8.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "react",
+    "optional": true
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

@@ -5,12 +5,12 @@
  * Регенерация: pnpm --filter @labpics/adapter-codegen generate.
  * Правки вносить в генератор/манифест, иначе перегенерация их сотрёт.
  */
+import { type LabSolidComponent, createLabComponent } from '../runtime/create-lab-component.js';
 import '@labpics/ui-core/slider';
 import type { LabSlider } from '@labpics/ui-core/slider';
-import { type LabSolidComponent, createLabComponent } from '../runtime/create-lab-component.js';
 
 /** Пропы <lab-slider>, взятые прямо из класса ядра (LabSlider). */
-export type SliderProps = Pick<LabSlider, 'size' | 'orientation' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'marks' | 'showValue' | 'readonly' | 'disabled' | 'invalid' | 'name'>;
+export type SliderProps = Pick<LabSlider, 'size' | 'variant' | 'dir' | 'orientation' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'marks' | 'showValue' | 'readonly' | 'disabled' | 'invalid' | 'name'>;
 
 /** <Slider> — тонкая Solid-обёртка над <lab-slider>. */
 export const Slider: LabSolidComponent<SliderProps, 'value-change' | 'value-change-end'> = createLabComponent<
@@ -19,6 +19,8 @@ export const Slider: LabSolidComponent<SliderProps, 'value-change' | 'value-chan
 >('lab-slider', {
   specs: [
     { name: 'size', attr: 'size', kind: 'string' },
+    { name: 'variant', attr: 'variant', kind: 'string' },
+    { name: 'dir', attr: 'dir', kind: 'string' },
     { name: 'orientation', attr: 'orientation', kind: 'string' },
     { name: 'label', attr: 'label', kind: 'string' },
     { name: 'labelHidden', attr: 'label-hidden', kind: 'boolean' },

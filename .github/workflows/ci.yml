@@ -19,6 +19,7 @@ env:
 
 jobs:
   security:
+    name: Source · Dependency, configuration and secret safety
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,7 +51,7 @@ jobs:
           source .github/scripts/secret-scan-contract.sh
 
   quality:
-    name: lint · typecheck · build
+    name: Packages · Public API and distribution
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -67,11 +68,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Keep browser verification independent of artifact storage
-        run: node --test scripts/ci/artifact-storage-contract.mjs
+      - name: Verify publication and promotion without network effects
+        run: node --test scripts/release/publish.test.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Verify artifact storage contracts
+        run: node --test scripts/ci/artifact-storage-contract.mjs
 
       - name: Verify PR cancellation and the required CI result
         run: node --test scripts/ci/pr-concurrency.test.mjs
@@ -85,6 +89,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Verify the generated public package entry
+        run: pnpm package:check
+
       - name: Assert generated artifact is not stale (shadow)
         run: pnpm --filter @labpics/ui-shadow check-generated
 
@@ -97,11 +104,16 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Unit tests
+      - name: Verify installed public archives outside the workspace
+        run: |
+          pnpm release:pack --dir "$RUNNER_TEMP/labui-release"
+          pnpm release:verify --dir "$RUNNER_TEMP/labui-release"
+
+      - name: Package behavior and adapter compatibility
         run: pnpm test
 
   e2e:
-    name: playwright smoke (critical path)
+    name: Web · Rendering and interactions
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.55.1-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c
@@ -116,7 +128,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify browser rendering and smoke tests in pinned Playwright runtime
+      - name: Verify component rendering, themes and user interactions
         id: browser
         shell: bash
         env:
@@ -129,7 +141,7 @@ jobs:
       - security
       - quality
       - e2e
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

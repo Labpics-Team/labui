@@ -27,7 +27,7 @@ function litContent(page: Page, testid: string): Locator {
 function reactTrigger(page: Page, testid: string): Locator {
   return page.getByTestId(testid).locator('.lab-tooltip-trigger');
 }
-/** The single open, portalled React surface (only one tooltip opens at a time). */
+/** The single open, React top-layer surface (only one tooltip opens at a time). */
 function reactOpenContent(page: Page): Locator {
   return page.locator('.lab-tooltip-content[data-state="open"]');
 }
@@ -59,7 +59,7 @@ test('open on hover: the Zag machine opens the surface on both renderers', async
   await page.mouse.move(0, 0);
   await expect(lit).toBeHidden();
 
-  // React — the portalled surface opens on hover too.
+  // React — the top-layer surface opens on hover too.
   await reactTrigger(page, 'react-tt-bottom').hover();
   await expect(reactOpenContent(page)).toBeVisible();
 });
@@ -131,7 +131,7 @@ test('aria: open trigger is described by the tooltip content (describedby→cont
   expect(litWiring.role).toBe('tooltip');
   expect(litWiring.describedby, 'trigger aria-describedby → content id').toBe(litWiring.contentId);
 
-  // React — the portalled surface; the trigger is in the wrapper.
+  // React — the top-layer surface; the trigger is in the wrapper.
   await reactTrigger(page, 'react-tt-bottom').hover();
   await expect(reactOpenContent(page)).toBeVisible();
   const reactContentId = await reactOpenContent(page).getAttribute('id');

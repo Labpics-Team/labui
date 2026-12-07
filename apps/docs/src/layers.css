@@ -1,0 +1,108 @@
+@import "./foundation.css";
+
+body {
+  margin: 0;
+  background: var(--lab-bg-primary);
+  color: var(--lab-label-primary);
+  font: 400 1rem / 1.5 var(--lab-font-family);
+}
+main {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 4rem);
+}
+nav {
+  margin-block-end: 2.5rem;
+  font-size: .875rem;
+}
+a {
+  color: var(--lab-label-primary);
+  text-underline-offset: .2em;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+p {
+  max-width: 50rem;
+  color: var(--lab-label-secondary);
+}
+.layer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 2rem;
+}
+.layer-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+select {
+  font: inherit;
+  color: var(--lab-label-primary);
+  background: var(--lab-bg-secondary);
+  border: 1px solid var(--lab-border-base);
+  border-radius: .5rem;
+  padding: .5rem .75rem;
+}
+.layer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+}
+.layer-example {
+  min-width: 0;
+}
+.layer-example > p {
+  margin: .5rem 0 1rem;
+  font-size: .875rem;
+}
+.layer-scene {
+  position: relative;
+  height: 16rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--lab-bg-secondary);
+}
+.layer-scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.layer-scene [data-overlay] {
+  position: absolute;
+  inset: 0;
+}
+.layer-use {
+  margin-block-start: 3rem;
+  padding-block-start: 2rem;
+  border-top: 1px solid var(--lab-border-base);
+}
+pre {
+  max-width: 100%;
+  overflow: auto;
+  background: var(--lab-bg-secondary);
+  border-radius: .75rem;
+  padding: 1rem;
+  font: 400 .8125rem / 1.6 var(--lab-font-family-mono, monospace);
+}
+code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .layer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
