@@ -218,5 +218,10 @@ reduced transparency и forced colors снимают эффекты и возв�
 [Backdrop Root](https://drafts.csswg.org/filter-effects-2/#BackdropRoot),
 [Figma GlassEffect](https://developers.figma.com/docs/plugins/api/Effect/#glasseffect).
 
+Дисперсия сохраняет premultiplied R/G/B трёх раздельных выборок и их
+максимальное покрытие: одинаковая прозрачность остаётся неизменной, а яркий
+канал не обрезается при разной прозрачности выборок. Непрозрачный фон
+сохраняет прежний цветовой результат.
+
 Сравнение оптики и порядок progressive paint:
 [исходные изображения, числа и ограничения](../../docs/evidence/materials-20261117/glass-optics.md).
