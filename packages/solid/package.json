@@ -67,7 +67,7 @@
     "solid-js": "1.9.4",
     "tsup": "8.3.6",
     "typescript": "5.8.3",
-    "vitest": "3.2.6"
+    "vitest": "4.1.11"
   },
   "repository": {
     "type": "git",
