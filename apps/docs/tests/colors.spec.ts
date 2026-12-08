@@ -57,7 +57,7 @@ test('authored first frame works without JavaScript', async ({ browser, baseURL 
       'background-color',
       'rgba(0, 122, 255, 0.12)',
     );
-    await expect(page.locator('#sample-badge .badge')).toHaveCSS('color', 'rgb(0, 69, 151)');
+    await expect(page.locator('#sample-badge .badge')).toHaveCSS('color', 'rgb(0, 21, 75)');
     await expect(page.locator('#sample-primary button')).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect(page.locator('#sample-primary button')).toHaveCSS(
       'background-color',
@@ -318,6 +318,10 @@ test('a Badge rebrand is atomic, scoped, and survives a theme change until reset
   });
   expect(await badge.evaluate(readPaint)).toEqual(accepted);
   expect(await scope.getAttribute('data-contrast')).toBe('more');
+  await expect(choice).toHaveValue('#a34600');
+  await expect(page.locator('#theme-status')).toHaveText(
+    'Тему не удалось изменить. Сохранена предыдущая палитра.',
+  );
   await choice.selectOption('');
   await expect(badge).toHaveCSS('background-color', 'rgba(64, 156, 255, 0.12)');
   expect(await neighbor.evaluate(readPaint)).toEqual(neighborBefore);
