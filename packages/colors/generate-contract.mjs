@@ -1,7 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { badgePaints } from './authored-paints.mjs';
 import { initializeNodeColors } from './engine.mjs';
-import { themeProfile } from './profile.mjs';
+import { CONTRASTS, THEMES, badgeTintColors, themeProfile } from './profile.mjs';
 import { createThemeProgram } from './program.mjs';
 
 export const RETIRED_ROLES = new Set([
@@ -11,10 +12,32 @@ export const RETIRED_ROLES = new Set([
   '--lab-fx-shadow-major',
 ]);
 
-export async function generateContract() {
+export async function generateBadgeTints() {
   await initializeNodeColors();
+  const modes = {};
+  for (const theme of THEMES) {
+    for (const contrast of CONTRASTS) {
+      const colors = await badgeTintColors(theme, contrast);
+      try {
+        const result = colors.resolve();
+        if (!result.ok) {
+          throw new Error(
+            `Tinted Badge ${theme}/${contrast}: ${JSON.stringify(result.frame.diagnostics)}`,
+          );
+        }
+        modes[`${theme}/${contrast}`] = badgePaints(result.values);
+      } finally {
+        colors.dispose();
+      }
+    }
+  }
+  return modes;
+}
+
+export async function generateContract(paints) {
+  const tints = paints ?? (await generateBadgeTints());
   const body = (theme, contrast = 'normal') => {
-    const program = createThemeProgram(theme, contrast);
+    const program = createThemeProgram(theme, contrast, tints[`${theme}/${contrast}`]);
     try {
       return Object.entries(program.update())
         .map(([name, value]) => `  ${name}: ${value};`)
@@ -57,7 +80,18 @@ ${moreDark}
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await writeFile(new URL('./contract.css', import.meta.url), await generateContract());
+  const tints = await generateBadgeTints();
+  const css = await generateContract(tints);
+  const json = Object.entries(tints)
+    .map(([mode, entries]) => {
+      const paints = Object.entries(entries)
+        .map(([name, paint]) => `    ${JSON.stringify(name)}: ${JSON.stringify(paint)}`)
+        .join(',\n');
+      return `  ${JSON.stringify(mode)}: {\n${paints}\n  }`;
+    })
+    .join(',\n');
+  await writeFile(new URL('./badge-tints.generated.json', import.meta.url), `{\n${json}\n}\n`);
+  await writeFile(new URL('./contract.css', import.meta.url), css);
   const path = new URL('./roles.json', import.meta.url);
   const taxonomy = JSON.parse(await readFile(path, 'utf8'));
   const existing = new Set(
@@ -74,23 +108,26 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       )
       .flatMap(([, roles]) => roles),
   );
-  taxonomy.groups.AuthoredBadge = Object.keys(themeProfile().roles)
+  const roles = Object.keys(
+    themeProfile('light', 'normal', undefined, tints['light/normal']).roles,
+  );
+  taxonomy.groups.AuthoredBadge = roles
     .filter((role) => role.startsWith('badge-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
-  taxonomy.groups.AuthoredAvatar = Object.keys(themeProfile().roles)
+  taxonomy.groups.AuthoredAvatar = roles
     .filter((role) => role.startsWith('avatar-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
-  taxonomy.groups.AuthoredCharts = Object.keys(themeProfile().roles)
+  taxonomy.groups.AuthoredCharts = roles
     .filter((role) => role.startsWith('chart-series-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
-  taxonomy.groups.AuthoredChat = Object.keys(themeProfile().roles)
+  taxonomy.groups.AuthoredChat = roles
     .filter((role) => role.startsWith('chat-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
-  taxonomy.groups.ReadableText = Object.keys(themeProfile().roles)
+  taxonomy.groups.ReadableText = roles
     .filter((role) => role.endsWith('-readable'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));

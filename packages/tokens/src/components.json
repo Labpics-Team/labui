@@ -1221,8 +1221,7 @@
         "anchor": "green"
       },
       "yellow": {
-        "anchor": "yellow",
-        "lightLabelAnchor": "orange"
+        "anchor": "yellow"
       },
       "teal": {
         "anchor": "teal"

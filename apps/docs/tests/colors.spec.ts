@@ -53,6 +53,11 @@ test('authored first frame works without JavaScript', async ({ browser, baseURL 
     await page.goto('/colors.html');
     await expect(page.locator('#theme-sample h2')).toHaveCSS('color', 'rgb(16, 16, 18)');
     await expect(page.locator('#theme-neighbor h2')).toHaveCSS('color', 'rgb(246, 248, 250)');
+    await expect(page.locator('#sample-badge .badge')).toHaveCSS(
+      'background-color',
+      'rgba(0, 122, 255, 0.12)',
+    );
+    await expect(page.locator('#sample-badge .badge')).toHaveCSS('color', 'rgb(0, 21, 75)');
     await expect(page.locator('#sample-primary button')).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect(page.locator('#sample-primary button')).toHaveCSS(
       'background-color',
@@ -272,6 +277,54 @@ test('scoped update, rejection, recovery and disposal preserve the actual DOM', 
   expect(
     await page.locator('#scope').evaluate((element) => element.getAttribute('style')),
   ).not.toContain('--lab-');
+});
+
+test('a Badge rebrand is atomic, scoped, and survives a theme change until reset', async ({
+  page,
+}) => {
+  await page.goto('/colors.html');
+  const scope = page.locator('#theme-sample');
+  const badge = page.locator('#sample-badge .badge');
+  const choice = page.locator('#badge-brand-choice');
+  const neighbor = page.locator('#neighbor-badge .badge');
+  await expect(scope).toHaveAttribute('data-contrast', 'normal');
+  const readPaint = (element: HTMLElement) => {
+    const paint = getComputedStyle(element);
+    return [paint.backgroundColor, paint.color] as const;
+  };
+  const initial = await badge.evaluate(readPaint);
+  const neighborBefore = await neighbor.evaluate(readPaint);
+  const buttonBefore = await page.locator('#sample-primary button').evaluate(readPaint);
+
+  await choice.selectOption('#a34600');
+  await expect(badge).toHaveCSS('background-color', 'rgba(163, 70, 0, 0.12)');
+  const terracotta = await badge.evaluate(readPaint);
+  expect(terracotta[1]).not.toBe(initial[1]);
+  expect(await page.locator('#sample-primary button').evaluate(readPaint)).toEqual(buttonBefore);
+  await page.locator('#theme-choice').selectOption('dark');
+  await expect(scope).toHaveAttribute('data-theme', 'dark');
+  const dark = await badge.evaluate(readPaint);
+  expect(dark[0]).toBe(terracotta[0]);
+  expect(dark[1]).not.toBe(terracotta[1]);
+  await page.locator('#contrast-choice').check();
+  await expect(scope).toHaveAttribute('data-contrast', 'more');
+  expect((await badge.evaluate(readPaint))[1]).not.toBe(dark[1]);
+
+  const accepted = await badge.evaluate(readPaint);
+  // Submit an unsupported input through the real page, then use its reset control.
+  await choice.evaluate((element: HTMLSelectElement) => {
+    element.add(new Option('not an RGB color', 'invalid', true, true));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(await badge.evaluate(readPaint)).toEqual(accepted);
+  expect(await scope.getAttribute('data-contrast')).toBe('more');
+  await expect(choice).toHaveValue('#a34600');
+  await expect(page.locator('#theme-status')).toHaveText(
+    'Тему не удалось изменить. Сохранена предыдущая палитра.',
+  );
+  await choice.selectOption('');
+  await expect(badge).toHaveCSS('background-color', 'rgba(64, 156, 255, 0.12)');
+  expect(await neighbor.evaluate(readPaint)).toEqual(neighborBefore);
 });
 
 test('the documented theme controls update a real LabUI button and keep the neighbor', async ({

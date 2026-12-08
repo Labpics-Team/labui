@@ -1,10 +1,69 @@
-import { describe, expect, it } from 'vitest';
+import { evaluateWcag22 } from '@labpics/colors';
+import components from '@labpics/ui-tokens/components.json' with { type: 'json' };
+import { beforeAll, describe, expect, it } from 'vitest';
+import { initializeNodeColors } from '../engine.mjs';
 import config from '../labui.config.json' with { type: 'json' };
 import { themeProfile } from '../profile.mjs';
+import { createThemeProgram } from '../program.mjs';
 import source from './fixtures/figma-badge-primitives-20261118.json' with { type: 'json' };
 import semantic from './fixtures/figma-badge-semantic-20261118.json' with { type: 'json' };
 
+beforeAll(initializeNodeColors);
+
+function rgba(css) {
+  const [, r, g, b, opacity = '1'] = /^rgb\((\d+) (\d+) (\d+)(?: \/ ([\d.]+))?\)$/.exec(css);
+  return [Number(r), Number(g), Number(b), Number(opacity)];
+}
+
+const hex = (rgb) => `#${Buffer.from(rgb).toString('hex')}`;
+
 describe('authored Badge paints', () => {
+  for (const theme of ['light', 'dark']) {
+    for (const mode of ['normal', 'more']) {
+      it(`${theme}/${mode}: keeps fixed pigments and readable tinted labels on both surfaces`, () => {
+        const program = createThemeProgram(theme, mode);
+        try {
+          const css = program.update();
+          for (const [name, { anchor }] of Object.entries(components.badge.colors)) {
+            if (!anchor) continue;
+            const color = config.anchors[anchor];
+            const pigment = mode === 'more' ? color.increased[theme] : color[theme];
+            const fill = rgba(css[`--lab-badge-fill-${name}`]);
+            const tint = rgba(css[`--lab-badge-tint-${name}`]);
+            const ink = rgba(css[`--lab-badge-label-${name}`]);
+            expect(fill).toEqual([...pigment, 1]);
+            expect(tint).toEqual([...pigment, config.authoredPaints.onFill.tint]);
+            expect(ink[3]).toBe(1);
+            for (const role of ['bg-primary', 'bg-secondary']) {
+              const surface = rgba(css[`--lab-${role}`]);
+              const background = surface
+                .slice(0, 3)
+                .map((channel, index) => Math.round(channel + tint[3] * (tint[index] - channel)));
+              const assessment = evaluateWcag22(
+                hex(ink.slice(0, 3)),
+                hex(background),
+                'sc-1.4.3-text-default',
+              );
+              expect(assessment.decision, `${name} on ${role}`).toBe('pass');
+              if (mode === 'more') {
+                const { foregroundLuminanceQ55, backgroundLuminanceQ55, q55Scale } = assessment;
+                const [darker, lighter] = [foregroundLuminanceQ55, backgroundLuminanceQ55].sort(
+                  (a, b) => (BigInt(a.lower) < BigInt(b.lower) ? -1 : 1),
+                );
+                const scale = BigInt(q55Scale);
+                expect(
+                  20n * BigInt(lighter.lower) + scale,
+                  `${name} on ${role}`,
+                ).toBeGreaterThanOrEqual(7n * (20n * BigInt(darker.upper) + scale));
+              }
+            }
+          }
+        } finally {
+          program.dispose();
+        }
+      });
+    }
+  }
   it('preserves all four live semantic modes, including compound color/opacity aliases', () => {
     const variables = new Map(semantic.variables.map((variable) => [variable.id, variable]));
     const resolve = (id, mode) => {

@@ -6,13 +6,16 @@ export type Background = readonly [number, number, number];
 export interface ThemeInput {
   theme?: Theme;
   contrast?: Contrast;
-  /** Actual known sRGB8 backgrounds. Never infer them from a video or blur. */
+  /** Actual known sRGB8 backgrounds for primary ink. Never infer them from a video or blur. */
   backgrounds?: readonly Background[];
+  /** Optional #rrggbb pigment for the Badge brand variant only. Null restores the theme default. */
+  badgeBrand?: string | null;
 }
 export interface ThemeState {
   readonly theme: Theme;
   readonly contrast: Contrast;
   readonly backgrounds: readonly Background[];
+  readonly badgeBrand: string | null;
 }
 export type ThemeUpdate =
   | { ok: true; state: ThemeState }
