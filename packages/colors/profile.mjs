@@ -3,6 +3,7 @@ import {
   authoredBadgeRoles,
   authoredChartRoles,
   authoredChatRoles,
+  createBadgeTintColors,
 } from './authored-paints.mjs';
 import config from './labui.config.json' with { type: 'json' };
 
@@ -17,7 +18,12 @@ function anchorColor(source, anchorName, theme, contrast) {
 }
 
 /** Resolve the product's relationships, never colour math. */
-export function themeProfile(theme = 'light', contrast = 'normal', source = config) {
+export function themeProfile(
+  theme = 'light',
+  contrast = 'normal',
+  source = config,
+  tints = undefined,
+) {
   if (!THEMES.includes(theme) || !CONTRASTS.includes(contrast)) {
     throw new TypeError(`Unknown LabUI theme: ${theme}/${contrast}`);
   }
@@ -56,12 +62,24 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
     }
     roles['border-strong'] = '@label-primary';
   }
+  const themedAnchor = (name) => anchorColor(source, name, theme, contrast);
   Object.assign(
     roles,
-    authoredBadgeRoles(theme, contrast, source),
+    authoredBadgeRoles(theme, contrast, source, themedAnchor, tints),
     authoredAvatarRoles(theme, contrast, source),
     authoredChartRoles(theme, contrast, source),
     authoredChatRoles(theme, contrast, source, resolve),
   );
   return { theme, contrast, roles, resolve, background: resolve('bg-primary').slice(0, 3) };
+}
+
+export function badgeTintColors(theme, contrast, brandOnly = false) {
+  const { resolve } = themeProfile(theme, contrast);
+  return createBadgeTintColors(
+    config,
+    (name) => anchorColor(config, name, theme, contrast),
+    resolve,
+    contrast,
+    brandOnly,
+  );
 }

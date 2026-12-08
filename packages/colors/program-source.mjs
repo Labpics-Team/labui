@@ -3,14 +3,13 @@ import {
   SURROUND_AVERAGE_V1,
   WCAG22_SC143_TEXT_DEFAULT_V1,
 } from '@labpics/colors/program-wire/abi-v2.js';
+import badgeTints from './badge-tints.generated.json' with { type: 'json' };
 import { themeProfile } from './profile.mjs';
 
 /** The public package compiles immutable graphs; each scope has its own session. */
 const graphs = new Map();
-function graphFor(theme, contrast) {
-  const key = `${theme}/${contrast}`;
-  if (graphs.has(key)) return graphs.get(key);
-  const profile = themeProfile(theme, contrast);
+function graphFor(theme, contrast, tints) {
+  const profile = themeProfile(theme, contrast, undefined, tints);
   const builder = new ProgramWireBuilderV2();
   let id = 1;
   const input = id++;
@@ -82,7 +81,7 @@ function graphFor(theme, contrast) {
       .output(slot, paint);
     outputs.set(slot, name);
   }
-  const graph = {
+  return {
     bytes: builder.finish(),
     outputs: Object.freeze(Array.from(outputs, ([slot, name]) => Object.freeze({ slot, name }))),
     roles: Object.freeze(
@@ -94,14 +93,17 @@ function graphFor(theme, contrast) {
     theme,
     contrast,
   };
-  graphs.set(key, graph);
-  return graph;
 }
 
 /** Shared build input for web and native; constructing it does not initialize WASM.
- * Bytes are caller-owned. The cached graph cannot be changed by a consumer.
+ * Bytes are caller-owned. The generator can supply a fresh snapshot before it is written.
  */
-export function prepareThemeProgram(theme = 'light', contrast = 'normal') {
-  const graph = graphFor(theme, contrast);
+export function prepareThemeProgram(theme = 'light', contrast = 'normal', tints = undefined) {
+  const key = `${theme}/${contrast}`;
+  let graph = tints ? graphFor(theme, contrast, tints) : graphs.get(key);
+  if (!graph) {
+    graph = graphFor(theme, contrast, badgeTints[key]);
+    graphs.set(key, graph);
+  }
   return Object.freeze({ ...graph, bytes: graph.bytes.slice() });
 }

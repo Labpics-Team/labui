@@ -11,16 +11,19 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { RETIRED_ROLES, generateContract } from '../generate-contract.mjs';
+import tints from '../badge-tints.generated.json' with { type: 'json' };
+import { RETIRED_ROLES, generateBadgeTints, generateContract } from '../generate-contract.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const contractPath = join(here, '..', 'contract.css');
 const referencePath = join(here, '..', 'figma-reference.css');
 
 describe('сгенерированный контракт', () => {
-  it('файл на диске байт-в-байт равен свежей генерации', async () => {
+  it('снимок Badge и CSS-контракт совпадают со свежим решением', async () => {
+    const freshTints = await generateBadgeTints();
+    expect(tints).toEqual(freshTints);
     const disk = (await readFile(contractPath, 'utf8')).replace(/\r\n/g, '\n');
-    const fresh = (await generateContract()).replace(/\r\n/g, '\n');
+    const fresh = (await generateContract(freshTints)).replace(/\r\n/g, '\n');
     expect(disk).toBe(fresh);
   });
 

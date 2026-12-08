@@ -1,7 +1,12 @@
 import { themeProfile } from './profile.mjs';
-import { ThemeUpdateError, createThemeProgram, initializeColors } from './program.mjs';
+import {
+  ThemeUpdateError,
+  brandBadgeColors,
+  createThemeProgram,
+  initializeThemeColors,
+} from './program.mjs';
 
-export { ThemeUpdateError, initializeColors };
+export { ThemeUpdateError, initializeThemeColors as initializeColors };
 
 const attached = new WeakSet();
 const SCOPE_ATTR = 'data-labui-color-scope';
@@ -30,6 +35,7 @@ export function createThemeScope(root, options = {}) {
   let state = null;
   let program;
   let customBackgrounds;
+  let badgeBrandValues;
 
   const currentAxes = () => ({
     theme:
@@ -66,11 +72,19 @@ export function createThemeScope(root, options = {}) {
         const profile = themeProfile(theme, contrast);
         const backgrounds = input.backgrounds ?? customBackgrounds ?? [profile.background];
         const changed = !state || theme !== state.theme || contrast !== state.contrast;
+        const badgeBrand =
+          input.badgeBrand === undefined ? (state?.badgeBrand ?? null) : input.badgeBrand;
         nextProgram = changed ? createThemeProgram(theme, contrast) : program;
         const values = nextProgram.update(backgrounds);
+        const nextBadgeBrandValues =
+          badgeBrand === null
+            ? undefined
+            : changed || input.badgeBrand !== undefined
+              ? brandBadgeColors(theme, contrast, badgeBrand)
+              : badgeBrandValues;
         // Resolve everything before publishing. A selector prevents a previous
         // palette from overriding a raw attribute switch before its microtask.
-        const css = Object.entries(values)
+        const css = Object.entries({ ...values, ...nextBadgeBrandValues })
           .map(([name, value]) => `${name}:${value};`)
           .join('');
         if (!state) {
@@ -89,7 +103,9 @@ export function createThemeScope(root, options = {}) {
           theme,
           contrast,
           backgrounds: Object.freeze(backgrounds.map((rgb) => Object.freeze([...rgb]))),
+          badgeBrand,
         });
+        badgeBrandValues = nextBadgeBrandValues;
         if (input.backgrounds !== undefined) customBackgrounds = state.backgrounds;
         return { ok: true, state };
       } catch (error) {

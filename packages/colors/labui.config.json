@@ -1082,18 +1082,7 @@
       "dodge": 0.5512821674346924,
       "tint": 0.11999999731779099
     },
-    "tinted": {
-      "light": {
-        "blend": "linear-burn",
-        "gray": 0.20000000298023224,
-        "opacity": 0.36000001430511475
-      },
-      "dark": {
-        "blend": "linear-dodge",
-        "gray": 0.1987178474664688,
-        "opacity": 0.36000001430511475
-      }
-    },
+    "rebrandIconTone": [221, 221, 221],
     "source": {
       "publicUrl": "https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1",
       "page": "Badge",
