@@ -11,7 +11,7 @@
 
 /** Способ проброса одного пропа — зеркалит PropKind манифеста. */
 export {
-  LAB_INPUTS_PROPERTY,
+  LAB_INPUTS_LOWERCASE_PROPERTY as LAB_INPUTS_PROPERTY,
   forwardDeclared,
   type LabPropKind,
   type LabPropSpec,

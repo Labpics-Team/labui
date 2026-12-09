@@ -16,7 +16,12 @@ import type { MachineSchema } from '@zag-js/core';
  * roles in its own styles and never branches on the active theme/material.
  */
 import { type CSSResultGroup, type CSSResultOrNative, LitElement, css, unsafeCSS } from 'lit';
-import { LAB_INPUTS_PROPERTY, type LabInputBinding, forwardDeclared } from '../adapter-runtime.js';
+import {
+  LAB_INPUTS_LOWERCASE_PROPERTY,
+  LAB_INPUTS_PROPERTY,
+  type LabInputBinding,
+  forwardDeclared,
+} from '../adapter-runtime.js';
 import type { MachineModule, MachineProps } from '../behaviors/types.js';
 import { controlGeometryCss } from '../control-geometry.js';
 import { LAB_ELEMENT_BRAND, SSR_INPUTS_ATTRIBUTE, parseSsrInputs } from './ssr-inputs.js';
@@ -54,6 +59,10 @@ export class LabElement extends LitElement {
    */
   set [LAB_INPUTS_PROPERTY](binding: LabInputBinding | undefined) {
     if (binding) forwardDeclared(this, binding.specs, binding.props);
+  }
+
+  set [LAB_INPUTS_LOWERCASE_PROPERTY](binding: LabInputBinding | undefined) {
+    this[LAB_INPUTS_PROPERTY] = binding;
   }
 
   static override get observedAttributes(): string[] {

@@ -8,6 +8,8 @@ export interface LabPropSpec {
 
 /** Frameworks set DOM properties before inserting a newly created element. */
 export const LAB_INPUTS_PROPERTY = 'labInputs';
+/** Svelte normalizes custom-element spread keys before checking for DOM properties. */
+export const LAB_INPUTS_LOWERCASE_PROPERTY = 'labinputs';
 export interface LabInputBinding {
   readonly specs: readonly LabPropSpec[];
   readonly props: Readonly<Record<string, unknown>>;
