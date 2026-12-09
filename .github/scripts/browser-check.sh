@@ -21,7 +21,8 @@ printf '::stop-commands::%s\n' "$resume_token"
 corepack enable
 pnpm install --frozen-lockfile
 if [ "$#" -eq 0 ]; then
-  pnpm build
+  # SSR packs the workspace packages. Playwright builds the docs site before serving it.
+  pnpm --filter './packages/**' build
   pnpm --filter @labpics/ui-docs exec playwright install chromium webkit firefox
   pnpm --filter @labpics/ui-docs test:framework-ssr
   node apps/docs/tests/machine-contract.mjs
