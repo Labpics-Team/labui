@@ -20,7 +20,8 @@ interface Branch {
 interface Options {
   id: string;
   items(): readonly LabMenuItem[];
-  props(): MachineProps<Schema>;
+  props(): Omit<MachineProps<Schema>, 'onSelect'>;
+  select(value: string): void;
   checked(value: string, checked: boolean): void;
   disabled?(): boolean;
   icon?(item: LabMenuItem): TemplateResult;
@@ -41,10 +42,14 @@ export class ActionMenuTree implements ReactiveController {
     host.addController(this);
   }
 
+  // Lab UI exposes the command value, not the underlying machine event.
+  private readonly select = ({ value }: { value: string }): void => this.options.select(value);
+
   private makeRoot(): Controller {
     return new ZagController(this.host, menu, () => ({
       id: this.options.id,
       ...this.options.props(),
+      onSelect: this.select,
       onEscapeKeyDown: (event) => {
         event.preventDefault();
         this.root.api.setOpen(false);
@@ -78,7 +83,7 @@ export class ActionMenuTree implements ReactiveController {
             id: key,
             'aria-label': this.find(item.value)?.label ?? item.label,
             positioning: { placement: 'right-start', strategy: 'fixed', gutter: 4, overlap: true },
-            onSelect: this.options.props().onSelect,
+            onSelect: this.select,
             onEscapeKeyDown: (event) => {
               event.preventDefault();
               ctl.api.setOpen(false);

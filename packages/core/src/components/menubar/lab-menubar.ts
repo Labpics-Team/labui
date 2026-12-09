@@ -78,10 +78,6 @@ export class LabMenubar extends LabElement {
               this.menus.find((menu) => menu.value === group.value)?.label ?? group.label,
             open: !this.disabled && this.activeValue === group.value,
             positioning: { placement: 'bottom-start', strategy: 'fixed', gutter: 4 },
-            onSelect: (detail) =>
-              this.dispatchEvent(
-                new CustomEvent('select', { detail, bubbles: true, composed: true }),
-              ),
             onOpenChange: (detail) => {
               if (detail.open) this.activeValue = group.value;
               else if (this.activeValue === group.value) this.activeValue = null;
@@ -94,6 +90,10 @@ export class LabMenubar extends LabElement {
               );
             },
           }),
+          select: (value) =>
+            this.dispatchEvent(
+              new CustomEvent('select', { detail: { value }, bubbles: true, composed: true }),
+            ),
           checked: (value, checked) =>
             this.dispatchEvent(
               new CustomEvent<LabMenuCheckedChange>('checked-change', {
