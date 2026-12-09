@@ -43,7 +43,7 @@
     "tsup": "8.3.6",
     "tsx": "4.23.15",
     "typescript": "5.8.3",
-    "vitest": "3.2.6"
+    "vitest": "4.1.11"
   },
   "repository": {
     "type": "git",
