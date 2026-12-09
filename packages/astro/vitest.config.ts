@@ -16,6 +16,5 @@ export default getViteConfig({
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',
-    environmentMatchGlobs: [['**/hydration.test.ts', 'happy-dom']],
   },
 });

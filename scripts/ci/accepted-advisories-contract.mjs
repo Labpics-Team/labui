@@ -104,13 +104,11 @@ const reviewed = {
     'vite -> fdir',
     'vite -> picomatch',
     'vite -> tinyglobby',
-    'vite-node -> vite',
     'vitefu -> vite',
     'vitest -> @vitest/mocker',
     'vitest -> picomatch',
     'vitest -> tinyglobby',
     'vitest -> vite',
-    'vitest -> vite-node',
   ],
   'CVE-2026-93687 pkg:npm/braces@3.0.3': [
     '@changesets/apply-release-plan -> @changesets/config',
