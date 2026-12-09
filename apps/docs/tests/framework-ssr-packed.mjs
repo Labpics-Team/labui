@@ -26,13 +26,8 @@ try {
   await mkdir(output, { recursive: true });
   await mkdir(join(consumer, 'packs'));
   const dependencies = {
-    vue: '3.5.42',
-    'solid-js': '1.9.4',
-    svelte: '5.19.0',
-    'svelte-check': '4.1.4',
     vite: '6.4.4',
     lit: '3.3.3',
-    '@lit-labs/ssr': '4.1.0',
     '@lit-labs/ssr-client': '1.1.8',
     esbuild: '0.25.12',
     typescript: '5.8.3',
@@ -48,6 +43,11 @@ try {
     if (!pkg.exports) continue;
     inventory.push({ location, pkg });
   }
+  // Match the native Svelte checker to the adapter's own tested toolchain.
+  const svelteAdapter = inventory.find(({ pkg }) => pkg.name === '@labpics/ui-svelte');
+  const svelteCheck = svelteAdapter?.pkg.devDependencies?.['svelte-check'];
+  assert(svelteCheck, '@labpics/ui-svelte: a tested svelte-check version is required');
+  dependencies['svelte-check'] = svelteCheck;
   const workspaceNames = new Set(inventory.map(({ pkg }) => pkg.name));
   for (const { location, pkg } of inventory) {
     // Qualify each framework on the versions its package itself develops against.
