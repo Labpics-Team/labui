@@ -176,7 +176,6 @@ controlled value. Vue использует скомпилированные SFC 
 `.svelte`-компонентов; ambient `*.svelte` shim не добавляется, потому что он может
 скрыть реальные типы props. Серверный JS-вход `/ssr` сохраняет отдельную NodeNext-проверку.
 
-[Результат](../evidence/framework-ssr-20261119/result.json) ·
 [Исполняемая проверка](../../apps/docs/tests/framework-ssr-packed.mjs).
 
 Основания: [Lit element parts](https://github.com/lit/lit/blob/main/packages/labs/ssr-react/src/lib/node/render-custom-element.ts),

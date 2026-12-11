@@ -224,7 +224,7 @@ for (const theme of ['light', 'dark'])
 
 test('the cap surface and outside bottom edge follow the Figma SVG', async ({ page }, testInfo) => {
   const source = readFileSync(
-    new URL('../../../native/compose/evidence/kbd-20261118/figma-small-key.svg', import.meta.url),
+    new URL('fixtures/kbd-small-key.svg', import.meta.url),
     'utf8',
   ).replace(/<path[^>]+fill="#3C3C43"[^>]*\/>/, '');
   await page.evaluate(() => {

@@ -5,13 +5,13 @@ on:
   pull_request:
     paths:
       - '.github/workflows/material-pixels.yml'
-      - 'docs/evidence/materials-20261117/probe-backdrop-support.mjs'
-      - 'docs/evidence/materials-20261117/display-pixels.mjs'
-      - 'docs/evidence/materials-20261117/display-pixels.test.mjs'
-      - 'docs/evidence/materials-20261117/render-material-paints.mjs'
-      - 'docs/evidence/materials-20261117/verify-scroll-paint.mjs'
-      - 'docs/evidence/materials-20261117/verify-surface-shape.mjs'
-      - 'docs/evidence/materials-20261117/verify-overlay-layers.mjs'
+      - 'packages/materials/test/pixels/probe-backdrop-support.mjs'
+      - 'packages/materials/test/pixels/display-pixels.mjs'
+      - 'packages/materials/test/pixels/display-pixels.test.mjs'
+      - 'packages/materials/test/pixels/render-material-paints.mjs'
+      - 'packages/materials/test/pixels/verify-scroll-paint.mjs'
+      - 'packages/materials/test/pixels/verify-surface-shape.mjs'
+      - 'packages/materials/test/pixels/verify-overlay-layers.mjs'
       - 'packages/materials/src/**'
       - 'packages/materials/scripts/**'
       - 'packages/materials/package.json'
@@ -59,27 +59,27 @@ jobs:
       - name: Install pinned browser tools
         run: pnpm install --frozen-lockfile
       - name: Verify display frame selection
-        run: node --test docs/evidence/materials-20261117/display-pixels.test.mjs
+        run: node --test packages/materials/test/pixels/display-pixels.test.mjs
       - name: Install browser runtimes
         run: pnpm --filter @labpics/ui-docs exec playwright install --with-deps chromium firefox webkit
       - name: Build production material renderer
         run: pnpm --filter @labpics/ui-materials build
       - name: Measure production paint rendering
-        run: node docs/evidence/materials-20261117/render-material-paints.mjs
+        run: node packages/materials/test/pixels/render-material-paints.mjs
       - name: Measure backdrop rendering and neutral paint composition
-        run: node docs/evidence/materials-20261117/probe-backdrop-support.mjs
+        run: node packages/materials/test/pixels/probe-backdrop-support.mjs
       - name: Measure real Linux compositor
         if: runner.os == 'Linux'
         env:
           MATERIAL_CAPTURE: display
         run: |
           mkdir -p "$RUNNER_TEMP/labui-display"
-          XWD_FILE="$RUNNER_TEMP/labui-display/Xvfb_screen0" xvfb-run -a -s "-screen 0 1280x720x24 -fbdir $RUNNER_TEMP/labui-display" node docs/evidence/materials-20261117/probe-backdrop-support.mjs
-          XWD_FILE="$RUNNER_TEMP/labui-display/Xvfb_screen0" xvfb-run -a -s "-screen 0 1280x720x24 -fbdir $RUNNER_TEMP/labui-display" node docs/evidence/materials-20261117/render-material-paints.mjs
+          XWD_FILE="$RUNNER_TEMP/labui-display/Xvfb_screen0" xvfb-run -a -s "-screen 0 1280x720x24 -fbdir $RUNNER_TEMP/labui-display" node packages/materials/test/pixels/probe-backdrop-support.mjs
+          XWD_FILE="$RUNNER_TEMP/labui-display/Xvfb_screen0" xvfb-run -a -s "-screen 0 1280x720x24 -fbdir $RUNNER_TEMP/labui-display" node packages/materials/test/pixels/render-material-paints.mjs
       - name: Measure real macOS compositor
         if: runner.os == 'macOS'
         env:
           MATERIAL_CAPTURE: display
         run: |
-          node docs/evidence/materials-20261117/probe-backdrop-support.mjs
-          node docs/evidence/materials-20261117/render-material-paints.mjs
+          node packages/materials/test/pixels/probe-backdrop-support.mjs
+          node packages/materials/test/pixels/render-material-paints.mjs

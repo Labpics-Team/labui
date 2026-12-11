@@ -16,7 +16,7 @@ import { checkClientMount } from './framework-client-mount.mjs';
 import { runPnpm, writePackedConsumerProject } from './packed-consumer-project.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const output = join(root, 'docs/evidence/framework-ssr-20261119');
+const output = join(root, 'test-results/framework-ssr-packed');
 const consumer = await mkdtemp(join(tmpdir(), 'labui-framework-ssr-'));
 const records = [];
 const clientMount = [];

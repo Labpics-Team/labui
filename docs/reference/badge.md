@@ -11,4 +11,4 @@ Badge переносит авторскую метку Lab UI v2.1: 15 цвет�
 
 На Compose Skia измеряет естественный глиф-бокс Geist выше авторской строки 12 sp. Ограниченный строковый бокс и `wrapContentHeight(unbounded = true)` центрируют глифы, сохраняя высоту 20 dp и место для диакритики в вертикальных отступах. Текст при системном масштабе 200% увеличивает метку до 32 dp.
 
-Источники: [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), [W3C Compositing and Blending](https://www.w3.org/TR/compositing-1/), [Compose wrapContentHeight](https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/wrapContentHeight.modifier). Проверки и изображения: [Badge evidence](../evidence/badge-20261118/README.md).
+Источники: [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1), [W3C Compositing and Blending](https://www.w3.org/TR/compositing-1/), [Compose wrapContentHeight](https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/wrapContentHeight.modifier).

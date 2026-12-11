@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 
 const baseURL = process.argv[2] ?? 'http://127.0.0.1:4327';
-const output = new URL('../../../docs/evidence/snackbar-20261117/', import.meta.url);
+const output = new URL('../../../test-results/snackbar-render/', import.meta.url);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const errors = [];

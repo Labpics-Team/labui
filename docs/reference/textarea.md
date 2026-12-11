@@ -71,8 +71,7 @@ React-поле было оформлено до загрузки JavaScript.
 `packages/core/test/textarea-ssr.test.ts`, а также
 `node apps/docs/tests/textarea-packed.mjs` после сборки пакетов. Последняя
 устанавливает архивы вне monorepo и проверяет четыре SSR-адаптера и React
-до JavaScript, после гидратации, редактирования и reset. Рендеры и запись
-проверки находятся в `docs/evidence/textarea-20261118`.
+до JavaScript, после гидратации, редактирования и reset.
 
 Основание нативного поведения — [HTML textarea](https://html.spec.whatwg.org/multipage/form-elements.html#the-textarea-element)
 и [CSS field-sizing](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/field-sizing).

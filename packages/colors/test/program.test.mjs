@@ -1,14 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { compileProgramWire } from '@labpics/colors';
 import { beforeAll, describe, expect, it } from 'vitest';
-import neutralFillSource from '../../../docs/evidence/source-scopes-20261128/alert-button-colors.json' with {
-  type: 'json',
-};
 import { initializeNodeColors } from '../engine.mjs';
 import config from '../labui.config.json' with { type: 'json' };
 import { themeProfile } from '../profile.mjs';
 import { prepareThemeProgram } from '../program-source.mjs';
 import { createThemeProgram } from '../program.mjs';
+import neutralFillSource from './fixtures/alert-button-colors.json' with { type: 'json' };
 import materialSource from './fixtures/figma-material-colors-20261117.json' with { type: 'json' };
 
 beforeAll(initializeNodeColors);

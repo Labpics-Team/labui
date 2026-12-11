@@ -3,7 +3,7 @@
 The singleton Layers components are decorative effects over an existing scene.
 They are separate from the similarly named material surface tiers and progressive
 effect styles. Measurements are retained in
-[`source-scopes-20261128/source.json`](../evidence/source-scopes-20261128/source.json).
+[`source-scopes-20261128/source.json`](../../packages/materials/test/fixtures/overlay-source.json).
 
 | Recipe | Paint | Authored background blur | Grain |
 | --- | --- | --- | --- |
@@ -88,10 +88,9 @@ before SDK assertions. A capture which cannot render that control is recorded
 as unavailable, never as a successful SDK pixel comparison. Supported display
 captures must pass the control and the layer assertions.
 
-The [recorded CI observations](../evidence/materials-20261117/overlay-compositor-20261128.json)
-retain the control and layer measurements for each browser and capture method.
-Ghost samples both edges before and after a direction change; an independent
-negative check that disables only the bottom blur fails the same assertion.
+[The compositor check](../../packages/materials/test/pixels/verify-overlay-layers.mjs)
+samples both Ghost edges before and after a direction change. A negative control
+disables only the bottom blur and must fail the same assertion.
 
 The public `layers.html` page and `OverlayLayersExample.kt` demonstrate actual
 compositions. Reference APIs:

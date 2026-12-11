@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -218,9 +217,7 @@ try {
       await browser.close();
     }
   }
-  const output = resolve(root, 'docs/evidence/segmented-20261119');
-  await mkdir(output, { recursive: true });
-  await writeFile(resolve(output, 'selection-reset.json'), `${JSON.stringify(records, null, 2)}\n`);
+  console.info(JSON.stringify(records, null, 2));
   process.stdout.write(
     'Selection reset: native input, same-task click, late cancellation and disposal passed in Chromium/WebKit',
   );

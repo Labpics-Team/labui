@@ -12,10 +12,7 @@ interface Measurement {
   children?: Measurement[];
 }
 const source = JSON.parse(
-  readFileSync(
-    new URL('../../../docs/evidence/pagination-20261119/source-measurements.json', import.meta.url),
-    'utf8',
-  ),
+  readFileSync(new URL('fixtures/pagination-source.json', import.meta.url), 'utf8'),
 ) as {
   root: { gap: number };
   pageButtons: Measurement[];

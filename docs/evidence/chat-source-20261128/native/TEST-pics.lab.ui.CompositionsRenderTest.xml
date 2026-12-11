@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="CompositionsRenderTest[desktop]" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-28T22:14:13.122Z" time="2.297">
-  <properties/>
-  <testcase name="acceptedStateAndAnnouncementsSurviveThemesAndLargeText[desktop]" classname="pics.lab.ui.CompositionsRenderTest" time="2.297"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

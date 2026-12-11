@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from '@playwright/test';
 
-const output = new URL('../../../docs/evidence/breadcrumb-20261118/', import.meta.url);
+const output = new URL('../../../test-results/breadcrumb-render/', import.meta.url);
 await mkdir(output, { recursive: true });
 const records = [];
 const destination = (name) => fileURLToPath(new URL(name, output));

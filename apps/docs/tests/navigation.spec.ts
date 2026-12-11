@@ -3,7 +3,7 @@ import { type Locator, expect, test } from '@playwright/test';
 // PW 1.55.1's WebKit role lookup includes replaced slot fallback (a 0×0 box).
 // Keep strict uniqueness among rendered controls; the separate ARIA/Tab oracle
 // below also proves the fallback never becomes a second accessible trigger.
-// See docs/evidence/navigation-20261128 for the pinned source and reproduction.
+// Keep navigation behavior covered through actual user interactions.
 const commandsTrigger = (scope: Locator) =>
   scope.getByRole('button', { name: 'Commands', exact: true }).filter({ visible: true });
 

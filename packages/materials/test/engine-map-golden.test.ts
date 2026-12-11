@@ -13,7 +13,7 @@
  * PROVENANCE: refreshed 2026-11-18 for the accepted depth-bounded Snell profile
  * (base 0.4, index 2.8). This intentional optical change passed independent
  * Effects/Dock image review; the retained atlas remains byte-identical to each
- * bounded field. Evidence: docs/evidence/materials-20261117/glass-optics-refinement.md.
+ * bounded field. The bounded profile is described in the package README.
  * Independent ray/ellipse checks live in glass-optics.test.ts. These hashes
  * guard later implementation changes; they do not establish Figma fidelity.
  *
