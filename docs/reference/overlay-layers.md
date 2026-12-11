@@ -89,8 +89,7 @@ as unavailable, never as a successful SDK pixel comparison. Supported display
 captures must pass the control and the layer assertions.
 
 [The compositor check](../../packages/materials/test/pixels/verify-overlay-layers.mjs)
-samples both Ghost edges before and after a direction change. A negative control
-disables only the bottom blur and must fail the same assertion.
+samples both Ghost edges before and after a direction change.
 
 The public `layers.html` page and `OverlayLayersExample.kt` demonstrate actual
 compositions. Reference APIs:

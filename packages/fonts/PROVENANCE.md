@@ -73,8 +73,13 @@ Android продолжает загружать исходную семью бе
 Это обход подтверждённого поведения Compose 1.12.2 / Skiko 0.150.2:
 leading повторно попадает в явный интерлиньяж, а tight-строки получают
 естественные внешние метрики. [Контракт типографики](../../docs/reference/typography.md)
-описывает границы поправки. При смене text backend эту
-поправку нужно перепроверить тем же render-тестом.
+описывает границы поправки. При смене text backend поправку проверяет
+[TextLineBoxRenderTest](../../native/compose/src/desktopTest/kotlin/pics/lab/ui/TextLineBoxRenderTest.kt).
+После [подготовки native SDK](../../native/compose/README.md) запустите из корня:
+
+```sh
+bash native/compose/gradlew -p native/compose :desktopTest --tests pics.lab.ui.TextLineBoxRenderTest
+```
 
 Ресурсы воспроизводятся FontTools 4.68.0 и Brotli 1.2.1:
 

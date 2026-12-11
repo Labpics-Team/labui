@@ -48,8 +48,10 @@ Native-компонент, выбирающий конечный tracking, ис�
 при нулевом сохраняет обычные лигатуры. Простая замена `letterSpacing` через
 `copy` после выбора роли может оставить неверные feature settings.
 Это правило относится и к положительному, и к отрицательному tracking.
-[Проверка формирования текста](../../apps/docs/tests/typography-shaping-render.mjs)
-сравнивает настоящий Accordion и четыре роли.
+[Native render-тест](../../native/compose/src/desktopTest/kotlin/pics/lab/ui/TypographyShapingRenderTest.kt)
+сравнивает настоящий Accordion и четыре роли с
+[браузерными измерениями](../../native/compose/src/desktopTest/resources/typography-shaping.tsv).
+[Браузерный скрипт](../../apps/docs/tests/typography-shaping-render.mjs) получает эти измерения.
 Вертикальный рисунок проверяется отдельно от shaping.
 
 В Compose публичный `LabText(text, modifier, style)` применяет авторский
