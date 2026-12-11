@@ -1,6 +1,6 @@
 /** Convex superellipse section, refracted with Snell's law. Renderer mapping
  * fitted jointly to the four untouched Figma Effects panes, not tier overrides.
- * See docs/evidence/materials-20261117/glass-optics.md and kube.io's derivation.
+ * See the package README and kube.io's derivation.
  */
 const BEZEL_RATIO = 0.72;
 const THICKNESS_RATIO = 0.4;

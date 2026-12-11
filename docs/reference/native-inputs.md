@@ -29,7 +29,7 @@ chips in TagsInput; it does not become a leading icon. A leading slot on multili
 `LabInput` is an API extension to the authored Textarea profile.
 
 [Source Left-content](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1),
-[recorded measurements](../../native/compose/evidence/input-leading-source.json)
+[recorded measurements](../../native/compose/fixtures/input-leading-source.json)
 and `InputAdornmentRenderTest` cover the side-slot geometry, real text displacement,
 RTL, both themes, retained selection/focus and coexistence with prefix/trailing content.
 

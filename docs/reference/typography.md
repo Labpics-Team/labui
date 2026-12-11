@@ -6,7 +6,7 @@ Regular 16/24 трекинг −0.25 px, а у Medium 16/24 — 0.
 
 Источник точных ролей — [`text-styles.json`](../../packages/tokens/src/text-styles.json).
 Каждая роль хранит идентификаторы текстового узла и стиля исходной Figma.
-Сохранённые значения REST находятся в [свидетельстве проверки](../evidence/typography-20261119/README.md).
+Исходные значения Figma находятся в [fixture](../../packages/tokens/test/fixtures/typography-source.json).
 
 | Роль | Стиль Figma | Кегль / интерлиньяж | Вес | Трекинг |
 | --- | --- | --- | --- | --- |
@@ -48,8 +48,10 @@ Native-компонент, выбирающий конечный tracking, ис�
 при нулевом сохраняет обычные лигатуры. Простая замена `letterSpacing` через
 `copy` после выбора роли может оставить неверные feature settings.
 Это правило относится и к положительному, и к отрицательному tracking.
-Сравнение на настоящем Accordion и четырёх ролях приведено в
-[проверке формирования текста](../evidence/accordion-typography-20261119/README.md).
+[Native render-тест](../../native/compose/src/desktopTest/kotlin/pics/lab/ui/TypographyShapingRenderTest.kt)
+сравнивает настоящий Accordion и четыре роли с
+[браузерными измерениями](../../native/compose/src/desktopTest/resources/typography-shaping.tsv).
+[Браузерный скрипт](../../apps/docs/tests/typography-shaping-render.mjs) получает эти измерения.
 Вертикальный рисунок проверяется отдельно от shaping.
 
 В Compose публичный `LabText(text, modifier, style)` применяет авторский
@@ -77,8 +79,7 @@ Skia получает отдельные производные файлы с т
 fallback с более высокими метриками также сохраняет необходимую высоту;
 авторский linebox не должен скрывать его переполнение. `onTextLayout`
 возвращает underlying `TextLayoutResult`: его `firstBaseline` нельзя
-использовать как переносимую точку рисования глифов. Контракт и различающие
-опыты сохранены в [native lineboxes](../evidence/native-lineboxes-20261119/README.md).
+использовать как переносимую точку рисования глифов.
 
 В исходном `components.json` ссылка `"$textStyle": "body"` заменяет четыре
 числовых текстовых поля. Общий `resolve-text-styles.mjs` используется web- и

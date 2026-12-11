@@ -19,10 +19,7 @@ interface Node {
   children?: Node[];
 }
 const source = JSON.parse(
-  readFileSync(
-    new URL('../../../native/compose/evidence/kbd-20261118/figma-source.json', import.meta.url),
-    'utf8',
-  ),
+  readFileSync(new URL('fixtures/kbd-source.json', import.meta.url), 'utf8'),
 ) as { node: Node };
 const walk = (node: Node): Node[] => [node, ...(node.children ?? []).flatMap(walk)];
 

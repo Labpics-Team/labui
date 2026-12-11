@@ -10,7 +10,7 @@ import { chromium, expect, webkit } from '@playwright/test';
 import { runPnpm as pnpm, writePackedConsumerProject } from './packed-consumer-project.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const output = join(root, 'docs/evidence/segmented-20261119');
+const output = join(root, 'test-results/segmented-packed');
 const consumer = await mkdtemp(join(tmpdir(), 'labui-segmented-'));
 const records = [];
 let server;

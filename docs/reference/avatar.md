@@ -86,8 +86,7 @@ Compose получает PNG через обычные density qualifiers. Оф�
 Пересборка: `python -m pip install -r scripts/requirements-avatar.txt`, затем
 `python scripts/compile-avatar-materials.py`. Флаг `--check` проверяет
 воспроизводимость без записи. Обычный build использует уже подготовленные
-ресурсы и не требует Python, Figma или сети. Подробные измерения и рендеры —
-в [проверке материала](../evidence/avatar-20261119/README.md).
+ресурсы и не требует Python, Figma или сети.
 
 Исходный letter mark использует SF Pro Rounded Heavy. Надпись центрируется
 в авторском текстовом блоке высотой 30 px внутри круга 32 px: центр

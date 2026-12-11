@@ -16,10 +16,7 @@ interface SourceEffect {
   lightIntensity: number;
 }
 const source = JSON.parse(
-  readFileSync(
-    new URL('../../../docs/evidence/materials-20261117/figma-source.json', import.meta.url),
-    'utf8',
-  ),
+  readFileSync(new URL('fixtures/figma-source.json', import.meta.url), 'utf8'),
 ) as {
   tiers: { name: string; children: { name: string; effects: SourceEffect[] }[] }[];
 };
@@ -83,13 +80,7 @@ describe('author material profile', () => {
 
   it('retains the progressive author styles and their distinct nested compositions', () => {
     const extracted = JSON.parse(
-      readFileSync(
-        new URL(
-          '../../../docs/evidence/materials-20261117/figma-progressive-source.json',
-          import.meta.url,
-        ),
-        'utf8',
-      ),
+      readFileSync(new URL('fixtures/figma-progressive-source.json', import.meta.url), 'utf8'),
     ) as {
       styles: {
         name: string;
@@ -117,10 +108,7 @@ describe('author material profile', () => {
 
   it('retains Screen grain from REST, which the plugin effect schema omits', () => {
     const rest = JSON.parse(
-      readFileSync(
-        new URL('../../../docs/evidence/materials-20261117/figma-noise-rest.json', import.meta.url),
-        'utf8',
-      ),
+      readFileSync(new URL('fixtures/figma-noise-rest.json', import.meta.url), 'utf8'),
     ) as { nodes: { effects: { type: string; blendMode?: string }[] }[] };
     expect(rest.nodes).toHaveLength(2);
     for (const node of rest.nodes)
@@ -131,13 +119,7 @@ describe('author material profile', () => {
 
   it('projects the Sheet Body and Ghost through the existing material and shadow recipes', () => {
     const sheet = JSON.parse(
-      readFileSync(
-        new URL(
-          '../../../docs/evidence/materials-20261117/figma-sheet-source.json',
-          import.meta.url,
-        ),
-        'utf8',
-      ),
+      readFileSync(new URL('fixtures/figma-sheet-source.json', import.meta.url), 'utf8'),
     ) as {
       detents: {
         frame: { y: number; height: number };

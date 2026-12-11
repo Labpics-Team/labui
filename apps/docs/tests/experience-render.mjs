@@ -5,7 +5,7 @@ import { chromium, expect } from '@playwright/test';
 const baseURL = process.argv[2] ?? 'http://127.0.0.1:4328';
 const output = process.argv[3]
   ? pathToFileURL(`${process.argv[3].replace(/\\/g, '/').replace(/\/$/, '')}/`)
-  : new URL('../../../docs/evidence/experience-20261118/', import.meta.url);
+  : new URL('../../../test-results/experience-render/', import.meta.url);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 const errors = [];

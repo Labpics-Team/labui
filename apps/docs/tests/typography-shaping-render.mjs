@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium, webkit } from '@playwright/test';
 
 const root = new URL('../../../', import.meta.url);
-const output = new URL('docs/evidence/accordion-typography-20261119/', root);
+const output = new URL('test-results/typography-shaping-render/', root);
 const font = await readFile(new URL('packages/fonts/fonts/Geist-Variable.woff2', root));
 const { roles } = JSON.parse(await readFile(new URL('packages/tokens/src/text-styles.json', root)));
 const ligatures = 'office affiliation efficient pattern';
