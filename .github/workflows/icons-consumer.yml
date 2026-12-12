@@ -1,4 +1,4 @@
-name: Icons в Lab UI
+name: Icons in Lab UI
 
 on:
   push:
@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   packed:
-    name: Авторский символ в установленном Lab UI
+    name: Custom icons in the installed Lab UI package
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.55.1-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c
@@ -43,14 +43,14 @@ jobs:
       CI: 'true'
       UI_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - name: Получить точный head Lab UI
+      - name: Check out the Lab UI revision under test
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.UI_SOURCE_COMMIT }}
           path: ui
           persist-credentials: false
 
-      - name: Прочитать закреплённый Icons SHA
+      - name: Read the pinned Lab Icons revision
         id: source
         shell: bash
         run: |
@@ -58,7 +58,7 @@ jobs:
           sha="$(node ui/apps/docs/tests/prepare-icons-inputs.mjs --checkout-ref)"
           printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
 
-      - name: Получить точный источник Icons
+      - name: Check out the pinned Lab Icons revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Labpics-Team/lab-icons
@@ -66,11 +66,11 @@ jobs:
           path: icons
           persist-credentials: false
 
-      - name: Проверить независимый oracle и владение browser lifecycle
+      - name: Check icon references and browser cleanup
         shell: bash
         run: node ui/apps/docs/tests/run-node-tests.mjs icons
 
-      - name: Проверить установленный Lab UI в штатном browser runtime
+      - name: Test installed Lab UI icons in the browser
         id: browser
         shell: bash
         run: bash ui/.github/scripts/browser-check.sh --icons-consumer "$GITHUB_WORKSPACE/icons"
