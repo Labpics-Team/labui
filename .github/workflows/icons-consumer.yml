@@ -1,9 +1,8 @@
 name: Icons in Lab UI
 
 on:
-  push:
-    branches: [main]
-    paths: &consumer-paths
+  pull_request:
+    paths:
       - '.github/workflows/icons-consumer.yml'
       - '.github/scripts/browser-check.sh'
       - 'apps/docs/tests/**/icons-*'
@@ -17,8 +16,6 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
-  pull_request:
-    paths: *consumer-paths
   merge_group:
 
 permissions:

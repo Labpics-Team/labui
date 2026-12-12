@@ -4,14 +4,14 @@
 семантические токены и материалы Solid, Glass, Acrylic. Веб-компоненты
 и привязки для React, Vue, Svelte, Solid и Astro используют общий контракт.
 
-[![CI](https://github.com/Labpics-Team/labui/actions/workflows/ci.yml/badge.svg)](https://github.com/Labpics-Team/labui/actions/workflows/ci.yml)
+[![Образ каталога](https://github.com/Labpics-Team/labui/actions/workflows/catalog-image.yml/badge.svg)](https://github.com/Labpics-Team/labui/actions/workflows/catalog-image.yml)
 [![Код: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
 
 Визуальный эталон — [Lab UI v2.1 в Figma Community](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1).
 Цвет вычисляет [Lab Colors](https://github.com/Labpics-Team/lab-colors),
 движение исполняет [Lab Motion](https://github.com/Labpics-Team/lab-motion).
 
-[Живой каталог компонентов](https://ui.lab.pics/components.html) ·
+[Запустить каталог компонентов](docs/tutorials/catalogue.md) ·
 [Web SDK и установка](docs/how-to/use-components.md) ·
 [Compose SDK](native/compose/DISTRIBUTION.md)
 

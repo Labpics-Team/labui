@@ -55,17 +55,11 @@ test('PR checks stay independent when an older attempt joins after the current o
       }
     }
   }
-  for (const { concurrency } of scopes) {
-    for (const [name, ref] of [
-      ['push', 'refs/heads/main'],
-      ['merge_group', 'refs/heads/gh-readonly-queue/main/pr-8'],
-    ]) {
-      assert.equal(
-        render(concurrency.group, event(name, 1, 1, ref)),
-        render(concurrency.group, event(name, 2, 1, ref)),
-      );
-      assert.equal(render(concurrency['cancel-in-progress'], event(name, 1, 1, ref)), 'true');
-    }
+  const queued = (run) => event('merge_group', run, 1, 'refs/heads/gh-readonly-queue/main/pr-8');
+  for (const { on, concurrency } of scopes) {
+    if (!('merge_group' in on)) continue;
+    assert.equal(render(concurrency.group, queued(1)), render(concurrency.group, queued(2)));
+    assert.equal(render(concurrency['cancel-in-progress'], queued(1)), 'true');
   }
 });
 
