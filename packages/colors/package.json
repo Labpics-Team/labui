@@ -43,7 +43,7 @@
     "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
-    "@labpics/colors": "1.25.2",
+    "@labpics/colors": "1.26.0",
     "@labpics/ui-tokens": "workspace:*"
   },
   "devDependencies": {
