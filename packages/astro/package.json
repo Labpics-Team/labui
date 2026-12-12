@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@lit-labs/ssr": "4.1.0",
-    "@types/node": "22.15.3",
+    "@types/node": "catalog:",
     "astro": "7.4.14",
     "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
