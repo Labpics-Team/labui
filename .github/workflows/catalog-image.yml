@@ -80,5 +80,4 @@ jobs:
             echo
             echo "\`$digest\`"
             echo
-            echo 'Public route: https://ui.lab.pics/components.html'
           } >> "$GITHUB_STEP_SUMMARY"
