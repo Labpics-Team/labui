@@ -11,10 +11,13 @@
 2. Передайте в Labpics Infra точную ссылку `ghcr.io/labpics-team/labui-catalog@sha256:…`.
    Публичный адрес появится после отдельного развёртывания.
 3. После развёртывания сверьте digest запущенного образа и метку
-   `org.opencontainers.image.revision`. Проверьте адрес и версию каталога из корня проекта.
+   `org.opencontainers.image.revision`. Из корня проекта запустите проверку
+   и введите через пробел адрес из HTTPS-маршрута Labpics Infra и полный SHA
+   из ссылки `Source` в сводке сборки (40 символов).
 
-```sh
-node scripts/catalog/check-deployment.mjs "$CATALOG_URL" "$FULL_GIT_SHA"
+```bash
+read -r -p 'URL каталога и SHA > ' CATALOG_URL FULL_GIT_SHA &&
+  node scripts/catalog/check-deployment.mjs "$CATALOG_URL" "$FULL_GIT_SHA"
 ```
 
 Команда проверяет `/version.json`, страницы, ресурсы, кэширование и отсутствие тестовых страниц.
