@@ -19,7 +19,7 @@ env:
 
 jobs:
   security:
-    name: Source · Dependency, configuration and secret safety
+    name: Dependency and source security
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -51,7 +51,7 @@ jobs:
           source .github/scripts/secret-scan-contract.sh
 
   quality:
-    name: Packages · Public API and distribution
+    name: Public API and package installation
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -60,27 +60,27 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup pnpm
+      - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - name: Setup Node
+      - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - name: Verify publication and promotion without network effects
+      - name: Test package publication and promotion offline
         run: node --test scripts/release/publish.test.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Verify artifact storage contracts
+      - name: Check which jobs store artifacts
         run: node --test scripts/ci/artifact-storage-contract.mjs
 
-      - name: Verify PR cancellation and the required CI result
+      - name: Check PR cancellation and the required CI result
         run: node --test scripts/ci/pr-concurrency.test.mjs
 
-      - name: Verify accepted advisories stay on their reviewed paths
+      - name: Check that advisory exceptions cover only reviewed paths
         run: node scripts/ci/accepted-advisories-contract.mjs
 
       - name: Check format, lint and imports (Biome)
@@ -92,19 +92,19 @@ jobs:
       - name: Verify the generated public package entry
         run: pnpm package:check
 
-      - name: Assert generated artifact is not stale (shadow)
+      - name: Check that generated shadows are current
         run: pnpm --filter @labpics/ui-shadow check-generated
 
-      - name: Assert generated artifact is not stale (tokens)
+      - name: Check that generated tokens are current
         run: pnpm --filter @labpics/ui-tokens check-generated
 
-      - name: Assert generated artifact is not stale (materials)
+      - name: Check that generated materials are current
         run: pnpm --filter @labpics/ui-materials check-generated
 
       - name: Build
         run: pnpm build
 
-      - name: Verify installed public archives outside the workspace
+      - name: Test package installation outside the workspace
         run: |
           pnpm release:pack --dir "$RUNNER_TEMP/labui-release"
           pnpm release:verify --dir "$RUNNER_TEMP/labui-release"
@@ -113,7 +113,7 @@ jobs:
         run: pnpm test
 
   e2e:
-    name: Web · Rendering and interactions
+    name: Web rendering and interactions
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.55.1-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c
@@ -128,7 +128,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node
+      - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -151,7 +151,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Require complete verification
+      - name: Require all component checks to pass
         shell: bash
         env:
           NEEDS_RESULTS: ${{ join(needs.*.result, ',') }}
