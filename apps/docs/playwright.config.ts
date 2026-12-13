@@ -13,6 +13,8 @@ const SMOKE_SPECS = [
   'material-lifecycle.spec.ts',
   'material-first-paint.spec.ts',
   'button.spec.ts',
+  'accessibility-detector-negative-controls.spec.ts',
+  'loader.spec.ts',
   'optical-*.spec.ts',
   'input.spec.ts',
   'experience.spec.ts',

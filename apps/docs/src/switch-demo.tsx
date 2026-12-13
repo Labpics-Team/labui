@@ -37,10 +37,12 @@ function ChangingDefaults() {
   return (
     <form data-testid="react-changing-default">
       <Switch defaultChecked={initial}>Значение по умолчанию</Switch>
-      <button type="button" onClick={() => setInitial(false)}>
+      <button className="demo-action" type="button" onClick={() => setInitial(false)}>
         Обновить исходное значение
       </button>
-      <button type="reset">Сбросить</button>
+      <button className="demo-action" type="reset">
+        Сбросить
+      </button>
     </form>
   );
 }
@@ -77,7 +79,9 @@ createRoot(mount).render(
       <Switch name="alerts" value="yes" required defaultChecked>
         Уведомления
       </Switch>
-      <button type="reset">Сбросить</button>
+      <button className="demo-action" type="reset">
+        Сбросить
+      </button>
       <fieldset disabled>
         <Switch name="disabled" defaultChecked>
           Недоступно

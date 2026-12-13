@@ -1,124 +1,35 @@
-/**
- * RED-at-birth proof: доказательство того, что axe-ассерт «кусается».
- *
- * Цель: убедиться, что `assertAxeAA` реально обнаруживает нарушения, а не
- * пропускает их молча. Посеянное нарушение → ассерт ОБНАРУЖИВАЕТ его.
- *
- * Метод (RED-proof через canary):
- *   1. Навигируем на известно-чистую страницу (/).
- *   2. Программно инжектируем нарушение WCAG 1.1.1 (SC A): <img> без alt.
- *   3. Запускаем axe — он ДОЛЖЕН найти violation с id="image-alt".
- *   4. Тест PASSES, если violations.length > 0 (детектор живой).
- *   5. Если violations.length === 0 — тест FAILS (детектор сломан или отключён).
- *
- * Это НЕ тест на accessibility компонента — это тест на работоспособность
- * axe-детектора (Mutation-класс Д по Фаулеру: «тест на тест»).
- *
- * Аналогично: `assertLabelContrast` проверяется встроенным посевом нарушения
- * (контраст 1:1 — белый текст на белом фоне), что гарантирует, что формула
- * WCAG contrast ratio возвращает реальное нарушение.
- */
-
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { assertLabelContrast } from './support/axe.js';
+import { assertAxeAA, assertLabelContrast } from './support/axe.js';
 
-// ---------------------------------------------------------------------------
-// Proof 1: axe обнаруживает посеянное структурное нарушение (image-alt)
-// ---------------------------------------------------------------------------
+test('Disabling a button does not hide a missing name or image description', async ({ page }) => {
+  await page.setContent(`<!doctype html><html lang="en"><title>Receipt</title>
+    <body><main>
+      <button id="save" disabled></button>
+      <div role="group" aria-disabled="true" data-disabled="true">
+        <img id="receipt" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+      </div>
+    </main></body></html>`);
 
-test('Axe обнаруживает изображение без альтернативного текста', async ({ page }) => {
-  await page.goto('/');
+  const failure = await assertAxeAA(page).catch((error: Error) => error.message);
+  expect(failure).toMatch(/button-name.*#save/s);
+  expect(failure).toMatch(/image-alt.*#receipt/s);
 
-  // Инжектируем посеянное нарушение WCAG 1.1.1 Level A:
-  // <img> без атрибута alt — axe правило "image-alt" должно его поймать.
-  // Используем data URI 1×1 GIF (настоящий img, не placeholder), чтобы
-  // браузер считал изображение загруженным и axe точно его оценил.
-  await page.evaluate(() => {
-    const img = document.createElement('img');
-    img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-    // Намеренно НЕ устанавливаем alt — это и есть посеянное нарушение.
-    img.setAttribute('data-axe-seed', 'red-proof');
-    document.body.appendChild(img);
+  await page.locator('#save').evaluate((button) => {
+    button.textContent = 'Save';
+    button.setAttribute('style', 'color: #eee; background: white');
   });
-
-  // Запускаем axe на всём документе (wcag2a достаточно для image-alt).
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-
-  // Ищем именно image-alt (наше посеянное нарушение).
-  const imageAltViolation = results.violations.find((v) => v.id === 'image-alt');
-
-  expect(
-    imageAltViolation,
-    [
-      'axe-red-proof FAIL: нарушение image-alt НЕ обнаружено.',
-      'Это означает, что axe-детектор не работает или был отключён.',
-      'Посеянный элемент: <img src="data:..." data-axe-seed="red-proof"> без alt.',
-      `Все найденные violations: [${results.violations.map((v) => v.id).join(', ')}]`,
-    ].join('\n'),
-  ).toBeDefined();
-
-  // Дополнительная гарантия: violations.length > 0 (не пустой список).
-  expect(
-    results.violations.length,
-    'axe-red-proof FAIL: violations пустой, детектор слеп',
-  ).toBeGreaterThan(0);
-
-  // Проверяем, что нарушение найдено в нашем посеянном элементе.
-  const seedNode = imageAltViolation?.nodes.find((n) =>
-    n.html.includes('data-axe-seed="red-proof"'),
-  );
-  expect(
-    seedNode,
-    'axe-red-proof FAIL: нарушение найдено, но не на посеянном элементе',
-  ).toBeDefined();
+  await page.locator('#receipt').evaluate((image) => image.setAttribute('alt', 'Paid receipt'));
+  await assertAxeAA(page);
 });
 
-// ---------------------------------------------------------------------------
-// Proof 2: assertLabelContrast обнаруживает нарушение контраста
-// ---------------------------------------------------------------------------
+test('Text must stay legible after its color blends with the background', async ({ page }) => {
+  await page.setContent(`<main style="background: black">
+    <span id="same" style="color: white; background: white">Save</span>
+    <span id="faint" style="color: rgb(255 255 255 / 10%)">Save</span>
+    <span id="clear" style="color: white">Save</span>
+  </main>`);
 
-test('Проверка читаемости обнаруживает контраст текста 1:1', async ({ page }) => {
-  await page.goto('/');
-
-  // Инжектируем элемент с нарушением: белый текст на белом фоне (1:1).
-  await page.evaluate(() => {
-    const div = document.createElement('div');
-    div.setAttribute('data-axe-seed', 'contrast-red-proof');
-    div.style.color = 'rgb(255, 255, 255)'; /* белый текст */
-    div.style.backgroundColor = 'rgb(255, 255, 255)'; /* белый фон */
-    div.textContent = 'Invisible';
-    document.body.appendChild(div);
-  });
-
-  const seedEl = page.locator('[data-axe-seed="contrast-red-proof"]');
-  await seedEl.waitFor();
-
-  // assertLabelContrast ДОЛЖЕН упасть ИМЕННО с ошибкой контраста (expect
-  // toBeGreaterThanOrEqual), а не с любой другой ошибкой (например, если
-  // локатор/парсинг цвета сломаны — это ложный PASS canary, не доказательство
-  // кусачести). Проверяем сообщение конкретной assertion-ошибки.
-  let caught: unknown;
-  try {
-    await assertLabelContrast(seedEl, seedEl);
-  } catch (err) {
-    caught = err;
-  }
-
-  expect(
-    caught,
-    'axe-red-proof FAIL: assertLabelContrast НЕ обнаружила нарушение контраста 1:1 (не бросила исключение).',
-  ).toBeInstanceOf(Error);
-  expect(
-    (caught as Error).message,
-    [
-      'axe-red-proof FAIL: assertLabelContrast бросила ошибку, но НЕ ту — ожидалось',
-      'сообщение о нарушении контраста «Контраст лейбл/поверхность». Получено:',
-      String((caught as Error)?.message),
-      'Если это не assertion-ошибка контраста — детектор сломан (locator/parse-ошибка',
-      'маскируется под красный тест, что и есть ложный PASS canary).',
-    ].join('\n'),
-  ).toContain('Контраст лейбл/поверхность');
+  await expect(assertLabelContrast(page.locator('#same'))).rejects.toThrow(/1\.00:1/);
+  await expect(assertLabelContrast(page.locator('#faint'))).rejects.toThrow(/1\.2\d:1/);
+  await assertLabelContrast(page.locator('#clear'));
 });

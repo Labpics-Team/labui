@@ -30,8 +30,10 @@ function FormSpecimens() {
         <fieldset disabled={disabled} style={{ border: 0, padding: 0, margin: 0 }}>
           <Textarea label="Form notes" name="notes" defaultValue="Initial" autoResize rows={2} />
         </fieldset>
-        <button type="reset">Reset notes</button>
-        <button type="button" onClick={() => setDisabled(!disabled)}>
+        <button className="demo-action" type="reset">
+          Reset notes
+        </button>
+        <button className="demo-action" type="button" onClick={() => setDisabled(!disabled)}>
           Toggle disabled
         </button>
       </form>
@@ -44,12 +46,13 @@ function FormSpecimens() {
           rows={2}
         />
         <button
+          className="demo-action"
           type="button"
           onClick={() => setValue(Array.from({ length: 10 }, (_, i) => `Line ${i}`).join('\n'))}
         >
           Replace notes
         </button>
-        <button type="button" onClick={() => setValue('')}>
+        <button className="demo-action" type="button" onClick={() => setValue('')}>
           Clear notes
         </button>
       </span>
