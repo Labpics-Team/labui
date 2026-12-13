@@ -27,6 +27,36 @@ for (const renderer of ['lit', 'react'])
         await form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')),
       ).not.toBe(previous);
     });
+    test('narrow editors keep each channel readable and editable', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 844 });
+      const form = page.getByTestId(`${renderer}-color`);
+      const panel = form.getByRole('group', { name: 'Brand color', exact: true });
+      const channels = panel.getByRole('spinbutton', { name: /^(Hue|Saturation|Brightness)$/ });
+      await expect(channels).toHaveCount(3);
+      await page.evaluate(() => document.fonts.ready);
+      const overflow = await panel.evaluate((el) => {
+        const { left, right } = el.getBoundingClientRect();
+        return Math.max(-left, right - window.innerWidth, el.scrollWidth - el.clientWidth);
+      });
+      expect(overflow, 'The editor and its controls fit the viewport').toBeLessThanOrEqual(1);
+      const clipped = await channels.evaluateAll((inputs) =>
+        inputs.flatMap((input) => {
+          const label = input.closest('label');
+          if (!label || !label.textContent) return ['Missing channel label'];
+          return [input, label].some(
+            (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+          )
+            ? [label.textContent.trim()]
+            : [];
+        }),
+      );
+      expect(clipped, 'Clipped channel names or values').toEqual([]);
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      const hue = panel.getByRole('spinbutton', { name: 'Hue', exact: true });
+      await hue.fill('120');
+      await hue.blur();
+      await expect(panel.getByRole('slider', { name: 'Hue', exact: true })).toHaveValue('120');
+    });
     test('fifteen views edit actual channels and preserve colors during model switching', async ({
       page,
     }) => {

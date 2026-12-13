@@ -3,7 +3,7 @@ const rem = (px: number) => `${px / 16}rem`;
 const glyph = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 export const colorPickerCss = [
   `
-[data-lab-color-picker] { margin: 0; border: 0; min-inline-size: 0; position: relative; isolation: isolate; box-sizing: border-box; display: grid; gap: ${rem(p.gap)}; inline-size: ${rem(p.width)}; max-inline-size: 100%; padding: ${rem(p.padding)}; border-radius: ${rem(p.radius)}; color: var(--lab-${p.roles.label}); font-family: var(--lab-font-family); font-size: ${rem(p.fontSize)}; line-height: ${p.lineHeight / p.fontSize}; font-weight: ${p.fontWeight}; }
+[data-lab-color-picker] { margin: 0; border: 0; min-inline-size: 0; position: relative; isolation: isolate; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; gap: ${rem(p.gap)}; inline-size: ${rem(p.width)}; max-inline-size: 100%; padding: ${rem(p.padding)}; border-radius: ${rem(p.radius)}; color: var(--lab-${p.roles.label}); font-family: var(--lab-font-family); font-size: ${rem(p.fontSize)}; line-height: ${p.lineHeight / p.fontSize}; font-weight: ${p.fontWeight}; }
 .lab-color-surface { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .lab-color-surface ~ * { position: relative; }
 .lab-color-header { display: grid; grid-template-columns: ${rem(p.icon)} 1fr ${rem(p.icon)}; align-items: center; gap: ${rem(p.gap)}; min-block-size: ${rem(p.header)}; }
@@ -28,12 +28,15 @@ export const colorPickerCss = [
 .lab-color-range::-moz-range-thumb { box-sizing: border-box; inline-size: ${rem(p.thumb)}; block-size: ${rem(p.thumb)}; border: ${rem(p.thumbStroke)} solid var(--lab-${p.roles.thumb}); border-radius: 50%; background: var(--_color-value); outline: ${rem(p.stroke)} solid var(--lab-${p.roles.border}); }
 .lab-color-range:disabled { cursor: default; }
 .lab-color-field,.lab-color-model { box-sizing: border-box; inline-size: 100%; min-inline-size: 0; block-size: ${rem(p.track)}; border: 0; border-radius: ${rem(p.valueRadius)}; padding-inline: ${rem(p.fieldGap)}; background: var(--lab-${p.roles.field}); color: inherit; font: inherit; text-align: center; }
-.lab-color-fields { display: flex; align-items: center; gap: ${rem(p.fieldGap)}; border-block-start: ${rem(p.stroke)} solid var(--lab-${p.roles.border}); padding-block-start: ${rem(p.gap)}; }
+.lab-color-fields { display: flex; flex-wrap: wrap; align-items: center; gap: ${rem(p.fieldGap)}; border-block-start: ${rem(p.stroke)} solid var(--lab-${p.roles.border}); padding-block-start: ${rem(p.gap)}; }
 .lab-color-model { flex: 0 0 ${rem(p.modelWidth)}; text-align: start; }
 .lab-color-fields .lab-color-field { block-size: ${rem(p.fieldHeight)}; border-radius: ${rem(p.fieldRadius)}; }
-.lab-color-fields label { box-sizing: border-box; display: grid; flex: 1; grid-template-rows: 1fr 2fr; min-inline-size: 0; block-size: ${rem(p.fieldHeight)}; padding: .25rem; text-align: center; font-size: .625rem; line-height: 1.2; border-radius: ${rem(p.fieldRadius)}; background: var(--lab-${p.roles.field}); }
+.lab-color-fields label { box-sizing: border-box; display: grid; flex: 1; grid-template-rows: 1fr 2fr; min-inline-size: min-content; block-size: ${rem(p.fieldHeight)}; padding-block: .25rem; text-align: center; font-size: .625rem; line-height: 1.2; border-radius: ${rem(p.fieldRadius)}; background: var(--lab-${p.roles.field}); }
 .lab-color-fields label .lab-color-field { block-size: 100%; padding: 0; font-size: ${rem(p.fontSize)}; background: transparent; }
-.lab-color-css { flex: 1; }
+.lab-color-css { flex: 1 1 min(100%, 8rem); }
+@container (inline-size < ${rem(p.area)}) {
+  .lab-color-fields:has(label) { display: grid; grid-template-columns: 1fr 1fr; }
+}
 .lab-color-planes { display: grid; gap: ${rem(p.graphGap)}; aspect-ratio: 1; }
 .lab-color-plane { position: relative; min-block-size: 0; border-radius: ${rem(p.areaRadius)}; background: var(--lab-bg-static-light); outline: ${rem(p.stroke)} solid var(--lab-${p.roles.border}); outline-offset: -${rem(p.stroke)}; touch-action: none; }
 .lab-color-plane canvas { display: block; position: absolute; inline-size: 100%; block-size: 100%; border-radius: inherit; }
