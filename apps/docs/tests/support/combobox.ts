@@ -26,3 +26,17 @@ export async function expectPositionedCombobox(content: Locator): Promise<void> 
     )
     .toBe(true);
 }
+
+/** A Select can render inline, in a shadow root or in a portal. Follow the control, not the container. */
+export async function selectList(trigger: Locator): Promise<Locator> {
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  const id = await trigger.getAttribute('aria-controls');
+  if (!id) throw new Error('The expanded combobox needs aria-controls to identify its list');
+  const list = trigger.page().locator(`[id=${JSON.stringify(id)}]`);
+  await expect(
+    list.and(trigger.page().getByRole('listbox')),
+    'The controlled list must open',
+  ).toBeVisible();
+  await expect(list).toBeFocused();
+  return list;
+}
