@@ -19,6 +19,7 @@ const SMOKE_SPECS = [
   'kbd.spec.ts',
   'checkbox.spec.ts',
   'selection.spec.ts',
+  'select-interaction.spec.ts',
   'progress-author.spec.ts',
   'pin-input.spec.ts',
   'compositions.spec.ts',
@@ -64,7 +65,8 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: /(?:material-lifecycle|overlay-layers|optical-[\w-]+)\.spec\.ts$/,
+      testMatch:
+        /(?:material-lifecycle|overlay-layers|select-interaction|optical-[\w-]+)\.spec\.ts$/,
       use: { ...devices['Desktop Firefox'] },
     },
   ],

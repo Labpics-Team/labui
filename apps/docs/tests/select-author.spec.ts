@@ -1,5 +1,6 @@
 import type { LabSelect } from '@labpics/ui-core/select';
 import { expect, test } from '@playwright/test';
+import { selectList } from './support/combobox.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/select.html');
@@ -12,11 +13,7 @@ test('Select keeps chips local and the open list on the named dropdown layer', a
     await expect(host.locator('.lab-select-control')).toHaveCSS('isolation', 'isolate');
     await trigger.focus();
     await page.keyboard.press('ArrowDown');
-    const list =
-      renderer === 'lit'
-        ? host.getByRole('listbox')
-        : page.locator('body > .lab-select-positioner > [role="listbox"][data-state="open"]');
-    await expect(list).toBeVisible();
+    const list = await selectList(trigger);
     await expect(list).toHaveCSS('z-index', '900');
     await list.getByRole('option', { name: 'Apple', exact: true }).click();
     await expect(host.getByRole('button', { name: 'Remove Apple' })).toBeVisible();
@@ -210,10 +207,9 @@ test('native single input preserves the empty-string option and fieldsets honor 
     (node as HTMLFieldSetElement).disabled = false;
   });
   await expect(fields.getByRole('combobox', { name: /Nested choice/ })).toBeEnabled();
-  await fields.getByRole('combobox', { name: /Nested choice/ }).click();
-  await expect(
-    page.locator('body > .lab-select-positioner > [role="listbox"][data-state="open"]'),
-  ).toBeVisible();
+  const nested = fields.getByRole('combobox', { name: /Nested choice/ });
+  await nested.click();
+  await selectList(nested);
 });
 
 test('React reset follows the current external form association', async ({ page }) => {

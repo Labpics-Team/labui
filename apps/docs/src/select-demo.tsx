@@ -89,8 +89,6 @@ function ExternalFormExample() {
   );
 }
 
-// The testid rides on a wrapper; the spec targets `.lab-select-trigger` inside each
-// wrapper and the portalled `.lab-select-content` in <body>.
 createRoot(mount).render(
   <StrictMode>
     <span data-testid="react-select">
