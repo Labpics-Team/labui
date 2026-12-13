@@ -92,6 +92,7 @@ for (const [action, values] of Object.entries({
 })) {
   const control = document.createElement('button');
   control.type = 'button';
+  control.className = 'demo-action';
   control.dataset.action = action;
   control.textContent = action;
   control.addEventListener('click', () => {
@@ -106,13 +107,28 @@ function ReactFocusExample() {
   const [value, setValue] = useState(['one', 'two']);
   return (
     <section data-testid="react-focus">
-      <button type="button" data-action="close-all" onClick={() => setValue([])}>
+      <button
+        className="demo-action"
+        type="button"
+        data-action="close-all"
+        onClick={() => setValue([])}
+      >
         close-all
       </button>
-      <button type="button" data-action="close-first" onClick={() => setValue(['two'])}>
+      <button
+        className="demo-action"
+        type="button"
+        data-action="close-first"
+        onClick={() => setValue(['two'])}
+      >
         close-first
       </button>
-      <button type="button" data-action="open-both" onClick={() => setValue(['one', 'two'])}>
+      <button
+        className="demo-action"
+        type="button"
+        data-action="open-both"
+        onClick={() => setValue(['one', 'two'])}
+      >
         open-both
       </button>
       <Accordion value={value} multiple>

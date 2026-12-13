@@ -57,13 +57,15 @@ function FormExample() {
         <Select label="Empty key single" defaultValue={['banana']} items={options} />
       </fieldset>
       <output data-testid="select-request">{JSON.stringify(request)}</output>
-      <button type="button" onClick={() => setAccept(!accept)}>
+      <button className="demo-action" type="button" onClick={() => setAccept(!accept)}>
         Accept changes
       </button>
-      <button type="button" onClick={() => setValue(request)}>
+      <button className="demo-action" type="button" onClick={() => setValue(request)}>
         Apply request
       </button>
-      <button type="reset">Reset</button>
+      <button className="demo-action" type="reset">
+        Reset
+      </button>
     </form>
   );
 }
@@ -82,7 +84,7 @@ function ExternalFormExample() {
         defaultValue={['banana']}
         items={FRUITS}
       />
-      <button type="button" onClick={() => setForm('select-form-b')}>
+      <button className="demo-action" type="button" onClick={() => setForm('select-form-b')}>
         Associate with B
       </button>
     </section>
