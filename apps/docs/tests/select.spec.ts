@@ -367,6 +367,7 @@ for (const renderer of ['lit', 'react']) {
     const trigger = page.getByTestId(`${renderer}-select`).getByRole('combobox');
     await trigger.click();
     const list = await selectList(trigger);
+    await expect(list).toBeInViewport();
     const control = await trigger.boundingBox();
     const menu = await list.boundingBox();
     if (!control || !menu) throw new Error('Both the combobox and its list must be visible');
