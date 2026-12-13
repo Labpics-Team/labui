@@ -380,6 +380,8 @@ input:focus-visible {
 
 /* Wide comparisons scroll locally; the document itself keeps its reading width. */
 .doc-table-scroll {
+  /* Keep absolutely positioned labels in their own scrolling table. */
+  position: relative;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -449,6 +451,7 @@ input:focus-visible {
 }
 
 .anatomy-parts {
+  overflow-wrap: anywhere;
   list-style: none;
   margin: 0;
   padding: 0;
