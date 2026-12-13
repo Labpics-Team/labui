@@ -16,13 +16,18 @@ interface Span {
 }
 
 function blankSpans(source: string, spans: readonly Span[]): string {
-  const chars = source.split('');
-  for (const { start, end } of spans) {
-    for (let i = start; i < end; i++) {
-      if (chars[i] !== '\n' && chars[i] !== '\r') chars[i] = ' ';
-    }
+  if (spans.length === 0) return source;
+  const chunks: string[] = [];
+  let cursor = 0;
+  // Spans come from both the TypeScript and CSS lexers and can overlap.
+  // Emit each touched range once without splitting the whole file into characters.
+  for (const { start, end } of [...spans].sort((a, b) => a.start - b.start)) {
+    if (end <= cursor) continue;
+    const from = Math.max(start, cursor);
+    chunks.push(source.slice(cursor, from), source.slice(from, end).replace(/[^\r\n]/g, ' '));
+    cursor = end;
   }
-  return chars.join('');
+  return chunks.join('') + source.slice(cursor);
 }
 
 function sourceFile(source: string): ts.SourceFile {
@@ -88,7 +93,7 @@ function literalCss(file: ts.SourceFile, groupComments = true): CssText[] {
     }
     ts.forEachChild(node, findArrays);
   };
-  findArrays(file);
+  if (groupComments) findArrays(file);
   const visit = (node: ts.Node): void => {
     if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
       const start = node.getStart(file) + 1;
@@ -158,6 +163,7 @@ function cssComments(text: string, offset = 0): Span[] {
 /** Blank actual comments, never URL/string content; preserve source offsets. */
 export function stripComments(source: string, isTs: boolean): string {
   if (!isTs) return blankSpans(source, cssComments(source));
+  if (!source.includes('/*') && !source.includes('//')) return source;
   const file = sourceFile(source);
   // Mask AST literal tokens before lexing trivia. Closing interpolation braces
   // then cannot change scanner mode or expose a template's https:// as a comment.
@@ -176,8 +182,10 @@ export function stripComments(source: string, isTs: boolean): string {
       comments.push({ start: scanner.getTokenPos(), end: scanner.getTextPos() });
     }
   }
-  for (const literal of literalCss(file))
-    comments.push(...cssComments(literal.text, literal.start));
+  if (source.includes('/*')) {
+    for (const literal of literalCss(file))
+      comments.push(...cssComments(literal.text, literal.start));
+  }
   return blankSpans(source, comments);
 }
 
@@ -263,8 +271,14 @@ function resolvedSelectors(source: string, parents: readonly (readonly string[])
  * Inspect every fragment, but allow exceptions only within complete static CSS.
  * Cooked literal text comes from TypeScript; String.raw keeps its raw spelling.
  * No decoder/source map is maintained: changed literals report their start.
+ * A caller may skip declaration parsing for fragments that cannot affect its
+ * rule. This never skips the text projection or source offsets.
  */
-export function analyzeCssSource(source: string, isTs: boolean): CssSource {
+export function analyzeCssSource(
+  source: string,
+  isTs: boolean,
+  needsDeclarations?: (projected: string) => boolean,
+): CssSource {
   const texts = isTs
     ? literalCss(sourceFile(source), false)
     : [{ text: source, start: 0, end: source.length, complete: true }];
@@ -284,6 +298,7 @@ export function analyzeCssSource(source: string, isTs: boolean): CssSource {
         text.slice(input.end);
       changed.push(input);
     }
+    if (needsDeclarations && !needsDeclarations(cssText)) continue;
     let root: Root;
     try {
       root = postcss.parse(cssText);

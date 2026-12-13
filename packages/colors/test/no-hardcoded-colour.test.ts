@@ -27,6 +27,11 @@ describe('no hardcoded colour in packages/* (superset guard)', () => {
   });
 
   // ── (2) Detection proofs — each authored colour-literal form produces a hit.
+  it('detects an escaped paint after a CRLF comment without a CSS exception', () => {
+    const source = `// example #abc\r\nconst style = '.x { color: \\x23ff00ff; }';`;
+    expect(scanSource('p.ts', source)).toMatchObject([{ line: 2, token: '#ff00ff' }]);
+  });
+
   it('DETECTS a free-standing hex literal', () => {
     expect(scanSource('p.css', '.x{color:#fff}')).toHaveLength(1);
   });

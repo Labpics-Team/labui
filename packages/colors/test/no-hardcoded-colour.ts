@@ -414,9 +414,12 @@ export function scanSource(relPath: string, source: string): Violation[] {
   if (ALLOWLIST.includes(relPath)) return [];
   const isCss = relPath.endsWith('.css');
   const clean = stripComments(source, !isCss);
-  const analyzed = analyzeCssSource(clean, !isCss);
+  // Projection still checks every literal. Only masks and forced palettes can
+  // license a match through CSS declarations. Escapes may spell either one.
+  const analyzed = analyzeCssSource(clean, !isCss, (text) => /mask|forced-colors|\\/i.test(text));
   const text = blankLicensedSpans(analyzed.text, relPath);
-  const code = isCss ? { ignored: [], paint: [] } : codeColourContexts(text, relPath);
+  // Parse code contexts only if the colour matchers find a candidate.
+  let code: ReturnType<typeof codeColourContexts> | undefined;
   // System colours deliberately follow the user's forced palette, not Lab UI's
   // theme. Only this media condition licenses them; literal paints remain errors.
   const forcedColours = analyzed.declarations.filter(
@@ -444,7 +447,8 @@ export function scanSource(relPath: string, source: string): Violation[] {
     const gated = valueGated.includes(re);
     re.lastIndex = 0;
     for (let m = re.exec(text); m !== null; m = re.exec(text)) {
-      if (code.ignored.some((span) => m.index >= span.start && m.index < span.end)) continue;
+      if (!isCss) code ??= codeColourContexts(text, relPath);
+      if (code?.ignored.some((span) => m.index >= span.start && m.index < span.end)) continue;
       if (
         /^(?:black|white|#000(?:000)?|#fff(?:fff)?)$/i.test(m[0]) &&
         coverageMasks.some(
@@ -466,7 +470,7 @@ export function scanSource(relPath: string, source: string): Violation[] {
       if (gated && text[m.index + m[0].length] === '(') continue;
       if (
         gated &&
-        !code.paint.some((span) => m.index >= span.start && m.index < span.end) &&
+        !code?.paint.some((span) => m.index >= span.start && m.index < span.end) &&
         !isColourValuePosition(text, m.index)
       )
         continue;
