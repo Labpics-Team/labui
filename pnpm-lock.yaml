@@ -193,8 +193,8 @@ importers:
         specifier: 3.12.4
         version: 3.12.4
       '@labpics/motion':
-        specifier: 0.5.0
-        version: 0.5.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.60.2)(vue@3.5.47(typescript@5.8.3))
+        specifier: 0.6.0
+        version: 0.6.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.60.2)(vue@3.5.47(typescript@5.8.3))
       '@labpics/ui-materials':
         specifier: workspace:*
         version: link:../materials
@@ -494,8 +494,8 @@ importers:
   packages/tokens:
     devDependencies:
       '@labpics/motion':
-        specifier: 0.5.0
-        version: 0.5.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.60.2)(vue@3.5.47(typescript@5.8.3))
+        specifier: 0.6.0
+        version: 0.6.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.60.2)(vue@3.5.47(typescript@5.8.3))
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.8
@@ -1425,8 +1425,8 @@ packages:
     resolution: {integrity: sha512-isRUGX43uYXuR6BAOkxLtofG4uRSJJ1SezpG+OIt3n9DR2NfY7TpeUBdTCFESCtpZiZdIXfJpoZcwuq1oid7lA==}
     engines: {node: '>=22.11.0'}
 
-  '@labpics/motion@0.5.0':
-    resolution: {integrity: sha512-HtZceGmhBc4ldefBRpW6mg0cTLSINsyH1fXGKm9TXn57btjTnA3LPwq41Rdkd+cWWd2dA3qXGulPnJo+EcRFlQ==}
+  '@labpics/motion@0.6.0':
+    resolution: {integrity: sha512-fxK/MdVW70BGEaseUp8V/o1gYL9JjyLQAz81xER6hvW6U9/jjZQ3u3lr4BdodVuv2VGd1DHa2XC+boMi3Gsovg==}
     engines: {node: '>=22'}
     peerDependencies:
       '@angular/core': '>=16.0.0'
@@ -4298,7 +4298,7 @@ snapshots:
 
   '@labpics/colors@1.26.0': {}
 
-  '@labpics/motion@0.5.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.60.2)(vue@3.5.47(typescript@5.8.3))':
+  '@labpics/motion@0.6.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.60.2)(vue@3.5.47(typescript@5.8.3))':
     optionalDependencies:
       lit: 3.3.3
       react: 18.3.1
