@@ -77,13 +77,13 @@ export const textareaDoc: ComponentDoc = {
       index: 2,
       name: 'Control (textarea)',
       description:
-        'The native <textarea>, vertically resizable by default. The outline leaves a transparent gap for the label; state changes its border. Text uses --lab-label-primary and placeholder --lab-label-tertiary.',
+        'The native <textarea>, vertically resizable by default. The outline leaves a transparent gap for the label; state changes its border. An optional placeholder gives an example in an empty field.',
     },
     {
       index: 3,
       name: 'Helper',
       description:
-        'Optional description below the control, --lab-label-tertiary, linked via aria-describedby so a screen reader announces it with the field.',
+        'Optional description below the control, linked via aria-describedby so a screen reader announces it with the field.',
     },
     {
       index: 4,

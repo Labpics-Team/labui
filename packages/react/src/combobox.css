@@ -116,7 +116,7 @@
 }
 
 [data-lab-combobox] .lab-combobox-input::placeholder {
-  color: var(--lab-label-tertiary);
+  color: var(--lab-label-secondary);
   opacity: 1;
 }
 
@@ -215,6 +215,11 @@
   font-size: var(--_lab-field-help-font);
   letter-spacing: var(--_lab-field-help-tracking);
   line-height: var(--_lab-field-line);
+  color: var(--lab-label-secondary);
+}
+
+[data-lab-combobox] .lab-combobox-input:disabled::placeholder,
+[data-lab-combobox][data-disabled] .lab-combobox-helper {
   color: var(--lab-label-tertiary);
 }
 
@@ -300,7 +305,7 @@
 
 .lab-combobox-empty {
   padding: var(--lab-space-xs, 0.25rem) var(--lab-space-sm, 0.5rem);
-  color: var(--lab-label-tertiary);
+  color: var(--lab-label-secondary);
   font-size: var(--lab-font-size-md, 1rem);
   letter-spacing: var(--lab-letter-spacing-md, -0.0083em);
 }

@@ -488,10 +488,6 @@ export class LabTagsInput extends LabFormElement {
         outline: none;
         appearance: none;
       }
-      .input::placeholder {
-        color: ${litVar('--lab-label-tertiary')};
-        opacity: 1;
-      }
     `,
   ];
 

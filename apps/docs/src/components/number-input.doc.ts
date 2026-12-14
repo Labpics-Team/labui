@@ -86,7 +86,7 @@ export const numberInputDoc: ComponentDoc = {
       index: 3,
       name: 'Input (spinbutton)',
       description:
-        'The native <input> the machine makes role="spinbutton" with aria-valuenow/valuemin/valuemax/valuetext + aria-roledescription="numberfield". The machine owns parsing, clamping, and Arrow/PageUp-Down stepping. Text is --lab-label-primary; the placeholder is --lab-label-tertiary.',
+        'The native <input> the machine makes role="spinbutton" with aria-valuenow/valuemin/valuemax/valuetext + aria-roledescription="numberfield". The machine owns parsing, clamping, and Arrow/PageUp-Down stepping. A placeholder shows an example, not the current value.',
     },
     {
       index: 4,
@@ -98,7 +98,7 @@ export const numberInputDoc: ComponentDoc = {
       index: 5,
       name: 'Helper + error',
       description:
-        'Optional helper (--lab-label-tertiary) linked via aria-describedby; when invalid with a message, an error (role="alert", --lab-label-danger) is announced and referenced via aria-invalid + aria-errormessage — exactly the shared field-a11y rule.',
+        'The helper is linked via aria-describedby; when invalid with a message, an error (role="alert", --lab-label-danger) is announced and referenced via aria-invalid + aria-errormessage — exactly the shared field-a11y rule.',
     },
   ],
 
