@@ -210,8 +210,7 @@ export function mountNativeDialog(
     while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
     return element;
   };
-  const shouldRestoreFocus = (): boolean => {
-    const active = activeElement();
+  const shouldRestoreFocus = (active: Element | null): boolean => {
     const ancestors = composedAncestors(active);
     if (!currentModal)
       return ancestors.includes(dialog) || !active || active === dialog.ownerDocument.body;
@@ -356,7 +355,8 @@ export function mountNativeDialog(
 
   function close(restore: boolean, notifyDescendants = true): void {
     const wasPresent = dialog.open || !!unlock;
-    const restoreFocus = shouldRestoreFocus();
+    const active = activeElement();
+    const restoreFocus = shouldRestoreFocus(active);
     boundary.order = 0;
     closeDescendants(notifyDescendants);
     if (dialog.open) {
@@ -366,9 +366,22 @@ export function mountNativeDialog(
     }
     unlock?.();
     unlock = undefined;
+    if (!restore || !wasPresent) return;
     const trigger = options.trigger();
-    if (restore && wasPresent && restoreFocus && trigger?.isConnected && isFocusable(trigger))
-      trigger.focus({ preventScroll: true });
+    if (restoreFocus) {
+      if (trigger?.isConnected && isFocusable(trigger)) trigger.focus({ preventScroll: true });
+    } else if (
+      !currentModal &&
+      active instanceof HTMLElement &&
+      active !== trigger &&
+      active.isConnected &&
+      activeElement() === trigger &&
+      isFocusable(active)
+    ) {
+      // WebKit and Firefox may return to the opener even after focus left the
+      // non-modal dialog. Only undo that jump, never a move to a third control.
+      active.focus({ preventScroll: true });
+    }
   }
 
   function reconcile(): void {
