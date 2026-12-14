@@ -41,7 +41,8 @@ if [ "$#" -eq 0 ]; then
     echo '::error::The browser runtime needs a writable home owned by its user.' >&2
     exit 1
   fi
-  HOME="$browser_home" pnpm test:e2e
+  # The runner treats stdout as text and discards local reports. Keep one actionable failure log.
+  HOME="$browser_home" pnpm test:e2e --reporter=dot --trace=off
 else
   icons_root="$(cd -- "$2" && pwd -P)"
   output="$(mktemp -d "$RUNNER_TEMP/labui-icons.XXXXXX")"
