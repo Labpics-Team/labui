@@ -256,7 +256,7 @@ export function DateControl({
       <div className="lab-calendar-header">
         <h2 className="lab-calendar-title" id={titleId} aria-live="polite" aria-atomic="true">
           {calendarMonthTitle(
-            api.format(api.visibleRange.start, { month: 'long' }),
+            api.format(api.visibleRange.start, { month: 'long', timeZone: 'UTC' }),
             api.visibleRange.start.year,
           )}
         </h2>
@@ -312,11 +312,7 @@ export function DateControl({
                         type="button"
                         disabled={effectiveDisabled}
                         tabIndex={effectiveDisabled ? -1 : state.focused ? 0 : -1}
-                        aria-label={calendarDayLabel(
-                          api.format(date, { dateStyle: 'full' }),
-                          count,
-                          text,
-                        )}
+                        aria-label={calendarDayLabel(state.valueText, count, text)}
                       >
                         {date.day}
                         {count > 0 && (

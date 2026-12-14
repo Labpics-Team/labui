@@ -299,7 +299,7 @@ export abstract class LabDateControl extends LabFormElement {
       ?hidden=${!api.open} aria-disabled=${this.effectiveDisabled ? 'true' : nothing}>
       <span class="lab-calendar-surface lab-material lab-material--base" aria-hidden="true"></span>
       <div class="lab-calendar-header">
-        <h2 class="lab-calendar-title" id="lab-date-title" aria-live="polite" aria-atomic="true">${calendarMonthTitle(api.format(api.visibleRange.start, { month: 'long' }), api.visibleRange.start.year)}</h2>
+        <h2 class="lab-calendar-title" id="lab-date-title" aria-live="polite" aria-atomic="true">${calendarMonthTitle(api.format(api.visibleRange.start, { month: 'long', timeZone: 'UTC' }), api.visibleRange.start.year)}</h2>
         <button class="lab-calendar-nav lab-calendar-prev" type="button" aria-label=${this.text.previous} ?disabled=${previous.disabled}><span class="lab-calendar-chevron" aria-hidden="true"></span></button>
         <button class="lab-calendar-nav lab-calendar-next" type="button" aria-label=${this.text.next} ?disabled=${next.disabled}><span class="lab-calendar-chevron" aria-hidden="true"></span></button>
       </div>
@@ -321,7 +321,7 @@ export abstract class LabDateControl extends LabFormElement {
             aria-current=${state.today ? 'date' : nothing} data-value=${date.toString()}>
             <button type="button" class="lab-calendar-day" id=${cell.id} data-value=${date.toString()} data-view="day"
               tabindex=${this.effectiveDisabled ? -1 : state.focused ? 0 : -1} ?disabled=${this.effectiveDisabled}
-              aria-label=${calendarDayLabel(api.format(date, { dateStyle: 'full' }), count, this.text)} aria-disabled=${!state.selectable ? 'true' : nothing}
+              aria-label=${calendarDayLabel(state.valueText, count, this.text)} aria-disabled=${!state.selectable ? 'true' : nothing}
               ?data-selected=${state.selected} ?data-in-range=${state.inRange} ?data-range-start=${state.firstInRange}
               ?data-range-end=${state.lastInRange} ?data-outside-range=${state.outsideRange} ?data-today=${state.today}>
               ${date.day}${count ? html`<span class="lab-calendar-dots" aria-hidden="true">${Array.from({ length: count }, () => html`<span class="lab-calendar-dot"></span>`)}</span>` : nothing}
@@ -443,23 +443,20 @@ export abstract class LabDateControl extends LabFormElement {
     for (const button of this.renderRoot.querySelectorAll<HTMLElement>('.lab-calendar-day')) {
       const value = button.dataset.value;
       if (!isCalendarDate(value)) continue;
-      const date = datePicker.parse(value);
+      const options = {
+        value: datePicker.parse(value),
+        disabled: this.effectiveDisabled || this.readonly,
+      };
+      const state = api.getDayTableCellState(options);
       this.machineCtl.spread(button, {
-        ...api.getDayTableCellTriggerProps({
-          value: date,
-          disabled: this.effectiveDisabled || this.readonly,
-        }),
+        ...api.getDayTableCellTriggerProps(options),
         'aria-label': calendarDayLabel(
-          api.format(date, { dateStyle: 'full' }),
-          calendarIndicatorCount(this.indicators[date.toString()]),
+          state.valueText,
+          calendarIndicatorCount(this.indicators[value]),
           this.text,
         ),
         disabled: this.effectiveDisabled,
-        tabIndex: this.effectiveDisabled
-          ? -1
-          : api.getDayTableCellState({ value: date }).focused
-            ? 0
-            : -1,
+        tabIndex: !this.effectiveDisabled && state.focused ? 0 : -1,
       });
     }
     const surface = this.renderRoot.querySelector<HTMLElement>('.lab-calendar-surface');
