@@ -160,7 +160,11 @@ export class LabInput extends LabElement {
   private syncForm(input: HTMLInputElement): void {
     this.internals?.setFormValue(input.disabled ? null : input.value);
     input.setCustomValidity(this.invalid && this.error ? this.error : '');
-    this.internals?.setValidity(input.validity, input.validationMessage, input);
+    this.internals?.setValidity(
+      input.willValidate ? input.validity : {},
+      input.validationMessage,
+      input,
+    );
   }
 
   formDisabledCallback(disabled: boolean): void {

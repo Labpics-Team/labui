@@ -120,6 +120,46 @@ test('invalid wiring: describedby lists helper THEN error, with aria-invalid + e
   }
 });
 
+test('A blocked field keeps its server error until the app clears it', async ({ page }) => {
+  const host = page.getByTestId('lit-invalid');
+  await expect(host.getByRole('textbox')).toBeVisible();
+  const states = await host.evaluate(async (field: LabInput) => {
+    const form = document.createElement('form');
+    const group = document.createElement('fieldset');
+    group.append(field);
+    form.append(group);
+    document.body.append(form);
+    field.name = 'address';
+    field.value = 'studio@example.com';
+    const state = async () => {
+      await field.updateComplete;
+      return { valid: form.checkValidity(), value: new FormData(form).get(field.name) };
+    };
+
+    const initial = await state();
+    group.disabled = true;
+    const disabled = await state();
+    group.disabled = false;
+    const enabled = await state();
+    field.readonly = true;
+    const readonly = await state();
+    field.readonly = false;
+    const editable = await state();
+    field.invalid = false;
+    return { initial, disabled, enabled, readonly, editable, cleared: await state() };
+  });
+  const invalid = { valid: false, value: 'studio@example.com' };
+  const valid = { valid: true, value: 'studio@example.com' };
+  expect(states).toEqual({
+    initial: invalid,
+    disabled: { valid: true, value: null },
+    enabled: invalid,
+    readonly: valid,
+    editable: invalid,
+    cleared: valid,
+  });
+});
+
 test('empty-error honesty: invalid with no message references nothing', async ({ page }) => {
   // A field marked invalid but given no error message must NOT set aria-invalid or
   // aria-errormessage — an empty error region is never referenced (it would point a
