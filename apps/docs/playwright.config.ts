@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const SMOKE_SPECS = [
@@ -39,12 +41,23 @@ const SMOKE_SPECS = [
 
 const smoke = process.env.E2E_SMOKE === '1';
 
+const smokeSpecs: (string | RegExp)[] = SMOKE_SPECS.map((file) => `**/${file}`);
+const changed = process.env.E2E_CHANGED_SPECS;
+if (smoke && changed) {
+  // Playwright matches absolute paths. Brackets and other glob characters are literal here.
+  for (const file of readFileSync(changed, 'utf8').split('\0')) {
+    if (!file) continue;
+    const path = resolve(import.meta.dirname, '../..', file).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    smokeSpecs.push(new RegExp(`^${path}$`));
+  }
+}
+
 const PORT = Number(process.env.PW_PORT ?? 4321);
 
 export default defineConfig({
   testDir: './tests',
   // Node suites запускаются отдельно; FULL включает все Playwright specs.
-  testMatch: smoke ? SMOKE_SPECS.map((f) => `**/${f}`) : /.*\.spec\.ts$/,
+  testMatch: smoke ? smokeSpecs : /.*\.spec\.ts$/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

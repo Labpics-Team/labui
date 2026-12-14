@@ -18,6 +18,18 @@ resume_token="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
 trap 'printf "::%s::\n" "$resume_token"' EXIT
 printf '::stop-commands::%s\n' "$resume_token"
 
+if [[ "${E2E_SMOKE:-}" == 1 && "${GITHUB_ACTIONS:-}" == true ]]; then
+  [[ "${E2E_BASE:-}" =~ ^[a-f0-9]{40}$ ]] || { echo 'Missing browser test base commit.'; exit 1; }
+  repo=(git -c "safe.directory=$root")
+  # A merge group can include earlier PRs between this checkout and its base.
+  if ! "${repo[@]}" cat-file -e "$E2E_BASE^{tree}" 2>/dev/null; then
+    "${repo[@]}" fetch --no-tags --no-recurse-submodules --depth=1 origin "$E2E_BASE"
+  fi
+  export E2E_CHANGED_SPECS="${RUNNER_TEMP:?Missing browser runner temporary directory}/labui-browser-specs"
+  "${repo[@]}" diff --name-only --no-renames --diff-filter=d -z "$E2E_BASE" HEAD -- \
+    'apps/docs/tests/*.spec.ts' > "$E2E_CHANGED_SPECS"
+fi
+
 corepack enable
 pnpm install --frozen-lockfile
 if [ "$#" -eq 0 ]; then
