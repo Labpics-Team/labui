@@ -87,9 +87,9 @@ export class ZagController<T extends MachineSchema, Api> implements ReactiveCont
     // the previous cycle is stale. Invalidate before feeding props; the render's
     // first `.api` read rebuilds against the fresh state.
     this.apiCache = undefined;
-    // Feed the latest host props into the running machine before it renders, so
-    // a reflected attribute change (e.g. `disabled`) reaches the machine.
-    this.machine?.updateProps(() => this.machineProps());
+    // The live props source was registered once on connect. An empty patch runs
+    // Zag's watchers without adding another source to every future prop read.
+    this.machine?.updateProps({});
   }
 
   hostUpdated(): void {
