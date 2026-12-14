@@ -95,7 +95,7 @@ test('Snackbar отменяет последнее сохранение и со�
 });
 
 for (const width of [320, 390]) {
-  test(`масштаб 200% при ${width}px сохраняет подписи и весь путь сохранения`, async ({ page }) => {
+  test(`Settings keep readable labels and save at ${width}px with 200% text`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/experience.html');
@@ -110,13 +110,26 @@ for (const width of [320, 390]) {
     await dialog.getByRole('button', { name: 'Изменить высоту панели' }).press('Home');
     const name = dialog.getByRole('textbox', { name: 'Название пространства' });
     await name.scrollIntoViewIfNeeded();
-    for (const label of await dialog.locator('.lab-field-label').all()) {
-      expect(
-        await label.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
-      ).toBe(true);
-      expect(await label.evaluate((element) => getComputedStyle(element).textOverflow)).not.toBe(
-        'ellipsis',
-      );
+    for (const label of ['Название пространства', 'Описание', 'Почта для уведомлений']) {
+      const field = dialog.getByRole('textbox', { name: label, exact: true });
+      await expect(field).toBeVisible();
+      const caption = await field.evaluate((element) => {
+        const node = (element as HTMLInputElement | HTMLTextAreaElement).labels?.[0];
+        if (!node) return null;
+        return {
+          text: node.innerText,
+          visible: node.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+          clipped:
+            node.scrollWidth > node.clientWidth + 1 ||
+            (getComputedStyle(node).overflowY !== 'visible' &&
+              node.scrollHeight > node.clientHeight + 1),
+        };
+      });
+      expect(caption, label).toEqual({
+        text: expect.stringContaining(label),
+        visible: true,
+        clipped: false,
+      });
     }
     const heading = dialog.getByRole('heading');
     expect(
