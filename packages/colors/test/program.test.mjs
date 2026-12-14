@@ -29,6 +29,8 @@ describe('LabUI profile over the published Colors Program', () => {
           new Uint32Array([1]),
           new Uint8Array(source.background),
           1,
+          undefined,
+          'first-frame',
         );
         try {
           expect(snapshot.state).toBe('ready');
@@ -54,6 +56,29 @@ describe('LabUI profile over the published Colors Program', () => {
           web.dispose();
         }
       }
+    }
+  });
+
+  it('shares only the canonical first frame and rechecks a new observation in each scope', () => {
+    const one = createThemeProgram('light', 'more');
+    const two = createThemeProgram('light', 'more');
+    try {
+      const initial = one.update();
+      expect(two.update()).toBe(initial);
+      const corrected = two.update([[0, 0, 0]]);
+      expect(corrected['--lab-label-primary']).not.toEqual(initial['--lab-label-primary']);
+      expect(() =>
+        two.update([
+          [0, 0, 0],
+          [255, 255, 255],
+        ]),
+      ).toThrow(expect.objectContaining({ code: 'contrast_unsatisfied' }));
+      expect(one.update()).toEqual(initial);
+      one.dispose();
+      expect(() => one.update()).toThrow(/disposed/);
+    } finally {
+      one.dispose();
+      two.dispose();
     }
   });
 
@@ -252,6 +277,24 @@ describe('LabUI profile over the published Colors Program', () => {
     expect(themeProfile('dark', 'normal', changed).resolve('label-brand-primary')).toEqual(
       themeProfile('dark').resolve('label-brand-primary'),
     );
+  });
+
+  it('one unqualified pigment reaches the component palette in every profile', () => {
+    const changed = structuredClone(config);
+    changed.anchors.mint = [24, 170, 162];
+    for (const theme of ['light', 'dark']) {
+      for (const contrast of ['normal', 'more']) {
+        const profile = themeProfile(theme, contrast, changed);
+        for (const role of [
+          'chat-accent-mint',
+          'chart-series-mint',
+          'avatar-fill-mint',
+          'badge-fill-mint',
+        ]) {
+          expect(profile.resolve(role)).toEqual([24, 170, 162, 1]);
+        }
+      }
+    }
   });
 
   it('small brand text follows the stronger light anchor and the current dark anchor', () => {

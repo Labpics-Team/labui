@@ -33,6 +33,8 @@ for (const theme of ['light', 'dark']) {
       Uint32Array.of(1),
       Uint8Array.from(prepared.background),
       1,
+      undefined,
+      'first-frame',
     );
     try {
       if (snapshot.state !== 'ready')
