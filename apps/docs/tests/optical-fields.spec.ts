@@ -124,8 +124,6 @@ for (const family of ['input', 'select', 'combobox'] as const) {
     const controls = specimens(page, family);
     for (const { control } of controls) await expect(control).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    if (family === 'select')
-      for (const { renderer, control } of controls) await expectArrowPaint(control, renderer);
     // A circular corner has an exact area in every renderer. The shared-geometry
     // suite independently verifies the live superellipse K transformation.
     await page.evaluate(() => {
@@ -143,6 +141,9 @@ for (const family of ['input', 'select', 'combobox'] as const) {
         );
         for (const size of ['s', 'm', 'l'] as const) {
           for (const { renderer, root } of controls) await setSize(root, renderer, size);
+          if (family === 'select' && scale === 1 && size === 'm')
+            for (const { renderer, control } of controls)
+              await expectArrowPaint(control, `${renderer} ${direction}`);
           const baseInset =
             (family === 'input'
               ? 16
