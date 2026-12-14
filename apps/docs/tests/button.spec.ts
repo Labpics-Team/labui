@@ -1,3 +1,4 @@
+import type { LabButton } from '@labpics/ui-core/button';
 import { type Locator, type Page, expect, test } from '@playwright/test';
 
 /**
@@ -220,24 +221,28 @@ test('visual parity: Lit and React resolve the same fill colours', async ({ page
   }
 });
 
-test('behaviour: click fires on both renderers; disabled blocks it', async ({ page }) => {
-  // Lit: attach a listener on the host, click the inner button.
-  const litClicks = await page.evaluate(() => {
-    const host = document.querySelector('[data-testid="lit-accent-fill"]');
-    let n = 0;
-    host?.addEventListener('click', () => {
-      n += 1;
+test('A button accepts clicks again after it is re-enabled', async ({ page }) => {
+  const host = page.getByTestId('lit-accent-fill');
+  const button = litButton(page, 'lit-accent-fill');
+  await host.evaluate((host: LabButton) => {
+    host.dataset.clicks = '0';
+    host.addEventListener('click', () => {
+      host.dataset.clicks = String(Number(host.dataset.clicks) + 1);
     });
-    (host as HTMLElement)?.shadowRoot?.querySelector('button')?.click();
-    return n;
   });
-  expect(litClicks).toBe(1);
-
-  // React: clicking the disabled button must NOT fire (the native button is
-  // disabled). Playwright's click would time out on a disabled element, so we
-  // assert the attribute instead.
-  await expect(reactButton(page, 'react-disabled')).toBeDisabled();
-  await expect(litButton(page, 'lit-disabled')).toBeDisabled();
+  await button.click();
+  await expect(host).toHaveAttribute('data-clicks', '1');
+  await host.evaluate((host: LabButton) => {
+    host.disabled = true;
+  });
+  await expect(button).toBeDisabled();
+  await host.evaluate(async (host: LabButton) => {
+    host.disabled = false;
+    await host.updateComplete;
+  });
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(host).toHaveAttribute('data-clicks', '2');
 });
 
 test('a11y: loading sets aria-busy and disables; both renderers agree', async ({ page }) => {
@@ -347,43 +352,22 @@ test('behaviour: a default-type button inside a <form> does NOT submit (htmlType
   expect(reactSubmits, 'React: a type=button button must not submit the form').toBe(0);
 });
 
-test('behaviour: a disabled button does NOT fire click (count stays zero), not just disabled', async ({
-  page,
-}) => {
-  // toBeDisabled() proves the attribute; this proves the BEHAVIOUR: a native
-  // disabled <button> dispatches no click event even when `.click()` is called
-  // programmatically, so any handler never runs.
-  await expect(reactButton(page, 'react-disabled')).toBeDisabled();
-  await expect(litButton(page, 'lit-disabled')).toBeDisabled();
-
-  // Lit: attach a counter on the host AND the inner button, then click the inner
-  // disabled button programmatically. The count must remain zero.
-  const litClicks = await page.evaluate(() => {
-    const host = document.querySelector('[data-testid="lit-disabled"]') as HTMLElement;
-    let n = 0;
-    host.addEventListener('click', () => {
-      n += 1;
+test('A disabled button cannot dispatch a click in either renderer', async ({ page }) => {
+  for (const button of [litButton(page, 'lit-disabled'), reactButton(page, 'react-disabled')]) {
+    await expect(button).toBeDisabled();
+    const clicks = await button.evaluate((button: HTMLButtonElement) => {
+      let count = 0;
+      const root = button.getRootNode();
+      const countClick = () => {
+        count++;
+      };
+      if (root instanceof ShadowRoot) root.host.addEventListener('click', countClick);
+      button.addEventListener('click', countClick);
+      button.click();
+      return count;
     });
-    const btn = host.shadowRoot?.querySelector('button');
-    btn?.addEventListener('click', () => {
-      n += 1;
-    });
-    btn?.click();
-    return n;
-  });
-  expect(litClicks, 'Lit: disabled button must dispatch no click').toBe(0);
-
-  // React.
-  const reactClicks = await page.evaluate(() => {
-    const btn = document.querySelector('[data-testid="react-disabled"]') as HTMLButtonElement;
-    let n = 0;
-    btn.addEventListener('click', () => {
-      n += 1;
-    });
-    btn.click();
-    return n;
-  });
-  expect(reactClicks, 'React: disabled button must dispatch no click').toBe(0);
+    expect(clicks).toBe(0);
+  }
 });
 
 test('focus-visible: Lit host delegates focus to the inner button', async ({ page }) => {
