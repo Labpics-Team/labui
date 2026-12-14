@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { runPnpm } from '../packages/consumer.mjs';
 import { dependencyOrder, publicPackages, repositoryRoot } from '../packages/workspace.mjs';
 import {
   archiveFiles,
@@ -10,6 +9,7 @@ import {
   archiveName,
   assertArchive,
   integrity,
+  packArchives,
   releaseOptions,
 } from './artifacts.mjs';
 
@@ -20,12 +20,14 @@ const rootManifest = JSON.parse(await readFile(join(repositoryRoot, 'package.jso
 const registry = JSON.parse(await readFile(join(repositoryRoot, 'catalog/registry.json'), 'utf8'));
 const components = registry.families.flatMap((family) => (family.web ? [family.web] : []));
 const records = [];
+const manifests = packages.map(({ manifest }) => manifest);
+packArchives(manifests, directory);
 for (const entry of packages) {
-  runPnpm(['pack', '--pack-destination', directory], entry.directory);
   const archive = archiveName(entry.manifest);
   const path = join(directory, archive);
   const manifest = archiveManifest(path);
   assertArchive(manifest, archiveFiles(path));
+  assert.equal(manifest.name, entry.manifest.name);
   assert.equal(manifest.version, entry.manifest.version);
   records.push({
     name: manifest.name,

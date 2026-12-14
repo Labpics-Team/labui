@@ -99,8 +99,9 @@ jobs:
       - name: Check that generated materials are current
         run: pnpm --filter @labpics/ui-materials check-generated
 
-      - name: Build
-        run: pnpm build
+      # Playwright builds and serves the docs site in the browser job.
+      - name: Build workspace packages
+        run: pnpm -r --filter '!@labpics/ui-docs' build
 
       - name: Check Compose styles and resources against shared profiles
         run: |
