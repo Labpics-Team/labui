@@ -67,10 +67,11 @@ async function serveSkew(
   }
   await page.route('**/components.html*', async (route) => {
     documents++;
+    if (current || (!options.permanent && documents > 1)) return route.continue();
     await route.fulfill({
       contentType: 'text/html',
       headers: { 'Cache-Control': 'no-store' },
-      body: current || (!options.permanent && documents > 1) ? html : staleHtml,
+      body: staleHtml,
     });
   });
   await page.route('**/assets/*', async (route) => {
@@ -92,38 +93,46 @@ async function serveSkew(
   };
 }
 
-async function expectReady(page: Page) {
+async function useRecoveredToggle(page: Page) {
   await expect(page.locator('#doc-title')).toContainText('lab-proof');
-  await expect(page.locator('.live-stage lab-proof button')).toBeVisible();
+  const toggle = page.locator('.live-stage lab-proof').getByRole('button');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#document-recovery')).toBeHidden();
-  await page.waitForLoadState('networkidle');
+  await expect(page).toHaveURL(address);
 }
 
 test('one early inline recovery is present in every public production document', () => {
+  const recovery = readFileSync(
+    new URL('../src/template/document-recovery.html', import.meta.url),
+    'utf8',
+  ).match(/<script\b[^>]*>[\s\S]*?<\/script>/i)?.[0];
+  if (!recovery) throw new Error('Missing inline script in the recovery template');
   for (const name of readdirSync(dist).filter((name) => name.endsWith('.html'))) {
     const document = readFileSync(new URL(name, dist), 'utf8');
-    expect(document.match(/const marker = '__labuiDocumentRecovery'/g), name).toHaveLength(1);
-    expect(document.indexOf('const marker'), name).toBeLessThan(document.indexOf('<link'));
+    const start = document.indexOf(recovery);
+    expect(start, `${name}: missing or changed inline recovery`).not.toBe(-1);
+    expect(start, `${name}: recovery must run first`).toBe(document.search(/<(?:script|link)\b/i));
+    expect(document.indexOf(recovery, start + 1), `${name} installs recovery twice`).toBe(-1);
     // The complete declaration must occur within the first 1024 bytes.
     expect(Buffer.from(document).subarray(0, 1024).toString('utf8'), name).toMatch(
       /<meta\b[^>]*\bcharset\s*=\s*["']utf-8["'][^>]*>/i,
     );
   }
-  const fixture = readFileSync(new URL('_fixtures/proof.html', dist), 'utf8');
-  expect(fixture).not.toContain('__labuiDocumentRecovery');
+  const fixtures = new URL('_fixtures/', dist);
+  for (const name of readdirSync(fixtures).filter((name) => name.endsWith('.html'))) {
+    const fixture = readFileSync(new URL(name, fixtures), 'utf8');
+    expect(fixture.includes(recovery), `${name} must not recover automatically`).toBe(false);
+  }
 });
 
 for (const kind of ['entry', 'dependency', 'modulepreload', 'css'] as const) {
-  test(`${kind} 404 obtains fresh HTML once and renders the selected component`, async ({
-    page,
-  }) => {
+  test(`${kind} 404 refreshes once and the selected component responds`, async ({ page }) => {
     const skew = await serveSkew(page, kind);
     await page.goto(address, { waitUntil: 'commit' });
-    await expectReady(page);
+    await useRecoveredToggle(page);
     expect(skew.documents).toBe(2);
-    expect(
-      new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash,
-    ).toBe(address);
   });
 }
 
@@ -141,11 +150,11 @@ test('a delayed old lazy chunk recovers after deployment through real Vite loadi
   await expect(page.getByRole('status')).toContainText('Загрузка');
   skew.useCurrent();
   release();
-  await expectReady(page);
+  await useRecoveredToggle(page);
   expect(skew.documents).toBe(2);
 });
 
-test('persistent 404 stops, remains usable without CSS, and manual retry reloads the same hash', async ({
+test('A persistent 404 allows a manual retry without CSS and returns to the same component', async ({
   page,
 }) => {
   const skew = await serveSkew(page, 'entry', { permanent: true });
@@ -154,18 +163,23 @@ test('persistent 404 stops, remains usable without CSS, and manual retry reloads
   await page.goto(address, { waitUntil: 'commit' });
   const retry = page.getByRole('button', { name: 'Повторить загрузку' });
   await expect(retry).toBeVisible();
-  await page.waitForLoadState('networkidle');
+  await page.waitForLoadState('load');
   expect(skew.documents).toBe(2);
   await page.screenshot({ path: test.info().outputPath('recovery-mobile.png') });
-  await retry.click();
+  await retry.focus();
+  await expect(retry).toBeFocused();
+  await Promise.all([
+    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+    page.keyboard.press('Enter'),
+  ]);
   await expect(retry).toBeVisible();
-  await page.waitForLoadState('networkidle');
+  await page.waitForLoadState('load');
   expect(skew.documents).toBe(3);
-  expect(new URL(page.url()).hash).toBe('#states');
+  await expect(page).toHaveURL(address);
   skew.useCurrent();
   await page.unroute('**/*.css');
   await retry.click();
-  await expectReady(page);
+  await useRecoveredToggle(page);
   expect(skew.documents).toBe(4);
 });
 
@@ -189,7 +203,7 @@ test('manual retry works while an unrelated module still blocks DOMContentLoaded
     expect(await page.evaluate(() => document.readyState)).toBe('interactive');
     skew.useCurrent();
     await retry.click();
-    await expectReady(page);
+    await useRecoveredToggle(page);
     expect(skew.documents).toBe(3);
   } finally {
     release();
@@ -207,7 +221,7 @@ test('entry runtime exceptions remain observable and do not reload', async ({ pa
   const error = page.waitForEvent('pageerror');
   await page.goto(address, { waitUntil: 'commit' });
   expect((await error).message).toContain('runtime example');
-  await page.waitForLoadState('networkidle');
+  await page.waitForLoadState('load');
   expect(skew.documents).toBe(1);
   await expect(page.locator('#document-recovery')).toBeHidden();
 });
@@ -231,17 +245,16 @@ test('Vite evaluation TypeError with a network-like message does not authorize r
   );
   await page.goto(address, { waitUntil: 'commit' });
   await expect(page.locator('#document-recovery')).toBeVisible();
-  await page.waitForLoadState('networkidle');
-  expect(preloadErrors).toBe(1);
+  await expect.poll(() => preloadErrors).toBe(1);
   expect(skew.documents).toBe(1);
   expect(await page.evaluate(() => history.state)).toBeNull();
   // The component's own error action must also perform a document request,
   // rather than navigating to the same fragment and leaving the error intact.
   skew.useCurrent();
   await page.getByRole('button', { name: 'Повторить', exact: true }).click();
-  await expectReady(page);
+  await useRecoveredToggle(page);
   expect(skew.documents).toBe(2);
-  expect(new URL(page.url()).hash).toBe('#states');
+  expect(preloadErrors).toBe(1);
 });
 
 test('storage denial keeps the URL and other history state through a bounded retry', async ({
@@ -257,12 +270,9 @@ test('storage denial keeps the URL and other history state through a bounded ret
   });
   const skew = await serveSkew(page, 'entry');
   await page.goto(address, { waitUntil: 'commit' });
-  await expectReady(page);
+  await useRecoveredToggle(page);
   expect(skew.documents).toBe(2);
   expect(await page.evaluate(() => history.state)).toMatchObject({ foreign: { scroll: 37 } });
-  expect(new URL(page.url()).pathname + new URL(page.url()).search + new URL(page.url()).hash).toBe(
-    address,
-  );
 });
 
 for (const mode of ['throws', 'readback', 'primitive'] as const) {
@@ -277,7 +287,7 @@ for (const mode of ['throws', 'readback', 'primitive'] as const) {
     const skew = await serveSkew(page, 'entry', { permanent: true });
     await page.goto(address, { waitUntil: 'commit' });
     await expect(page.getByRole('button', { name: 'Повторить загрузку' })).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('load');
     expect(skew.documents).toBe(1);
     if (mode === 'primitive')
       expect(await page.evaluate(() => history.state)).toBe('foreign-state');
