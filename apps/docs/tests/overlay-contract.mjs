@@ -399,7 +399,7 @@ try {
         const parent = document.querySelector('dialog[data-scope="dialog"]');
         const child = document.createElement('dialog');
         child.id = 'independent-dialog';
-        child.innerHTML = '<button id="independent-action">Independent action</button>';
+        child.innerHTML = '<button id="independent-action" autofocus>Independent action</button>';
         parent.querySelector('.lab-dialog-content').append(child);
         window.independentRequests = 0;
         const boundary = mountNativeDialog(child, {
@@ -416,12 +416,24 @@ try {
       });
       const independentDialog = page.locator('#independent-dialog');
       await expect(independentDialog).toHaveJSProperty('open', false);
+      await independentDialog.evaluate((dialog) => {
+        dialog
+          .querySelector('button')
+          .addEventListener('focus', () => dialog.close(), { once: true });
+        window.independentBoundary.update(true, true, true);
+        // A second render must not swallow the close triggered inside showModal().
+        window.independentBoundary.update(true, true, true);
+      });
+      await expect
+        .poll(() => page.evaluate(() => ({ autofocusCloseRequests: window.independentRequests })))
+        .toEqual({ autofocusCloseRequests: 1 });
+      await expect(independentDialog).toHaveJSProperty('open', false);
       await page.evaluate(() => window.independentBoundary.update(true, true, true));
       await expect(independentDialog).toHaveJSProperty('open', true);
       await page.locator('#independent-action').click();
       await page.evaluate(() => window.patch({ parentOpen: false }));
       await expect(independentDialog).toHaveJSProperty('open', false);
-      assert.equal(await page.evaluate(() => window.independentRequests), 1);
+      assert.equal(await page.evaluate(() => window.independentRequests), 2);
       assert.equal(await page.evaluate(() => document.documentElement.style.overflow), '');
       await page.evaluate(() => {
         window.patch({ parentOpen: true });
@@ -431,7 +443,7 @@ try {
       await page.keyboard.press('Escape');
       await expect(independentDialog).toHaveJSProperty('open', false);
       await expect(page.getByRole('dialog', { name: 'Parent panel', exact: true })).toBeVisible();
-      assert.equal(await page.evaluate(() => window.independentRequests), 2);
+      assert.equal(await page.evaluate(() => window.independentRequests), 3);
       assert.equal(await page.evaluate(() => document.documentElement.style.overflow), 'hidden');
       await page.evaluate(() => {
         window.patch({ parentOpen: false });
