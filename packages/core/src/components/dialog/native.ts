@@ -340,7 +340,7 @@ export function mountNativeDialog(
         closingEvents--;
         return;
       }
-      if (disposed || dialog.open) return;
+      if (disposed || dialog.open || !boundary.order) return;
       boundary.order = 0;
       closeDescendants(false);
       unlock?.();
@@ -392,16 +392,20 @@ export function mountNativeDialog(
     }
     if (dialog.open && modal !== currentModal) close(false);
     currentModal = modal;
-    if (dialog.open || !dialog.isConnected) return;
+    // close() clears open now but queues its event. Until then the active layer
+    // still owns this opening; a render must not present it a second time.
+    if (dialog.open || boundary.order || !dialog.isConnected) return;
     if (modal) {
       dialog.removeAttribute('popover');
       dialog.showModal();
-      unlock = lockScroll(dialog.ownerDocument);
     } else {
       dialog.popover = 'manual';
       dialog.show();
-      dialog.showPopover();
     }
+    // A cancelled beforetoggle never enters the stack or locks the page.
+    if (!dialog.open) return;
+    if (modal) unlock = lockScroll(dialog.ownerDocument);
+    else dialog.showPopover();
     boundary.order = ++scope.nextOrder;
     // React commits child effects first. Children wait for their native
     // ancestor and then enter above it, following the actual composed tree.
