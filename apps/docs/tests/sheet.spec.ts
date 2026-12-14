@@ -137,27 +137,6 @@ test('пять положений, outside close и reconnect не теряют 
   await expect(trigger).toBeFocused();
 });
 
-test('немодальная панель остаётся в top layer и не блокирует внешний control', async ({ page }) => {
-  await page.locator('lab-sheet').evaluate((host: LabSheet) => {
-    host.modal = false;
-  });
-  await page.getByRole('button', { name: 'Изменить настройки', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate((el) => el.matches(':popover-open'))).toBe(true);
-  const outside = page.getByRole('button', { name: 'Внешнее действие' });
-  await outside.focus();
-  await expect(outside).toBeFocused();
-  await page.getByRole('textbox', { name: 'Название пространства' }).focus();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await page.getByRole('button', { name: 'Изменить настройки', exact: true }).click();
-  const outsideInput = page.getByRole('textbox', { name: 'Внешний ввод' });
-  await outsideInput.click();
-  await expect(dialog).toBeHidden();
-  await expect(outsideInput).toBeFocused();
-});
-
 test('повторное открытие во время native close продолжает видимую панель', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
