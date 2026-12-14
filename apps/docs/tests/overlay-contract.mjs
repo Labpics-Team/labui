@@ -53,6 +53,11 @@ function Fixture({initial}) {
  <Parent heading="Parent panel" defaultOpen={true} open={state.parentOpen} onOpenChange={onChange('parent')} onMotionError={error=>window.motionErrors.push(String(error))}
  trigger={realTrigger('Parent trigger')} content={body(state)}/></section>;
 }
+function MixedInitialFixture(){
+ return <lab-dialog heading="Parent panel" open={true}>
+  <div slot="content">{body({childDefaultOpen:true})}</div>
+ </lab-dialog>;
+}
 function MixedFixture({initial}) {
  const [state,setState]=useState(initial);window.patch=patch=>flushSync(()=>setState(value=>({...value,...patch})));
  return body(state);
@@ -66,6 +71,7 @@ window.mount=(kind,initial={})=>{
  if(root){flushSync(()=>root.unmount());root=undefined;}
  window.requests=[];window.actions=[];window.motionErrors=[];const mount=document.getElementById('mount');mount.replaceChildren();
  if(kind==='react'||kind==='sheet'){root=createRoot(mount);flushSync(()=>root.render(<Fixture initial={{...initial,sheet:kind==='sheet'}}/>));}
+ else if(kind==='mixed-initial'){root=createRoot(mount);root.render(<MixedInitialFixture/>);}
  else if(kind==='slider'){root=createRoot(mount);flushSync(()=>root.render(<SliderFixture/>));}
  else {
   const host=document.createElement('lab-dialog');host.heading='Parent panel';host.defaultOpen=true;
@@ -167,6 +173,20 @@ try {
       await page.goto(`http://127.0.0.1:${server.address().port}`);
       await page.waitForFunction(() => window.ready);
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate(() => window.mount('mixed-initial'));
+      const initialChild = page.getByRole('dialog', { name: 'Child panel', exact: true });
+      await expect(initialChild).toBeVisible();
+      await expect(page.locator('#inner-action')).toBeFocused();
+      assert.deepEqual(await page.evaluate(() => window.requests), []);
+      await page.locator('#inner-action').click();
+      assert.deepEqual(await page.evaluate(() => window.actions), ['inner']);
+      await page.locator('#parent-action').click();
+      await expect(initialChild).toBeHidden();
+      assert.deepEqual(await page.evaluate(() => window.requests), [
+        { layer: 'child', open: false },
+      ]);
+      results.push(`${engine}: initially open React child waits for Lit dialog`);
+
       for (const kind of ['react', 'mixed', 'sheet']) {
         await page.evaluate((kind) => window.mount(kind), kind);
         const parent = page.getByRole('dialog', { name: 'Parent panel', exact: true });

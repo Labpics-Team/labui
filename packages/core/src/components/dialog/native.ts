@@ -129,10 +129,19 @@ function descendants(scope: Boundaries, boundary: Boundary): Boundary[] {
   );
 }
 
+// Lit owns the light-DOM content before its first render assigns the slot.
+export const dialogContentHost = Symbol.for('@labpics/ui/dialog-content-host:1');
+
 function hasClosedAncestor(element: HTMLElement): boolean {
   return composedAncestors(element)
     .slice(1)
-    .some((parent) => parent.matches('dialog:not([open])'));
+    .some((parent) => {
+      if (parent.matches('dialog:not([open])')) return true;
+      const host = parent.parentElement as (Element & { [dialogContentHost]?: true }) | null;
+      return (
+        parent.slot === 'content' && !parent.assignedSlot && host?.[dialogContentHost] === true
+      );
+    });
 }
 
 function lockScroll(document: Document): () => void {
