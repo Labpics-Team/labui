@@ -59,6 +59,29 @@ describe('LabUI profile over the published Colors Program', () => {
     }
   });
 
+  it('shares only the canonical first frame and rechecks a new observation in each scope', () => {
+    const one = createThemeProgram('light', 'more');
+    const two = createThemeProgram('light', 'more');
+    try {
+      const initial = one.update();
+      expect(two.update()).toBe(initial);
+      const corrected = two.update([[0, 0, 0]]);
+      expect(corrected['--lab-label-primary']).not.toEqual(initial['--lab-label-primary']);
+      expect(() =>
+        two.update([
+          [0, 0, 0],
+          [255, 255, 255],
+        ]),
+      ).toThrow(expect.objectContaining({ code: 'contrast_unsatisfied' }));
+      expect(one.update()).toEqual(initial);
+      one.dispose();
+      expect(() => one.update()).toThrow(/disposed/);
+    } finally {
+      one.dispose();
+      two.dispose();
+    }
+  });
+
   it('gives native generators an independent byte buffer and immutable role metadata', () => {
     const first = prepareThemeProgram();
     const expected = first.bytes.slice();

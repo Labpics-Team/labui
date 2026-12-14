@@ -42,17 +42,24 @@ function observedBytes(backgrounds) {
   return bytes;
 }
 
+// Only the four immutable, canonical theme profiles can occupy this map.
+const initialValues = new Map();
+
 /** CSS values come only from public outputRgb/outputOpacity, never diagnostics. */
 export function createThemeProgram(theme = 'light', contrast = 'normal') {
   const { bytes, outputs: slots, roles, background } = prepareThemeProgram(theme, contrast);
   const outputs = new Map(slots.map(({ slot, name }) => [slot, name]));
-  const runtime = compileProgramWire(bytes, 1);
+  let runtime;
   let revision = 0n;
   let disposed = false;
   return {
     update(backgrounds = [background]) {
       if (disposed) throw new ThemeUpdateError('disposed', 'Theme program has been disposed');
       const surfaces = observedBytes(backgrounds);
+      const initial =
+        !runtime && surfaces.length === 3 && background.every((v, i) => v === surfaces[i]);
+      if (initial && initialValues.has(background)) return initialValues.get(background);
+      runtime ??= compileProgramWire(bytes, 1);
       const ids = Uint32Array.from(backgrounds, (_, index) => index + 1);
       const resolve = (priority) =>
         runtime.updateObserved(++revision, ids, surfaces, 1, undefined, priority);
@@ -84,7 +91,9 @@ export function createThemeProgram(theme = 'light', contrast = 'normal') {
           values[`--lab-${name}`] =
             typeof value === 'string' ? `var(--lab-${value.slice(1)})` : String(value);
         }
-        return Object.freeze(values);
+        Object.freeze(values);
+        if (initial) initialValues.set(background, values);
+        return values;
       } finally {
         snapshot.free();
       }
@@ -92,7 +101,7 @@ export function createThemeProgram(theme = 'light', contrast = 'normal') {
     dispose() {
       if (disposed) return;
       disposed = true;
-      runtime.free();
+      runtime?.free();
     },
   };
 }
