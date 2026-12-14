@@ -339,14 +339,25 @@ try {
         await page.evaluate((kind) => window.mount(kind, { parentOpen: true }), kind);
         const parent = page.getByRole('dialog', { name: 'Parent panel', exact: true });
         await page.locator('#parent-action').focus();
-        await parent.evaluate((dialog) => dialog.close());
+        await parent.evaluate((dialog, kind) => {
+          dialog.close();
+          // The owner can render unrelated content before the native close event.
+          if (kind === 'react') window.patch({ extra: true });
+          else window.host.description = 'Updated details';
+        }, kind);
         await expect
           .poll(() =>
             page.evaluate(() => window.requests.filter((event) => event.layer === 'parent')),
           )
-          .toEqual([{ layer: 'parent', open: false }]);
+          .toEqual([{ layer: 'parent', open: false }])
+          .catch((cause) => {
+            throw new Error(`${engine} ${kind}: expected one parent close after a render`, {
+              cause,
+            });
+          });
         await expect(parent).toHaveJSProperty('open', true);
         assert.equal(await parent.evaluate((dialog) => dialog.matches(':modal')), true);
+        assert.equal(await page.evaluate(() => document.documentElement.style.overflow), 'hidden');
         await page.locator('#parent-action').click();
         await page.locator('#native-close').evaluate((button) =>
           button.form.addEventListener('submit', (event) => event.preventDefault(), {
@@ -378,6 +389,7 @@ try {
             window.host.open = false;
           });
         await expect(parent).toBeHidden();
+        assert.equal(await page.evaluate(() => document.documentElement.style.overflow), '');
         results.push(`${engine} ${kind}: close()/method=dialog are controlled proposals`);
       }
 
@@ -399,9 +411,13 @@ try {
           },
         });
         window.independentBoundary = boundary;
+        child.addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true });
         boundary.update(true, true, true);
       });
       const independentDialog = page.locator('#independent-dialog');
+      await expect(independentDialog).toHaveJSProperty('open', false);
+      await page.evaluate(() => window.independentBoundary.update(true, true, true));
+      await expect(independentDialog).toHaveJSProperty('open', true);
       await page.locator('#independent-action').click();
       await page.evaluate(() => window.patch({ parentOpen: false }));
       await expect(independentDialog).toHaveJSProperty('open', false);
