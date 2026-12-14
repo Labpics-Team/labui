@@ -7,7 +7,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { litVar } from '../../css.js';
 import { LabElement } from '../../lit/lab-element.js';
 import { OverlayTrigger } from '../../lit/overlay-trigger.js';
-import { type NativeDialog, mountNativeDialog } from './native.js';
+import { type NativeDialog, dialogContentHost, mountNativeDialog } from './native.js';
 
 export type LabDialogSize = 's' | 'm' | 'l';
 export type LabDialogRole = 'dialog' | 'alertdialog';
@@ -133,6 +133,7 @@ export const dialogFloatingStyles = css`
 `;
 
 export class LabDialog extends LabElement {
+  readonly [dialogContentHost] = true;
   static override properties: PropertyDeclarations = {
     size: { reflect: true },
     modal: {
