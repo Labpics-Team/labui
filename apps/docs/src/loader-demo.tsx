@@ -4,7 +4,7 @@
  * suite.
  */
 import '@labpics/ui-core/loader';
-import { Loader } from '@labpics/ui-react';
+import { Loader } from '@labpics/ui-react/loader';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';

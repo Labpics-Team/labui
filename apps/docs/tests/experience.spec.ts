@@ -130,6 +130,8 @@ for (const width of [320, 390]) {
         visible: true,
         clipped: false,
       });
+      await dialog.locator('label').filter({ hasText: label }).click();
+      await expect(field).toBeFocused();
     }
     const heading = dialog.getByRole('heading');
     expect(

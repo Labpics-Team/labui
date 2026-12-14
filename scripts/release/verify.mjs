@@ -212,8 +212,19 @@ const invalid:Theme='solarized';void invalid;
       assert.match(html,/Packed Lit action/);assert.match(html,/shadowrootmode/);
     }
     const {createElement}=await import('react');const {renderToString}=await import('react-dom/server');
-    for(const {Button} of [await import('@labpics/ui/react/button'),require('@labpics/ui/react/button')])
-      assert.match(renderToString(createElement(Button,{ref:null},'Packed action')),/Packed action/);
+    const {createSSRApp,h}=await import('vue');
+    const {renderToString:renderVue}=await import('vue/server-renderer');
+    for(const [kind,load] of [['ESM',name=>import(name)],['CJS',require]]){
+      for(const name of ['@labpics/ui/react/button','@labpics/ui-react']){
+        const {Button}=await load(name);
+        const html=renderToString(createElement(Button,{ref:null},'Packed action'));
+        assert(html.includes('<button ') && html.includes('Packed action'),name+' '+kind+' did not render a labelled button');
+      }
+      const {Button}=await load('@labpics/ui-vue');
+      const html=await renderVue(createSSRApp({render:()=>h(Button,null,()=>'Packed action')}));
+      assert(html.includes('<lab-button ') && html.includes('shadowrootmode') && html.includes('Packed action'),
+        '@labpics/ui-vue '+kind+' did not render a labelled button with its shadow tree');
+    }
   `,
   );
   const rendererTypes = `

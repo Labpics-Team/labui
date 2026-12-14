@@ -15,7 +15,7 @@
  * The theme switcher is wired once, from button-demo.tsx — this demo only
  * mounts its renderer under the SAME [data-theme] root.
  */
-import { Button } from '@labpics/ui-vue';
+import { Button } from '@labpics/ui-vue/button';
 import { createApp, h } from 'vue';
 
 const mount = document.querySelector<HTMLElement>('#vue-root');

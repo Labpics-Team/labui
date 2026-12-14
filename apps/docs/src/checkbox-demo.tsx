@@ -8,7 +8,7 @@
  * real aria-checked="mixed".
  */
 import '@labpics/ui-core/checkbox';
-import { Checkbox } from '@labpics/ui-react';
+import { Checkbox } from '@labpics/ui-react/checkbox';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
