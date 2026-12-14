@@ -211,7 +211,9 @@ test('авторские размеры и подпись в прозрачно�
   }
 });
 
-test('Lit участвует в FormData, validation, reset и disabled fieldset', async ({ page }) => {
+test('A reset input submits its value once both the field and fieldset are enabled', async ({
+  page,
+}) => {
   await page.evaluate(() => {
     const form = document.createElement('form');
     form.id = 'native-form';
@@ -235,11 +237,10 @@ test('Lit участвует в FormData, validation, reset и disabled fieldset
   const host = page.locator('#native-field');
   const input = host.getByRole('textbox', { name: 'Почта' });
   const form = page.locator('#native-form');
+  const address = () => form.evaluate((form: HTMLFormElement) => new FormData(form).get('address'));
   await expect(input).toHaveValue('studio@example.com');
   await input.fill('new@example.com');
-  expect(
-    await form.evaluate((element: HTMLFormElement) => new FormData(element).get('address')),
-  ).toBe('new@example.com');
+  expect(await address()).toBe('new@example.com');
   await input.press('Enter');
   await expect(form).toHaveAttribute('data-submitted', 'true');
   await input.fill('wrong');
@@ -251,17 +252,29 @@ test('Lit участвует в FormData, validation, reset и disabled fieldset
     }),
   ).toBe('studio@example.com');
   await expect(input).toHaveValue('studio@example.com');
-  await page.locator('#native-group').evaluate((element: HTMLFieldSetElement) => {
-    element.disabled = true;
-  });
-  await expect(input).toBeDisabled();
-  expect(
-    await form.evaluate((element: HTMLFormElement) => new FormData(element).has('address')),
-  ).toBe(false);
-  await page.locator('#native-group').evaluate((element: HTMLFieldSetElement) => {
-    element.disabled = false;
-  });
-  await expect(input).toBeEnabled();
+  const group = page.locator('#native-group');
+  const setDisabled = (target: Locator, value: boolean) =>
+    target.evaluate((control: LabInput | HTMLFieldSetElement, value) => {
+      control.disabled = value;
+    }, value);
+
+  for (const [first, last] of [
+    [host, group],
+    [group, host],
+  ] as const) {
+    await setDisabled(group, true);
+    await expect(input).toBeDisabled();
+    expect(await address()).toBeNull();
+    await setDisabled(host, true);
+    await setDisabled(first, false);
+    await expect(input).toBeDisabled();
+    expect(await address()).toBeNull();
+    await setDisabled(last, false);
+    await expect(input).toBeEnabled();
+    expect(await address()).toBe('studio@example.com');
+  }
+  await input.fill('again@example.com');
+  expect(await address()).toBe('again@example.com');
   await host.evaluate((element: LabInput) =>
     element.formStateRestoreCallback('restored@example.com'),
   );

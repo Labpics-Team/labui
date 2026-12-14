@@ -15,7 +15,14 @@ import type { MachineSchema } from '@zag-js/core';
  * Theming is invisible here by design: the element reads semantic `--lab-*`
  * roles in its own styles and never branches on the active theme/material.
  */
-import { type CSSResultGroup, type CSSResultOrNative, LitElement, css, unsafeCSS } from 'lit';
+import {
+  type CSSResultGroup,
+  type CSSResultOrNative,
+  LitElement,
+  type PropertyValues,
+  css,
+  unsafeCSS,
+} from 'lit';
 import {
   LAB_INPUTS_LOWERCASE_PROPERTY,
   LAB_INPUTS_PROPERTY,
@@ -85,6 +92,24 @@ export class LabElement extends LitElement {
       const options = properties.get(property);
       if (options && !options.state) Reflect.set(this, property, input);
     }
+  }
+
+  protected override update(changed: PropertyValues): void {
+    // Lit reflects after render. Release the old attribute first so the browser
+    // can report whether a disabled fieldset still blocks this control.
+    if (
+      changed.has('disabled') &&
+      'disabled' in this &&
+      this.disabled === false &&
+      this.hasAttribute('disabled')
+    ) {
+      const owner = this.constructor as typeof LabElement & { formAssociated?: boolean };
+      const { reflect, attribute } = owner.getPropertyOptions('disabled');
+      if (owner.formAssociated && reflect && (attribute ?? 'disabled') === 'disabled') {
+        this.removeAttribute('disabled');
+      }
+    }
+    super.update(changed);
   }
 
   /** Форма угла — всем наследникам, поверх их собственных styles. */
