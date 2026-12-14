@@ -96,7 +96,7 @@ ${sizes}
 [data-lab-chip]:is(:active, [data-pressed]):not(:disabled):not([data-loading]) .lab-chip-glow { opacity: 1; }
 [data-lab-chip]:is(:focus-visible, [data-focused]) { outline-color: ${role(p.roles.focus)}; }
 .lab-chip-content { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--_chip-gap); min-inline-size: 0; min-block-size: 1lh; border-radius: ${rem(p.skeleton.radius)}; corner-shape: round; }
-.lab-chip-label { flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
+.lab-chip-label { flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere; text-rendering: geometricPrecision; }
 .lab-chip-close { flex: none; inline-size: var(--_chip-close); block-size: var(--_chip-close); background: var(--_chip-close-color); mask: var(--_chip-glyph) center / contain no-repeat; }
 .lab-chip-leading { display: none; flex: none; inline-size: var(--_chip-leading); block-size: var(--_chip-leading); }
 [data-lab-chip][data-leading] .lab-chip-leading { display: inline-flex; }
@@ -105,14 +105,10 @@ ${sizes}
 [data-lab-chip]:disabled[data-selected] { --_chip-fill: ${role(p.roles.disabledSelected)}; }
 [data-lab-chip]:disabled .lab-chip-leading { opacity: ${p.disabledLeadingOpacity}; }
 
-/* Medium's alphabetic baseline is authored at 18px inside its 24px line box.
- * Trim exposes the real alphabetic edge; bottom alignment pins it to that baseline
- * across Chromium and WebKit without measuring or shifting the glyphs by hand.
- * Small already matches with its negative leading and retains the native line box. */
-@supports (text-box-trim: trim-both) {
-  [data-lab-chip][data-size="m"] .lab-chip-label {
-    text-box-trim: trim-both; text-box-edge: cap alphabetic; align-self: flex-end;
-    margin-block-start: calc(var(--_chip-baseline) - 1cap);
+/* Anchor both sizes to the authored alphabetic baseline inside the content line. */
+@supports (text-box-trim: trim-end) {
+  .lab-chip-label {
+    text-box-trim: trim-end; text-box-edge: text alphabetic; align-self: flex-end;
     margin-block-end: calc(1lh - var(--_chip-baseline));
   }
 }

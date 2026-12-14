@@ -302,6 +302,24 @@ for (const scale of [1, 1.25, 1.5, 2]) {
         }
       }
     }
+
+    // Switch and Input can change independently. Only the common hit target widens this action.
+    for (const { renderer, root } of controls) {
+      const before = await comboboxActionMetrics(root);
+      await root.evaluate((element) => {
+        element.style.setProperty('--lab-size-switch-track-s', '8rem');
+        element.style.setProperty('--lab-size-input-adornment', '6rem');
+      });
+      expect(await comboboxActionMetrics(root), `${renderer}: unrelated controls`).toEqual(before);
+      const minimum = Math.ceil(before.width) + 16;
+      await root.evaluate(
+        (element, px) => element.style.setProperty('--lab-size-control-h-m', `${px}px`),
+        minimum,
+      );
+      const wider = await comboboxActionMetrics(root);
+      expectCoordinate(wider.width, minimum, `${renderer}/minimum hit area`);
+      expectCoordinate(wider.textClearance, before.textClearance, `${renderer}/text reserve`);
+    }
   });
 }
 

@@ -269,9 +269,12 @@ test('all 56 author combinations have source geometry and matching web renderers
       buttons.map((button) => {
         const css = getComputedStyle(button);
         const box = button.getBoundingClientRect();
+        const label = button.querySelector('.lab-chip-label');
+        if (!label) throw new Error('Missing chip label');
         return {
           height: box.height,
           width: box.width,
+          clipped: label.scrollWidth > label.clientWidth,
           radius: css.borderRadius,
           font: css.fontSize,
           line: css.lineHeight,
@@ -288,6 +291,7 @@ test('all 56 author combinations have source geometry and matching web renderers
     const medium = Math.floor(index / 14) % 2 === 1;
     const selected = Math.floor(index / 7) % 2 === 1;
     const sharp = index >= 28;
+    expect(value.clipped, `Chip ${index} keeps its full label`).toBe(false);
     expect(value.height).toBe(medium ? 40 : 28);
     expect(value.radius).toBe(sharp ? '4px' : medium ? '12px' : '9999px');
     expect(value.font).toBe(medium ? '16px' : '14px');
@@ -311,6 +315,19 @@ test('all 56 author combinations have source geometry and matching web renderers
     }),
   );
   expect(baselines).toEqual([19, 26]);
+
+  // A small Chip and its selected counterpart share a 190px row (83 + 8 + 99).
+  for (const renderer of ['lit', 'react']) {
+    const fits = await page.locator(`#${renderer}-matrix`).evaluate((matrix) => {
+      const plain = matrix.children[0];
+      const selected = matrix.children[7];
+      if (!plain || !selected) throw new Error('Missing small Chips');
+      matrix.replaceChildren(plain, selected);
+      matrix.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px; width:190px; padding:0';
+      return plain.getBoundingClientRect().top === selected.getBoundingClientRect().top;
+    });
+    expect(fits, `${renderer}: both small Chips fit on one line`).toBe(true);
+  }
 });
 
 test('200% type, RTL long label and reduced motion retain content without horizontal overflow', async ({
