@@ -10,7 +10,7 @@
  * switcher, so the single page carries both renderers under one [data-theme].
  */
 import '@labpics/ui-core/button';
-import { Button } from '@labpics/ui-react';
+import { Button } from '@labpics/ui-react/button';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';

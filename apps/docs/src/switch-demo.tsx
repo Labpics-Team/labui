@@ -10,7 +10,7 @@
  * switcher, so the single page carries both renderers under one [data-theme].
  */
 import '@labpics/ui-core/switch';
-import { Switch } from '@labpics/ui-react';
+import { Switch } from '@labpics/ui-react/switch';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';

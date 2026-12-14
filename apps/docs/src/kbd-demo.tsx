@@ -1,5 +1,5 @@
 import '@labpics/ui-core/kbd';
-import { Kbd } from '@labpics/ui-react';
+import { Kbd } from '@labpics/ui-react/kbd';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
