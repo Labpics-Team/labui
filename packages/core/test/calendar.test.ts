@@ -55,8 +55,13 @@ describe('Calendar and DatePicker initial SSR', () => {
     );
     expect((out.match(/role="gridcell"/g) ?? []).length).toBe(42);
     expect(out).toMatch(/<td[^>]*aria-selected="true"[^>]*data-value="2025-05-15"/);
-    expect(out).toMatch(/<button[^>]*aria-label="Thursday, May 15, 2025"/);
-    expect(out).toMatch(/<button[^>]*aria-label="Wednesday, May 14, 2025, Events: 2"/);
+    const buttons = out.match(/<button\b[^>]+>/g) ?? [];
+    const label = (date: string) =>
+      buttons
+        .find((button) => button.includes(`data-value="${date}"`))
+        ?.match(/aria-label="([^"]+)"/)?.[1];
+    expect(label('2025-05-15')).toBe('Thursday, May 15, 2025');
+    expect(label('2025-05-14')).toBe('Wednesday, May 14, 2025, Events: 2');
     expect((out.match(/tabindex="0"/g) ?? []).length).toBe(1);
     expect(out).toContain('shadowrootmode="open"');
   });

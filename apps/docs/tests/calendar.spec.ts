@@ -3,17 +3,26 @@ import { expect, test } from '@playwright/test';
 
 for (const renderer of ['lit', 'react'] as const) {
   test.describe(`${renderer} date family`, () => {
+    // West of UTC a local interpretation of midnight would name the previous day.
+    test.use({ timezoneId: 'America/Bogota' });
     test.beforeEach(async ({ page }) => {
       await page.goto('/_fixtures/calendar.html');
       await expect(page.getByTestId(`${renderer}-calendar`).getByRole('grid')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
     });
-    test('author geometry, six weeks, keyboard and controlled refusal', async ({
+    test('The calendar names the days it shows as keyboard focus moves between months', async ({
       page,
     }, testInfo) => {
       const root = page.getByTestId(`${renderer}-calendar`);
       const grid = root.getByRole('grid');
       await expect(grid.getByRole('gridcell')).toHaveCount(42);
+      await expect(grid).toHaveAccessibleName('May, 2025');
+      await expect(
+        grid.getByRole('button', { name: 'Thursday, May 1, 2025', exact: true }),
+      ).toHaveText('1');
+      await expect(
+        grid.getByRole('button', { name: 'Wednesday, May 14, 2025, Events: 2' }),
+      ).toHaveText('14');
       const box = await root.locator('[data-lab-calendar]').boundingBox();
       expect(box?.width).toBeCloseTo(400, 0);
       expect(box?.height).toBeCloseTo(472, 0);
@@ -34,7 +43,10 @@ for (const renderer of ['lit', 'react'] as const) {
       await expect(selected).toHaveAttribute('data-value', '2025-05-17');
       await root.locator('.lab-calendar-day[data-value="2025-05-17"]').focus();
       await page.keyboard.press('PageDown');
-      await expect(root.locator('.lab-calendar-day[data-value="2025-06-17"]')).toBeFocused();
+      await expect(grid).toHaveAccessibleName('June, 2025');
+      const focused = grid.getByRole('button', { name: 'Tuesday, June 17, 2025' });
+      await expect(focused).toBeFocused();
+      await expect(focused).toHaveAttribute('data-value', '2025-06-17');
       await expect(root.getByRole('button', { name: 'Next month' })).toBeDisabled();
     });
     test('ranges cannot cross an unavailable day and small geometry stays authored', async ({
