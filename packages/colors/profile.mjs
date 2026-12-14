@@ -21,6 +21,7 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
   if (!THEMES.includes(theme) || !CONTRASTS.includes(contrast)) {
     throw new TypeError(`Unknown LabUI theme: ${theme}/${contrast}`);
   }
+  const anchor = (name, level = contrast) => anchorColor(source, name, theme, level);
   const roles = {};
   for (const [name, value] of Object.entries({ ...source.roles, ...source.themes[theme] })) {
     if (typeof value !== 'object') {
@@ -30,16 +31,13 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
     const labelContrast =
       name.startsWith('label-') || value.increasedOpacity !== undefined ? contrast : 'normal';
     roles[name] = [
-      ...anchorColor(source, value.anchor, theme, labelContrast),
+      ...anchor(value.anchor, labelContrast),
       labelContrast === 'more' ? (value.increasedOpacity ?? 1) : value.opacity,
     ];
   }
   // Small accent text needs the existing stronger light-theme anchor on raised surfaces.
   // Brand fills retain their authored paint; readable text is a separate semantic need.
-  roles['label-brand-readable'] = [
-    ...anchorColor(source, 'brand', theme, theme === 'light' ? 'more' : contrast),
-    1,
-  ];
+  roles['label-brand-readable'] = [...anchor('brand', theme === 'light' ? 'more' : contrast), 1];
   const resolve = (name, seen = new Set()) => {
     if (seen.has(name)) throw new TypeError(`Cyclic LabUI role: ${name}`);
     seen.add(name);
@@ -58,10 +56,10 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
   }
   Object.assign(
     roles,
-    authoredBadgeRoles(theme, contrast, source),
-    authoredAvatarRoles(theme, contrast, source),
-    authoredChartRoles(theme, contrast, source),
-    authoredChatRoles(theme, contrast, source, resolve),
+    authoredBadgeRoles(theme, contrast, source.authoredPaints, anchor),
+    authoredAvatarRoles(anchor),
+    authoredChartRoles(anchor),
+    authoredChatRoles(contrast, anchor, resolve),
   );
   return { theme, contrast, roles, resolve, background: resolve('bg-primary').slice(0, 3) };
 }

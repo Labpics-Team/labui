@@ -279,6 +279,24 @@ describe('LabUI profile over the published Colors Program', () => {
     );
   });
 
+  it('one unqualified pigment reaches the component palette in every profile', () => {
+    const changed = structuredClone(config);
+    changed.anchors.mint = [24, 170, 162];
+    for (const theme of ['light', 'dark']) {
+      for (const contrast of ['normal', 'more']) {
+        const profile = themeProfile(theme, contrast, changed);
+        for (const role of [
+          'chat-accent-mint',
+          'chart-series-mint',
+          'avatar-fill-mint',
+          'badge-fill-mint',
+        ]) {
+          expect(profile.resolve(role)).toEqual([24, 170, 162, 1]);
+        }
+      }
+    }
+  });
+
   it('small brand text follows the stronger light anchor and the current dark anchor', () => {
     const changed = structuredClone(config);
     changed.anchors.brand.increased.light = [10, 40, 150];

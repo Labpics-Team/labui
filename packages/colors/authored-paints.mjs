@@ -1,29 +1,21 @@
 import components from '@labpics/ui-tokens/components.json' with { type: 'json' };
 
 /** Authored palettes share named anchors; components never duplicate colors. */
-function authoredPaletteRoles(palette, theme, contrast, source) {
+function authoredPaletteRoles(palette, anchorColor) {
   return Object.fromEntries(
-    Object.values(palette).map(({ anchor, role }) => {
-      const definition = source.anchors[anchor];
-      if (!definition) throw new TypeError(`Missing palette anchor: ${anchor}`);
-      const rgb =
-        contrast === 'more' && definition.increased
-          ? definition.increased[theme]
-          : definition[theme];
-      return [role, [...rgb, 1]];
-    }),
+    Object.values(palette).map(({ anchor, role }) => [role, [...anchorColor(anchor), 1]]),
   );
 }
-export function authoredAvatarRoles(theme, contrast, source) {
-  return authoredPaletteRoles(components.avatar.colors, theme, contrast, source);
+export function authoredAvatarRoles(anchorColor) {
+  return authoredPaletteRoles(components.avatar.colors, anchorColor);
 }
-export function authoredChartRoles(theme, contrast, source) {
-  return authoredPaletteRoles(components.charts.colors, theme, contrast, source);
+export function authoredChartRoles(anchorColor) {
+  return authoredPaletteRoles(components.charts.colors, anchorColor);
 }
 
-export function authoredChatRoles(theme, contrast, source, resolve) {
+export function authoredChatRoles(contrast, anchorColor, resolve) {
   const profile = components.chatBubble;
-  const roles = authoredPaletteRoles(profile.colors, theme, contrast, source);
+  const roles = authoredPaletteRoles(profile.colors, anchorColor);
   // Bound the brightest possible sRGB media behind the status. Both renderers
   // consume this RGBA role; no component selects its own contrast or opacity.
   roles[profile.status.roles.overlayFill] = [
@@ -46,16 +38,11 @@ export function authoredChatRoles(theme, contrast, source, resolve) {
  * This transfers an author paint recipe; contrast selection remains in Colors.
  * https://www.w3.org/TR/compositing-1/#blendingnonseparable
  */
-export function authoredBadgeRoles(theme, contrast, source) {
+export function authoredBadgeRoles(theme, contrast, paints, anchorColor) {
   const result = {};
-  const { onFill, tinted } = source.authoredPaints;
-  const anchor = (name) => {
-    const value = source.anchors[name];
-    const rgb = contrast === 'more' && value.increased ? value.increased[theme] : value[theme];
-    return rgb.map((channel) => channel / 255);
-  };
+  const { neutral, onFill, tinted } = paints;
+  const anchor = (name) => anchorColor(name).map((channel) => channel / 255);
   const rgba = (rgb, opacity = 1) => [...rgb.map((value) => Math.round(value * 255)), opacity];
-  const neutral = source.authoredPaints.neutral;
   result['badge-base-primary'] = rgba(anchor(neutral.primaryAnchor));
   result['badge-base-inverted'] = rgba(anchor(neutral.invertedAnchor));
   result['badge-base-secondary'] = rgba(
