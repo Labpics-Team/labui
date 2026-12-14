@@ -201,8 +201,8 @@ export function mountSheetMotion(
     origin = readTop();
     pointer = event.pointerId;
     suppressClick = false;
-    // Прямой ввод принимает текущую позу. Распознавание принадлежит LabMotion;
-    // при смене анимационной цели stop/[from,to] не используются.
+    // Захват прерывает уход до фиксации позы. При отпускании начнётся новый срок.
+    if (!open) role = 'entrance';
     move(origin, true);
     if (disposed) return;
     if (!open) {

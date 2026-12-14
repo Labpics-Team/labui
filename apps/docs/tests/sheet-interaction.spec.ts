@@ -51,10 +51,24 @@ test('A Sheet releases the page at the end of its exit unless it reopens', async
   const opened = await top();
   await page.keyboard.press('Escape');
   await page.clock.runFor(exit / 2);
-  const progress = ((await top()) - opened) / ((await page.evaluate(() => innerHeight)) - opened);
+  const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  const progress = ((await top()) - opened) / (viewport.height - opened);
   expect(progress, 'The linear exit should be halfway down').toBeGreaterThan(1 / 3);
   expect(progress, 'The linear exit should be halfway down').toBeLessThan(2 / 3);
   await expect(dialog).toBeVisible();
+
+  // Keep hold past the old deadline, then let go near the bottom.
+  await handle.hover();
+  await page.mouse.down();
+  await page.mouse.move(viewport.width / 2, viewport.height - 64, { steps: 4 });
+  await page.clock.runFor(exit);
+  await expect(sheet).toHaveJSProperty('open', true);
+  const held = await top();
+  await page.mouse.up();
+  await page.clock.runFor(exit / 2);
+  await expect(sheet).toHaveJSProperty('open', false);
+  expect(await dialog.isVisible(), 'Releasing the handle starts a fresh exit').toBe(true);
+  expect(await top()).toBeGreaterThan(held);
 
   await sheet.evaluate((host: LabSheet) => {
     host.open = true;
@@ -67,7 +81,7 @@ test('A Sheet releases the page at the end of its exit unless it reopens', async
   await sheet.evaluate((host) => host.style.setProperty('--lab-motion-exit-easing', 'initial'));
   await page.keyboard.press('Escape');
   await page.clock.runFor(exit / 2);
-  const departure = ((await top()) - opened) / ((await page.evaluate(() => innerHeight)) - opened);
+  const departure = ((await top()) - opened) / (viewport.height - opened);
   expect(departure, 'The default exit accelerates even without CSS').toBeLessThan(0.5);
   // Rotation during dismissal should not restart the exit.
   const resized = await page.evaluateHandle(() => ({
