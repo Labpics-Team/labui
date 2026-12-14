@@ -33,7 +33,7 @@ export const breadcrumbCss = `
 ${sizes}
 [data-lab-breadcrumb] .lab-breadcrumb-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_breadcrumb-gap); margin: 0; padding: 0; list-style: none; }
 [data-lab-breadcrumb] .lab-breadcrumb-item { display: inline-flex; align-items: center; min-inline-size: 0; max-inline-size: 100%; gap: var(--_breadcrumb-gap); }
-[data-lab-breadcrumb] :is(.lab-breadcrumb-link, .lab-breadcrumb-current) { min-inline-size: 0; overflow-wrap: anywhere; margin-block: calc(0px - var(--_breadcrumb-trim)); }
+[data-lab-breadcrumb] :is(.lab-breadcrumb-link, .lab-breadcrumb-current) { min-inline-size: 0; overflow-wrap: anywhere; text-rendering: geometricPrecision; margin-block: calc(0px - var(--_breadcrumb-trim)); }
 [data-lab-breadcrumb] .lab-breadcrumb-link { color: var(--lab-${p.roles.label}); text-decoration: none; }
 [data-lab-breadcrumb] .lab-breadcrumb-current { color: var(--lab-${p.roles.current}); }
 [data-lab-breadcrumb] a:hover { color: var(--lab-${p.roles.hover}); text-decoration: underline; }

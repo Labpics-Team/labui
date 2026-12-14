@@ -133,7 +133,8 @@ for (const renderer of ['lit', 'react'] as const) {
   });
 }
 
-test('both renderers preserve the authored type, geometry and source colors', async ({ page }) => {
+test('both renderers fit the authored breadcrumb on one line at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/_fixtures/breadcrumb.html');
   await page.locator('#react-author [aria-current="page"]').waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -154,10 +155,11 @@ test('both renderers preserve the authored type, geometry and source colors', as
           if (!first || !last) throw new Error('Missing breadcrumb items');
           const labels = Array.from(
             el.querySelectorAll('.lab-breadcrumb-link, .lab-breadcrumb-current'),
-          ).map((label) => label.getBoundingClientRect().width);
+          );
           return {
             width: last.right - first.left,
-            labels,
+            labels: labels.map((label) => label.getBoundingClientRect().width),
+            overflow: labels.some((label) => label.scrollWidth > label.clientWidth),
             height: bounds.height,
             fontSize: style.fontSize,
             weight: style.fontWeight,
@@ -175,6 +177,7 @@ test('both renderers preserve the authored type, geometry and source colors', as
   expect(values[0]).toEqual(values[1]);
   expect(values[0]).toMatchObject({
     height: 16,
+    overflow: false,
     fontSize: '14px',
     weight: '500',
     tracking: 'normal',
