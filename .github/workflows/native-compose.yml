@@ -4,10 +4,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      # CI checks that shared profiles match the committed Compose files.
       - native/compose/**
-      - packages/tokens/**
-      - packages/colors/**
-      - packages/materials/**
       - .github/workflows/native-compose.yml
       - .github/actions/prepare-native-icons/**
       - .github/actions/prepare-native-sdk/**

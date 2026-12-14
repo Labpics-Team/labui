@@ -315,6 +315,13 @@ internal object LabTokens {
 }
 
 internal object LabTextStyles {
+    // Figma 6178:10069
+    val TitleXl = androidx.compose.ui.text.TextStyle(
+        fontSize = 24.sp,
+        lineHeight = 24.sp,
+        fontWeight = androidx.compose.ui.text.font.FontWeight(500),
+        letterSpacing = -0.5.sp,
+    )
     // Figma 6225:42454
     val Body = androidx.compose.ui.text.TextStyle(
         fontSize = 16.sp,

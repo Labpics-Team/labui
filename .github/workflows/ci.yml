@@ -102,6 +102,16 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Check Compose styles and resources against shared profiles
+        run: |
+          for profile in tokens components colors materials; do
+            script="native/compose/scripts/generate-$profile.mjs"
+            node "$script" --check || {
+              echo "After an intended change, run node $script and review the generated files." >&2
+              exit 1
+            }
+          done
+
       - name: Test package installation outside the workspace
         run: |
           pnpm release:pack --dir "$RUNNER_TEMP/labui-release"
