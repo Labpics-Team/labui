@@ -115,13 +115,11 @@ scope и первым update сохраняются. Повторный `dispose
 `resolveTheme` и его принудительного изменения authored colors заменены этим
 контрактом; локальная копия цветовой математики удалена.
 
-Публичные версии отличаются от source pins: Colors здесь установлен как
-`1.0.3`; отдельный Icons-consumer использует Motion `0.5.0` и проверяемый
-tarball Icons. Git SHA в его исходном манифесте не означает npm-версию.
-Этот цветовой профиль не подтверждает готовность native SDK или каталога.
+Версии Core для Web и Compose указаны в [манифесте пакета](../../packages/colors/package.json)
+и [native release](../../native/compose/colors-release.json).
 
-Источники: [Colors npm](https://www.npmjs.com/package/@labpics/colors/v/1.0.3),
-[Program API](https://github.com/Labpics-Team/lab-colors/tree/3f45c7e522f9a609b4cac69745c860d51f27b3fb/packages/colors),
+[Colors npm](https://www.npmjs.com/package/@labpics/colors),
+[Program API](https://github.com/Labpics-Team/lab-colors/tree/main/packages/colors),
 [Lit и CSS custom properties](https://lit.dev/docs/components/styles/#theming),
 [Lit SSR hydration](https://lit.dev/docs/ssr/client-usage/),
 [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1).
