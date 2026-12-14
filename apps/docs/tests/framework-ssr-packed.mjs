@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from '@playwright/test';
+import { archiveName, packArchives } from '../../../scripts/release/artifacts.mjs';
 import {
   externalFieldValue,
   normalizedExternalFieldValue,
@@ -41,15 +42,16 @@ try {
     const location = join(root, 'packages', folder.name);
     const pkg = JSON.parse(await readFile(join(location, 'package.json'), 'utf8'));
     if (!pkg.exports) continue;
-    inventory.push({ location, pkg });
+    inventory.push(pkg);
   }
   // Match the native Svelte checker to the adapter's own tested toolchain.
-  const svelteAdapter = inventory.find(({ pkg }) => pkg.name === '@labpics/ui-svelte');
-  const svelteCheck = svelteAdapter?.pkg.devDependencies?.['svelte-check'];
+  const svelteAdapter = inventory.find((pkg) => pkg.name === '@labpics/ui-svelte');
+  const svelteCheck = svelteAdapter?.devDependencies?.['svelte-check'];
   assert(svelteCheck, '@labpics/ui-svelte: a tested svelte-check version is required');
   dependencies['svelte-check'] = svelteCheck;
-  const workspaceNames = new Set(inventory.map(({ pkg }) => pkg.name));
-  for (const { location, pkg } of inventory) {
+  const workspaceNames = new Set(inventory.map((pkg) => pkg.name));
+  packArchives(inventory, join(consumer, 'packs'));
+  for (const pkg of inventory) {
     // Qualify each framework on the versions its package itself develops against.
     for (const peer of Object.keys(pkg.peerDependencies ?? {})) {
       // The public umbrella's optional renderers are installed from these same archives.
@@ -64,8 +66,7 @@ try {
       const types = `@types/${peer}`;
       if (pkg.devDependencies?.[types]) dependencies[types] = pkg.devDependencies[types];
     }
-    runPnpm(['pack', '--pack-destination', join(consumer, 'packs')], location);
-    const archive = `${pkg.name.replace('@', '').replace('/', '-')}-${pkg.version}.tgz`;
+    const archive = archiveName(pkg);
     dependencies[pkg.name] = overrides[pkg.name] = `file:./packs/${archive}`;
     archives.push({
       name: pkg.name,

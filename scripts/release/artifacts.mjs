@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { runPnpm } from '../packages/consumer.mjs';
 import { repositoryRoot } from '../packages/workspace.mjs';
 
 export function releaseOptions(extra = {}) {
@@ -14,6 +15,30 @@ export function releaseOptions(extra = {}) {
 
 export function archiveName(manifest) {
   return `${manifest.name.replace('@', '').replace('/', '-')}-${manifest.version}.tgz`;
+}
+
+export function packArchives(manifests, directory) {
+  assert(manifests.length, 'No SDK packages selected');
+  const output = runPnpm(
+    [
+      '--recursive',
+      '--workspace-concurrency=1',
+      ...manifests.flatMap(({ name }) => ['--filter', name]),
+      '--fail-if-no-match',
+      'pack',
+      '--pack-destination',
+      directory,
+      '--json',
+    ],
+    repositoryRoot,
+  );
+  // pnpm returns one object for a single match. A stale file cannot stand in for a missed pack.
+  const packed = [JSON.parse(output)].flat();
+  assert.deepEqual(
+    packed.map(({ filename }) => resolve(filename)).sort(),
+    manifests.map((manifest) => join(directory, archiveName(manifest))).sort(),
+    'Expected one fresh archive for every selected package',
+  );
 }
 
 export async function integrity(path) {
