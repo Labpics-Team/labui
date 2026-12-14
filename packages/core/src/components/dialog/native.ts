@@ -326,7 +326,11 @@ export function mountNativeDialog(
   dialog.addEventListener(
     'beforetoggle',
     (event) => {
-      if ((event as ToggleEvent).newState !== 'closed' || closingEvents) return;
+      if ((event as ToggleEvent).newState !== 'closed') return;
+      // Autofocus can close the dialog before showModal()/show() returns. It
+      // still owns one native close, unlike a cancelled opening.
+      boundary.order ||= ++scope.nextOrder;
+      if (closingEvents) return;
       const active = activeElement();
       externalFocus =
         active instanceof HTMLElement && composedAncestors(active).includes(dialog) ? active : null;
@@ -357,13 +361,13 @@ export function mountNativeDialog(
     const wasPresent = dialog.open || !!unlock;
     const active = activeElement();
     const restoreFocus = shouldRestoreFocus(active);
-    boundary.order = 0;
     closeDescendants(notifyDescendants);
     if (dialog.open) {
       if (dialog.matches(':popover-open')) dialog.hidePopover();
       closingEvents++;
       dialog.close();
     }
+    boundary.order = 0;
     unlock?.();
     unlock = undefined;
     if (!restore || !wasPresent) return;
