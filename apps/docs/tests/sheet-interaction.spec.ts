@@ -29,3 +29,60 @@ test('Closing a non-modal Sheet leaves typing in the field the user clicked', as
   await expect(outsideInput).toHaveValue('q');
   await expect(outsideInput).toBeFocused();
 });
+
+test('A Sheet releases the page at the end of its exit unless it reopens', async ({ page }) => {
+  const exit = 320;
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(60_000);
+  await page.goto('/_fixtures/sheet.html');
+  const sheet = page.locator('lab-sheet');
+  await sheet.evaluate((host, duration) => {
+    host.style.setProperty('--lab-motion-entrance-duration', '0ms');
+    host.style.setProperty('--lab-motion-exit-duration', `${duration / 1000}s`);
+    host.style.setProperty('--lab-motion-exit-easing', 'linear');
+  }, exit);
+  const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
+  const dialog = page.getByRole('dialog');
+  const handle = dialog.getByRole('button', { name: 'Изменить высоту панели' });
+  const top = () => handle.evaluate((el) => el.getBoundingClientRect().top);
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await page.clock.runFor(32);
+  const opened = await top();
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(exit / 2);
+  const progress = ((await top()) - opened) / ((await page.evaluate(() => innerHeight)) - opened);
+  expect(progress, 'The linear exit should be halfway down').toBeGreaterThan(1 / 3);
+  expect(progress, 'The linear exit should be halfway down').toBeLessThan(2 / 3);
+  await expect(dialog).toBeVisible();
+
+  await sheet.evaluate((host: LabSheet) => {
+    host.open = true;
+  });
+  await page.clock.runFor(exit);
+  await expect(dialog).toBeVisible();
+  const field = page.getByRole('textbox', { name: 'Название пространства' });
+  await field.fill('Черновик');
+  await expect(field).toBeFocused();
+  await sheet.evaluate((host) => host.style.setProperty('--lab-motion-exit-easing', 'initial'));
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(exit / 2);
+  const departure = ((await top()) - opened) / ((await page.evaluate(() => innerHeight)) - opened);
+  expect(departure, 'The default exit accelerates even without CSS').toBeLessThan(0.5);
+  // Rotation during dismissal should not restart the exit.
+  const resized = await page.evaluateHandle(() => ({
+    done: new Promise<void>((resolve) =>
+      addEventListener('resize', () => resolve(), { once: true }),
+    ),
+  }));
+  await page.setViewportSize({ width: 720, height: 900 });
+  await resized.evaluate(({ done }) => done);
+  // Let the last animation frame commit and release focus.
+  await page.clock.runFor(exit / 2 + 32);
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  const outside = page.getByRole('textbox', { name: 'Внешний ввод' });
+  await outside.click();
+  await page.keyboard.press('x');
+  await expect(outside).toHaveValue('x');
+});

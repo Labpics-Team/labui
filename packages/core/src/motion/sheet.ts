@@ -7,6 +7,7 @@ import {
   closestSheetPosition,
   sheetPositions,
 } from '../components/sheet/positions.js';
+import { motionDuration, motionEase } from './timing.js';
 
 export interface SheetMotion {
   readonly active: boolean;
@@ -55,6 +56,7 @@ export function mountSheetMotion(
   let suppressClick = false;
   let lastGoal = geometry.viewport;
   let lastScale = -1;
+  let exitEnd: number | undefined;
   let visibleHeight: number | undefined;
   let resizeFrame: number | undefined;
   let role: keyof typeof motionSemanticRuntime = 'entrance';
@@ -70,33 +72,41 @@ export function mountSheetMotion(
     return Number.parseFloat(view.getComputedStyle(frame).getPropertyValue('--_sheet-top'));
   }
 
-  function durationScale(): number {
-    const raw = view
-      .getComputedStyle(frame)
-      .getPropertyValue(`--lab-motion-${role}-duration`)
-      .trim();
-    if (!raw) return 1;
-    const milliseconds = Number.parseFloat(raw) * (raw.endsWith('ms') ? 1 : 1000);
-    if (!Number.isFinite(milliseconds) || milliseconds < 0) {
-      throw new TypeError(`LabSheet: неверная длительность ${raw}`);
-    }
-    return milliseconds / motionSemanticRuntime[role].durationMs;
+  function durationScale(duration = motionDuration(view.getComputedStyle(frame), role)): number {
+    return duration / motionSemanticRuntime[role].durationMs;
   }
 
   function move(goal: number, snap = false): void {
     if (disposed) return;
     const currentGeneration = ++generation;
     try {
-      const scale = durationScale();
+      const style = view.getComputedStyle(frame);
+      let duration = motionDuration(style, role);
+      const scale = durationScale(duration);
+      // A resizing viewport changes the destination, not when the page becomes usable again.
+      if (role === 'exit') {
+        const now = view.performance.now();
+        exitEnd = Math.min(exitEnd ?? Number.POSITIVE_INFINITY, now + duration);
+        duration = Math.max(0, exitEnd - now);
+      } else exitEnd = undefined;
       const spring = motionSpringRuntime.smooth;
+      // The dialog holds the page until exit finishes. A spring's response is not its end time.
+      const timing =
+        role === 'exit'
+          ? { duration, ease: motionEase(style, role) }
+          : {
+              spring:
+                scale > 0 ? { response: spring.response * scale, bounce: spring.bounce } : spring,
+            };
+
       lastGoal = goal;
       lastScale = scale;
       const playback = motion.animate(
         frame,
         { '--_sheet-top': `${goal}px` },
         {
-          spring: scale > 0 ? { response: spring.response * scale, bounce: spring.bounce } : spring,
-          reducedMotion: snap || reduced.matches || scale === 0 ? 'always' : 'user',
+          ...timing,
+          reducedMotion: snap || reduced.matches || duration === 0 ? 'always' : 'user',
         },
       );
       void playback.finished.then(
@@ -266,7 +276,7 @@ export function mountSheetMotion(
       const retargeted = nextPosition !== position;
       if (pointer !== undefined && (!nextOpen || resized || retargeted)) cancelGesture();
       if (nextOpen !== open) role = nextOpen ? 'entrance' : 'exit';
-      else if (resized || retargeted) role = 'transition';
+      else if (nextOpen && (resized || retargeted)) role = 'transition';
       geometry = nextGeometry;
       open = nextOpen;
       position = nextPosition;
