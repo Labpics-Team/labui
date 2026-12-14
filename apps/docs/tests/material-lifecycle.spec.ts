@@ -504,7 +504,10 @@ test('authored veil profiles retain the two Strong passes and one Overlay Ghost 
 test('fluid edge bands match the pixel renderer while retaining their nodes across sizes', async ({
   page,
 }) => {
-  const comparisons = await page.evaluate(async () => {
+  // Paint only the cross-axis. The full 68–804px length is still measured, including offscreen bands.
+  const crossAxis = 180;
+  await page.setViewportSize({ width: crossAxis, height: crossAxis });
+  const comparisons = await page.evaluate(async (crossAxis) => {
     const tick = () =>
       new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     const results: {
@@ -523,7 +526,7 @@ test('fluid edge bands match the pixel renderer while retaining their nodes acro
       for (const el of [fluid, pixel]) {
         el.dataset.veil = edge;
         el.dataset.veilProfile = 'overlay-ghost';
-        el.style.cssText = `position:fixed;left:0;top:0;${horizontal ? 'height' : 'width'}:180px`;
+        el.style.cssText = `position:fixed;left:0;top:0;${horizontal ? 'height' : 'width'}:${crossAxis}px`;
         document.body.append(el);
       }
       const dimension = horizontal ? 'width' : 'height';
@@ -574,7 +577,7 @@ test('fluid edge bands match the pixel renderer while retaining their nodes acro
       pixel.remove();
     }
     return results;
-  });
+  }, crossAxis);
   for (const result of comparisons) {
     expect(result.count).toBe(5);
     expect(result.fluidCount).toBe(5);
@@ -584,7 +587,7 @@ test('fluid edge bands match the pixel renderer while retaining their nodes acro
   }
 });
 
-test('declared motion scalars do not read material profiles or rebuild a fluid veil', async ({
+test('blur follows each movement without rebuilding the veil or rereading its profile', async ({
   page,
 }) => {
   const result = await page.evaluate(async () => {
@@ -604,6 +607,9 @@ test('declared motion scalars do not read material profiles or rebuild a fluid v
     const veil = scope.querySelector('[data-veil]') as HTMLElement;
     const surface = scope.querySelector('.lab-material') as HTMLElement;
     const nodes = Array.from(veil.children);
+    const bands = Array.from(veil.querySelectorAll('.lab-veil__strip'));
+    if (!bands.length) throw new Error('The moving veil has no blur bands');
+    const edges: number[] = [];
     window.getComputedStyle = (...args) => {
       if (args[0] === veil || args[0] === surface) reads++;
       return original(...args);
@@ -616,6 +622,7 @@ test('declared motion scalars do not read material profiles or rebuild a fluid v
       for (let i = 0; i < 20; i++) {
         scope.style.setProperty('--position', `${68 + i * 8}px`);
         await tick();
+        edges.push(Math.max(...bands.map((band) => band.getBoundingClientRect().top)));
       }
       const movement = {
         reads,
@@ -624,7 +631,7 @@ test('declared motion scalars do not read material profiles or rebuild a fluid v
       };
       scope.style.setProperty('--lab-bg-material-base-01', 'rgb(70 80 90 / .5)');
       await tick();
-      return { movement, roleRefresh: reads > movement.reads };
+      return { movement, edges, roleRefresh: reads > movement.reads };
     } finally {
       window.getComputedStyle = original;
       observer.disconnect();
@@ -633,6 +640,10 @@ test('declared motion scalars do not read material profiles or rebuild a fluid v
     }
   });
   expect(result.movement).toEqual({ reads: 0, writes: 0, sameNodes: true });
+  for (const [step, edge] of result.edges.entries()) {
+    const previous = result.edges[step - 1];
+    if (previous !== undefined) expect(edge, `Blur edge at step ${step}`).toBeGreaterThan(previous);
+  }
   expect(result.roleRefresh).toBe(true);
 });
 
