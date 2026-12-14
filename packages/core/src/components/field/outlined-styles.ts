@@ -113,8 +113,11 @@ export const outlinedFieldCss = String.raw`
   padding-inline-end: var(--lab-space-input-label-x);
 }
 :is([data-lab-input], [data-lab-textarea]) .lab-field-control::placeholder {
-  color: var(--lab-label-tertiary);
+  color: var(--lab-label-secondary);
   opacity: 1;
+}
+[data-lab-input] .lab-field-control:disabled::placeholder {
+  color: var(--lab-label-tertiary);
 }
 :is([data-lab-input], [data-lab-textarea]) .lab-input-outline {
   position: absolute;
@@ -270,7 +273,6 @@ export const outlinedFieldCss = String.raw`
   --_input-border: var(--lab-border-danger);
   --_input-label: var(--lab-label-primary);
 }
-[data-lab-textarea][data-type="danger"] .lab-field-helper { color: var(--lab-label-danger-secondary); }
 [data-lab-textarea][data-disabled],
 [data-lab-textarea]:has(.lab-field-control:disabled) {
   opacity: 1;

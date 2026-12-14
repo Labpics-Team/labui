@@ -23,8 +23,8 @@ export async function assertAxeAA(page: Page): Promise<void> {
 }
 
 // Compare normal text with its CSS base colors. Gradients are not part of this measurement.
-export async function assertLabelContrast(label: Locator): Promise<void> {
-  const { color, backgrounds } = await label.evaluate((element) => {
+export async function assertLabelContrast(label: Locator, pseudo?: '::placeholder'): Promise<void> {
+  const { color, opacity, backgrounds } = await label.evaluate((element, pseudo) => {
     const backgrounds: string[] = [];
     let node: Element | null = element;
     while (node) {
@@ -32,8 +32,9 @@ export async function assertLabelContrast(label: Locator): Promise<void> {
       const root = node.getRootNode();
       node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
     }
-    return { color: getComputedStyle(element).color, backgrounds };
-  });
+    const style = getComputedStyle(element, pseudo);
+    return { color: style.color, opacity: Number(style.opacity), backgrounds };
+  }, pseudo);
 
   async function parse(raw: string): Promise<Srgb> {
     const value = await normalizeCssColor(label.page(), raw);
@@ -44,10 +45,10 @@ export async function assertLabelContrast(label: Locator): Promise<void> {
   const [ink, layers] = await Promise.all([parse(color), Promise.all(backgrounds.map(parse))]);
   let surface: Srgb = { r: 255, g: 255, b: 255, a: 1 };
   for (const layer of layers.reverse()) surface = compositeOver(layer, surface);
-  const ratio = contrastRatio(compositeOver(ink, surface), surface);
+  const ratio = contrastRatio(compositeOver({ ...ink, a: ink.a * opacity }, surface), surface);
   const background = [surface.r, surface.g, surface.b].map(Math.round).join(' ');
   expect(
     ratio,
-    `Base color contrast ${ratio.toFixed(2)}:1, expected at least 4.5:1. ${color} on rgb(${background}).`,
+    `Base color contrast${pseudo ? ` of ${pseudo}` : ''} ${ratio.toFixed(2)}:1, expected at least 4.5:1. ${color} on rgb(${background}).`,
   ).toBeGreaterThanOrEqual(4.5);
 }

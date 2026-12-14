@@ -293,10 +293,6 @@ export class LabNumberInput extends LabFormElement {
         outline: none;
         appearance: none;
       }
-      .input::placeholder {
-        color: ${litVar('--lab-label-tertiary')};
-        opacity: 1;
-      }
       /* The native spinner arrows are replaced by the machine-driven triggers. */
       .input::-webkit-outer-spin-button,
       .input::-webkit-inner-spin-button {

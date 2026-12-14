@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { assertLabelContrast } from './support/axe';
 import { expectPositionedCombobox } from './support/combobox';
 
 /**
@@ -157,47 +158,47 @@ test('open: focusing the input opens the listbox on both renderers', async ({ pa
   await expect(reactOpenContent(page)).toHaveAttribute('role', 'listbox');
 });
 
-/**
- * Filter — typing NARROWS the rendered options. The full list has 6 fruits; typing "ap"
- * leaves only "Apple" + "Apricot" (label substring, case-insensitive), so exactly 2 option
- * rows remain on BOTH renderers. Falsifiable two ways: the surviving values are exactly
- * {apple, apricot}, and a non-matching query ("zzz") leaves zero options (the empty state).
- */
-test('filter: typing narrows the options to the matching subset on both renderers', async ({
+test('Filtering shows only matches and keeps the empty search readable', async ({
+  browserName,
   page,
 }) => {
-  const litValues = () =>
-    litHost(page, 'lit-combobox').evaluate((h) =>
-      Array.from((h as HTMLElement).shadowRoot?.querySelectorAll('.item[data-value]') ?? []).map(
-        (el) => el.getAttribute('data-value'),
-      ),
-    );
+  async function checkThemes(text: Locator, pseudo?: '::placeholder') {
+    for (const theme of ['dark', 'light']) {
+      await test.step(`${pseudo ?? 'No results'} in ${theme}`, async () => {
+        await page.getByTestId('theme-select').selectOption(theme);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await expect(text).toBeVisible();
+        await assertLabelContrast(text, pseudo);
+      });
+    }
+  }
 
-  await litInput(page, 'lit-combobox').click();
-  await litOpen(page, 'lit-combobox');
-  await litInput(page, 'lit-combobox').fill('ap');
-  await expect.poll(litValues).toEqual(['apple', 'apricot']);
+  for (const [renderer, input, list] of [
+    ['Lit', litInput(page, 'lit-combobox'), litContent(page, 'lit-combobox')],
+    ['React', reactInput(page, 'react-combobox'), reactOpenContent(page)],
+  ] as const) {
+    await test.step(renderer, async () => {
+      await expect(input).toHaveAccessibleName('Fruit');
+      await expect(input).toHaveAttribute('placeholder', /\S/);
+      await expect(input).toHaveValue('');
+      // WebKit returns the typed text color even when ::placeholder has different ink.
+      if (browserName === 'chromium') await checkThemes(input, '::placeholder');
 
-  // A non-matching query collapses to the empty state (no option rows).
-  await litInput(page, 'lit-combobox').fill('zzz');
-  await expect.poll(litValues).toEqual([]);
-  await expect(litContent(page, 'lit-combobox').locator('.empty')).toBeVisible();
+      await input.click();
+      await expectPositionedCombobox(list);
+      await input.fill('ap');
+      const options = list.getByRole('option');
+      await expect
+        .poll(() => options.evaluateAll((rows) => rows.map((r) => r.getAttribute('data-value'))))
+        .toEqual(['apple', 'apricot']);
 
-  // React parity.
-  const reactValues = () =>
-    page.evaluate(() =>
-      Array.from(
-        document
-          .querySelector('.lab-combobox-content[data-state="open"]')
-          ?.querySelectorAll('.lab-combobox-item[data-value]') ?? [],
-      ).map((el) => el.getAttribute('data-value')),
-    );
-  await reactInput(page, 'react-combobox').click();
-  await reactOpen(page, 'react-combobox');
-  await reactInput(page, 'react-combobox').fill('ap');
-  await expect.poll(reactValues).toEqual(['apple', 'apricot']);
-  await reactInput(page, 'react-combobox').fill('zzz');
-  await expect.poll(reactValues).toEqual([]);
+      await input.fill('zzz');
+      await expect(options).toHaveCount(0);
+      await checkThemes(list.getByText('No results'));
+      await input.press('Escape');
+      await expect(input).toHaveAttribute('aria-expanded', 'false');
+    });
+  }
 });
 
 /**

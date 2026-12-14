@@ -562,7 +562,7 @@ export class LabCombobox extends LabFormElement {
       /* Empty state — shown when the query matches no option. */
       .empty {
         padding: ${litVar('--lab-space-xs', '0.25rem')} ${litVar('--lab-space-sm', '0.5rem')};
-        color: ${litVar('--lab-label-tertiary')};
+        color: ${litVar('--lab-label-secondary')};
         font-size: var(--_field-font);
         letter-spacing: var(--_field-tracking);
       }

@@ -247,7 +247,7 @@
   appearance: none;
 }
 [data-lab-tags-input] .lab-tags-input-input::placeholder {
-  color: var(--lab-label-tertiary);
+  color: var(--lab-label-secondary);
   opacity: 1;
 }
 
@@ -255,6 +255,11 @@
   font-size: var(--_lab-field-help-font);
   letter-spacing: var(--_lab-field-help-tracking);
   line-height: var(--_lab-field-line);
+  color: var(--lab-label-secondary);
+}
+
+[data-lab-tags-input] .lab-tags-input-input:disabled::placeholder,
+[data-lab-tags-input][data-disabled] .lab-field-helper {
   color: var(--lab-label-tertiary);
 }
 
