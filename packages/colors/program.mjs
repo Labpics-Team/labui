@@ -53,13 +53,18 @@ export function createThemeProgram(theme = 'light', contrast = 'normal') {
     update(backgrounds = [background]) {
       if (disposed) throw new ThemeUpdateError('disposed', 'Theme program has been disposed');
       const surfaces = observedBytes(backgrounds);
-      const snapshot = runtime.updateObserved(
-        ++revision,
-        Uint32Array.from(backgrounds, (_, index) => index + 1),
-        surfaces,
-        1,
-      );
+      const ids = Uint32Array.from(backgrounds, (_, index) => index + 1);
+      const resolve = (priority) =>
+        runtime.updateObserved(++revision, ids, surfaces, 1, undefined, priority);
+      let snapshot = resolve('first-frame');
+      if (snapshot.state === 'incomplete') {
+        snapshot.free();
+        snapshot = resolve('quality');
+      }
       try {
+        if (snapshot.state === 'incomplete') {
+          throw new ThemeUpdateError('search_limit', 'No palette found within the search budget');
+        }
         if (snapshot.state !== 'ready') {
           throw new ThemeUpdateError(
             'contrast_unsatisfied',

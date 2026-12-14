@@ -1,8 +1,10 @@
 import {
-  ProgramWireBuilderV2,
+  ProgramWireBuilderV3,
   SURROUND_AVERAGE_V1,
   WCAG22_SC143_TEXT_DEFAULT_V1,
-} from '@labpics/colors/program-wire/abi-v2.js';
+  WCAG22_SC146_TEXT_DEFAULT_V1,
+} from '@labpics/colors/program-wire/abi-v3.js';
+import components from '@labpics/ui-tokens/components.json' with { type: 'json' };
 import { themeProfile } from './profile.mjs';
 
 /** The public package compiles immutable graphs; each scope has its own session. */
@@ -11,7 +13,7 @@ function graphFor(theme, contrast) {
   const key = `${theme}/${contrast}`;
   if (graphs.has(key)) return graphs.get(key);
   const profile = themeProfile(theme, contrast);
-  const builder = new ProgramWireBuilderV2();
+  const builder = new ProgramWireBuilderV3();
   let id = 1;
   const input = id++;
   const background = id++;
@@ -20,6 +22,7 @@ function graphFor(theme, contrast) {
   const paints = new Map();
   const outputs = new Map();
   let primary;
+  let primaryOccurrence;
   const colorPaint = (color) => {
     const key = color.join(',');
     if (paints.has(key)) return paints.get(key);
@@ -44,44 +47,81 @@ function graphFor(theme, contrast) {
     paints.set(key, paint);
     return paint;
   };
+  const adaptive = [];
+  const output = (name, paint) => {
+    const slot = id++;
+    builder.output(slot, paint);
+    outputs.set(slot, name);
+  };
   if (contrast === 'more') {
     const target = id++;
-    const preferred = id++;
-    const alternate = id++;
     primary = id++;
+    primaryOccurrence = id++;
     const rgb = profile.resolve('label-primary').slice(0, 3);
     const opposite = themeProfile(theme === 'light' ? 'dark' : 'light').resolve('label-primary');
     builder
-      .finiteTarget(target, [
-        { id: preferred, rgb, opacity: 1 },
-        { id: alternate, rgb: opposite.slice(0, 3), opacity: 1 },
-      ])
-      .solidPaint(primary, target)
-      .selectionRelease(1n, [
-        [{ id: id++, choices: [{ target, candidate: preferred }] }],
-        [{ id: id++, choices: [{ target, candidate: alternate }] }],
-      ]);
+      .colorTarget(target, rgb, {
+        domain: { palette: [rgb, opposite.slice(0, 3)] },
+        referenceAppearance: primaryOccurrence,
+      })
+      .solidPaint(primary, target);
+    adaptive.push(target);
+  }
+  const surfaces = new Map();
+  function surface(paint, on) {
+    const key = `${paint}/${on}`;
+    if (!surfaces.has(key)) {
+      const occurrence = id++;
+      const field = id++;
+      builder.pointOccurrence(occurrence, paint, on).occurrenceSurface(field, occurrence);
+      surfaces.set(key, field);
+    }
+    return surfaces.get(key);
   }
   for (const [name, value] of Object.entries(profile.roles)) {
     if (!Array.isArray(value)) continue;
     const paint = name === 'label-primary' && primary !== undefined ? primary : colorPaint(value);
-    const occurrence = id++;
+    const occurrence = name === 'label-primary' ? (primaryOccurrence ?? id++) : id++;
     const root = id++;
-    const constraint = id++;
-    const slot = id++;
     builder
       .sourceOverOccurrence(occurrence, paint, background, 64, 0.2, SURROUND_AVERAGE_V1)
       .presentationRoot(root, occurrence)
       .presentationTarget(root, occurrence)
       .wcag22VisibleUnary(
         contrast === 'more' && name === 'label-primary',
-        constraint,
+        id++,
         occurrence,
         WCAG22_SC143_TEXT_DEFAULT_V1,
-      )
-      .output(slot, paint);
-    outputs.set(slot, name);
+      );
+    output(name, paint);
   }
+  const chat = components.chatBubble;
+  const bubbles = [chat.roles.incoming, chat.roles.outgoing].map((name) =>
+    surface(colorPaint(profile.resolve(name)), background),
+  );
+  const criterion =
+    contrast === 'more' ? WCAG22_SC146_TEXT_DEFAULT_V1 : WCAG22_SC143_TEXT_DEFAULT_V1;
+  for (const { role, labelRole } of Object.values(chat.colors)) {
+    const rgb = profile.resolve(role).slice(0, 3);
+    const target = id++;
+    const paint = id++;
+    const referenceAppearance = id++;
+    builder.colorTarget(target, rgb, { referenceAppearance }).solidPaint(paint, target);
+    adaptive.push(target);
+    const tint = colorPaint([...rgb, chat.additional.tintOpacity]);
+    const grounds = new Set(bubbles.flatMap((bubble) => [bubble, surface(tint, bubble)]));
+    for (const on of grounds) {
+      const occurrence = on === bubbles[0] ? referenceAppearance : id++;
+      const root = id++;
+      builder
+        .pointOccurrence(occurrence, paint, on)
+        .presentationRoot(root, occurrence)
+        .presentationTarget(root, occurrence)
+        .wcag22VisibleUnary(true, id++, occurrence, criterion);
+    }
+    output(labelRole, paint);
+  }
+  builder.composeReference(adaptive, [[input, profile.background]]);
   const graph = {
     bytes: builder.finish(),
     outputs: Object.freeze(Array.from(outputs, ([slot, name]) => Object.freeze({ slot, name }))),

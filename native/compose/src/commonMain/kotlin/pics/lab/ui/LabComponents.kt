@@ -2213,10 +2213,6 @@ internal object LabComponents {
     const val ChatBubbleAdditionalThumbnailSize = 44f
     const val ChatBubbleAdditionalThumbnailRadius = 2f
     const val ChatBubbleAdditionalTintOpacity = 0.12f
-    const val ChatBubbleAdditionalLabelPrimaryMixNormalLight = 0.45f
-    const val ChatBubbleAdditionalLabelPrimaryMixNormalDark = 0.3f
-    const val ChatBubbleAdditionalLabelPrimaryMixMoreLight = 0.55f
-    const val ChatBubbleAdditionalLabelPrimaryMixMoreDark = 0.5f
     const val ChatBubbleAdditionalReplyGap = 8f
     const val ChatBubbleStatusGap = 0f
     const val ChatBubbleStatusTimeMinWidth = 48f

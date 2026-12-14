@@ -21,23 +21,9 @@ export function authoredChartRoles(theme, contrast, source) {
   return authoredPaletteRoles(components.charts.colors, theme, contrast, source);
 }
 
-/** Keep the author's accent/tint separate from small readable text.
- * One shared source-over recipe preserves each hue on both bubble surfaces;
- * the public Colors evaluator verifies the resulting sRGB8 text contrast.
- */
 export function authoredChatRoles(theme, contrast, source, resolve) {
   const profile = components.chatBubble;
   const roles = authoredPaletteRoles(profile.colors, theme, contrast, source);
-  const opacity = profile.additional.labelPrimaryMix[contrast][theme];
-  const primary = resolve('label-primary');
-  for (const { role, labelRole } of Object.values(profile.colors)) {
-    roles[labelRole] = [
-      ...roles[role]
-        .slice(0, 3)
-        .map((value, index) => Math.round(primary[index] * opacity + value * (1 - opacity))),
-      1,
-    ];
-  }
   // Bound the brightest possible sRGB media behind the status. Both renderers
   // consume this RGBA role; no component selects its own contrast or opacity.
   roles[profile.status.roles.overlayFill] = [

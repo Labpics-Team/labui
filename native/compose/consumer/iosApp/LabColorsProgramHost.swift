@@ -27,8 +27,11 @@ final class LabColorsProgramHost: NSObject, ColorProgramHost {
                         guard !self.closed else { throw Self.failure("Colors host is closed") }
                         if let entry = self.entries[key] { return entry.colors }
                         let program = try compileProgramWire(bytes: Self.data(prepared.bytes), streamId: 1)
-                        let snapshot = try program.updateObserved(revision: 1, scenarioIds: [1],
-                            surfaces: Self.data(prepared.background), surfaceCount: 1)
+                        let snapshot = try program.updateObservedWithPriority(revision: 1, scenarioIds: [1],
+                            surfaces: Self.data(prepared.background), surfaceCount: 1, opacities: [:], priority: .firstFrame)
+                        guard snapshot.state() == "ready" else {
+                            throw Self.failure("Initial Colors output is \(snapshot.state())")
+                        }
                         guard snapshot.outputCount() <= UInt64(Int32.max / 3) else {
                             throw Self.failure("Colors output exceeds the supported array size")
                         }

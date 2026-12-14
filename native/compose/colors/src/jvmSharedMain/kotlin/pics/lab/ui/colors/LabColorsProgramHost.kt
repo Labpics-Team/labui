@@ -2,6 +2,7 @@ package pics.lab.ui.colors
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import pics.lab.colors.ColorResolutionPriority
 import pics.lab.colors.ProgramRuntime
 import pics.lab.colors.compileProgramWire
 import pics.lab.ui.ColorProgramHost
@@ -31,7 +32,10 @@ public class LabColorsProgramHost : ColorProgramHost {
             entries[key]?.let { return@withContext it.colors }
             val program = compileProgramWire(prepared.bytes, 1u)
             try {
-                val output = program.updateObserved(1uL, listOf(1u), prepared.background, 1u).use { snapshot ->
+                val output = program.updateObservedWithPriority(
+                    1uL, listOf(1u), prepared.background, 1u, emptyMap(), ColorResolutionPriority.FIRST_FRAME,
+                ).use { snapshot ->
+                    require(snapshot.state() == "ready") { "Initial Colors output is ${snapshot.state()}" }
                     val count = snapshot.outputCount()
                     require(count <= Int.MAX_VALUE.toULong() / 3u) { "Colors output exceeds the supported array size" }
                     val slots = IntArray(count.toInt())

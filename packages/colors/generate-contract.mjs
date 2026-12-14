@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { initializeNodeColors } from './engine.mjs';
-import { themeProfile } from './profile.mjs';
+import { prepareThemeProgram } from './program-source.mjs';
 import { createThemeProgram } from './program.mjs';
 
 export const RETIRED_ROLES = new Set([
@@ -74,23 +74,25 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       )
       .flatMap(([, roles]) => roles),
   );
-  taxonomy.groups.AuthoredBadge = Object.keys(themeProfile().roles)
+  const prepared = prepareThemeProgram();
+  const roleNames = [...Object.keys(prepared.roles), ...prepared.outputs.map(({ name }) => name)];
+  taxonomy.groups.AuthoredBadge = roleNames
     .filter((role) => role.startsWith('badge-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
-  taxonomy.groups.AuthoredAvatar = Object.keys(themeProfile().roles)
+  taxonomy.groups.AuthoredAvatar = roleNames
     .filter((role) => role.startsWith('avatar-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
-  taxonomy.groups.AuthoredCharts = Object.keys(themeProfile().roles)
+  taxonomy.groups.AuthoredCharts = roleNames
     .filter((role) => role.startsWith('chart-series-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
-  taxonomy.groups.AuthoredChat = Object.keys(themeProfile().roles)
+  taxonomy.groups.AuthoredChat = roleNames
     .filter((role) => role.startsWith('chat-'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));
-  taxonomy.groups.ReadableText = Object.keys(themeProfile().roles)
+  taxonomy.groups.ReadableText = roleNames
     .filter((role) => role.endsWith('-readable'))
     .map((role) => `--lab-${role}`)
     .filter((role) => !existing.has(role));

@@ -29,6 +29,8 @@ describe('LabUI profile over the published Colors Program', () => {
           new Uint32Array([1]),
           new Uint8Array(source.background),
           1,
+          undefined,
+          'first-frame',
         );
         try {
           expect(snapshot.state).toBe('ready');

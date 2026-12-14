@@ -2493,16 +2493,6 @@
       "thumbnailSize": 44,
       "thumbnailRadius": 2,
       "tintOpacity": 0.12,
-      "labelPrimaryMix": {
-        "normal": {
-          "light": 0.45,
-          "dark": 0.3
-        },
-        "more": {
-          "light": 0.55,
-          "dark": 0.5
-        }
-      },
       "replyGap": 8
     },
     "status": {
