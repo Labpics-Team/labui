@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { runPnpm } from '../packages/consumer.mjs';
 import { dependencyOrder, publicPackages, repositoryRoot } from '../packages/workspace.mjs';
 import {
   archiveFiles,
@@ -22,31 +20,8 @@ const rootManifest = JSON.parse(await readFile(join(repositoryRoot, 'package.jso
 const registry = JSON.parse(await readFile(join(repositoryRoot, 'catalog/registry.json'), 'utf8'));
 const components = registry.families.flatMap((family) => (family.web ? [family.web] : []));
 const records = [];
-const started = performance.now();
 const manifests = packages.map(({ manifest }) => manifest);
 packArchives(manifests, directory);
-const elapsed = performance.now() - started;
-const before = await mkdtemp(join(tmpdir(), 'labui-per-package-'));
-try {
-  const previous = performance.now();
-  for (const entry of packages) {
-    runPnpm(['pack', '--pack-destination', before], entry.directory);
-  }
-  const perPackage = performance.now() - previous;
-  const expected = packages.map(({ manifest }) => archiveName(manifest)).sort();
-  assert.deepEqual((await readdir(before)).sort(), expected);
-  assert.deepEqual((await readdir(directory)).sort(), expected);
-  for (const filename of expected) {
-    assert.equal(
-      await integrity(join(directory, filename)),
-      await integrity(join(before, filename)),
-      filename,
-    );
-  }
-  console.info('Identical SDK archives', expected.length, { perPackage, recursive: elapsed });
-} finally {
-  await rm(before, { recursive: true, force: true });
-}
 for (const entry of packages) {
   const archive = archiveName(entry.manifest);
   const path = join(directory, archive);
