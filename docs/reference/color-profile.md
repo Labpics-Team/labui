@@ -1,7 +1,7 @@
 # Цветовой профиль LabUI
 
 `@labpics/ui-colors` задаёт цветовые опоры и отношения компонентов Lab UI.
-`prepareThemeProgram(theme, contrast)` из `@labpics/ui-colors/program-source`
+`prepareThemeProgram(theme, contrast, palette?)` из `@labpics/ui-colors/program-source`
 возвращает программу, соответствие выходных слотов ролям, ссылки между ролями,
 числовые значения и исходный фон. Каждый вызов возвращает отдельный буфер байтов.
 Web runtime компилирует программу в WASM, native-генератор сохраняет те же байты
@@ -56,7 +56,7 @@ await initializeColors();
 const element = document.getElementById('theme-sample');
 if (!element) throw new Error('Область темы не найдена');
 const scope = createThemeScope(element, { onError: (error) => console.error(error) });
-const result = scope.update({ theme: 'dark', contrast: 'normal' });
+const result = scope.update({ theme: 'dark', palette: { mint: [24, 170, 162] } });
 
 if (!result.ok) {
   // result.error описывает отказ; result.state — последнее применённое состояние.
@@ -69,7 +69,14 @@ scope.dispose();
 что WASM init Colors. При переносе WASM сборщиком передайте
 `{ module_or_path: wasmUrl }`; Vite-потребитель проверен с обычным `init()`.
 
-`update` принимает `theme`, `contrast` и `backgrounds?: readonly [r,g,b][]`.
+`palette` заменяет именованные опоры в этой области. В примере одна замена меняет аватары,
+серии диаграмм, бейджи и подписи сообщений цвета mint. Остальные опоры берутся
+из выбранной темы. При `scope.update({ contrast: 'more' })` замена сохраняется,
+а `scope.update({ palette: {} })` возвращает все опоры текущей темы.
+Каждая явно переданная карта заменяет предыдущую целиком. Неизвестное имя или
+недопустимый sRGB8 оставляет прежнюю тему на экране.
+
+`backgrounds?: readonly [r,g,b][]` задаёт подложки.
 Подложки — от 1 до 64 действительно известных непрозрачных sRGB8-сценариев.
 До первой явной передачи подложек используется фон текущего профиля.
 Переданные приложением подложки сохраняются между обновлениями, включая смену

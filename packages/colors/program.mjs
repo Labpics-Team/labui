@@ -46,18 +46,28 @@ function observedBytes(backgrounds) {
 const initialValues = new Map();
 
 /** CSS values come only from public outputRgb/outputOpacity, never diagnostics. */
-export function createThemeProgram(theme = 'light', contrast = 'normal') {
-  const { bytes, outputs: slots, roles, background } = prepareThemeProgram(theme, contrast);
+export function createThemeProgram(theme = 'light', contrast = 'normal', palette = undefined) {
+  const {
+    bytes,
+    outputs: slots,
+    roles,
+    background,
+  } = prepareThemeProgram(theme, contrast, palette);
+  const canonical = !palette || Object.keys(palette).length === 0;
   const outputs = new Map(slots.map(({ slot, name }) => [slot, name]));
   let runtime;
   let revision = 0n;
   let disposed = false;
   return {
+    background,
     update(backgrounds = [background]) {
       if (disposed) throw new ThemeUpdateError('disposed', 'Theme program has been disposed');
       const surfaces = observedBytes(backgrounds);
       const initial =
-        !runtime && surfaces.length === 3 && background.every((v, i) => v === surfaces[i]);
+        canonical &&
+        !runtime &&
+        surfaces.length === 3 &&
+        background.every((v, i) => v === surfaces[i]);
       if (initial && initialValues.has(background)) return initialValues.get(background);
       runtime ??= compileProgramWire(bytes, 1);
       const ids = Uint32Array.from(backgrounds, (_, index) => index + 1);

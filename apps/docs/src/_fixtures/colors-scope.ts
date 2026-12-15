@@ -4,6 +4,7 @@ import {
   createThemeScope,
   initializeColors,
 } from '@labpics/ui-colors/runtime';
+import '@labpics/ui-core/badge';
 
 declare global {
   interface Window {
