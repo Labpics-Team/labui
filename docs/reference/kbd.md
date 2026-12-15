@@ -57,4 +57,3 @@ Vue, Svelte, Solid и Astro получают тот же список через
 
 - [Lab UI v2.1, исходная Figma](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1)
 - [MDN: вложенный kbd для сочетаний клавиш](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/kbd#representing_keystrokes_within_an_input)
-- [Происхождение шрифтов](../../packages/fonts/PROVENANCE.md)

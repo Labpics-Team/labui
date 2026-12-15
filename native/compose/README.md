@@ -4,60 +4,12 @@
 и Linux. UI не содержит WebView и не использует компоненты Material 3.
 Geist поставляется с пакетом; размеры используют dp, типографика — sp.
 
-## Текущее состояние
+- [Установить Compose SDK](DISTRIBUTION.md) — Maven, платформы и пример приложения.
+- [Найти компонент](../../docs/reference/catalog.md) — общий каталог Web и Compose.
+- [Публичные Compose API](../../catalog/native-api.generated.json) — справочник из исходников.
 
-Актуальные публичные Compose API выводятся из исходников в
-[`catalog/native-api.generated.json`](../../catalog/native-api.generated.json).
-Семейства, авторские варианты и область соответствия связывает
-[общий каталог](../../docs/reference/catalog.md); отдельный ручной список здесь не ведётся.
-Компоненты используют общие токены, геометрию и материалы, границу Colors Program
-и платформенные Foundation API. Input сохраняет подпись в разрыве рамки,
-Sheet поддерживает перетаскивание.
-Badge переносит 15 цветов, Fill/Tinted, общий disabled и два декоративных знака;
-геометрия и цветовые роли общие с вебом. [Контракт и проверки Badge](../../docs/reference/badge.md).
-Button имеет description/icon/iconEnd/iconOnly, authored hover/pressed/disabled
-и сегментный loader. Шум SCREEN, стек теней и progressive Ghost-overlay
-проецируются из общих material/shadow-профилей. Обе темы и Sheet осмотрены
-в настоящем Windows-окне.
-
-Desktop/Android используют `pics.lab:ui-colors`: общий Kotlin-host над
-платформенными Lab Colors artifacts. Реальный desktop solver проверен для
-всех четырёх тем, включая increased contrast. Swift-host использует тот же
-wire и output через самостоятельный SwiftPM-пакет. `SettingsScreen(host, store)`
-сохраняет theme state при переключении настроек и позволяет повторить ошибку.
-
-Установка и выпуск описаны в [DISTRIBUTION.md](DISTRIBUTION.md).
-
-Consumer хранит сохранённое пространство отдельно от черновика Sheet.
-Рабочая область — одна колонка до 640 dp: имя и описание пространства,
-связанные данные уведомлений и редактирование. Кнопка «Оформление» открывает
-отдельную панель темы, материала и доступности. Sheet принимает естественную
-высоту содержимого и прокручивается при нехватке места, включая открытую IME.
-Отмена, Escape и закрытие не записывают черновик. Черновик и открытая панель
-восстанавливаются при пересоздании Android Activity. Save закрывает панель и
-показывает Snackbar только после атомарной записи DataStore; ошибка сохраняет
-ввод. Настройки вида записываются отдельно от полей пространства той же
-транзакционной моделью и восстанавливаются после перезапуска.
-Android использует filesDir, iOS — Application Support в sandbox, desktop —
-AppData/Roaming, Application Support или XDG_CONFIG_HOME. Это хранение приложения,
-а не обязанность библиотеки компонентов. Snackbar исчезает автоматически с
-учётом системного времени чтения; ручное закрытие не требуется.
-
-**Публичный UI SDK ещё не выпущен.** Native Compose CI теперь сначала публикует
-штатные Maven-файлы, затем собирает и проверяет sample без source substitution
-на Windows/macOS/Linux, Android и iOS. Режим `installedSdk` запрещает composite builds;
-manual release дополнительно копирует consumer вне checkout производителя.
-Фактический результат подтверждает конкретный запуск, а не наличие workflow.
-Colors уже использует публичную закреплённую поставку. Для Icons полный sample
-пока создаёт отдельный локальный Maven из принятой официальной revision;
-сам UI SDK не зависит от Icons.
-
-Текущие внешние границы проверки — системные NVDA/VoiceOver/TalkBack,
-визуальное сравнение всех платформ и измерения на дополнительных устройствах.
-Авторские покрытия отражаются в общем каталоге; Kotlin compilation не означает
-полную визуальную или screen-reader проверку. Эта справка сохраняет требования
-[плана r1](https://github.com/Labpics-Team/agents-config/blob/main/plans/labui/r1.md)
-и отделяет их от уже выполненных исторических прогонов.
+Примеры ниже описывают Compose API. Образец приложения, включая хранение его
+настроек, находится в [consumer/](consumer/).
 
 ## Loader и Progress
 

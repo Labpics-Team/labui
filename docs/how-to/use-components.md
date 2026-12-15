@@ -1,43 +1,34 @@
 # Подключение компонентов
 
-Публичный вход — `@labpics/ui`. Веб-приложению нужен сборщик с поддержкой
-CSS imports; Node.js — от 22.19.0, TypeScript — от 5.8. Renderer-пакеты
-подключаются явно: React, Vue, Solid, Svelte и Astro не устанавливаются
-в приложение, которое использует только Web Components.
+## Установить Web SDK
 
-[Руководство по выпуску](release-npm.md) описывает текущий статус npm,
-подготовку архивов и проверку их установки вне workspace. Для разработки
-из исходников используйте [первый запуск](../tutorials/catalogue.md)
-и зависимости `workspace:*`.
+В [GitHub Releases](https://github.com/Labpics-Team/labui/releases) возьмите
+комплект из одного Web-выпуска: `ui`, `fonts`, `ui-core`, `ui-colors`,
+`ui-tokens`, `ui-materials` и `ui-shadow`. Сложите семь архивов в пустую
+папку `labui` внутри приложения и установите их вместе:
+
+```sh
+npm install ./labui/*.tgz
+```
+
+В PowerShell передайте файлы явно: `npm install (Get-ChildItem ./labui/*.tgz).FullName`.
+Для привязки фреймворка добавьте только её архив из того же выпуска. Инструкция
+в некоторых выпусках показывает установку одного Core без `@labpics/ui`;
+для примеров ниже нужен полный комплект. Его можно также
+[собрать из исходников](release-npm.md#проверить-реальные-архивы).
 
 ## Подключить стили
 
-Загрузите семантические цвета, геометрию, движение, тему, тени и материалы
-один раз на уровне приложения:
+В приложении с полным SDK и сборщиком, поддерживающим CSS imports,
+один раз подключите общие стили:
 
 ```typescript
-import '@labpics/ui-colors/contract.css';
-import '@labpics/ui-tokens/tokens.css';
-import '@labpics/ui-tokens/motion.css';
-import '@labpics/ui-core/theme.css';
-import '@labpics/ui-core/shadow.css';
-import '@labpics/ui-materials/material.css';
+import '@labpics/ui/styles.css';
 ```
 
-Цветовой CSS-контракт в этой версии workspace экспортирует пакет
-`@labpics/ui-colors`; вычислительный движок — отдельный пакет `@labpics/colors`.
-Используйте семантические `--lab-*` переменные из контракта для оформления
-окружения компонента.
-
-CSS материалов содержит исходные значения поверхностей до запуска JavaScript.
-Web Components включают локальные правила внутри Shadow DOM; глобальный импорт
-передаёт им значения темы и обслуживает элементы React вне Shadow DOM.
-
-При необходимости подключите [шрифты](../../packages/fonts/):
-
-```typescript
-import '@labpics/fonts/fonts.css';
-```
+Эта таблица подключает цвета, геометрию, движение, материалы и шрифты. Компоненты
+импортируются отдельно. Для разработки самой библиотеки откройте
+[локальный каталог](../tutorials/catalogue.md).
 
 ## Использовать Web Component
 
@@ -100,7 +91,6 @@ export function SaveAction() {
 на уровне страницы или layout:
 
 ```typescript
-import '@labpics/ui-materials/material.css';
 import '@labpics/ui-core/card.css';
 ```
 
@@ -134,18 +124,17 @@ React Button рисует нативный `<button>`, поэтому `htmlType=
 Выбор задаётся на корне приложения или отдельной области:
 
 ```typescript
-import { setMaterial, setTheme } from '@labpics/ui-core';
+import { setMaterial, setTheme } from '@labpics/ui';
 
 setTheme(document.documentElement, 'dark');
 setMaterial(document.documentElement, 'acrylic');
 ```
 
-Для поверхностей Materials подключите его CSS и смонтируйте runtime
+Для эффектов Glass, Acrylic и краевого размытия смонтируйте runtime
 один раз в браузере:
 
 ```typescript
-import '@labpics/ui-materials/material.css';
-import { mountMaterialRuntime } from '@labpics/ui-materials';
+import { mountMaterialRuntime } from '@labpics/ui/materials';
 
 const disposeMaterials = mountMaterialRuntime();
 
@@ -155,7 +144,8 @@ export function disposeApp() {
 ```
 
 Вызовите `disposeApp()` при удалении приложения или завершении его
-клиентской области.
+клиентской области. Для собственного ShadowRoot подключите `material.css`
+в этом корне и передайте его в `mountMaterialRuntime(root)`.
 
 Поверхности обозначаются классом `lab-material`. Runtime выбирает эффект
 по ближайшей области `data-material` и возможностям браузера.

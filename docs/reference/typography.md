@@ -20,6 +20,19 @@ Regular 16/24 трекинг −0.25 px, а у Medium 16/24 — 0.
 с общей ролью не установлена. Например, Card Caption 14/12 не заменяется
 на `caption-xs`, а Sheet Title сохраняет свой вес 600.
 
+## Обновление шрифтов
+
+Два исходных WOFF2 проверяются по [закреплённым ссылкам и хешам](../../packages/fonts/test/fonts.test.ts).
+Дополнение ⌘ и округлённые инициалы Avatar пересобираются штатными скриптами
+из корня репозитория в отдельном Python-окружении:
+
+```sh
+python -m pip install fonttools==4.68.0 brotli==1.2.1
+python packages/fonts/scripts/build-symbols.py --cache-dir /tmp/labui-font-sources
+python packages/fonts/scripts/build-avatar-font.py
+pnpm --filter @labpics/fonts test
+```
+
 ## Проекции и потребители
 
 Web получает `--lab-text-<role>-font-size`, `--lab-text-<role>-line-height`,

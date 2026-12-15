@@ -16,7 +16,6 @@
     "OFL.txt",
     "OFL-NotoSymbols.txt",
     "OFL-SunghyunSans.txt",
-    "PROVENANCE.md",
     "symbols.json"
   ],
   "sideEffects": ["./fonts.css"],
