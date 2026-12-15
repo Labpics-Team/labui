@@ -20,7 +20,7 @@ public class LabPreparedColorProgram(
         require(opacity.all { it.isFinite() && it in 0.0..1.0 }) { "Invalid native Colors opacity" }
         val indices = outputSlots.withIndex().associate { it.value to it.index }
         require(indices.size == outputSlots.size) { "Duplicate native Colors output slot" }
-        return LabColorOutput(roles.associate { role ->
+        val colors = roles.associate { role ->
             val index = requireNotNull(indices[role.slot]) { "Missing native Colors role: ${role.name}" }
             role.name to Color(
                 (rgb[index * 3].toInt() and 255) / 255f,
@@ -28,6 +28,8 @@ public class LabPreparedColorProgram(
                 (rgb[index * 3 + 2].toInt() and 255) / 255f,
                 opacity[index].toFloat(),
             )
-        })
+        }
+        require(colors.size == roles.size) { "Duplicate Lab UI color role" }
+        return LabColorOutput(colors)
     }
 }
