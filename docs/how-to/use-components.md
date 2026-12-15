@@ -4,8 +4,7 @@
 
 В [выпусках Web SDK](https://github.com/Labpics-Team/labui/releases?q=web-sdk)
 откройте **Assets** одного выпуска `web-sdk-*`. Версии пакетов внутри выпуска
-могут различаться. В пустую папку `labui` рядом
-с `package.json` приложения скачайте архивы `labpics-<имя>-<версия>.tgz`:
+могут различаться. Выберите семь архивов `labpics-<имя>-<версия>.tgz`:
 `ui`, `fonts`, `ui-core`, `ui-colors`, `ui-tokens`, `ui-materials` и `ui-shadow`.
 Комплект только для Core не включает `@labpics/ui` и шрифты.
 
@@ -20,15 +19,16 @@
 | Svelte | `ui-svelte` | `import { Button } from '@labpics/ui/svelte';` |
 | Astro | `ui-astro` | `import Button from '@labpics/ui/astro/Button.astro';` |
 
-В корне приложения установите архивы вместе:
+Скопируйте ссылки на выбранные архивы прямо из Assets, до перенаправления
+на временные адреса. В корне приложения передайте их через пробел одной
+команде `npm install`. Сохраните `package.json` и `package-lock.json`:
+на чистой машине `npm ci` скачает те же архивы сам.
 
-```sh
-npm install ./labui/*.tgz
-```
+Если архивы уже скачаны, положите только их в `labui` рядом с `package.json`.
+Выполните `npm install ./labui/*.tgz` (PowerShell:
+`npm install (Get-ChildItem ./labui/*.tgz).FullName`). В этом случае npm сохранит
+пути `file:labui/…`, и для установки без кэша потребуется и сама папка.
 
-В PowerShell: `npm install (Get-ChildItem ./labui/*.tgz).FullName`.
-npm записывает локальные пути `file:labui/…`. Сохраните папку вместе с проектом:
-на новой машине или в CI без кэша нужны те же файлы по тем же путям.
 Для Astro и других случаев [серверной отрисовки Web Components](../reference/framework-ssr.md)
 установите ещё `@lit-labs/ssr`.
 
