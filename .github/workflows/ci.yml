@@ -20,11 +20,45 @@ jobs:
     name: Dependency and source security
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      native: ${{ steps.native.outputs.scope }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'merge_group' && 6 || 2 }}
+
+      - name: Choose native checks for the combined application
+        id: native
+        shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BASE: ${{ github.event.merge_group.base_sha }}
+          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The default branch requires the merge queue. Test its combined tree once.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$DEFAULT_BRANCH" && "$GITHUB_BASE_REF" == "$DEFAULT_BRANCH" ]]; then
+            echo 'scope=queue' >> "$GITHUB_OUTPUT"
+            echo 'Native Compose runs in the merge queue if the combined changes affect it.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # PRs to other branches may have no queue. Compare the actual merge parents.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && -n "$PR_HEAD" && "$(git rev-parse HEAD^2)" == "$PR_HEAD" ]]; then
+            BASE=$(git rev-parse HEAD^1)
+            GROUP_HEAD=$GITHUB_SHA
+          fi
+          scope=required
+          if [[ "$BASE" =~ ^[a-f0-9]{40}$ && "$GROUP_HEAD" == "$GITHUB_SHA" && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] &&
+             git merge-base --is-ancestor "$BASE" HEAD &&
+             git diff --quiet --no-renames "$BASE" HEAD -- native/compose \
+               .github/workflows/{ci,native-compose}.yml .github/actions/prepare-native-{icons,sdk} \
+               ':(exclude)native/compose/README.md' ':(exclude)native/compose/DISTRIBUTION.md'; then
+            scope=unchanged
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
 
       - name: Scan dependencies, configuration and secrets
         run: |
@@ -151,12 +185,18 @@ jobs:
           E2E_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: bash .github/scripts/browser-check.sh
 
+  native:
+    needs: security
+    if: ${{ needs.security.outputs.native == 'required' }}
+    uses: ./.github/workflows/native-compose.yml
+
   ci:
     name: CI
     needs:
       - security
       - quality
       - e2e
+      - native
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -165,10 +205,14 @@ jobs:
       - name: Require all component checks to pass
         shell: bash
         env:
+          NATIVE_SCOPE: ${{ needs.security.outputs.native }}
+          NATIVE_RESULT: ${{ needs.native.result }}
           NEEDS_RESULTS: ${{ join(needs.*.result, ',') }}
         run: |
           set -euo pipefail
-          if [[ ! "$NEEDS_RESULTS" =~ ^success(,success)*$ ]]; then
-            printf 'Required verification did not succeed: %s\n' "$NEEDS_RESULTS" >&2
-            exit 1
-          fi
+          case "$GITHUB_EVENT_NAME:$NATIVE_SCOPE:$NATIVE_RESULT" in
+            *:required:success) [[ "$NEEDS_RESULTS" =~ ^success(,success)*$ ]] && exit 0 ;;
+            pull_request:queue:skipped|*:unchanged:skipped) [[ "$NEEDS_RESULTS" =~ ^(success,)*skipped(,success)*$ ]] && exit 0 ;;
+          esac
+          printf 'Checks: %s; Native Compose (%s): %s\n' "$NEEDS_RESULTS" "$NATIVE_SCOPE" "$NATIVE_RESULT" >&2
+          exit 1
