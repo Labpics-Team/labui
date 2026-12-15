@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { load } from 'js-yaml';
@@ -8,7 +10,7 @@ import { load } from 'js-yaml';
 const workflow = load(
   readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8'),
 );
-const workers = ['quality', 'e2e', 'security'];
+const workers = ['quality', 'e2e', 'security', 'native'];
 
 test('PR checks stay independent when an older attempt joins after the current one', () => {
   const event = (event_name, run_id, run_attempt, ref, number = 0) => ({
@@ -39,6 +41,11 @@ test('PR checks stay independent when an older attempt joins after the current o
     .filter((file) => /\.ya?ml$/.test(file))
     .map((file) => load(readFileSync(new URL(file, workflows), 'utf8')))
     .filter((scope) => scope.on && 'pull_request' in scope.on && scope.concurrency);
+  const path = new URL(`../../${workflow.jobs.native.uses}`, import.meta.url);
+  const called = load(readFileSync(path, 'utf8'));
+  assert('workflow_call' in called.on);
+  assert(!('pull_request' in called.on || 'merge_group' in called.on));
+  scopes.push({ ...called, on: workflow.on });
   const policies = scopes
     .flatMap((scope) => [scope, ...Object.values(scope.jobs)])
     .map((owner) => owner.concurrency)
@@ -63,6 +70,41 @@ test('PR checks stay independent when an older attempt joins after the current o
   }
 });
 
+test('A docs PR behind a native PR still exercises the combined application', (t) => {
+  const step = workflow.jobs.security.steps.find((item) => item.id === 'native');
+  const cwd = mkdtempSync(join(tmpdir(), 'labui-queue-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const gitEnv = { PATH: process.env.PATH, HOME: cwd, GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (...args) => execFileSync('git', args, { cwd, env: gitEnv, encoding: 'utf8' }).trim();
+  const commit = (path) => {
+    mkdirSync(dirname(join(cwd, path)), { recursive: true });
+    writeFileSync(join(cwd, path), path);
+    git('add', path);
+    git('-c', 'user.name=CI', '-c', 'user.email=ci@example.invalid', 'commit', '-qm', path);
+    return git('rev-parse', 'HEAD');
+  };
+  git('init', '-q');
+  const base = commit('README.md');
+  const first = commit('native/compose/Button.kt');
+  const head = commit('apps/docs/guide.md');
+  const scope = (baseSha) => {
+    const env = {
+      ...gitEnv,
+      GITHUB_EVENT_NAME: 'merge_group',
+      GITHUB_SHA: head,
+      GITHUB_OUTPUT: '.git/scope',
+      BASE: baseSha,
+    };
+    const output = join(cwd, env.GITHUB_OUTPUT);
+    writeFileSync(output, '');
+    execFileSync(step.shell, ['-e', '-c', step.run], { cwd, env });
+    return readFileSync(output, 'utf8').trim();
+  };
+  assert.equal(scope(base), 'scope=required');
+  assert.equal(scope(first), 'scope=unchanged');
+  assert.equal(scope(''), 'scope=required');
+});
+
 test('CI stops with the workflow and rejects incomplete prerequisite results', () => {
   const gate = workflow.jobs.ci;
   assert.equal(gate.name, 'CI');
@@ -71,14 +113,25 @@ test('CI stops with the workflow and rejects incomplete prerequisite results', (
   assert.deepEqual(new Set(gate.needs), new Set(workers));
   const step = gate.steps.find((item) => item.env?.NEEDS_RESULTS);
   assert.equal(step.env.NEEDS_RESULTS, "${{ join(needs.*.result, ',') }}");
-  for (const worker of workers) {
-    for (const status of ['success', 'cancelled', 'skipped', 'failure']) {
-      const results = gate.needs.map((name) => (name === worker ? status : 'success'));
-      const run = spawnSync(step.shell, ['-c', step.run], {
-        env: { ...process.env, NEEDS_RESULTS: results.join(',') },
-      });
-      assert.equal(run.error, undefined);
-      assert.equal(run.status === 0, status === 'success', `${worker}/${status}`);
+  for (const [scope, expected] of [
+    ['required', 'success'],
+    ['unchanged', 'skipped'],
+  ]) {
+    const wanted = (name) => (name === 'native' ? expected : 'success');
+    for (const worker of workers) {
+      for (const status of ['success', 'cancelled', 'skipped', 'failure']) {
+        const result = (name) => (name === worker ? status : wanted(name));
+        const run = spawnSync(step.shell, ['-c', step.run], {
+          env: {
+            ...process.env,
+            NATIVE_SCOPE: scope,
+            NATIVE_RESULT: result('native'),
+            NEEDS_RESULTS: gate.needs.map(result).join(','),
+          },
+        });
+        assert.equal(run.error, undefined);
+        assert.equal(run.status === 0, status === wanted(worker), `${scope}/${worker}/${status}`);
+      }
     }
   }
 });
