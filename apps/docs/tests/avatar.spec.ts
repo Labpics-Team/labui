@@ -414,7 +414,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
       );
     });
     for (const host of ['lab-avatar', '#react-ssr']) {
-      const texture = page.locator(host + ' .lab-avatar-texture');
+      const texture = page.locator(`${host} .lab-avatar-texture`);
       await expect(texture).toBeVisible();
       const url = await texture.evaluate((el) => getComputedStyle(el).backgroundImage);
       expect(url).toContain('blue-light-normal');

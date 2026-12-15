@@ -108,7 +108,7 @@ function main(): void {
   copyFileSync(join(src, 'avatar-material.css'), join(dist, 'avatar-material.css'));
   cpSync(join(src, 'assets', 'avatar'), join(dist, 'assets', 'avatar'), { recursive: true });
   // Resolve texture URLs against the external Avatar stylesheet, including before hydration.
-  writeFileSync(join(dist, 'avatar.css'), '@import "./avatar-material.css";\n' + avatarCss);
+  writeFileSync(join(dist, 'avatar.css'), `@import "./avatar-material.css";\n${avatarCss}`);
 
   process.stdout.write(
     `ui-core: copied ${[...ownFiles, 'shadow.css', 'tokens.css'].join(', ')} to dist\n`,
