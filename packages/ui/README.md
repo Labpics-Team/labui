@@ -24,11 +24,8 @@ document.body.append(button);
 
 ## React
 
-Установите выбранный renderer и его framework вместе с основным пакетом:
-
-```sh
-npm install @labpics/ui @labpics/ui-react react react-dom
-```
+Скачайте `@labpics/ui-react` из того же выпуска GitHub Releases и
+[установите вместе с Web SDK](https://github.com/Labpics-Team/labui/blob/main/docs/how-to/use-components.md).
 
 ```tsx
 import '@labpics/ui/styles.css';
@@ -64,4 +61,4 @@ Runtime материалов доступен через `@labpics/ui/materials`
 
 [Исходники и документация](https://github.com/Labpics-Team/labui), [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1).
 
-Код — MIT. Шрифты — SIL OFL 1.1; оригинальные лицензии и provenance находятся в `dist/fonts/`.
+Код — MIT. Шрифты — SIL OFL 1.1; лицензии и уведомления об авторских правах находятся в `dist/fonts/`.

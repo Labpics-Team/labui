@@ -176,7 +176,7 @@ async function main() {
   // Fonts remain under their original OFL licences after their assets are copied.
   for (const pkg of plan.packages.filter(({ manifest }) => manifest.license === 'OFL-1.1'))
     for (const file of pkg.manifest.files ?? [])
-      if (/^(?:OFL|LICENSE|PROVENANCE)(?:[.-]|$)/.test(file))
+      if (/^(?:OFL|LICENSE)(?:[.-]|$)/.test(file))
         await copyAsset(
           join(pkg.directory, file),
           join(directory, 'dist', pkg.manifest.labui.entry, file),

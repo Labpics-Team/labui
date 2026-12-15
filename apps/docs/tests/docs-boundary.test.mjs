@@ -27,6 +27,7 @@ test('retired live color-engine harness cannot re-enter the build graph', async 
 const rootReadme = new URL('../../../README.md', import.meta.url);
 const docsRoot = new URL('../../../docs/', import.meta.url);
 const packageMap = new URL('reference/packages.md', docsRoot);
+const catalogueTutorial = new URL('tutorials/catalogue.md', docsRoot);
 
 async function checkLinks(markdown, base) {
   for (const [, destination] of markdown.matchAll(/\]\(([^)]+)\)/g)) {
@@ -83,10 +84,9 @@ test('package map points to the public core component and SSR owner', async () =
 
 test('documentation checks distinguish a broken anchor and an existing wrong owner', async () => {
   const markdown = await readFile(packageMap, 'utf8');
-  const readme = await readFile(rootReadme, 'utf8');
-  await checkLinks(`${readme}\n[Начало работы](#начало-работы)`, rootReadme);
+  await checkLinks('[Карта пакетов](reference/packages.md#карта-пакетов)', docsRoot);
   await assert.rejects(
-    checkLinks(`${readme}\n[Начало работы](#несуществующий-раздел)`, rootReadme),
+    checkLinks('[Карта пакетов](reference/packages.md#несуществующий-раздел)', docsRoot),
     /missing heading/,
   );
   await assert.rejects(
@@ -108,11 +108,11 @@ async function checkCommands(markdown) {
     if (!filter && command === 'install') continue; // pnpm built-in, not a package script.
     assert.ok(Object.hasOwn(manifest.scripts, command), `missing documented script: ${command}`);
   }
-  assert.ok(commands > 0, 'README must document runnable commands');
+  assert.ok(commands > 0, 'catalogue tutorial must document runnable commands');
 }
 
-test('README commands match package names and scripts, including typo controls', async () => {
-  const markdown = await readFile(rootReadme, 'utf8');
+test('catalogue tutorial commands match the scripts a reader can run', async () => {
+  const markdown = await readFile(catalogueTutorial, 'utf8');
   await checkCommands(markdown);
   await assert.rejects(
     checkCommands(markdown.replace('@labpics/ui-docs dev', '@labpics/ui-docs devv')),
