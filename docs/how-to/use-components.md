@@ -2,19 +2,20 @@
 
 ## Установить Web SDK
 
-В [GitHub Releases](https://github.com/Labpics-Team/labui/releases) возьмите
-комплект из одного Web-выпуска: `ui`, `fonts`, `ui-core`, `ui-colors`,
-`ui-tokens`, `ui-materials` и `ui-shadow`. Сложите семь архивов в пустую
-папку `labui` внутри приложения и установите их вместе:
+В [GitHub Releases](https://github.com/Labpics-Team/labui/releases) откройте
+**Assets** одного выпуска `web-sdk-*`. В пустую папку `labui` внутри приложения
+скачайте семь архивов `labpics-<имя>-<версия>.tgz`: `ui`, `fonts`, `ui-core`,
+`ui-colors`, `ui-tokens`, `ui-materials` и `ui-shadow`.
+
+Для фреймворка добавьте из тех же **Assets** его архив. Например, для React
+восьмой файл — `labpics-ui-react-<версия>.tgz`. Установите все архивы вместе:
 
 ```sh
 npm install ./labui/*.tgz
 ```
 
 В PowerShell передайте файлы явно: `npm install (Get-ChildItem ./labui/*.tgz).FullName`.
-Для привязки фреймворка добавьте только её архив из того же выпуска. Инструкция
-в некоторых выпусках показывает установку одного Core без `@labpics/ui`;
-для примеров ниже нужен полный комплект. Его можно также
+Для примеров ниже нужен `@labpics/ui`, а не только Core. Комплект можно также
 [собрать из исходников](release-npm.md#проверить-реальные-архивы).
 
 ## Подключить стили
@@ -71,7 +72,7 @@ import '@labpics/ui/button';
 
 ## Использовать React
 
-Добавьте `@labpics/ui-react` вместе с основным пакетом. React-пакет рисует обычные DOM-элементы и использует общий контракт компонентов.
+Понадобятся `react` и `react-dom` версии 18 или новее.
 Подключите стили приложения из примера выше, затем импортируйте нужный вход:
 
 ```tsx

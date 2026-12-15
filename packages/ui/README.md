@@ -24,11 +24,8 @@ document.body.append(button);
 
 ## React
 
-Установите выбранный renderer и его framework вместе с основным пакетом:
-
-```sh
-npm install @labpics/ui @labpics/ui-react react react-dom
-```
+Скачайте `@labpics/ui-react` из того же выпуска GitHub Releases и
+[установите вместе с Web SDK](https://github.com/Labpics-Team/labui/blob/main/docs/how-to/use-components.md).
 
 ```tsx
 import '@labpics/ui/styles.css';
