@@ -26,8 +26,6 @@ export const sliderDoc: ComponentDoc = {
   order: 9,
   tag: 'lab-slider',
   title: 'Slider',
-  summary:
-    'Three author forms share one value contract: a linear rail, a clockwise ring, and a large filled track with an inset label. Choose one value or an ordered range; every thumb supports keyboard, native forms and controlled state.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

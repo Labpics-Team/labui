@@ -17,8 +17,6 @@ export const badgeDoc: ComponentDoc = {
   order: 2,
   tag: 'lab-badge',
   title: 'Метка',
-  summary:
-    'Короткий статус, категория или счётчик рядом с предметом. Цвет и заливка помогают различать смысл и важность.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

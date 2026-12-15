@@ -360,19 +360,6 @@ input:focus-visible {
   border-top: var(--lab-stroke-hairline) solid var(--lab-border-base);
 }
 
-.catalog-coverage + .doc-section {
-  border-top: 0;
-  padding-top: 0;
-}
-.catalog-example-note {
-  margin-top: 1.5rem;
-  font-size: 0.875rem;
-  color: var(--lab-label-secondary);
-}
-.catalog-example-note > summary {
-  cursor: pointer;
-}
-
 .doc-section > h2 {
   margin: 0 0 var(--lab-space-4, 1rem);
   font-size: var(--lab-font-size-xl, 1.5rem);

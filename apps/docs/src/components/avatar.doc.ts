@@ -34,8 +34,6 @@ export const avatarDoc: ComponentDoc = {
   order: 5,
   tag: 'lab-avatar',
   title: 'Avatar',
-  summary:
-    'Портрет, округлённые инициалы или авторская текстура в десяти цветах. Отдельная точка сообщает о присутствии; прозрачный вырез сохраняет любой фон.',
   status: {
     kind: 'beta',
     note: 'Web и Compose используют общий профиль. Для SF Pro Rounded Heavy поставляется открытая замена Sunghyun Sans ExtraBold; её контуры отличаются от исходного шрифта.',

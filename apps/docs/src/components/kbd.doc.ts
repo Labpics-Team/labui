@@ -13,8 +13,6 @@ export const kbdDoc: ComponentDoc = {
   order: 3,
   tag: 'lab-kbd',
   title: 'Kbd',
-  summary:
-    'A key or keyboard shortcut, with one cap per key. Two sizes follow the same Geist typography as the rest of the interface.',
   status: {
     kind: 'beta',
     note: 'Small and large caps, including all four authored key counts, are available on web and Compose.',

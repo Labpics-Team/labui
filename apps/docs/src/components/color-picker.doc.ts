@@ -26,8 +26,6 @@ export const colorPickerDoc: ComponentDoc = {
   slug: 'color-picker',
   tag: 'lab-color-picker',
   title: 'Color Picker',
-  summary:
-    'Авторские Grid, Spectrum и Sliders во всех пяти моделях: HSB, HSL, LCH, RGB и HEX. Цвет, охват и прозрачность сохраняются при смене редактора.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

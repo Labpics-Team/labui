@@ -35,8 +35,6 @@ export const cardDoc: ComponentDoc = {
   order: 13,
   tag: 'lab-card',
   title: 'Card',
-  summary:
-    'Изображение, описание и действия над одним предметом. Авторский вариант объединяет изображение высотой 200 и поверхность Content с отступами 24; форма и типографика следуют LabUI.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [{ name: 'Поверхность', attribute: 'variant', options: variants }],

@@ -12,8 +12,6 @@ export const dragButtonDoc: ComponentDoc = {
   slug: 'drag-button',
   tag: 'lab-drag-button',
   title: 'Подтверждение перетаскиванием',
-  summary:
-    'Явное подтверждение действия: перетаскивание до края, клавиатура или обычная активация кнопки.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

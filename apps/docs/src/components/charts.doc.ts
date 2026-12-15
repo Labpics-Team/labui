@@ -20,8 +20,6 @@ export const chartsDoc: ComponentDoc = {
   slug: 'charts',
   tag: 'lab-charts',
   title: 'Графики',
-  summary:
-    'Девять авторских представлений данных с общей геометрией, темой, клавиатурным просмотром и полной таблицей значений.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

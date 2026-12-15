@@ -31,8 +31,6 @@ export const alertDialogDoc: ComponentDoc = {
   order: 12,
   tag: 'lab-alert-dialog',
   title: 'Alert Dialog',
-  summary:
-    'An explicit confirmation with native modality and the authored 480 px M panel. The safe Cancel action receives initial focus; confirmation remains an intent until the application accepts it.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

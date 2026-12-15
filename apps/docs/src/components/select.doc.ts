@@ -46,8 +46,6 @@ export const selectDoc: ComponentDoc = {
   order: 11,
   tag: 'lab-select',
   title: 'Select',
-  summary:
-    'Dropdown in three authored sizes, or Multiselect with a floating caption and removable chips. A single accepted selection drives the trigger, listbox and form submission.',
   status: { kind: 'stable' },
 
   statesMatrix: {

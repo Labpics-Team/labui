@@ -29,8 +29,6 @@ export const textareaDoc: ComponentDoc = {
   order: 10,
   tag: 'lab-textarea',
   title: 'Textarea',
-  summary:
-    'A multiline text field with a transparent outline and a persistent label. Supports forms, validation, reset and optional content-based resizing.',
   status: { kind: 'stable' },
 
   statesMatrix: {

@@ -35,7 +35,6 @@ export const timelineDoc: ComponentDoc = {
   slug: 'timeline',
   tag: 'lab-timeline',
   title: 'Ход работы',
-  summary: 'Последовательность событий или этапов с одним текущим шагом.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [{ name: 'Направление', attribute: 'orientation', options: orientations }],

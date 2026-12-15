@@ -23,8 +23,6 @@ export const segmentedControlDoc: ComponentDoc = {
   slug: 'segmented-control',
   tag: 'lab-segmented-control',
   title: 'Segmented Control',
-  summary:
-    'Один короткий режим внутри текущего вида. Выбор работает с клавиатурой и участвует в форме.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

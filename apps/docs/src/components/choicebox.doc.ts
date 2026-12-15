@@ -17,8 +17,6 @@ export const choiceboxDoc: ComponentDoc = {
   order: 16,
   tag: 'lab-choicebox',
   title: 'Карточки выбора',
-  summary:
-    'Сравните варианты по подписи и описанию. Карточка использует Radio для одного значения и Check для нескольких.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [
