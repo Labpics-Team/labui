@@ -1,4 +1,6 @@
 import type init from '@labpics/colors';
+import type { ThemePalette } from './program-source.mjs';
+export type { ThemePalette } from './program-source.mjs';
 
 export type Theme = 'light' | 'dark';
 export type Contrast = 'normal' | 'more';
@@ -8,11 +10,14 @@ export interface ThemeInput {
   contrast?: Contrast;
   /** Actual known sRGB8 backgrounds. Never infer them from a video or blur. */
   backgrounds?: readonly Background[];
+  /** Named sRGB8 overrides for all themes. A supplied map replaces the previous map; {} restores the authored palette. */
+  palette?: ThemePalette;
 }
 export interface ThemeState {
   readonly theme: Theme;
   readonly contrast: Contrast;
   readonly backgrounds: readonly Background[];
+  readonly palette: ThemePalette;
 }
 export type ThemeUpdate =
   | { ok: true; state: ThemeState }

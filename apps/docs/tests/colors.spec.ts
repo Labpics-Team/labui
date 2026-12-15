@@ -64,6 +64,48 @@ test('authored first frame works without JavaScript', async ({ browser, baseURL 
   }
 });
 
+test('a live pigment follows the scope across themes and resets to the authored palette', async ({
+  page,
+}) => {
+  await page.goto('/_fixtures/colors-scope.html');
+  await page.waitForFunction(() => !!window.colorsProof);
+  await page.evaluate(() => {
+    for (const id of ['scope', 'neighbor']) {
+      const badge = document.createElement('lab-badge');
+      badge.setAttribute('color', 'mint');
+      badge.setAttribute('type', 'fill');
+      badge.textContent = 'Active';
+      document.getElementById(id)?.append(badge);
+    }
+  });
+  const fill = page.locator('#scope lab-badge [part="badge"]');
+  const neighbor = page.locator('#neighbor lab-badge [part="badge"]');
+  const originalNeighbor = await neighbor.evaluate(
+    (badge) => getComputedStyle(badge).backgroundColor,
+  );
+  const accepted = await page.evaluate(() => {
+    const mint: [number, number, number] = [24, 170, 162];
+    const result = window.colorsProof.update({ palette: { mint } });
+    mint[0] = 200;
+    return result;
+  });
+  expect(accepted).toBe(true);
+  await expect(fill).toHaveCSS('background-color', 'rgb(24, 170, 162)');
+  await page.evaluate(() => window.colorsProof.setTheme('dark'));
+  await expect.poll(() => page.evaluate(() => window.colorsProof.scope.state?.theme)).toBe('dark');
+  await expect(fill).toHaveCSS('background-color', 'rgb(24, 170, 162)');
+  expect(
+    await page.evaluate(() => window.colorsProof.update({ palette: { typo: [1, 2, 3] } })),
+  ).toBe(false);
+  await expect(fill).toHaveCSS('background-color', 'rgb(24, 170, 162)');
+  expect(await page.evaluate(() => window.colorsProof.scope.state?.palette)).toEqual({
+    mint: [24, 170, 162],
+  });
+  expect(await page.evaluate(() => window.colorsProof.update({ palette: {} }))).toBe(true);
+  await expect(fill).toHaveCSS('background-color', originalNeighbor);
+  await expect(neighbor).toHaveCSS('background-color', originalNeighbor);
+});
+
 for (const width of [390, 1280]) {
   for (const scale of [16, 32]) {
     test(`SSR button geometry and nodes survive hydration at ${width}px/${scale}px`, async ({

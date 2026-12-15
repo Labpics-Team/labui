@@ -1,0 +1,113 @@
+import { readFile } from 'node:fs/promises';
+import { compileProgramWire } from '@labpics/colors';
+import { beforeAll, expect, it } from 'vitest';
+import { initializeNodeColors } from '../engine.mjs';
+import { normalizeThemePalette } from '../profile.mjs';
+import { prepareThemeProgram } from '../program-source.mjs';
+
+beforeAll(initializeNodeColors);
+
+function resolve(source, background = source.background) {
+  const runtime = compileProgramWire(source.bytes, 1);
+  const result = runtime.updateObserved(
+    1n,
+    Uint32Array.of(1),
+    Uint8Array.from(background),
+    1,
+    undefined,
+    'first-frame',
+  );
+  try {
+    const names = new Map(source.outputs.map(({ slot, name }) => [slot, name]));
+    const paints = {};
+    for (let i = 0; i < result.outputCount(); i++) {
+      paints[names.get(result.outputSlot(i))] = [...result.outputRgb(i)];
+    }
+    return { state: result.state, paints };
+  } finally {
+    result.free();
+    runtime.free();
+  }
+}
+
+it.each([
+  ['light', 'normal', [0, 117, 111]],
+  ['light', 'more', [0, 86, 81]],
+  ['dark', 'normal', [24, 170, 162]],
+  ['dark', 'more', [76, 204, 195]],
+])('one named override reaches all mint roles in %s/%s', async (theme, contrast, label) => {
+  const source = prepareThemeProgram(theme, contrast, { mint: [24, 170, 162] });
+  const { state, paints } = resolve(source);
+  expect(state).toBe('ready');
+  for (const name of [
+    'avatar-fill-mint',
+    'badge-fill-mint',
+    'chart-series-mint',
+    'chat-accent-mint',
+  ]) {
+    expect(paints[name]).toEqual([24, 170, 162]);
+  }
+  expect(paints['chat-label-mint']).toEqual(label);
+  expect(paints['badge-label-on-mint']).toEqual([255, 255, 255]);
+  expect(paints['badge-icon-on-mint']).toEqual([227, 245, 244]);
+
+  const standard = prepareThemeProgram(theme, contrast, {});
+  const native = new URL(
+    `../../../native/compose/src/commonMain/composeResources/files/colors-${theme}${contrast}.bin`,
+    import.meta.url,
+  );
+  expect(Buffer.compare(standard.bytes, await readFile(native))).toBe(0);
+  expect(source.outputs).toEqual(standard.outputs);
+  expect(source.roleSlots).toEqual(standard.roleSlots);
+  for (const { name, slot } of source.outputs) expect(source.roleSlots[name]).toBe(slot);
+  for (const [name, value] of Object.entries(source.roles)) {
+    if (typeof value === 'number') expect(source.roleSlots).not.toHaveProperty(name);
+    else expect(source.roleSlots[name]).toBe(source.roleSlots[value.slice(1)]);
+  }
+  expect(source.roles).toEqual(standard.roles);
+});
+
+it('recomputes the authored Badge foreground branch when the pigment crosses it', () => {
+  const source = prepareThemeProgram('light', 'more', { mint: [250, 245, 30] });
+  const { state, paints } = resolve(source);
+  expect(state).toBe('ready');
+  expect(paints['badge-fill-mint']).toEqual([250, 245, 30]);
+  expect(paints['badge-label-on-mint']).toEqual([30, 29, 4]);
+  expect(paints['badge-icon-on-mint']).toEqual([30, 29, 4]);
+});
+
+it('uses the chosen pigment from the opposite appearance for the enhanced primary label', () => {
+  const source = prepareThemeProgram('light', 'more', { 'paper-text': [255, 255, 255] });
+  const { state, paints } = resolve(source, [0, 0, 0]);
+  expect(state).toBe('ready');
+  expect(paints['label-primary']).toEqual([255, 255, 255]);
+
+  const white = [255, 255, 255];
+  const coincident = prepareThemeProgram('light', 'more', { ink: white, 'paper-text': white });
+  expect(resolve(coincident, [0, 0, 0]).paints['label-primary']).toEqual(white);
+  expect(resolve(coincident, white).state).not.toBe('ready');
+});
+
+it('takes an immutable copy of supplied pigments and rejects unknown names or invalid channels', () => {
+  const channels = [24, 170, 162];
+  const palette = { mint: channels };
+  const copy = normalizeThemePalette(palette);
+  channels[0] = 0;
+  palette.mint = [0, 0, 0];
+  expect(copy.mint).toEqual([24, 170, 162]);
+  expect(Object.isFrozen(copy) && Object.isFrozen(copy.mint)).toBe(true);
+  expect(normalizeThemePalette({})).toBe(normalizeThemePalette());
+  for (const invalid of [
+    { typo: [0, 0, 0] },
+    { constructor: [0, 0, 0] },
+    { mint: [0, 0] },
+    { mint: [-1, 128, 255] },
+    { mint: [1.5, 0, 0] },
+    { mint: new Array(3) },
+    { mint: '#18aaa2' },
+    null,
+    new Map(),
+  ]) {
+    expect(() => prepareThemeProgram('light', 'normal', invalid)).toThrow(TypeError);
+  }
+});

@@ -1,13 +1,12 @@
 import { colors } from '@labpics/colors';
 import components from '@labpics/ui-tokens/components.json' with { type: 'json' };
-import { themeProfile } from './profile.mjs';
+import config from './labui.config.json' with { type: 'json' };
+import { normalizeThemePalette, themeProfile } from './profile.mjs';
 
 /** The public package compiles immutable graphs; each scope has its own session. */
 const graphs = new Map();
-function graphFor(theme, contrast) {
-  const key = `${theme}/${contrast}`;
-  if (graphs.has(key)) return graphs.get(key);
-  const profile = themeProfile(theme, contrast);
+function buildGraph(theme, contrast, source) {
+  const profile = themeProfile(theme, contrast, source);
   const system = colors({ reference: { canvas: profile.background } });
   const canvas = system.surface('canvas');
   const outputs = {};
@@ -15,14 +14,17 @@ function graphFor(theme, contrast) {
     if (!Array.isArray(color)) continue;
     const rgb = color.slice(0, 3);
     if (name === 'label-primary' && contrast === 'more') {
-      const opposite = themeProfile(theme === 'light' ? 'dark' : 'light').resolve(name);
-      const role = system.role(name, rgb, { domain: { palette: [rgb, opposite.slice(0, 3)] } });
+      const opposite = themeProfile(theme === 'light' ? 'dark' : 'light', 'normal', source)
+        .resolve(name)
+        .slice(0, 3);
+      const palette = rgb.every((channel, i) => channel === opposite[i]) ? [rgb] : [rgb, opposite];
+      const role = system.role(name, rgb, { domain: { palette } });
       outputs[name] = role.on(canvas, { contrast: 'wcag22-text' });
     } else {
       outputs[name] = system.fixed(name, rgb).on(canvas, { opacity: color[3] });
     }
   }
-  const paint = (name) => outputs[name] ?? paint(profile.roles[name].slice(1));
+  const paint = (name) => outputs[profile.roleName(name)];
   const chat = components.chatBubble;
   const bubbles = [chat.roles.incoming, chat.roles.outgoing].map(paint);
   const text = { contrast: contrast === 'more' ? 'wcag22-enhanced-text' : 'wcag22-text' };
@@ -37,9 +39,16 @@ function graphFor(theme, contrast) {
     outputs[labelRole] = body;
   }
   const { bytes, outputs: slots } = system.encode(outputs);
-  const graph = {
+  const roleSlots = Object.fromEntries(slots.map(({ name, slot }) => [name, slot]));
+  for (const [name, value] of Object.entries(profile.roles)) {
+    if (typeof value !== 'string' || !value.startsWith('@')) continue;
+    const slot = roleSlots[profile.roleName(name)];
+    if (slot !== undefined) roleSlots[name] = slot;
+  }
+  return {
     bytes,
     outputs: slots,
+    roleSlots: Object.freeze(roleSlots),
     roles: Object.freeze(
       Object.fromEntries(
         Object.entries(profile.roles).filter(([, value]) => !Array.isArray(value)),
@@ -49,14 +58,20 @@ function graphFor(theme, contrast) {
     theme,
     contrast,
   };
-  graphs.set(key, graph);
-  return graph;
 }
 
 /** Shared build input for web and native; constructing it does not initialize WASM.
  * Bytes are caller-owned. The cached graph cannot be changed by a consumer.
  */
-export function prepareThemeProgram(theme = 'light', contrast = 'normal') {
-  const graph = graphFor(theme, contrast);
+export function prepareThemeProgram(theme = 'light', contrast = 'normal', palette = undefined) {
+  const pigments = normalizeThemePalette(palette);
+  const key = `${theme}/${contrast}`;
+  let graph;
+  if (Object.keys(pigments).length) {
+    graph = buildGraph(theme, contrast, { ...config, anchors: { ...config.anchors, ...pigments } });
+  } else {
+    if (!graphs.has(key)) graphs.set(key, buildGraph(theme, contrast, config));
+    graph = graphs.get(key);
+  }
   return Object.freeze({ ...graph, bytes: graph.bytes.slice() });
 }

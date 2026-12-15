@@ -29,6 +29,12 @@ public interface ColorProgramHost : AutoCloseable {
     public suspend fun resolve(preferences: LabPreferences): LabColorOutput
 }
 
+/** A native host that can also evaluate application-supplied Lab UI programs. */
+public interface PreparedColorProgramHost : ColorProgramHost {
+    @Throws(Exception::class)
+    public suspend fun resolvePrepared(prepared: LabPreparedColorProgram): LabColorOutput
+}
+
 @Immutable
 public class LabColorOutput(colors: Map<String, Color>) {
     private val roles = colors.toMap()
@@ -37,24 +43,34 @@ public class LabColorOutput(colors: Map<String, Color>) {
         require(roles.values.all { it != Color.Unspecified }) { "Colors Program returned an unspecified color" }
     }
     public operator fun get(role: String): Color = requireNotNull(roles[role]) { "Missing Colors output role: $role" }
+
+    internal fun requireRolesOf(profile: LabColorOutput) {
+        require(roles.keys.containsAll(profile.roles.keys)) { "Missing Lab UI roles: ${profile.roles.keys - roles.keys}" }
+    }
 }
 
 /** Failed or superseded updates retain the last complete, usable theme. */
 @Stable
 public class LabThemeState(initialColors: LabColorOutput, initialPreferences: LabPreferences = LabPreferences()) {
-    public var colors: LabColorOutput by mutableStateOf(initialColors)
-        private set
-    public var preferences: LabPreferences by mutableStateOf(initialPreferences)
-        private set
+    private var accepted by mutableStateOf(initialColors to initialPreferences)
+    public val colors: LabColorOutput get() = accepted.first
+    public val preferences: LabPreferences get() = accepted.second
     private var revision = 0L
 
     public suspend fun update(host: ColorProgramHost, next: LabPreferences) {
+        update(next) { host.resolve(next) }
+    }
+
+    /** Install a complete prepared profile for these preferences using the same revision as built-in updates. */
+    @Throws(Exception::class)
+    public suspend fun update(host: PreparedColorProgramHost, next: LabPreferences, prepared: LabPreparedColorProgram) {
+        update(next) { host.resolvePrepared(prepared).also { it.requireRolesOf(initialLabColors(next)) } }
+    }
+
+    private suspend inline fun update(next: LabPreferences, resolve: () -> LabColorOutput) {
         val request = ++revision
-        val output = host.resolve(next)
-        if (request == revision) {
-            colors = output
-            preferences = next
-        }
+        val output = resolve()
+        if (request == revision) accepted = output to next
     }
 }
 
