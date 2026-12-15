@@ -87,13 +87,16 @@ test('A docs PR behind a native PR still exercises the combined application', (t
   const base = commit('README.md');
   const first = commit('native/compose/Button.kt');
   const head = commit('apps/docs/guide.md');
-  const scope = (baseSha) => {
+  const scope = (baseSha, event = {}) => {
     const env = {
       ...gitEnv,
       GITHUB_EVENT_NAME: 'merge_group',
       GITHUB_SHA: head,
       GITHUB_OUTPUT: '.git/scope',
       BASE: baseSha,
+      GROUP_HEAD: head,
+      GITHUB_STEP_SUMMARY: '.git/summary',
+      ...event,
     };
     const output = join(cwd, env.GITHUB_OUTPUT);
     writeFileSync(output, '');
@@ -103,6 +106,10 @@ test('A docs PR behind a native PR still exercises the combined application', (t
   assert.equal(scope(base), 'scope=required');
   assert.equal(scope(first), 'scope=unchanged');
   assert.equal(scope(''), 'scope=required');
+  assert.equal(scope(first, { GROUP_HEAD: first }), 'scope=required');
+  const pr = { GITHUB_EVENT_NAME: 'pull_request', GITHUB_BASE_REF: 'main', DEFAULT_BRANCH: 'main' };
+  assert.equal(scope('', pr), 'scope=queue');
+  assert.equal(scope('', { ...pr, GITHUB_BASE_REF: 'other' }), 'scope=required');
 });
 
 test('CI stops with the workflow and rejects incomplete prerequisite results', () => {
@@ -113,9 +120,11 @@ test('CI stops with the workflow and rejects incomplete prerequisite results', (
   assert.deepEqual(new Set(gate.needs), new Set(workers));
   const step = gate.steps.find((item) => item.env?.NEEDS_RESULTS);
   assert.equal(step.env.NEEDS_RESULTS, "${{ join(needs.*.result, ',') }}");
-  for (const [scope, expected] of [
-    ['required', 'success'],
-    ['unchanged', 'skipped'],
+  for (const [event, scope, expected] of [
+    ['merge_group', 'required', 'success'],
+    ['merge_group', 'unchanged', 'skipped'],
+    ['merge_group', 'queue', 'skipped'],
+    ['pull_request', 'queue', 'skipped'],
   ]) {
     const wanted = (name) => (name === 'native' ? expected : 'success');
     for (const worker of workers) {
@@ -124,13 +133,18 @@ test('CI stops with the workflow and rejects incomplete prerequisite results', (
         const run = spawnSync(step.shell, ['-c', step.run], {
           env: {
             ...process.env,
+            GITHUB_EVENT_NAME: event,
             NATIVE_SCOPE: scope,
             NATIVE_RESULT: result('native'),
             NEEDS_RESULTS: gate.needs.map(result).join(','),
           },
         });
         assert.equal(run.error, undefined);
-        assert.equal(run.status === 0, status === wanted(worker), `${scope}/${worker}/${status}`);
+        assert.equal(
+          run.status === 0,
+          !(event === 'merge_group' && scope === 'queue') && status === wanted(worker),
+          `${event}/${scope}/${worker}/${status}`,
+        );
       }
     }
   }
