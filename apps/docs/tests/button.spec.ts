@@ -107,47 +107,111 @@ test('Figma highlight responds to hover and press without changing the action fi
   }
 });
 
-test('anatomy: secondary label and both icons preserve geometry and name during loading', async ({
+test('Button keeps its name and size through loading and becomes available again', async ({
   page,
 }) => {
-  const measured = [];
-  for (const renderer of ['lit', 'react']) {
-    const ready =
-      renderer === 'lit' ? litButton(page, 'lit-anatomy') : reactButton(page, 'react-anatomy');
-    const pending =
-      renderer === 'lit'
-        ? litButton(page, 'lit-anatomy-loading')
-        : reactButton(page, 'react-anatomy-loading');
-    await expect(ready).toHaveAccessibleName('Main Description');
-    await expect(pending).toHaveAccessibleName('Main Description');
-    await expect(pending).toBeDisabled();
-    const host = page.getByTestId(`${renderer}-anatomy`);
-    const busyHost = page.getByTestId(`${renderer}-anatomy-loading`);
-    for (const icon of await busyHost.locator('svg').all())
-      await expect(icon).toHaveCSS('visibility', 'hidden');
-    const description = host.locator('[slot="description"], .lab-button-description');
-    await expect(description).toHaveCSS('font-weight', '400');
-    await expect(description).toHaveCSS('letter-spacing', '-0.25px');
-    const busyDescription = busyHost.locator('[slot="description"], .lab-button-description');
-    const busyTextColor = await busyDescription.evaluate((el) => getComputedStyle(el).color);
-    expect(busyTextColor).not.toBe('rgba(0, 0, 0, 0)');
-    const loader = busyHost.locator('.main .spinner, .lab-button-main .lab-button-spinner');
-    await expect(loader).toHaveCSS('width', '24px');
-    await expect(loader).toHaveCSS('height', '24px');
-    expect(await loader.evaluate((el) => getComputedStyle(el).maskImage)).toContain(
-      'data:image/svg+xml',
-    );
-    const dimensions = await ready.boundingBox();
-    const busyDimensions = await pending.boundingBox();
-    expect(busyDimensions?.width).toBeCloseTo(dimensions?.width ?? 0, 1);
-    expect(busyDimensions?.height).toBe(dimensions?.height);
-    measured.push({
-      width: dimensions?.width,
-      height: dimensions?.height,
-      color: await description.evaluate((el) => getComputedStyle(el).color),
-    });
+  const specimens = ['lit', 'react'].map((renderer) => {
+    const id = `${renderer}-anatomy`;
+    const host = page.getByTestId(id);
+    return {
+      host,
+      button: renderer === 'lit' ? litButton(page, id) : reactButton(page, id),
+      description: host.locator('[slot="description"], .lab-button-description'),
+    };
+  });
+  const control = page.getByTestId('anatomy-loading');
+  await page.evaluate(() => document.fonts.ready);
+  const original = await Promise.all(
+    specimens.map(async ({ button, description }) => {
+      await expect(button).toHaveAccessibleName('Main Description');
+      await expect(button).toBeEnabled();
+      await expect(description).toHaveCSS('font-weight', '400');
+      await expect(description).toHaveCSS('letter-spacing', '-0.25px');
+      const box = await button.boundingBox();
+      if (!box) throw new Error('Missing button bounds');
+      return [box.width, box.height, await description.evaluate(fg)] as const;
+    }),
+  );
+  expect(original[0]).toEqual(original[1]);
+  const mounted = await Promise.all(specimens.map(({ button }) => button.elementHandle()));
+
+  for (const loading of [true, false]) {
+    await control.evaluate((input: HTMLInputElement, checked) => {
+      input.checked = checked;
+      input.dispatchEvent(new Event('change'));
+    }, loading);
+    for (const [index, { host, button, description }] of specimens.entries()) {
+      await expect(button).toHaveAccessibleName('Main Description');
+      const loader = host.locator('.main .spinner, .lab-button-main .lab-button-spinner');
+      if (loading) {
+        await expect(button).toBeDisabled();
+        await expect(button).toHaveAttribute('aria-busy', 'true');
+        await expect(loader).toBeVisible();
+        await expect(loader).toHaveCSS('width', '24px');
+        await expect(loader).toHaveCSS('height', '24px');
+        await expect(loader).toHaveCSS('mask-image', /data:image\/svg\+xml/);
+      } else {
+        await expect(button).toBeEnabled();
+        await expect(button).not.toHaveAttribute('aria-busy');
+        await expect(loader).toBeHidden();
+      }
+      const icons = host.locator('svg');
+      await expect(icons).toHaveCount(2);
+      for (const icon of await icons.all())
+        await expect(icon).toHaveCSS('visibility', loading ? 'hidden' : 'visible');
+      expect(await button.evaluate((node, initial) => node === initial, mounted[index])).toBe(true);
+      const initialBounds = original[index];
+      if (!initialBounds) throw new Error('Missing initial button bounds');
+      const [width, height] = initialBounds;
+      await expect(description).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+      const box = await button.boundingBox();
+      expect(box?.width).toBeCloseTo(width, 1);
+      expect(box?.height).toBe(height);
+    }
   }
-  expect(measured[0]).toEqual(measured[1]);
+});
+
+test('Button keeps a visible boundary and keyboard focus in forced colors', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Chromium provides forced-colors emulation');
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+
+  for (const renderer of ['lit', 'react']) {
+    for (const variant of ['accent-fill', 'neutral-tinted', 'danger-border']) {
+      const id = `${renderer}-${variant}`;
+      const button = renderer === 'lit' ? litButton(page, id) : reactButton(page, id);
+      await button.focus();
+      await page.keyboard.press('Shift+Tab');
+      await expect(button).not.toBeFocused();
+      const boundary = await button.evaluate((element) => {
+        const before = getComputedStyle(element, '::before');
+        return {
+          width: Number.parseFloat(before.borderTopWidth),
+          color: before.borderTopColor,
+          fill: getComputedStyle(element).backgroundColor,
+        };
+      });
+      expect(boundary.width, id).toBeGreaterThan(0);
+      expect(boundary.color, id).not.toBe(boundary.fill);
+      await page.keyboard.press('Tab');
+      await expect(button).toBeFocused();
+      const focus = await button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          focusVisible: element.matches(':focus-visible'),
+          width: Number.parseFloat(style.outlineWidth),
+          color: style.outlineColor,
+          fill: style.backgroundColor,
+        };
+      });
+      expect(focus.focusVisible, id).toBe(true);
+      expect(focus.width, id).toBeGreaterThan(0);
+      expect(focus.color, id).not.toBe(focus.fill);
+    }
+  }
 });
 
 test('Figma plain button surfaces respond to hover, press and disable', async ({ page }) => {
