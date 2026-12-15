@@ -13,7 +13,6 @@
   --_if-glass: ;
 }
 .lab-material {
-  --_material-paint-blend-mode: color-dodge;
   --_surface-paint: var(--_if-solid, var(--_solid))
     var(--_if-translucent, var(--_first-paint, var(--_tint)));
   --_blur: var(--_if-solid, 0px) var(--_if-acrylic, var(--_backdrop-blur))
@@ -107,10 +106,6 @@
   background: var(--_blend);
   mix-blend-mode: var(--_material-paint-blend-mode);
 }
-.lab-material[data-lab-material-theme="dark"] {
-  --_material-paint-blend-mode: overlay;
-}
-
 /* The opt-in author contour clips decoration only. The host remains an ordinary
  * content/scroll container. --lab-material-shadow carries its complete stack. */
 [data-lab-material-contour] {

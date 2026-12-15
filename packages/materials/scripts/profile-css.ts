@@ -2,6 +2,7 @@ import {
   MATERIAL_TIERS,
   type MaterialTier,
   type OverlayKind,
+  materialBlendMode,
   materialProfile,
   materialRoles,
   webBackdropBlur,
@@ -34,6 +35,8 @@ export function materialProfileCss(): string {
   return [
     '/* Generated from src/profile.json. Glass frost is a separate renderer mapping. */',
     firstPaintCss(),
+    `.lab-material { --_material-paint-blend-mode: ${materialBlendMode('light')}; }`,
+    `.lab-material[data-lab-material-theme="dark"] { --_material-paint-blend-mode: ${materialBlendMode('dark')}; }`,
     `:root { --lab-sheet-ghost-overlap: ${sheet.ghost.overlap}px; }`,
     `[data-veil][data-veil-profile],[data-overlay="ghost"],.lab-material-ghost--sheet { --_veil-noise: ${acrylicNoiseDataUri(materialProfile.progressive.styles.strong.noiseOpacity)}; --_veil-noise-size: ${Number((48 * materialProfile.noise.size).toFixed(4))}px; --_veil-noise-blend: ${materialProfile.noise.blendMode}; }`,
     `[data-overlay] { --_overlay-solid: var(--lab-${materialProfile.overlayFallbackRole}); --_overlay-noise: ${acrylicNoiseDataUri()}; --_overlay-noise-size: ${Number((48 * materialProfile.noise.size).toFixed(4))}px; --_overlay-noise-blend: ${materialProfile.noise.blendMode}; }`,

@@ -36,13 +36,17 @@ function scopedEffectsEnabled(el: Element): boolean {
   return true;
 }
 
-/** Nearest material and contrast boundaries match the inherited CSS mode. */
-function inModeScope(el: Element, mode: string): boolean {
-  if (!scopedEffectsEnabled(el)) return false;
+/** Resolve material and contrast independently at their nearest boundaries. */
+function surfaceMode(el: Element): 'solid' | 'acrylic' | 'glass' {
+  let material: string | null = null;
+  let contrast: string | null = null;
   for (let scope: Element | null = el; scope; scope = composedParent(scope)) {
-    if (scope.hasAttribute('data-material')) return scope.getAttribute('data-material') === mode;
+    material ??= scope.getAttribute('data-material');
+    contrast ??= scope.getAttribute('data-contrast');
+    if (contrast === 'more') return 'solid';
+    if (material !== null && contrast !== null) break;
   }
-  return false;
+  return material === 'glass' || material === 'acrylic' ? material : 'solid';
 }
 
 function themeOf(el: Element): string {
@@ -69,7 +73,7 @@ const BINDINGS: readonly EngineBinding[] = [
   {
     gate: supportsRefraction,
     selector: SURFACE,
-    wants: (el) => inModeScope(el, 'glass'),
+    wants: (el) => surfaceMode(el) === 'glass',
     blocked: materialMediaBlocked,
     mediaQueries: MATERIAL_ENGINE_MEDIA,
     refreshHeld: true,
@@ -79,7 +83,7 @@ const BINDINGS: readonly EngineBinding[] = [
   {
     gate: supportsBackdropBlur,
     selector: SURFACE,
-    wants: (el) => inModeScope(el, 'acrylic') || inModeScope(el, 'glass'),
+    wants: (el) => surfaceMode(el) !== 'solid',
     blocked: materialMediaBlocked,
     mediaQueries: MATERIAL_ENGINE_MEDIA,
     refreshHeld: true,
@@ -148,13 +152,7 @@ export function mountMaterialRuntime(
         // Resolve the inherited mode once at registration/update. The stylesheet
         // can now paint the same recipe across a shadow boundary and nested modes.
         if (el.matches(SURFACE)) {
-          const mode = mediaBlocked
-            ? 'solid'
-            : inModeScope(el, 'glass')
-              ? 'glass'
-              : inModeScope(el, 'acrylic')
-                ? 'acrylic'
-                : 'solid';
+          const mode = mediaBlocked ? 'solid' : surfaceMode(el);
           if (el.getAttribute(MODE_ATTR) !== mode) el.setAttribute(MODE_ATTR, mode);
           const theme = themeOf(el);
           if (el.getAttribute(THEME_ATTR) !== theme) el.setAttribute(THEME_ATTR, theme);
