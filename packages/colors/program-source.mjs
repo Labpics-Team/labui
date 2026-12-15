@@ -33,9 +33,8 @@ function graphFor(theme, contrast) {
       system.reapply(accent, bubble, { opacity: chat.additional.tintOpacity }),
     ]);
     const label = system.role(labelRole, profile.resolve(role).slice(0, 3));
-    outputs[labelRole] = grounds
-      .slice(1)
-      .reduce((shared, on) => system.reapply(shared, on, text), label.on(grounds[0], text));
+    const [body] = label.on(grounds, text);
+    outputs[labelRole] = body;
   }
   const { bytes, outputs: slots } = system.encode(outputs);
   const graph = {

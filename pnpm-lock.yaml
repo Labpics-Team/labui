@@ -162,8 +162,8 @@ importers:
   packages/colors:
     dependencies:
       '@labpics/colors':
-        specifier: 1.30.0
-        version: 1.30.0
+        specifier: 1.31.0
+        version: 1.31.0
       '@labpics/ui-tokens':
         specifier: workspace:*
         version: link:../tokens
@@ -1421,8 +1421,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@labpics/colors@1.30.0':
-    resolution: {integrity: sha512-6MwMDQRoQGzZVUHXe2bGZO5kFLllnXrezt+3cIRjm+aE7uGRa3fQXnZnxAnz68ILCI9NKwDZFvE2vcd1x8yFhw==}
+  '@labpics/colors@1.31.0':
+    resolution: {integrity: sha512-f3r3KBoyYh5hOmmFSo2JPLwDp9RE43wrflb8vn8E5AFLnVgtsCq8rnspyH1nOb+uLeTntY3hfn8cfHnaYuImKw==}
     engines: {node: '>=22.11.0'}
 
   '@labpics/motion@0.6.0':
@@ -4296,7 +4296,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@labpics/colors@1.30.0': {}
+  '@labpics/colors@1.31.0': {}
 
   '@labpics/motion@0.6.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.60.2)(vue@3.5.47(typescript@5.8.3))':
     optionalDependencies:
