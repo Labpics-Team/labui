@@ -156,7 +156,9 @@ test('Button keeps its name and size through loading and becomes available again
       for (const icon of await host.locator('svg').all())
         await expect(icon).toHaveCSS('visibility', loading ? 'hidden' : 'visible');
       expect(await button.evaluate((node, initial) => node === initial, mounted[index])).toBe(true);
-      const [width, height] = original[index];
+      const initialBounds = original[index];
+      if (!initialBounds) throw new Error('Missing initial button bounds');
+      const [width, height] = initialBounds;
       await expect(description).not.toHaveCSS('color', 'rgba(0, 0, 0, 0)');
       const box = await button.boundingBox();
       expect(box?.width).toBeCloseTo(width, 1);
