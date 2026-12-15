@@ -107,9 +107,8 @@ function main(): void {
   // Theme-scoped URLs inherit through Shadow DOM; JS contains no image payloads.
   copyFileSync(join(src, 'avatar-material.css'), join(dist, 'avatar-material.css'));
   cpSync(join(src, 'assets', 'avatar'), join(dist, 'assets', 'avatar'), { recursive: true });
-  // Keep resource URLs in theme.css's external stylesheet. React injects the
-  // component CSS into <style>; moving relative URLs there changes their base.
-  writeFileSync(join(dist, 'avatar.css'), avatarCss);
+  // Resolve texture URLs against the external Avatar stylesheet, including before hydration.
+  writeFileSync(join(dist, 'avatar.css'), '@import "./avatar-material.css";\n' + avatarCss);
 
   process.stdout.write(
     `ui-core: copied ${[...ownFiles, 'shadow.css', 'tokens.css'].join(', ')} to dist\n`,

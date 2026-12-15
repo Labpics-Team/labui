@@ -4,6 +4,7 @@ import '@labpics/ui-core/chat-bubble';
 import '@labpics/ui-core/drag-button';
 import '@labpics/ui-core/charts';
 import '@labpics/ui-core/button';
+import '@labpics/ui-core/input';
 import '../foundation.css';
 import type { LabDragButtonState, LabTimelineItem } from '@labpics/ui-core';
 import { Alert } from '@labpics/ui-react/alert';

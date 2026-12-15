@@ -31,7 +31,13 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "LICENSE"],
+  "imports": {
+    "#avatar-style": {
+      "browser": "@labpics/ui-core/avatar.css",
+      "default": "./server-style.js"
+    }
+  },
+  "files": ["dist", "LICENSE", "server-style.js"],
   "sideEffects": ["**/*.css"],
   "scripts": {
     "build": "node ../../scripts/packages/bundle.mjs && node ../../scripts/packages/dual-entry.mjs",

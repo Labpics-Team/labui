@@ -79,5 +79,5 @@ export default libraryPreset({
     'src/motion/sheet.ts',
     ...componentEntries,
   ],
-  external: [/^@zag-js\//, /^@lit-labs\//, 'lit'],
+  external: ['#avatar-style', /^@zag-js\//, /^@lit-labs\//, 'lit'],
 });

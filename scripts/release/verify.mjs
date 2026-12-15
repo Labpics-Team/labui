@@ -143,14 +143,19 @@ const invalid:Theme='solarized';void invalid;
     litConsumer,
     `
     import assert from 'node:assert/strict';import {build} from 'esbuild';import {readFile} from 'node:fs/promises';
-    const result=await build({entryPoints:['client.js'],bundle:true,minify:true,format:'esm',outdir:'web',metafile:true,loader:{'.woff2':'file','.png':'file','.svg':'file','.webp':'file'}});
+    const options={bundle:true,minify:true,format:'esm',outdir:'web',metafile:true,loader:{'.woff2':'file','.png':'file','.svg':'file','.webp':'file'}};
+    const result=await build({...options,entryPoints:['client.js']});
     assert(!Object.keys(result.metafile.inputs).some(path=>/[/\\\\](?:react|react-dom)[/\\\\]/.test(path)),'Lit bundle includes React');
     assert.match(await readFile('web/client.js','utf8'),/customElements/);
     assert.match(await readFile('web/client.js','utf8'),/lab-button/);
     const css=await readFile('web/client.css','utf8');
     for(const marker of ['--lab-bg-primary','--lab-font-family','@font-face'])assert(css.includes(marker),marker);
     assert(Object.keys(result.metafile.outputs).some(path=>path.endsWith('.woff2')),'Font assets missing');
-    assert(Object.keys(result.metafile.outputs).some(path=>/\\.(?:png|webp)$/.test(path)),'Material/avatar assets missing');
+    const textures=({metafile})=>Object.values(metafile.outputs)
+      .flatMap(out=>Object.keys(out.inputs)).filter(path=>path.includes('/assets/avatar/')&&path.endsWith('.webp'));
+    assert.deepEqual(textures(result),[],'Button emitted Avatar textures');
+    const avatar=await build({...options,write:false,stdin:{contents:"import '@labpics/ui/styles.css';import '@labpics/ui/avatar';",resolveDir:process.cwd()}});
+    assert(textures(avatar).length>0,'Avatar textures missing');
   `,
   );
   console.info('Lit-only archive consumer passed ESM/CJS, strict types, CSS and assets.');
