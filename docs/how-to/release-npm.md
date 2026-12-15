@@ -71,8 +71,9 @@ pnpm package:generate
 
 В GitHub Actions запустите **npm release** на `main`. По умолчанию `publish=false`: workflow собирает и проверяет архивы. Для выпуска выберите `publish=true` и тег `next` либо `latest`.
 
-При `publish=false` проверенный набор сохраняется на семь дней в artifact
-`npm-sdk-archives`: SDK-архивы, `release.json` и `verified.json`.
+Для [установки в приложение](use-components.md) используйте выпуск Web SDK.
+При `publish=false` для публикации временно доступен архив сборки
+`npm-sdk-archives`: пакеты, `release.json` и `verified.json`.
 Скачайте его через `gh run download <run-id> --repo Labpics-Team/labui --name npm-sdk-archives --dir /absolute/labui-release`.
 После первоначального `npm login` команда `release:publish` принимает этот
 каталог и проверяет записанные SHA-512 перед публикацией; повторная сборка

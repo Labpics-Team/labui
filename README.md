@@ -1,13 +1,14 @@
 # Lab UI
 
-Компоненты и темы Labpics для Web и Compose. Веб-компоненты и привязки
-для React, Vue, Svelte, Solid и Astro используют общий контракт.
+Компоненты и темы Labpics для Web и Compose. Сравните состояния в
+[макете Figma](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1)
+или попробуйте их в [локальном каталоге](docs/tutorials/catalogue.md).
 
-- [Открыть каталог компонентов](docs/tutorials/catalogue.md)
-- [Подключить Web SDK](docs/how-to/use-components.md)
+Для своего приложения собирать каталог не нужно:
+
+- [Подключить Web SDK](docs/how-to/use-components.md) для HTML, React, Vue, Solid, Svelte или Astro
 - [Подключить Compose SDK](native/compose/DISTRIBUTION.md)
 
-[Дизайн в Figma](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1) ·
 [Документация](docs/README.md) ·
 [Разработка](CONTRIBUTING.md) ·
 [Безопасность](SECURITY.md)
