@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, expect, webkit } from '@playwright/test';
 
@@ -181,7 +181,7 @@ window.hydrated=true;
       false,
     );
     for (const artifact of browser.outputFiles) {
-      const path = relative(join(temporary, framework), artifact.path);
+      const path = relative(join(temporary, framework), artifact.path).split(sep).join('/');
       pages.set(`/${framework}/${path}`, artifact.contents);
     }
     assert.ok(pages.has(`/${framework}/client.js`), 'Missing client entry');

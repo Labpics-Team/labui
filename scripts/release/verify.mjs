@@ -137,25 +137,30 @@ const invalid:Theme='solarized';void invalid;
   runPnpm(['exec', 'tsc'], litConsumer);
   await writeFile(
     join(litConsumer, 'client.js'),
-    `import '@labpics/ui/styles.css';import '@labpics/ui/button';document.body.append(document.createElement('lab-button'));`,
+    `import '@labpics/ui/styles.css';import '@labpics/ui/button';import {setTheme} from '@labpics/ui';setTheme(document.documentElement,'light');document.body.append(document.createElement('lab-button'));`,
   );
   node(
     litConsumer,
     `
-    import assert from 'node:assert/strict';import {build} from 'esbuild';import {readFile} from 'node:fs/promises';
-    const options={bundle:true,minify:true,format:'esm',outdir:'web',metafile:true,loader:{'.woff2':'file','.png':'file','.svg':'file','.webp':'file'}};
-    const result=await build({...options,entryPoints:['client.js']});
-    assert(!Object.keys(result.metafile.inputs).some(path=>/[/\\\\](?:react|react-dom)[/\\\\]/.test(path)),'Lit bundle includes React');
-    assert.match(await readFile('web/client.js','utf8'),/customElements/);
-    assert.match(await readFile('web/client.js','utf8'),/lab-button/);
-    const css=await readFile('web/client.css','utf8');
+    import assert from 'node:assert/strict';import {build} from 'esbuild';import {basename} from 'node:path';
+    const {metafile:{inputs,outputs},outputFiles}=await build({
+      entryPoints:{client:'./client.js',avatar:'@labpics/ui/avatar',ssr:'@labpics/ui/avatar.css'},
+      bundle:true,minify:true,format:'esm',outdir:'web',metafile:true,write:false,
+      loader:{'.woff2':'file','.png':'file','.svg':'file','.webp':'file'},
+    });
+    assert(!Object.keys(inputs).some(path=>/[/\\\\](?:react|react-dom)[/\\\\]/.test(path)),'Lit bundle includes React');
+    const contents=name=>outputFiles.find(file=>basename(file.path)===name).text;
+    const js=contents('client.js');
+    assert.match(js,/customElements/);
+    assert.match(js,/lab-button/);
+    const css=contents('client.css');
     for(const marker of ['--lab-bg-primary','--lab-font-family','@font-face'])assert(css.includes(marker),marker);
-    assert(Object.keys(result.metafile.outputs).some(path=>path.endsWith('.woff2')),'Font assets missing');
-    const textures=({metafile})=>Object.values(metafile.outputs)
-      .flatMap(out=>Object.keys(out.inputs)).filter(path=>path.includes('/assets/avatar/')&&path.endsWith('.webp'));
-    assert.deepEqual(textures(result),[],'Button emitted Avatar textures');
-    const avatar=await build({...options,write:false,stdin:{contents:"import '@labpics/ui/styles.css';import '@labpics/ui/avatar';",resolveDir:process.cwd()}});
-    assert(textures(avatar).length>0,'Avatar textures missing');
+    const assets=(entry,ext)=>new Set(outputs['web/'+entry+'.css'].imports
+      .map(item=>item.path).filter(path=>path.endsWith(ext)));
+    assert(assets('client','.woff2').size>0,'Font assets missing');
+    const textures=assets('avatar','.webp');
+    assert(textures.size>0 && assets('client','.webp').isDisjointFrom(textures),'Avatar textures must be scoped to Avatar');
+    assert.deepEqual(assets('ssr','.webp'),textures,'Avatar SSR and browser textures differ');
   `,
   );
   console.info('Lit-only archive consumer passed ESM/CJS, strict types, CSS and assets.');
