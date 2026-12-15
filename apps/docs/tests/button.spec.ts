@@ -142,18 +142,22 @@ test('Button keeps its name and size through loading and becomes available again
     }, loading);
     for (const [index, { host, button, description }] of specimens.entries()) {
       await expect(button).toHaveAccessibleName('Main Description');
+      const loader = host.locator('.main .spinner, .lab-button-main .lab-button-spinner');
       if (loading) {
         await expect(button).toBeDisabled();
         await expect(button).toHaveAttribute('aria-busy', 'true');
-        const loader = host.locator('.main .spinner, .lab-button-main .lab-button-spinner');
+        await expect(loader).toBeVisible();
         await expect(loader).toHaveCSS('width', '24px');
         await expect(loader).toHaveCSS('height', '24px');
         await expect(loader).toHaveCSS('mask-image', /data:image\/svg\+xml/);
       } else {
         await expect(button).toBeEnabled();
         await expect(button).not.toHaveAttribute('aria-busy');
+        await expect(loader).toBeHidden();
       }
-      for (const icon of await host.locator('svg').all())
+      const icons = host.locator('svg');
+      await expect(icons).toHaveCount(2);
+      for (const icon of await icons.all())
         await expect(icon).toHaveCSS('visibility', loading ? 'hidden' : 'visible');
       expect(await button.evaluate((node, initial) => node === initial, mounted[index])).toBe(true);
       const initialBounds = original[index];
@@ -182,25 +186,30 @@ test('Button keeps a visible boundary and keyboard focus in forced colors', asyn
       await button.focus();
       await page.keyboard.press('Shift+Tab');
       await expect(button).not.toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(button).toBeFocused();
-      const colors = await button.evaluate((element) => {
-        const surface = getComputedStyle(element);
-        const boundary = getComputedStyle(element, '::before');
+      const boundary = await button.evaluate((element) => {
+        const before = getComputedStyle(element, '::before');
         return {
-          focusVisible: element.matches(':focus-visible'),
-          outline: Number.parseFloat(surface.outlineWidth),
-          outlineColor: surface.outlineColor,
-          border: Number.parseFloat(boundary.borderTopWidth),
-          borderColor: boundary.borderTopColor,
-          fill: surface.backgroundColor,
+          width: Number.parseFloat(before.borderTopWidth),
+          color: before.borderTopColor,
+          fill: getComputedStyle(element).backgroundColor,
         };
       });
-      expect(colors.focusVisible, id).toBe(true);
-      expect(colors.outline, id).toBeGreaterThan(0);
-      expect(colors.border, id).toBeGreaterThan(0);
-      expect(colors.outlineColor, id).not.toBe(colors.fill);
-      expect(colors.borderColor, id).not.toBe(colors.fill);
+      expect(boundary.width, id).toBeGreaterThan(0);
+      expect(boundary.color, id).not.toBe(boundary.fill);
+      await page.keyboard.press('Tab');
+      await expect(button).toBeFocused();
+      const focus = await button.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          focusVisible: element.matches(':focus-visible'),
+          width: Number.parseFloat(style.outlineWidth),
+          color: style.outlineColor,
+          fill: style.backgroundColor,
+        };
+      });
+      expect(focus.focusVisible, id).toBe(true);
+      expect(focus.width, id).toBeGreaterThan(0);
+      expect(focus.color, id).not.toBe(focus.fill);
     }
   }
 });
