@@ -2026,6 +2026,8 @@
       "disabled": "label-quaternary",
       "border": "border-base",
       "hover": "fill-quaternary",
+      "list": "bg-secondary",
+      "selectedLabel": "label-brand-readable",
       "focus": "border-focus"
     }
   },

@@ -1229,6 +1229,8 @@ internal object LabComponents {
     const val SelectRolesDisabled = "label-quaternary"
     const val SelectRolesBorder = "border-base"
     const val SelectRolesHover = "fill-quaternary"
+    const val SelectRolesList = "bg-secondary"
+    const val SelectRolesSelectedLabel = "label-brand-readable"
     const val SelectRolesFocus = "border-focus"
     val AvatarS = LabAvatarMetrics(24f, 10.5f, 9f, 6f, 1.5f)
     val AvatarM = LabAvatarMetrics(32f, 14f, 12f, 8f, 2f)

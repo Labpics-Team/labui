@@ -208,7 +208,7 @@ public fun LabSelect(
             var active by remember { mutableStateOf(value.firstOrNull { selected -> selectable.any { it.value == selected } } ?: selectable.firstOrNull()?.value) }
             LaunchedEffect(active, items) { active?.let { requesters[it]?.requestFocus() } }
             Column(Modifier.width(with(density) { controlSize.width.toDp() }).heightIn(max = 256.dp)
-                .background(colors["bg-secondary"], RoundedCornerShape(12.dp))
+                .background(colors[LabComponents.SelectRolesList], RoundedCornerShape(12.dp))
                 .verticalScroll(rememberScrollState()).padding(4.dp).onPreviewKeyEvent { event ->
                     val code = event.key
                     if (event.type != KeyEventType.KeyDown) false
@@ -225,18 +225,19 @@ public fun LabSelect(
                 items.forEach { item -> key(item.value) {
                     Row(Modifier.fillMaxWidth().focusRequester(requesters.getValue(item.value))
                         .onFocusChanged { if (it.isFocused) active = item.value }
-                        .background(if (active == item.value) colors["fill-quaternary"] else Color.Transparent, RoundedCornerShape(4.dp))
+                        .background(if (active == item.value) colors[LabComponents.SelectRolesHover] else Color.Transparent, RoundedCornerShape(4.dp))
                         .selectable(selected = item.value in value, enabled = !item.disabled,
                             role = if (multiple) Role.Checkbox else Role.RadioButton) {
                             onValueChange(if (!multiple) listOf(item.value) else if (item.value in value) value.filter { it != item.value } else value + item.value)
                             if (!multiple) close()
                         }.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LabText(item.label, Modifier.weight(1f), style = style.copy(color = colors[when {
-                            item.disabled -> "label-quaternary"
-                            item.value in value -> "label-accent"
-                            else -> "label-primary"
-                        }]))
-                        if (item.value in value) LabText("✓", Modifier.clearAndSetSemantics {}, style = style.copy(color = colors["label-accent"]))
+                        val labelStyle = style.copy(color = colors[when {
+                            item.disabled -> LabComponents.SelectRolesDisabled
+                            item.value in value -> LabComponents.SelectRolesSelectedLabel
+                            else -> LabComponents.SelectRolesLabel
+                        }])
+                        LabText(item.label, Modifier.weight(1f), style = labelStyle)
+                        if (item.value in value) LabText("✓", Modifier.clearAndSetSemantics {}, style = labelStyle)
                     }
                 } }
             }

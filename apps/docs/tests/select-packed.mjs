@@ -281,6 +281,22 @@ try {
           await page.keyboard.press('ArrowDown');
           const listbox = gallery.locator('[data-open]').getByRole('listbox');
           await expect(listbox).toBeVisible();
+          const checked = listbox.getByRole('option', { selected: true });
+          const brand = await listbox.evaluate((node) => {
+            const sample = document.createElement('span');
+            sample.style.color = 'var(--lab-label-brand-readable)';
+            node.append(sample);
+            const color = getComputedStyle(sample).color;
+            sample.remove();
+            return color;
+          });
+          await checked.hover();
+          await expect(checked).toHaveAttribute('data-highlighted', '');
+          await expect(checked.locator('.lab-select-item-text')).toHaveCSS('color', brand);
+          await expect(checked.locator('.lab-select-item-indicator')).toHaveCSS('color', brand);
+          await listbox.getByRole('option', { selected: false }).first().hover();
+          await expect(checked).not.toHaveAttribute('data-highlighted', '');
+          await expect(checked).toHaveCSS('color', brand);
           await listbox.screenshot({ path: join(output, `${engine}-${theme}-${scale}-open.png`) });
           await page.keyboard.press('Escape');
         }

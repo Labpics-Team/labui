@@ -161,7 +161,6 @@
   --lab-control-bg: rgb(255 255 255);
   --lab-fx-control-inner: rgb(16 16 18 / 0.12);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.08);
-  --lab-label-brand-readable: rgb(0 64 221);
   --lab-badge-base-primary: rgb(16 16 18);
   --lab-badge-base-inverted: rgb(255 255 255);
   --lab-badge-base-secondary: rgb(60 60 67 / 0.72);
@@ -252,6 +251,7 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-brand-readable: rgb(0 102 215);
   --lab-chat-label-orange: rgb(168 76 0);
   --lab-chat-label-blue: rgb(10 93 220);
   --lab-chat-label-mint: rgb(0 118 112);
@@ -492,7 +492,6 @@
   --lab-control-bg: rgb(120 120 128 / 0.361);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.12);
-  --lab-label-brand-readable: rgb(74 143 255);
   --lab-badge-base-primary: rgb(246 248 250);
   --lab-badge-base-inverted: rgb(16 16 18);
   --lab-badge-base-secondary: rgb(176 176 185 / 0.72);
@@ -583,6 +582,7 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-brand-readable: rgb(82 148 255);
   --lab-chat-label-orange: rgb(242 121 0);
   --lab-chat-label-blue: rgb(75 142 255);
   --lab-chat-label-mint: rgb(99 230 226);
@@ -824,7 +824,6 @@
   --lab-control-bg: rgb(120 120 128 / 0.361);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(120 120 128 / 0.12);
-  --lab-label-brand-readable: rgb(74 143 255);
   --lab-badge-base-primary: rgb(246 248 250);
   --lab-badge-base-inverted: rgb(16 16 18);
   --lab-badge-base-secondary: rgb(176 176 185 / 0.72);
@@ -915,6 +914,7 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-brand-readable: rgb(82 148 255);
   --lab-chat-label-orange: rgb(242 121 0);
   --lab-chat-label-blue: rgb(75 142 255);
   --lab-chat-label-mint: rgb(99 230 226);
@@ -1153,7 +1153,6 @@
   --lab-control-bg: rgb(255 255 255);
   --lab-fx-control-inner: rgb(16 16 18 / 0.12);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.12);
-  --lab-label-brand-readable: rgb(0 64 221);
   --lab-badge-base-primary: rgb(0 0 0);
   --lab-badge-base-inverted: rgb(255 255 255);
   --lab-badge-base-secondary: rgb(53 53 60);
@@ -1244,6 +1243,7 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-brand-readable: rgb(0 59 205);
   --lab-chat-label-orange: rgb(137 32 0);
   --lab-chat-label-blue: rgb(0 63 167);
   --lab-chat-label-mint: rgb(0 83 79);
@@ -1484,7 +1484,6 @@
   --lab-control-bg: rgb(120 120 128 / 0.361);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.16);
-  --lab-label-brand-readable: rgb(64 156 255);
   --lab-badge-base-primary: rgb(255 255 255);
   --lab-badge-base-inverted: rgb(0 0 0);
   --lab-badge-base-secondary: rgb(196 197 205);
@@ -1575,6 +1574,7 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-brand-readable: rgb(137 191 255);
   --lab-chat-label-orange: rgb(255 174 78);
   --lab-chat-label-blue: rgb(155 196 255);
   --lab-chat-label-mint: rgb(108 235 231);
@@ -1816,7 +1816,6 @@
   --lab-control-bg: rgb(120 120 128 / 0.361);
   --lab-fx-control-inner: rgb(16 16 18 / 0.2);
   --lab-fx-skeleton-base: rgb(114 114 122 / 0.16);
-  --lab-label-brand-readable: rgb(64 156 255);
   --lab-badge-base-primary: rgb(255 255 255);
   --lab-badge-base-inverted: rgb(0 0 0);
   --lab-badge-base-secondary: rgb(196 197 205);
@@ -1907,6 +1906,7 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-brand-readable: rgb(137 191 255);
   --lab-chat-label-orange: rgb(255 174 78);
   --lab-chat-label-blue: rgb(155 196 255);
   --lab-chat-label-mint: rgb(108 235 231);
