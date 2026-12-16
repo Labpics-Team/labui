@@ -223,10 +223,14 @@ public fun LabSelect(
                     } else false
                 }) {
                 items.forEach { item -> key(item.value) {
+                    val itemInteractions = remember { MutableInteractionSource() }
+                    val hovered by itemInteractions.collectIsHoveredAsState()
+                    LaunchedEffect(hovered) { if (hovered) active = item.value }
                     Row(Modifier.fillMaxWidth().focusRequester(requesters.getValue(item.value))
                         .onFocusChanged { if (it.isFocused) active = item.value }
                         .background(if (active == item.value) colors[LabComponents.SelectRolesHover] else Color.Transparent, RoundedCornerShape(4.dp))
                         .selectable(selected = item.value in value, enabled = !item.disabled,
+                            interactionSource = itemInteractions, indication = null,
                             role = if (multiple) Role.Checkbox else Role.RadioButton) {
                             onValueChange(if (!multiple) listOf(item.value) else if (item.value in value) value.filter { it != item.value } else value + item.value)
                             if (!multiple) close()

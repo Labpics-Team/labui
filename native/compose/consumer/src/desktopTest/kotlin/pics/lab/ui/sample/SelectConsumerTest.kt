@@ -1,6 +1,7 @@
 package pics.lab.ui.sample
 
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -59,10 +60,20 @@ class SelectConsumerTest {
                     val open = File(output, "consumer-${appearance.name.lowercase()}-selected.png")
                     open.writeBytes(settle(scene))
                     val image = ImageIO.read(open)
-                    val selected = initialLabColors(preferences)["label-brand-readable"].toArgb()
-                    assertTrue((0 until image.height).any { y ->
-                        (0 until image.width).any { x -> image.getRGB(x, y) == selected }
-                    }, "The open Select should paint its checked options in the readable brand color")
+                    val colors = initialLabColors(preferences)
+                    val selected = colors["label-brand-readable"].toArgb()
+                    val list = colors["bg-secondary"]
+                    val highlighted = colors["fill-quaternary"].compositeOver(list)
+                    val backgrounds = (0 until image.height).mapNotNull { y ->
+                        val pixels = image.getRGB(0, y, image.width, 1, null, 0, image.width)
+                        if (selected in pixels) pixels.toList().groupingBy { it }.eachCount().maxBy { it.value }.key else null
+                    }.toSet()
+                    for (background in listOf(list, highlighted)) {
+                        val expected = background.toArgb()
+                        assertTrue(backgrounds.any { actual -> listOf(0, 8, 16).all { shift ->
+                            kotlin.math.abs(((actual shr shift) and 255) - ((expected shr shift) and 255)) <= 1
+                        } }, "Checked text in ${appearance.name} must appear on its actual list and highlighted backgrounds")
+                    }
                 }
             } finally { scene.close() }
         }
