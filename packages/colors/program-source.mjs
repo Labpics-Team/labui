@@ -1,10 +1,30 @@
 import { colors } from '@labpics/colors';
 import components from '@labpics/ui-tokens/components.json' with { type: 'json' };
+import oklab from 'colorjs.io/src/spaces/oklab.js';
+import srgb from 'colorjs.io/src/spaces/srgb.js';
 import config from './labui.config.json' with { type: 'json' };
-import { normalizeThemePalette, themeProfile } from './profile.mjs';
+import { CONTRASTS, THEMES, normalizeThemePalette, themeProfile } from './profile.mjs';
 
 /** The public package compiles immutable graphs; each scope has its own session. */
 const graphs = new Map();
+function chroma(rgb) {
+  const [, a, b] = oklab.from(
+    srgb,
+    rgb.slice(0, 3).map((channel) => channel / 255),
+  );
+  return Math.hypot(a, b);
+}
+const plainPaint = components.chatBubble.status.plainPaint;
+const profiles = THEMES.flatMap((theme) =>
+  CONTRASTS.map((contrast) => themeProfile(theme, contrast)),
+);
+const sentCeiling = Math.max(
+  ...profiles.map((profile) => chroma(profile.resolve(plainPaint.sentRole))),
+);
+const receivedFloor = Math.min(
+  ...profiles.map((profile) => chroma(profile.resolve(plainPaint.receivedRole))),
+);
+
 function buildGraph(theme, contrast, source) {
   const profile = themeProfile(theme, contrast, source);
   const authored = source === config ? profile : themeProfile(theme, contrast);
@@ -48,19 +68,25 @@ function buildGraph(theme, contrast, source) {
     const [body] = label.on(grounds, text);
     outputs[labelRole] = body;
   }
-  function statusPaint(output, role) {
-    const rgb = profile.resolve(role);
-    const uses = system.role(output, authored.resolve(role).slice(0, 3)).on(bubbles, {
-      opacity: rgb[3],
+  function statusPaint(output, role, acceptsChroma) {
+    const [r, g, b, opacity] = profile.resolve(role);
+    const chosen = [r, g, b];
+    const original = authored.resolve(role).slice(0, 3);
+    const palette = [original];
+    if (chosen.some((channel, i) => channel !== original[i]) && acceptsChroma(chroma(chosen))) {
+      palette.push(chosen);
+    }
+    const uses = system.role(output, original, { domain: { palette } }).on(bubbles, {
+      opacity,
       contrast: 'wcag22-graphic',
     });
-    anchors[output] = rgb.slice(0, 3);
+    anchors[output] = palette.at(-1);
     outputs[output] = uses[0];
     return uses;
   }
-  const { roles, plainPaint } = chat.status;
-  const sent = statusPaint(roles.sent, plainPaint.sentRole);
-  const received = statusPaint(roles.received, plainPaint.receivedRole);
+  const { roles } = chat.status;
+  const sent = statusPaint(roles.sent, plainPaint.sentRole, (c) => c <= sentCeiling);
+  const received = statusPaint(roles.received, plainPaint.receivedRole, (c) => c >= receivedFloor);
   for (const [index, check] of sent.entries()) system.separate(check, received[index]);
   const { bytes, outputs: slots } = system.encode(outputs, { anchors });
   const roleSlots = Object.fromEntries(slots.map(({ name, slot }) => [name, slot]));

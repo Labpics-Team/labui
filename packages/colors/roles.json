@@ -342,6 +342,7 @@
       "--lab-chat-accent-purple",
       "--lab-chat-accent-pink",
       "--lab-chat-status-overlay-fill",
+      "--lab-chat-status-overlay-label",
       "--lab-chat-status-overlay-sent",
       "--lab-chat-label-orange",
       "--lab-chat-label-blue",

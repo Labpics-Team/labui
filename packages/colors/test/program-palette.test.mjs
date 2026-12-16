@@ -96,7 +96,9 @@ it('keeps delivery ticks distinct on both bubble grounds while other info uses k
     const { state, paints } = resolve(custom, ground);
     expect(state).toBe('ready');
     expect(paints['label-info-primary']).toEqual(sameAsSent);
-    expect(paints['chat-status-received']).not.toEqual(paints['chat-status-sent']);
+    expect(paints['chat-status-received']).toEqual(
+      resolve(standard).paints['chat-status-received'],
+    );
     expect(paints['chat-status-overlay-sent']).toEqual(
       resolve(standard).paints['chat-status-overlay-sent'],
     );
@@ -110,6 +112,29 @@ it('keeps delivery ticks distinct on both bubble grounds while other info uses k
   const { paints } = resolve(reset);
   expect(paints['chat-status-received']).toEqual(paints['label-info-primary']);
   expect(paints['chat-status-sent']).toEqual(paints['label-primary']);
+});
+
+it('keeps neutral marks and readable media labels when an ordinary global label changes family', () => {
+  for (const [theme, contrast, source, rgb] of [
+    ['light', 'normal', 'neutral-label-dark', [170, 0, 20]],
+    ['light', 'more', 'ink', [180, 0, 40]],
+    ['dark', 'more', 'paper-text', [250, 210, 30]],
+  ]) {
+    const base = resolve(prepareThemeProgram(theme, contrast)).paints;
+    const { state, paints } = resolve(prepareThemeProgram(theme, contrast, { [source]: rgb }));
+    expect(state).toBe('ready');
+    expect(paints['chat-status-sent']).toEqual(base['chat-status-sent']);
+  }
+  const base = resolve(prepareThemeProgram('dark', 'more')).paints;
+  const { paints } = resolve(prepareThemeProgram('dark', 'more', { paper: [16, 16, 18] }));
+  for (const role of [
+    'chat-status-overlay-label',
+    'chat-status-overlay-sent',
+    'chat-status-overlay-fill',
+  ]) {
+    expect(paints[role]).toEqual(base[role]);
+  }
+  expect(paints['label-static-light-primary']).toEqual([16, 16, 18]);
 });
 
 it('takes an immutable copy of supplied pigments and rejects unknown names or invalid channels', () => {

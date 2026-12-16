@@ -83,7 +83,9 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
     authoredBadgeRoles(theme, contrast, source.authoredPaints, anchor),
     authoredAvatarRoles(anchor),
     authoredChartRoles(anchor),
-    authoredChatRoles(contrast, anchor, resolve),
+    authoredChatRoles(contrast, anchor, (name) =>
+      anchorColor(config, config.roles[name].anchor, theme, contrast),
+    ),
   );
   return {
     theme,
