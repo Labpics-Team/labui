@@ -55,7 +55,7 @@ describe('Chat authored colors and readable labels', () => {
           );
           for (const name of ['sent', 'received'])
             expectContrast(
-              composite(profile.resolve(roles[name]), surface),
+              composite(profile.resolve(chat.status.plainPaint[`${name}Role`]), surface),
               surface,
               3,
               `${theme}/${mode}/${background}/${name}`,

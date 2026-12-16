@@ -172,8 +172,8 @@ class ChatSourceRenderTest {
                     val foreground = theme.colors[when {
                         overlay && state == LabChatDelivery.Sent -> "chat-status-overlay-sent"
                         overlay -> "label-static-light-primary"
-                        state == LabChatDelivery.Sent -> "label-secondary"
-                        else -> "label-info-primary"
+                        state == LabChatDelivery.Sent -> LabComponents.ChatBubbleStatusRolesSent
+                        else -> LabComponents.ChatBubbleStatusRolesReceived
                     }].compositeOver(fill)
                     val timePaint = theme.colors[if (overlay) "label-static-light-primary" else "label-secondary"].compositeOver(fill)
                     // Thin authored ticks have antialiased edges, including their darkest pixel.

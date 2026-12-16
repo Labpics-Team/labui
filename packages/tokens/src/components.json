@@ -2513,10 +2513,14 @@
           "more": 0.7
         }
       },
+      "plainPaint": {
+        "sentRole": "label-secondary",
+        "receivedRole": "label-info-primary"
+      },
       "roles": {
         "time": "label-secondary",
-        "sent": "label-secondary",
-        "received": "label-info-primary",
+        "sent": "chat-status-sent",
+        "received": "chat-status-received",
         "overlay": "label-static-light-primary",
         "overlaySent": "chat-status-overlay-sent",
         "overlayFill": "chat-status-overlay-fill"

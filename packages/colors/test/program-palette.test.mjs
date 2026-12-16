@@ -88,6 +88,30 @@ it('uses the chosen pigment from the opposite appearance for the enhanced primar
   expect(resolve(coincident, white).state).not.toBe('ready');
 });
 
+it('keeps delivery ticks distinct on both bubble grounds while other info uses keep their chosen color', () => {
+  const standard = prepareThemeProgram('light', 'more');
+  const sameAsSent = [16, 16, 18];
+  const custom = prepareThemeProgram('light', 'more', { info: sameAsSent });
+  for (const ground of [custom.background, [0, 0, 0]]) {
+    const { state, paints } = resolve(custom, ground);
+    expect(state).toBe('ready');
+    expect(paints['label-info-primary']).toEqual(sameAsSent);
+    expect(paints['chat-status-received']).not.toEqual(paints['chat-status-sent']);
+    expect(paints['chat-status-overlay-sent']).toEqual(
+      resolve(standard).paints['chat-status-overlay-sent'],
+    );
+  }
+  const mint = [24, 170, 162];
+  expect(
+    resolve(prepareThemeProgram('dark', 'more', { info: mint })).paints['chat-status-received'],
+  ).toEqual(mint);
+  const reset = prepareThemeProgram('light', 'more', {});
+  expect(reset.bytes).toEqual(standard.bytes);
+  const { paints } = resolve(reset);
+  expect(paints['chat-status-received']).toEqual(paints['label-info-primary']);
+  expect(paints['chat-status-sent']).toEqual(paints['label-primary']);
+});
+
 it('takes an immutable copy of supplied pigments and rejects unknown names or invalid channels', () => {
   const channels = [24, 170, 162];
   const palette = { mint: channels };

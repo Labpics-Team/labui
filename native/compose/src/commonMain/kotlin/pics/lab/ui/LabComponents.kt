@@ -2224,9 +2224,11 @@ internal object LabComponents {
     const val ChatBubbleStatusOverlayPaintSentLabelOpacity = 0.72f
     const val ChatBubbleStatusOverlayPaintOpacityNormal = 0.6f
     const val ChatBubbleStatusOverlayPaintOpacityMore = 0.7f
+    const val ChatBubbleStatusPlainPaintSentRole = "label-secondary"
+    const val ChatBubbleStatusPlainPaintReceivedRole = "label-info-primary"
     const val ChatBubbleStatusRolesTime = "label-secondary"
-    const val ChatBubbleStatusRolesSent = "label-secondary"
-    const val ChatBubbleStatusRolesReceived = "label-info-primary"
+    const val ChatBubbleStatusRolesSent = "chat-status-sent"
+    const val ChatBubbleStatusRolesReceived = "chat-status-received"
     const val ChatBubbleStatusRolesOverlay = "label-static-light-primary"
     const val ChatBubbleStatusRolesOverlaySent = "chat-status-overlay-sent"
     const val ChatBubbleStatusRolesOverlayFill = "chat-status-overlay-fill"
