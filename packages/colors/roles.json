@@ -342,6 +342,7 @@
       "--lab-chat-accent-purple",
       "--lab-chat-accent-pink",
       "--lab-chat-status-overlay-fill",
+      "--lab-chat-status-overlay-label",
       "--lab-chat-status-overlay-sent",
       "--lab-chat-label-orange",
       "--lab-chat-label-blue",
@@ -349,7 +350,9 @@
       "--lab-chat-label-green",
       "--lab-chat-label-indigo",
       "--lab-chat-label-purple",
-      "--lab-chat-label-pink"
+      "--lab-chat-label-pink",
+      "--lab-chat-status-sent",
+      "--lab-chat-status-received"
     ]
   },
   "aliases": []

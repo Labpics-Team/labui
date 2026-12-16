@@ -252,6 +252,7 @@
   --lab-chat-accent-purple: rgb(175 82 222);
   --lab-chat-accent-pink: rgb(255 45 85);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
+  --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-chat-label-orange: rgb(168 76 0);
   --lab-chat-label-blue: rgb(10 93 220);
@@ -260,6 +261,8 @@
   --lab-chat-label-indigo: rgb(86 83 211);
   --lab-chat-label-purple: rgb(151 55 196);
   --lab-chat-label-pink: rgb(203 0 58);
+  --lab-chat-status-sent: rgb(60 60 67 / 0.722);
+  --lab-chat-status-received: rgb(62 135 255);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -580,6 +583,7 @@
   --lab-chat-accent-purple: rgb(191 90 242);
   --lab-chat-accent-pink: rgb(255 45 85);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
+  --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-chat-label-orange: rgb(242 121 0);
   --lab-chat-label-blue: rgb(75 142 255);
@@ -588,6 +592,8 @@
   --lab-chat-label-indigo: rgb(124 130 255);
   --lab-chat-label-purple: rgb(201 100 252);
   --lab-chat-label-pink: rgb(255 75 99);
+  --lab-chat-status-sent: rgb(176 176 185 / 0.722);
+  --lab-chat-status-received: rgb(86 150 255);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -909,6 +915,7 @@
   --lab-chat-accent-purple: rgb(191 90 242);
   --lab-chat-accent-pink: rgb(255 45 85);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
+  --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-chat-label-orange: rgb(242 121 0);
   --lab-chat-label-blue: rgb(75 142 255);
@@ -917,6 +924,8 @@
   --lab-chat-label-indigo: rgb(124 130 255);
   --lab-chat-label-purple: rgb(201 100 252);
   --lab-chat-label-pink: rgb(255 75 99);
+  --lab-chat-status-sent: rgb(176 176 185 / 0.722);
+  --lab-chat-status-received: rgb(86 150 255);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1235,6 +1244,7 @@
   --lab-chat-accent-purple: rgb(137 68 171);
   --lab-chat-accent-pink: rgb(211 15 69);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
+  --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-chat-label-orange: rgb(137 32 0);
   --lab-chat-label-blue: rgb(0 63 167);
@@ -1243,6 +1253,8 @@
   --lab-chat-label-indigo: rgb(54 52 163);
   --lab-chat-label-purple: rgb(109 38 141);
   --lab-chat-label-pink: rgb(144 0 43);
+  --lab-chat-status-sent: rgb(16 16 18);
+  --lab-chat-status-received: rgb(0 80 207);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1563,6 +1575,7 @@
   --lab-chat-accent-purple: rgb(218 143 255);
   --lab-chat-accent-pink: rgb(255 100 130);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
+  --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-chat-label-orange: rgb(255 174 78);
   --lab-chat-label-blue: rgb(155 196 255);
@@ -1571,6 +1584,8 @@
   --lab-chat-label-indigo: rgb(173 178 255);
   --lab-chat-label-purple: rgb(226 168 255);
   --lab-chat-label-pink: rgb(255 158 170);
+  --lab-chat-status-sent: rgb(246 248 250);
+  --lab-chat-status-received: rgb(149 192 255);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);
@@ -1892,6 +1907,7 @@
   --lab-chat-accent-purple: rgb(218 143 255);
   --lab-chat-accent-pink: rgb(255 100 130);
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
+  --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-chat-label-orange: rgb(255 174 78);
   --lab-chat-label-blue: rgb(155 196 255);
@@ -1900,6 +1916,8 @@
   --lab-chat-label-indigo: rgb(173 178 255);
   --lab-chat-label-purple: rgb(226 168 255);
   --lab-chat-label-pink: rgb(255 158 170);
+  --lab-chat-status-sent: rgb(246 248 250);
+  --lab-chat-status-received: rgb(149 192 255);
   --lab-fx-focus-ring-brand: var(--lab-label-brand-primary);
   --lab-fx-focus-ring-danger: var(--lab-label-danger-primary);
   --lab-fx-focus-ring-neutral: var(--lab-label-primary);

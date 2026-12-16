@@ -13,19 +13,21 @@ export function authoredChartRoles(anchorColor) {
   return authoredPaletteRoles(components.charts.colors, anchorColor);
 }
 
-export function authoredChatRoles(contrast, anchorColor, resolve) {
+export function authoredChatRoles(contrast, anchorColor, mediaPaint) {
   const profile = components.chatBubble;
   const roles = authoredPaletteRoles(profile.colors, anchorColor);
   // Bound the brightest possible sRGB media behind the status. Both renderers
   // consume this RGBA role; no component selects its own contrast or opacity.
   roles[profile.status.roles.overlayFill] = [
-    ...resolve(profile.status.overlayPaint.baseRole).slice(0, 3),
+    ...mediaPaint(profile.status.overlayPaint.baseRole),
     profile.status.overlayPaint.opacity[contrast],
   ];
   // Sent and Delivered share the author's single check contour. Their paints
   // must remain distinct even when global secondary labels become fully opaque.
+  const lettering = mediaPaint(profile.status.overlayPaint.labelRole);
+  roles[profile.status.roles.overlay] = [...lettering, 1];
   roles[profile.status.roles.overlaySent] = [
-    ...resolve(profile.status.roles.overlay).slice(0, 3),
+    ...lettering,
     profile.status.overlayPaint.sentLabelOpacity,
   ];
   return roles;
