@@ -1,0 +1,944 @@
+{
+  "schema": 1,
+  "sourceRepository": "Labpics-Team/labui",
+  "sourceCommit": "9b75ca3415fc6f21d9df0fa8e894bcdf4c356dab",
+  "version": "0.2.1",
+  "complete": true,
+  "modules": [
+    "pics.lab:ui-colors:0.2.1",
+    "pics.lab:ui-colors-android:0.2.1",
+    "pics.lab:ui-colors-desktop:0.2.1",
+    "pics.lab:ui-compose:0.2.1",
+    "pics.lab:ui-compose-android:0.2.1",
+    "pics.lab:ui-compose-desktop:0.2.1",
+    "pics.lab:ui-compose-iosarm64:0.2.1",
+    "pics.lab:ui-compose-iossimulatorarm64:0.2.1"
+  ],
+  "files": {
+    "colors-release.json": {
+      "size": 279,
+      "sha256": "615328198e630993121708ef7cdb601dba3f0b94defc239275d3f7ac8bdcc463"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-kotlin-tooling-metadata.json": {
+      "size": 1012,
+      "sha256": "254f67f60ff72d424b289b3ec1565f4f07075472ec873e72c54b0509775ba18d"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-kotlin-tooling-metadata.json.md5": {
+      "size": 32,
+      "sha256": "dde2731ef63f2dda1404bfbd034641e3fc5f5328c53f4359be0be5a3b862b690"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-kotlin-tooling-metadata.json.sha1": {
+      "size": 40,
+      "sha256": "0a92bb47483665411e53685efd8b228fb1dd4abd2599bf3920e484163ecd66e1"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-kotlin-tooling-metadata.json.sha256": {
+      "size": 64,
+      "sha256": "51cc90f5d39bd1ac3bedd2edaef618ee698498e3e6e98d8ae3a06eb5c07cce17"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-kotlin-tooling-metadata.json.sha512": {
+      "size": 128,
+      "sha256": "6bc668cbf65d4847c3f7becbb77b29fbdef12dbe5d100ae90b6378c18d9f5d54"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-sources.jar": {
+      "size": 261,
+      "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-sources.jar.md5": {
+      "size": 32,
+      "sha256": "aef896b3476cf66865fd1a6294915cce131676af3f9f3009768713d38b1d4848"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-sources.jar.sha1": {
+      "size": 40,
+      "sha256": "9a959c6250226137c3491830a5bb813dc68b49e301daa1bb7328a3cebeb40a74"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-sources.jar.sha256": {
+      "size": 64,
+      "sha256": "bf761eec0d61a176ed94f10872ef7a91487daf0400d1364646f7a8375d17702b"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1-sources.jar.sha512": {
+      "size": 128,
+      "sha256": "49d0c173f7c7f11986339da9c80d220f943d0a242de5192a7f06d42a0d1c486c"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.jar": {
+      "size": 684,
+      "sha256": "fa63a86a2ed1b5450216ed085dd1a73b5236432340e7cd64180fc496c03c219d"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.jar.md5": {
+      "size": 32,
+      "sha256": "2552d061feca96ed57efa32ee346eafbec893838bb50e44143facf6b9d6eddd0"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.jar.sha1": {
+      "size": 40,
+      "sha256": "33c10acab79dea095623742679d6e5a249c831e2959b10a475b0ab807a2f4e07"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.jar.sha256": {
+      "size": 64,
+      "sha256": "9e4444dcf91a609d036cea5f3815e144caab6c2d9c431d1b680cf411d2c6c5b3"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.jar.sha512": {
+      "size": 128,
+      "sha256": "8f63b08e09f7ddcdb2ce3f9a01cc2f137b5d8f2c13691de2c78efbaa4ce5f061"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.module": {
+      "size": 5587,
+      "sha256": "48cd14a0fab5c66660e7dc357acb477a589de33f1402f524c4b2dec46a7a317f"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.module.md5": {
+      "size": 32,
+      "sha256": "b8a6e6f2eb462e30103eece78cae1fd35faf7aa071ab0a35ff7397cbe84fc2cd"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.module.sha1": {
+      "size": 40,
+      "sha256": "5d375960ae6414af9428df2453b8f8cc772f96b39f8997006b4d24dd8889d618"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.module.sha256": {
+      "size": 64,
+      "sha256": "7db868f77e91317f6b4843160ba2c4f22f106b7a1e1b7c2fe429c4f5ed2cd181"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.module.sha512": {
+      "size": 128,
+      "sha256": "3986ad8237ea76aba1d6f6c80d6859f208ada7169a892c67b180a47d7a429714"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.pom": {
+      "size": 1283,
+      "sha256": "38eefcdef2eafb03bffdb725501e0f1e252894e8bb9268702d2ac29fcc04d5b7"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.pom.md5": {
+      "size": 32,
+      "sha256": "082777e334a34032b2b48544bc2da771b838a74abba601992c9d19e8d429be9f"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.pom.sha1": {
+      "size": 40,
+      "sha256": "e24f1af3b63cb7c471bba869c2d43f2ae8514994914f6dea9b229deab921f729"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.pom.sha256": {
+      "size": 64,
+      "sha256": "a709c2a2cf8529178d5c2042471bf1004cabef00c755574aedf9b3112b5f105a"
+    },
+    "pics/lab/ui-colors/0.2.1/ui-colors-0.2.1.pom.sha512": {
+      "size": 128,
+      "sha256": "e616f6ccb30f3db17efa65c55ba0d24626ad45362a47716fb862bfa899cd6ec5"
+    },
+    "pics/lab/ui-colors/maven-metadata.xml": {
+      "size": 324,
+      "sha256": "f175f272743b136042ec84ad22bdbcce502c27db89f08c85289c1156248da277"
+    },
+    "pics/lab/ui-colors/maven-metadata.xml.md5": {
+      "size": 32,
+      "sha256": "88b1615114a76e18beba27901316c8b82972d99f78d384c63581c2f3a54f7f4c"
+    },
+    "pics/lab/ui-colors/maven-metadata.xml.sha1": {
+      "size": 40,
+      "sha256": "9dc24be0cdbeb880543be857a9970d959c07e301399ff4c9ff1f8cb3b5b84686"
+    },
+    "pics/lab/ui-colors/maven-metadata.xml.sha256": {
+      "size": 64,
+      "sha256": "c0ee6e76257b2eb5bc37d9a3243fdbbed8b62a18efb8fe231956753eee16b44f"
+    },
+    "pics/lab/ui-colors/maven-metadata.xml.sha512": {
+      "size": 128,
+      "sha256": "446f94d14d2f2cc56cb7e15bd30973cbba6c1910a366c3a51066e427b417780c"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1-sources.jar": {
+      "size": 2178,
+      "sha256": "19904d19a4b3d163bf4f062afc554c3f3f47f73155dc884805db1a3056f39602"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1-sources.jar.md5": {
+      "size": 32,
+      "sha256": "625074bbe49e2285049041ad4cdbf783603533d96ffcabbab39c93e39e7129c2"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1-sources.jar.sha1": {
+      "size": 40,
+      "sha256": "c68880a60d9c9c76053ca1803486942b348286b8389313fc3e5ca101333f0388"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1-sources.jar.sha256": {
+      "size": 64,
+      "sha256": "07bf1b14362b6b23f3ec7aa200b9404b5a4cfd21c87e43c5acd7a06ca979d6d3"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1-sources.jar.sha512": {
+      "size": 128,
+      "sha256": "6ca7a62814e263a57f44ce71e2645520f0a44c0fda7723b0f9c3a4a3a577c627"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.aar": {
+      "size": 10901,
+      "sha256": "401251c2cc38fd43cb486c796e625b8bd25f07a1e43e3fd8a055feea91deac18"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.aar.md5": {
+      "size": 32,
+      "sha256": "0f73635fae68143f5850b6fafa6d3be23bd0f11a3562c2f83eb0a8a697c466b9"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.aar.sha1": {
+      "size": 40,
+      "sha256": "c9d9bd32e6193ce50fbbde7e72b8eafb6fc7a28b80f31e37749ff5d3a9333339"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.aar.sha256": {
+      "size": 64,
+      "sha256": "67a22bc4b3d718bccf36576673906459bfb20f483ebc6fe345a1e004e5afe3cd"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.aar.sha512": {
+      "size": 128,
+      "sha256": "43c65e2f530c062e7e854b4135326d00dc695bd8b812444ff40539a8da40ea7e"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.module": {
+      "size": 3888,
+      "sha256": "84899f2e6c8178ae905d5216924e326432faabab00de7b6efc8af6817370685a"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.module.md5": {
+      "size": 32,
+      "sha256": "39d7ab79968fc2394a3f23b565dd5ae0b4246cb456c8596911947f3f67eea97f"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.module.sha1": {
+      "size": 40,
+      "sha256": "dff26998948247a97387cbfa93bafdfbbc240646e5394be4ba3202566d004fb9"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.module.sha256": {
+      "size": 64,
+      "sha256": "6a96aad892cc1fed2131f2e0ecdc02300709e2f012f0aaee024a3a76632ba58d"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.module.sha512": {
+      "size": 128,
+      "sha256": "ab5e7d033e222a935cedc8d025659971031e16036f35e017ab08dd1c8c1d559e"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.pom": {
+      "size": 1712,
+      "sha256": "8291f2f39aa20720208c8b3f1fb3ea85e59e7fd62fe2155663b063004499e99b"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.pom.md5": {
+      "size": 32,
+      "sha256": "b352ea7d25635f6c1a0ce3807456599bf40caa0776733dede9c54e5cf928fdf8"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.pom.sha1": {
+      "size": 40,
+      "sha256": "093921cdc8c3b3e833afec343774734761f3bfe2e989b676860659a7ed6f5c3f"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.pom.sha256": {
+      "size": 64,
+      "sha256": "dfb362f105d2d3457f9c7341ade25d1ce832f36e5f8b8b9b902ba86111891ae1"
+    },
+    "pics/lab/ui-colors-android/0.2.1/ui-colors-android-0.2.1.pom.sha512": {
+      "size": 128,
+      "sha256": "864e43697accaa19e060c2a6438eb45d351a76e23ecaa18bb567c6981c9b7620"
+    },
+    "pics/lab/ui-colors-android/maven-metadata.xml": {
+      "size": 332,
+      "sha256": "5dee98580f71d4f1da7721fbfac2e978f406b2e3d64fca5f7bfd5319b7447de0"
+    },
+    "pics/lab/ui-colors-android/maven-metadata.xml.md5": {
+      "size": 32,
+      "sha256": "aed9062425470f35dff367edb6d942ad774ad4c4b73c999fcf7ec96cb227cbc5"
+    },
+    "pics/lab/ui-colors-android/maven-metadata.xml.sha1": {
+      "size": 40,
+      "sha256": "80c6d7e8ce4c3e5aab492c5c95fe1cbbd21b3e9fc1edcd5ab98b18c0b66bf721"
+    },
+    "pics/lab/ui-colors-android/maven-metadata.xml.sha256": {
+      "size": 64,
+      "sha256": "b604290471bb9dc360ff4630dc03bfcb83ff6dac0c175bf21f949cd336fb858f"
+    },
+    "pics/lab/ui-colors-android/maven-metadata.xml.sha512": {
+      "size": 128,
+      "sha256": "5f496d7b76a405231252ec2706ed2331a2f4c26ab1e5455213503d150b5067cd"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1-sources.jar": {
+      "size": 2178,
+      "sha256": "8cce301340a7bc3404467d28feadf32ed8838f355752737a8845a783a578e074"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1-sources.jar.md5": {
+      "size": 32,
+      "sha256": "d01b548340b50d33708eed4e2a6f594e6cc6c7aa51b7cbdb7c6b9a9acc6a1c9d"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1-sources.jar.sha1": {
+      "size": 40,
+      "sha256": "71a926393b2fd5f5a0eafa4999772ec083790c0b1644080987640570a3fc7fc9"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1-sources.jar.sha256": {
+      "size": 64,
+      "sha256": "59e81eaba32e5ac6903fdf9ad8496dff52ae1121ae28ccd32d47a064517c4eda"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1-sources.jar.sha512": {
+      "size": 128,
+      "sha256": "f6e6d9c1d702b63cece0173026f26741a871af32ce6b3718e4892e956920211b"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.jar": {
+      "size": 11211,
+      "sha256": "c684085d3b3645085f576e320444063f6b732995fe9a2c08e50cf3cf925fdb42"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.jar.md5": {
+      "size": 32,
+      "sha256": "e5cbf107e24e7c6399480aecae9e97fad6ee1c57146634c69d15e1b518620995"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.jar.sha1": {
+      "size": 40,
+      "sha256": "90c263f09bb7f9a961dc4267c8aa1ea760d997ebe2cfd5b7e0f4a6e4f29cfa16"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.jar.sha256": {
+      "size": 64,
+      "sha256": "f495b4f45df175871f9480eef899e94c0eb4e0ed8cfba72d557a41a8ad164347"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.jar.sha512": {
+      "size": 128,
+      "sha256": "926139f2188ded88ceff678460734f217b543c76cce75672b475c22ce5669032"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.module": {
+      "size": 3910,
+      "sha256": "4ab93d7d9205499c92d36d21f18bd164106bcb69e36fdb25967360017a5e5297"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.module.md5": {
+      "size": 32,
+      "sha256": "8e8d83bdf36cab4a530aaf1cb6d6665e1051bd1400e16b8e4de1e027d4bc1e75"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.module.sha1": {
+      "size": 40,
+      "sha256": "b16671661ad9936642ccb766ccf001c08a2c9891e975910fb38d89d0cfebe7df"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.module.sha256": {
+      "size": 64,
+      "sha256": "2421cd7d04836b6900399499d54387a685d19fed820107f770276186ec0d2e8d"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.module.sha512": {
+      "size": 128,
+      "sha256": "97ba447be364e6be98fd7c3561d3b00c055b2011a5b90b7ee68d9d55745fc7a0"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.pom": {
+      "size": 1683,
+      "sha256": "0870e537b9a961f6ed5a0b081989590181aab09b6297f30e6044a1dcb3c98776"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.pom.md5": {
+      "size": 32,
+      "sha256": "beec0267670cabfe9c627fb997d3ddfe39bcbffc2da4e376325836aca4893903"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.pom.sha1": {
+      "size": 40,
+      "sha256": "f96d6b56b1cc3d716a0da9ab52cff6a0094fee6f47c609846e903c3216ce2587"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.pom.sha256": {
+      "size": 64,
+      "sha256": "a3fd0365c39d6041de1e3d03b4fe145543500964654dc4c0f7bcb15ada4c3b00"
+    },
+    "pics/lab/ui-colors-desktop/0.2.1/ui-colors-desktop-0.2.1.pom.sha512": {
+      "size": 128,
+      "sha256": "65631609bbfcb64cf74201866a0aca6eb39281f2845d5a6587987689256fcbf4"
+    },
+    "pics/lab/ui-colors-desktop/maven-metadata.xml": {
+      "size": 332,
+      "sha256": "0d98965427f76d4160c361b6e172419434d5cd2baaca77fd322e8171c8fdbaae"
+    },
+    "pics/lab/ui-colors-desktop/maven-metadata.xml.md5": {
+      "size": 32,
+      "sha256": "7962cf4f2ab0740953d1ddb16ac6e5470511db2633974028ada8d01e147c273c"
+    },
+    "pics/lab/ui-colors-desktop/maven-metadata.xml.sha1": {
+      "size": 40,
+      "sha256": "bb59a577a94879660ce8363ae6cb8723cab5ddb3d32fe6d6ed266a2608303792"
+    },
+    "pics/lab/ui-colors-desktop/maven-metadata.xml.sha256": {
+      "size": 64,
+      "sha256": "8d1d951a3e0010d828bbf32b93808a89b9d6c153f06e18fe97eebc87a2e265a8"
+    },
+    "pics/lab/ui-colors-desktop/maven-metadata.xml.sha512": {
+      "size": 128,
+      "sha256": "265b837f59284c237ef0247ca1c1091e5a615b7dbd8e32c423f3458c16f07aef"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-kotlin-tooling-metadata.json": {
+      "size": 1774,
+      "sha256": "f46f26105018594e181bf1bbbfd0c8e3d2086acf4cba5a2fc6e895c2e2074796"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-kotlin-tooling-metadata.json.md5": {
+      "size": 32,
+      "sha256": "0de43db8934be0a60236c1095c1a1e9d8e3931336dc39cb65c486cfc5a921caf"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-kotlin-tooling-metadata.json.sha1": {
+      "size": 40,
+      "sha256": "d5cc9d136edef2aa8436b69dcf394dab7e5678db41f7f53b9dc18467160a5330"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-kotlin-tooling-metadata.json.sha256": {
+      "size": 64,
+      "sha256": "eea2d0d793ee2d693e7f7e4fa826c234e12d7739e874e0154f3897dad62ca183"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-kotlin-tooling-metadata.json.sha512": {
+      "size": 128,
+      "sha256": "6e5f64f662064bbfc6690067b7264b156e27808eb34aa4d9655ea5e076dd4c08"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-sources.jar": {
+      "size": 224560,
+      "sha256": "504f304371f7e6c087ab158a746c589fce839308376fc339c8ef268d632052ad"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-sources.jar.md5": {
+      "size": 32,
+      "sha256": "152a51119046cc9a7133fa3ea8557ce2734bb66474cbc85739caad39b29a0dd6"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-sources.jar.sha1": {
+      "size": 40,
+      "sha256": "87ad55760c216ceb0e43360c51dc9a5d4b24c8f9617071b67fdb1cab57e42a0d"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-sources.jar.sha256": {
+      "size": 64,
+      "sha256": "b437eee6e1d945fb3b4200bfde6fad8a344d84249d72e7d1fb35da807abd9a5b"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1-sources.jar.sha512": {
+      "size": 128,
+      "sha256": "1362fc81bcc8f5d7940d24e612f77a49e74e16a9b647186808ab423f931a013c"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.jar": {
+      "size": 96515,
+      "sha256": "ac6ac7ab9eb8044998b6e75337ecb61d8c5b7509febab0faea48d5ed677f89c8"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.jar.md5": {
+      "size": 32,
+      "sha256": "8c40d683571a7905d4cee4af854fbd98cd34e60f3ae3d063c55f25c09c905e34"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.jar.sha1": {
+      "size": 40,
+      "sha256": "533d8c067d9407315c1a120e0b4689e7a86586036ecf40c447a8b915848e78d1"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.jar.sha256": {
+      "size": 64,
+      "sha256": "b922ec86c8da4a455a7094f8a712050745577a6bde4c590226074e98bd0850e2"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.jar.sha512": {
+      "size": 128,
+      "sha256": "574ba92b7bbbb8bb57a82849dc90294621f5dc5bf136f76b4a173eeb1fcdeee4"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.module": {
+      "size": 13115,
+      "sha256": "7a997829333bfc34ca90ee809dae354fd74b1ada67457f252fec832d028461c0"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.module.md5": {
+      "size": 32,
+      "sha256": "f400e53556bdc93f7ff758a54940a184ca489320c7c9e9526da464a1d12e81bf"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.module.sha1": {
+      "size": 40,
+      "sha256": "e5ddb849e6beae6b1eb9e3942a72909a43e483a10db82df5142d05c297cf38bc"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.module.sha256": {
+      "size": 64,
+      "sha256": "0169e2b294bc616c25301648c26a6875ca0de717ceaa84150105b496901d8636"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.module.sha512": {
+      "size": 128,
+      "sha256": "e067943c50dd2ffa07a6f8b44e68ef1c8a834c65234a820880e80718c729662f"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.pom": {
+      "size": 3986,
+      "sha256": "ce155fedd8864a8f0e2360a9e5b02810d44c647012b64894fe363a47f21f175e"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.pom.md5": {
+      "size": 32,
+      "sha256": "0c9e1476e697894539b51e112549a559e5acbd8fafe616334579c8423d3ba559"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.pom.sha1": {
+      "size": 40,
+      "sha256": "f3818ab2a20a1684560e0b35132673933adb86cea5f2f8aa3302a986199bfc68"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.pom.sha256": {
+      "size": 64,
+      "sha256": "3dc1d43ff57476c13fa7316578edbec251cf0f626f2a77d3705a4414bf583f82"
+    },
+    "pics/lab/ui-compose/0.2.1/ui-compose-0.2.1.pom.sha512": {
+      "size": 128,
+      "sha256": "fdca7c984d4bfc46e592552d9659f4fd4ca5e390e2962bdb722e1a64f5eedc83"
+    },
+    "pics/lab/ui-compose/maven-metadata.xml": {
+      "size": 325,
+      "sha256": "3383fab3ec741a6e2fe4acf30fd8e78a1dbefa2729665b3499056880326458e4"
+    },
+    "pics/lab/ui-compose/maven-metadata.xml.md5": {
+      "size": 32,
+      "sha256": "fe671a9a3937a96a637f23fb8a7d42eca16f5cb8ceeaa73c03aa458c7f4021d2"
+    },
+    "pics/lab/ui-compose/maven-metadata.xml.sha1": {
+      "size": 40,
+      "sha256": "6e3adb4b7511573cb12940a8d1dc978a1d5d064055d23af4100f023da7948f72"
+    },
+    "pics/lab/ui-compose/maven-metadata.xml.sha256": {
+      "size": 64,
+      "sha256": "3b546a3bd876a7b25226a09222c2916d63e18a3ae4a69b15ba6947d440669ae2"
+    },
+    "pics/lab/ui-compose/maven-metadata.xml.sha512": {
+      "size": 128,
+      "sha256": "9da500367dd096cafd66bad374b89f4afffc25db2ff5a2d1a86753d1330821a1"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1-sources.jar": {
+      "size": 223866,
+      "sha256": "a2754aeb0cc0e968fddf9148c0772c686b410f8bada34fbc10342129c4dbd3cc"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1-sources.jar.md5": {
+      "size": 32,
+      "sha256": "63027e7967b881bdc4457128213b45324c036897933bd6d257b0a02a56574c12"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1-sources.jar.sha1": {
+      "size": 40,
+      "sha256": "8a75bd69ba584a4ea76cdb50811addc56bb0463ed154c49551d5d5bb2efae98b"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1-sources.jar.sha256": {
+      "size": 64,
+      "sha256": "13747f78b10d2fe3b1f940f8e276246c40ac37a29f80c334b1f4d5fc2cba946e"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1-sources.jar.sha512": {
+      "size": 128,
+      "sha256": "8392f09b3b699a98ea321705065a273e88b0a2a9dbb6a79ed303aaf40d71c436"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.aar": {
+      "size": 8858228,
+      "sha256": "d1aa1d21783b7fa4eb6d4f29b3ec7edf30661d297bb43abe901f73aa59d1238b"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.aar.md5": {
+      "size": 32,
+      "sha256": "2d63f89cb067ca800a8c8e1f6fcbd346dee0d599c1322ecb52ebb7d6b3a6611f"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.aar.sha1": {
+      "size": 40,
+      "sha256": "ffac7d3638641101c314dc64e8ead9debec2ac1ff7dd4fb81f59d42f03f07dcd"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.aar.sha256": {
+      "size": 64,
+      "sha256": "3b93a7def2f0c207d1d6c1e1b446f1d960fc746fdef99b4fabfc0c2063a97ad2"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.aar.sha512": {
+      "size": 128,
+      "sha256": "27ef2e606cce653b91a380601b72145b5e8eded0866fc92bc78035e9ee8640c9"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.module": {
+      "size": 6804,
+      "sha256": "77d254067b670e13f9f1ccb6527401eddf804aa51bfcf37b983c87da50df3e69"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.module.md5": {
+      "size": 32,
+      "sha256": "c4969669694f4a0bd866af0c4ec83a012bc011405ff019278d39e3b4ee4aa2ab"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.module.sha1": {
+      "size": 40,
+      "sha256": "8b8db667bc70ff3d424c590e82949f96f0b46ff8fe08e838731d6070d375682f"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.module.sha256": {
+      "size": 64,
+      "sha256": "faccbfcfceb9cf8345bbadca04a966a2f15cf2b1643ed98c6ca55d5b03eb7780"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.module.sha512": {
+      "size": 128,
+      "sha256": "1a6ed0ae2d550b2b6d737b3fa76a1a46225cfec24fb5f5cf9759f26f2838c40a"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.pom": {
+      "size": 4124,
+      "sha256": "34695b8be66f020a63d0a64714f4ee5e4304e695330ec20b6243125da749f49a"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.pom.md5": {
+      "size": 32,
+      "sha256": "911ac01c83c1d5776db9077421d4018fb8957e86f79797ad5847e48b1bec2432"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.pom.sha1": {
+      "size": 40,
+      "sha256": "5bac5927054539e1019e9644a12e539935441239946cf66ecba4b15f37aa63ea"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.pom.sha256": {
+      "size": 64,
+      "sha256": "1e9feaeb23d5cb19f45d4b724924b1dab58bc8fa496fc9461ee20959c13459bd"
+    },
+    "pics/lab/ui-compose-android/0.2.1/ui-compose-android-0.2.1.pom.sha512": {
+      "size": 128,
+      "sha256": "73bd60b7cc700176ff77ca265a8eba5fa2fcdb9306502708256e0173e07dd0cb"
+    },
+    "pics/lab/ui-compose-android/maven-metadata.xml": {
+      "size": 333,
+      "sha256": "1f02a9254827f6d95a9543c90e963cc17b40112b4fa4a3dc5618f74924d8276f"
+    },
+    "pics/lab/ui-compose-android/maven-metadata.xml.md5": {
+      "size": 32,
+      "sha256": "50eb77a1b63931a0a0512560ac1f8cfb00f092d037c5f1073124c386ca20a929"
+    },
+    "pics/lab/ui-compose-android/maven-metadata.xml.sha1": {
+      "size": 40,
+      "sha256": "0254bf70cbc41eb1975865c8a22cb0cbf45eac1578aab4261f21a3fc3d944387"
+    },
+    "pics/lab/ui-compose-android/maven-metadata.xml.sha256": {
+      "size": 64,
+      "sha256": "0571e123dd7c394145ef3546821425493404d520aba09a97b54fa5f4ee3b89b5"
+    },
+    "pics/lab/ui-compose-android/maven-metadata.xml.sha512": {
+      "size": 128,
+      "sha256": "49b0ff80417f574bd5e9bf79abc57fd77c0815a3a612ae3ccdf3d307e6aa504f"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1-sources.jar": {
+      "size": 225211,
+      "sha256": "e326172d9c9d94ba215c982fad2dfb3f9cafdd5976c7346fadce5e84603ae08b"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1-sources.jar.md5": {
+      "size": 32,
+      "sha256": "563bdb90a3bbc8b2f712d0b8de3d6153c1462b4342f645fef1f8177c49c730c4"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1-sources.jar.sha1": {
+      "size": 40,
+      "sha256": "8f991649d23ee2e1cd6b8cff27005a44db3c429651237e002ba2b579991086c8"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1-sources.jar.sha256": {
+      "size": 64,
+      "sha256": "1286247adb30ba82b8161ff601f19617e4f8d6ebf95d6a777a1cfaccbe73cd3a"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1-sources.jar.sha512": {
+      "size": 128,
+      "sha256": "3f5613c15bef859766f8dec57360bb7355fe71cce9540695fa05dc8b5b97e46b"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.jar": {
+      "size": 9017885,
+      "sha256": "4a98af8f8c0965725ca407c739fb41eca512e71f13bbf8f6268ed2f3ec1ff5c4"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.jar.md5": {
+      "size": 32,
+      "sha256": "95c099f7c561ea031455efe1008706de345f0e2041717c1e720446b1128ba371"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.jar.sha1": {
+      "size": 40,
+      "sha256": "f0cc34a697a40885dcaf3c896bb6ad0229674a3e114138fa96227cabcd76ea91"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.jar.sha256": {
+      "size": 64,
+      "sha256": "dc3549fdc8689666de1fdee14890c53ea6a125f7ab2a12a134bdf519c5b452bb"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.jar.sha512": {
+      "size": 128,
+      "sha256": "3ec2193e4dac059598000d5ebcb880ab13bc88274eda2173eddbcf3f0bcf1013"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.module": {
+      "size": 6823,
+      "sha256": "3c21de8285dcb69e5a274cee15a972ba5cdf03327781952e9cd8c4bcdd019729"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.module.md5": {
+      "size": 32,
+      "sha256": "acfdc37e488e7bd7eba86cd227fbf650d9cb468f3a9acf38e9856a77561ebe99"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.module.sha1": {
+      "size": 40,
+      "sha256": "45fa5874ac4cda0108f8b467a90794122c4273b1accc6bb46099494bbf564214"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.module.sha256": {
+      "size": 64,
+      "sha256": "9af6a1503668eb9952d6e229b52013dc6f616c0296e9369777671d08c1dd6048"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.module.sha512": {
+      "size": 128,
+      "sha256": "114d6d62fadb01c94597506b9107cdb5969e7220ecff7cf0839eb0d7e2b4b384"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.pom": {
+      "size": 4068,
+      "sha256": "a1b1d587e4b64fc1d2390a4894f87e76ae2289cb21dfb15cccb2255c471729ae"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.pom.md5": {
+      "size": 32,
+      "sha256": "cdb0e02db3c0aa4931e95777de1553c3b5d3e0d60745a8e3ee6240530782b8e8"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.pom.sha1": {
+      "size": 40,
+      "sha256": "aea20f54e02de9fa81732d841a4f7f95dda8b7b62fff5a2820e6a44817ae2ffb"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.pom.sha256": {
+      "size": 64,
+      "sha256": "c70bb253f3391157a324a2a096191471059b1352e5a5b1be4878c231f5c4301c"
+    },
+    "pics/lab/ui-compose-desktop/0.2.1/ui-compose-desktop-0.2.1.pom.sha512": {
+      "size": 128,
+      "sha256": "5009942bf996cd721598881720454be39353c2c2262f8584fb325d234992024f"
+    },
+    "pics/lab/ui-compose-desktop/maven-metadata.xml": {
+      "size": 333,
+      "sha256": "8d89329bf3819c755202981d513f8a19977423dd3ad2c45437d4d2dd84073e7f"
+    },
+    "pics/lab/ui-compose-desktop/maven-metadata.xml.md5": {
+      "size": 32,
+      "sha256": "bbb7df1950fe026747c8fd77ac1c764ff3247ac78ca566cfac9e432d173e896d"
+    },
+    "pics/lab/ui-compose-desktop/maven-metadata.xml.sha1": {
+      "size": 40,
+      "sha256": "d536bc4aa198e4845e82097bf688674682b5d311a758d639b5c7fdc737ca2f34"
+    },
+    "pics/lab/ui-compose-desktop/maven-metadata.xml.sha256": {
+      "size": 64,
+      "sha256": "8b70b805b7d2dde99b7773fb46d051f71762c6e2d5e12425f3e08fe99abd7542"
+    },
+    "pics/lab/ui-compose-desktop/maven-metadata.xml.sha512": {
+      "size": 128,
+      "sha256": "2ffe401b48b1cc63c9fc79a67b460d8c2755afcd16902ff8728d6b4c68706095"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-kotlin_resources.kotlin_resources.zip": {
+      "size": 7065355,
+      "sha256": "7a9f89110ce5b8f9a46dc70e3ae6552eb40a33c01691eaec819bd11ab6a37785"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-kotlin_resources.kotlin_resources.zip.md5": {
+      "size": 32,
+      "sha256": "aa8fd08d5090958ed160cb588a256c7659ade82fd7378b5477a327082fba5d1a"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-kotlin_resources.kotlin_resources.zip.sha1": {
+      "size": 40,
+      "sha256": "1f9f5fc50435e3bc98c2ec2c059906833fcd0a4d5aba669fbee967adf70caa39"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-kotlin_resources.kotlin_resources.zip.sha256": {
+      "size": 64,
+      "sha256": "f8e6a6cac38d09791d5562f6cd05ec7807bede76881994b78238b97ebfc1b2c1"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-kotlin_resources.kotlin_resources.zip.sha512": {
+      "size": 128,
+      "sha256": "c8de41b7470d7919fe33521c8529005a2727c23fbfd220a982b9b400ce8adbed"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-metadata.jar": {
+      "size": 2321,
+      "sha256": "3c5b52c7986e7aa268d83c2bde601b11f8e792a103eb268457b3740878afaaaf"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-metadata.jar.md5": {
+      "size": 32,
+      "sha256": "91167971d5c07e731e5f8fefb243007bbbeedaac04b6f38f94a48b3649b20dd3"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-metadata.jar.sha1": {
+      "size": 40,
+      "sha256": "27f6cbbbd2396ed99ff01c7e2007fc2a9179bf82c3827ef4ac9fb5825f020194"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-metadata.jar.sha256": {
+      "size": 64,
+      "sha256": "2114956c93e125c0c8e608dbaf984b22820d0454a3aa9fdae3454b9024e5d588"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-metadata.jar.sha512": {
+      "size": 128,
+      "sha256": "98b7a216021f3b6a6f295d02bbd3df8622da3a9ae4b499d79adda24fdc899c22"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-sources.jar": {
+      "size": 225702,
+      "sha256": "13b1940138361357d2d6c567ed1589723b3f4a06b7f5ac1920cd9b935cc80954"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-sources.jar.md5": {
+      "size": 32,
+      "sha256": "3425e15e8c7118082391bb58a4dcb5a2e1f2998c1d389d5a2a7d56b6eb74aa72"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-sources.jar.sha1": {
+      "size": 40,
+      "sha256": "53819bc5064b10f4008e5c0a4e7cd8fa2285c0ef9cdd476d1a88c8a553e81abc"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-sources.jar.sha256": {
+      "size": 64,
+      "sha256": "f65ec4e22df9faccec26d76355acb7f985e14d70720a165dd52acd8a718803f4"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1-sources.jar.sha512": {
+      "size": 128,
+      "sha256": "ca1f4b613b62b424b972a1b455545fb76f05abaa749df8f419c2b825e3223ed7"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.klib": {
+      "size": 1674542,
+      "sha256": "25beffcb2050e1d2b46849dc01f5e0c92c3bbdf87e918fa65525aef3135269dd"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.klib.md5": {
+      "size": 32,
+      "sha256": "454c54124dc435bd21f3f520c811090dbbba6fa8dae87f780eaab411b310cae7"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.klib.sha1": {
+      "size": 40,
+      "sha256": "f7be291b44d7b927d0f3dcb732f90ba78a55fd7acfbca310a3b4f5ded3d80ea0"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.klib.sha256": {
+      "size": 64,
+      "sha256": "2be126cf5f4e472fb212e1e47063788a098e57ed7a8d3adc7b9d1b427d0aa2eb"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.klib.sha512": {
+      "size": 128,
+      "sha256": "d3cb095f0b43851adf8f20febb418211db4f4f3f4a4994d6f819a2da7ef49a0a"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.module": {
+      "size": 11880,
+      "sha256": "ad52065bbc53085ce6a71ff2840587c69b663f1f17045dc155b633a82ec364c4"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.module.md5": {
+      "size": 32,
+      "sha256": "cb1afe63cd222704bba93bc785fd4a5b34d2efd30504faa5e8e4b5bb26d21050"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.module.sha1": {
+      "size": 40,
+      "sha256": "10c81f2a7be9b2cad5345662a27061c3edba2443542c88a89a57aeb8b13f3e9e"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.module.sha256": {
+      "size": 64,
+      "sha256": "1888b5f7c31a05e2591897d6e8aa68e5b250a7980148754167ed16fb3340df70"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.module.sha512": {
+      "size": 128,
+      "sha256": "d54c8acde472f5552861f1348bf98b785d5572bbbc49a18809b04951a8c1e114"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.pom": {
+      "size": 4147,
+      "sha256": "159c6965b4b07fac0bbb7a56fdff5dbf6834a50f0626fdb7d5785507c027a7b3"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.pom.md5": {
+      "size": 32,
+      "sha256": "7e0f361681aff86a1d48c5d559096d3314f226865d52e1d23e22b9032fd60510"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.pom.sha1": {
+      "size": 40,
+      "sha256": "1fefe20fabd2a5b9c287dca3e078f8ee9dd7215324c8410c66b9a80ed3b18c1c"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.pom.sha256": {
+      "size": 64,
+      "sha256": "3879ad5ae0349e24f82349e3937f1fbda772d190ca3cb016ba57f0b6ea32064e"
+    },
+    "pics/lab/ui-compose-iosarm64/0.2.1/ui-compose-iosarm64-0.2.1.pom.sha512": {
+      "size": 128,
+      "sha256": "1890e4cbe9fbfe3fcd14fa1b594dd76c9d5fecc74d32c933373c31c566ddd6b9"
+    },
+    "pics/lab/ui-compose-iosarm64/maven-metadata.xml": {
+      "size": 334,
+      "sha256": "1452c6f1af00988ce06d3fe3568d5e02c01008feaae314f6a839aaeb12de97aa"
+    },
+    "pics/lab/ui-compose-iosarm64/maven-metadata.xml.md5": {
+      "size": 32,
+      "sha256": "5f06d9203a8898e6e54ebc28fc19c971cebe0264200a84e55f9b843e84e893ac"
+    },
+    "pics/lab/ui-compose-iosarm64/maven-metadata.xml.sha1": {
+      "size": 40,
+      "sha256": "aec5b73a89b08aa3b7ef46c0ae5c257c04ac30987cbee6811f3373d0984258cf"
+    },
+    "pics/lab/ui-compose-iosarm64/maven-metadata.xml.sha256": {
+      "size": 64,
+      "sha256": "f196189684813e22a2890e5804274178bee64da8129e411e359fe5a662b168b6"
+    },
+    "pics/lab/ui-compose-iosarm64/maven-metadata.xml.sha512": {
+      "size": 128,
+      "sha256": "19850efe14c214f9d784e87499244039d03a528f2bb9837297d0cb0b96906d68"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-kotlin_resources.kotlin_resources.zip": {
+      "size": 7065355,
+      "sha256": "7a9f89110ce5b8f9a46dc70e3ae6552eb40a33c01691eaec819bd11ab6a37785"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-kotlin_resources.kotlin_resources.zip.md5": {
+      "size": 32,
+      "sha256": "aa8fd08d5090958ed160cb588a256c7659ade82fd7378b5477a327082fba5d1a"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-kotlin_resources.kotlin_resources.zip.sha1": {
+      "size": 40,
+      "sha256": "1f9f5fc50435e3bc98c2ec2c059906833fcd0a4d5aba669fbee967adf70caa39"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-kotlin_resources.kotlin_resources.zip.sha256": {
+      "size": 64,
+      "sha256": "f8e6a6cac38d09791d5562f6cd05ec7807bede76881994b78238b97ebfc1b2c1"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-kotlin_resources.kotlin_resources.zip.sha512": {
+      "size": 128,
+      "sha256": "c8de41b7470d7919fe33521c8529005a2727c23fbfd220a982b9b400ce8adbed"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-metadata.jar": {
+      "size": 2321,
+      "sha256": "3c5b52c7986e7aa268d83c2bde601b11f8e792a103eb268457b3740878afaaaf"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-metadata.jar.md5": {
+      "size": 32,
+      "sha256": "91167971d5c07e731e5f8fefb243007bbbeedaac04b6f38f94a48b3649b20dd3"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-metadata.jar.sha1": {
+      "size": 40,
+      "sha256": "27f6cbbbd2396ed99ff01c7e2007fc2a9179bf82c3827ef4ac9fb5825f020194"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-metadata.jar.sha256": {
+      "size": 64,
+      "sha256": "2114956c93e125c0c8e608dbaf984b22820d0454a3aa9fdae3454b9024e5d588"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-metadata.jar.sha512": {
+      "size": 128,
+      "sha256": "98b7a216021f3b6a6f295d02bbd3df8622da3a9ae4b499d79adda24fdc899c22"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-sources.jar": {
+      "size": 225810,
+      "sha256": "c84f0533cd0bf6029cf1d1b5be4db7fc4c241f07bf70467bdda2726e516e0424"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-sources.jar.md5": {
+      "size": 32,
+      "sha256": "fdfb6c2c7abb7a2ecfbc3eab5b13c82baa77a9f31b27a0568d21d58931b74394"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-sources.jar.sha1": {
+      "size": 40,
+      "sha256": "612f9c216d4c88df4a98216b6193218d3f077b7613bcb7abd198e846689c7a0e"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-sources.jar.sha256": {
+      "size": 64,
+      "sha256": "39eab6e63d47cc1cc88b86e7a6c019bd952fd57ca609e6a722f6f011d4facb35"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1-sources.jar.sha512": {
+      "size": 128,
+      "sha256": "83a1990c1a9b7e2b69c1b8d4058cdb71112e17c502617ec537c8830d6a7feccb"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.klib": {
+      "size": 1674621,
+      "sha256": "3e220a5979a2fa0ed917dfb88a8c57026cdc17eba7e05ebc5b19192fd443e36a"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.klib.md5": {
+      "size": 32,
+      "sha256": "6a7d09e0ed2fbba2fc4c5e8457d34ffbea1cc69c0df9867174c5cb2dfb66e343"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.klib.sha1": {
+      "size": 40,
+      "sha256": "1178ba663d5367611b1df18070202514fda777a39d6455159d914ee1f8a3988d"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.klib.sha256": {
+      "size": 64,
+      "sha256": "9f279af2fb561b2888aa48c92f9c73d61ac8d02c343df25533edff287ea7f416"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.klib.sha512": {
+      "size": 128,
+      "sha256": "3146f1d9d965420f7f587d95bf669a2c0cdafe0f205333319d8a619765dc91cd"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.module": {
+      "size": 12019,
+      "sha256": "2de26a1f6c31428101f7219c3bd31cf6e26af82989ca6b5ec84efcf330c1ff60"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.module.md5": {
+      "size": 32,
+      "sha256": "0f46d3462d90e96d1bb9816baf7e9a5b94847caa0f78adb58a037d79a5ab579a"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.module.sha1": {
+      "size": 40,
+      "sha256": "d19d04d12d91e858f4b5b4e14cad117c92ee029528837c94425d7c5c22119f58"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.module.sha256": {
+      "size": 64,
+      "sha256": "f88b65383dcf0c3f7563433af678852443de2aa5cd74c7da8ba824554abc1eaf"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.module.sha512": {
+      "size": 128,
+      "sha256": "88dec13a7e5e360486402aa03fb0d317612a344970313cf8a25e8fd211a70566"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.pom": {
+      "size": 4282,
+      "sha256": "682b7f0c7390f62b6a7c682e093bb0ff5950e06b4be4835dcf7ba11e77b61fa5"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.pom.md5": {
+      "size": 32,
+      "sha256": "b40a978d7dc2447ad7d8dc0624da748357322374c626c9e9400ffe859cb00ed6"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.pom.sha1": {
+      "size": 40,
+      "sha256": "607809d65afd53cdf5fcd09cc715182622988d9d4176ffe4cf3c3f6262f6b933"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.pom.sha256": {
+      "size": 64,
+      "sha256": "7010bb8dc537f9c34e35c49c21be010e8f4315aec5ec28695eae52c06cba8444"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/0.2.1/ui-compose-iossimulatorarm64-0.2.1.pom.sha512": {
+      "size": 128,
+      "sha256": "14fee22f7a49e5a3552f243a46913b81ee561c661ba2cc6fd8707c3304b92721"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/maven-metadata.xml": {
+      "size": 343,
+      "sha256": "a1690b33f8d8baf7caee94495b258a4a1d407fc66147426074b839e8e6f9f5be"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/maven-metadata.xml.md5": {
+      "size": 32,
+      "sha256": "b9e8c76921d490d224c8994e891896e09d074617bd4fb0ae58d157514817d8c4"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/maven-metadata.xml.sha1": {
+      "size": 40,
+      "sha256": "573aeb8188adbba43664c3d49982f3585ff705d649bd7f903f58054fe08053c7"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/maven-metadata.xml.sha256": {
+      "size": 64,
+      "sha256": "0912812c84e454ba4f14f25e241e529bc4260bb6ec3c8fd3d06bfd67ddefa939"
+    },
+    "pics/lab/ui-compose-iossimulatorarm64/maven-metadata.xml.sha512": {
+      "size": 128,
+      "sha256": "f1afff1cab7698d16944a2e4089b6dd65dcd46a4cca9dde8723738312d4cc971"
+    }
+  },
+  "verificationRun": "https://github.com/Labpics-Team/labui/actions/runs/49799777610"
+}
