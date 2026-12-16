@@ -21,10 +21,13 @@ function resolve(source, background = source.background) {
   try {
     const names = new Map(source.outputs.map(({ slot, name }) => [slot, name]));
     const paints = {};
+    const opacities = {};
     for (let i = 0; i < result.outputCount(); i++) {
-      paints[names.get(result.outputSlot(i))] = [...result.outputRgb(i)];
+      const name = names.get(result.outputSlot(i));
+      paints[name] = [...result.outputRgb(i)];
+      opacities[name] = result.outputOpacity(i);
     }
-    return { state: result.state, paints };
+    return { state: result.state, paints, opacities };
   } finally {
     result.free();
     runtime.free();
@@ -39,19 +42,22 @@ it.each(['light', 'dark'])(
     for (const contrast of ['normal', 'more']) {
       for (const palette of [undefined, { brand: [240, 230, 35] }]) {
         const source = prepareThemeProgram(theme, contrast, palette);
-        const { state, paints } = resolve(source);
+        const { state, paints, opacities } = resolve(source);
         expect(state).toBe('ready');
         const profile = themeProfile(theme, contrast);
-        const background = paints[profile.roleName(list)];
-        const [r, g, b, opacity] = profile.resolve(hover);
-        const highlighted = [r, g, b].map((value, i) =>
-          Math.round(value * opacity + background[i] * (1 - opacity)),
-        );
+        const over = (name, backdrop) => {
+          const opacity = opacities[name];
+          return paints[name].map((value, i) =>
+            Math.round(value * opacity + backdrop[i] * (1 - opacity)),
+          );
+        };
+        const background = over(profile.roleName(list), source.background);
+        const highlighted = over(profile.roleName(hover), background);
         const usage = contrast === 'more' ? 'sc-1.4.6-text-default' : 'sc-1.4.3-text-default';
         for (const surface of [background, highlighted]) {
-          expect(evaluateWcag22(hex(paints[selectedLabel]), hex(surface), usage).decision).toBe(
-            'pass',
-          );
+          expect(
+            evaluateWcag22(hex(over(selectedLabel, surface)), hex(surface), usage).decision,
+          ).toBe('pass');
         }
         if (palette) {
           expect(paints['label-brand-primary']).toEqual(palette.brand);

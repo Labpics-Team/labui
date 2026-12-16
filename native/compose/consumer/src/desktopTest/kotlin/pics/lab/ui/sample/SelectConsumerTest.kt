@@ -34,8 +34,10 @@ class SelectConsumerTest {
     }
     @Test fun installedMavenSelectRefusesThenAcceptsRemovalResetsAndSavesAcceptedState() {
         val output = File("build/select-consumer").apply { mkdirs() }
-        for (appearance in LabAppearance.entries) for (scale in listOf(1f, 1.25f, 2f)) {
-            val preferences = LabPreferences(appearance = appearance, reducedMotion = true)
+        val displays = listOf(1f to false, 1.25f to false, 2f to false, 1f to true)
+        for (appearance in LabAppearance.entries) for ((scale, increasedContrast) in displays) {
+            val preferences = LabPreferences(appearance = appearance, increasedContrast = increasedContrast, reducedMotion = true)
+            val variant = appearance.name.lowercase() + if (increasedContrast) "-more" else ""
             val scene = ImageComposeScene(440, 900, Density(1f, scale)) {
                 SelectFormExample(LabThemeState(initialLabColors(preferences), preferences))
             }
@@ -54,10 +56,10 @@ class SelectConsumerTest {
                 assertTrue(named("Сохранено: |design").config.contains(SemanticsProperties.Text))
                 if (scale == 1f) assertEquals(28f, named("Удалить Дизайн").boundsInRoot.height)
                 else assertTrue(named("Удалить Дизайн").boundsInRoot.height >= 28f)
-                File(output, "consumer-${appearance.name.lowercase()}-$scale.png").writeBytes(settle(scene))
+                File(output, "consumer-$variant-$scale.png").writeBytes(settle(scene))
                 if (scale == 1f) {
                     click("Отделы")
-                    val open = File(output, "consumer-${appearance.name.lowercase()}-selected.png")
+                    val open = File(output, "consumer-$variant-selected.png")
                     open.writeBytes(settle(scene))
                     val image = ImageIO.read(open)
                     val colors = initialLabColors(preferences)
