@@ -140,6 +140,23 @@ class ChatSourceRenderTest {
         return (maxOf(a, b) + .05) / (minOf(a, b) + .05)
     }
 
+    @Test fun deliveredUsesItsLocalPaintWhenGlobalInfoChanges() {
+        val preferences = LabPreferences(increasedContrast = true)
+        val authored = initialLabColors(preferences)
+        val roles = kotlinx.coroutines.runBlocking { loadLabColorProgram(preferences) }.roles
+        val paints = roles.associate { it.name to authored[it.name] } +
+            ("label-info-primary" to authored["chat-status-sent"])
+        val expected = paints.getValue("chat-status-received")
+        assertNotEquals(paints.getValue("label-info-primary"), expected)
+        val theme = LabThemeState(LabColorOutput(paints), preferences)
+        render("status-rebranded-info", theme, height = 80, content = {
+            LabChatBubble("Message", Modifier.width(320.dp), delivery = LabChatDelivery.Delivered, deliveryLabel = "Delivered")
+        }) { scene, pixels ->
+            val bounds = label(scene, "Delivered").boundsInRoot
+            assertTrue(countColor(pixels, bounds, expected, tolerance = 3) > 0)
+        }
+    }
+
     @Test fun statusKeepsItsGeometryAndReadableColorsOnBothSurfacesAndWhiteMedia() {
         val mediaColor = Color.White
         val states = listOf(LabChatDelivery.Sent, LabChatDelivery.Delivered, LabChatDelivery.Read)
