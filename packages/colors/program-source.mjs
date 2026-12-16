@@ -58,6 +58,14 @@ function buildGraph(theme, contrast, source) {
   const paint = (name) => outputs[profile.roleName(name)];
   const bubbles = [chat.roles.incoming, chat.roles.outgoing].map(paint);
   const text = { contrast: contrast === 'more' ? 'wcag22-enhanced-text' : 'wcag22-text' };
+  const select = components.select.roles;
+  const list = paint(select.list);
+  const activeItem = system.reapply(paint(select.hover), list);
+  const brandLabel = system.role(
+    select.selectedLabel,
+    profile.resolve('label-brand-primary').slice(0, 3),
+  );
+  [outputs[select.selectedLabel]] = brandLabel.on([list, activeItem], text);
   for (const { role, labelRole } of Object.values(chat.colors)) {
     const accent = paint(role);
     const grounds = bubbles.flatMap((bubble) => [

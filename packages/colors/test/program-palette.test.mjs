@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
-import { compileProgramWire } from '@labpics/colors';
+import { compileProgramWire, evaluateWcag22 } from '@labpics/colors';
+import components from '@labpics/ui-tokens/components.json' with { type: 'json' };
 import { beforeAll, expect, it } from 'vitest';
 import { initializeNodeColors } from '../engine.mjs';
-import { normalizeThemePalette } from '../profile.mjs';
+import { normalizeThemePalette, themeProfile } from '../profile.mjs';
 import { prepareThemeProgram } from '../program-source.mjs';
 
 beforeAll(initializeNodeColors);
@@ -20,15 +21,53 @@ function resolve(source, background = source.background) {
   try {
     const names = new Map(source.outputs.map(({ slot, name }) => [slot, name]));
     const paints = {};
+    const opacities = {};
     for (let i = 0; i < result.outputCount(); i++) {
-      paints[names.get(result.outputSlot(i))] = [...result.outputRgb(i)];
+      const name = names.get(result.outputSlot(i));
+      paints[name] = [...result.outputRgb(i)];
+      opacities[name] = result.outputOpacity(i);
     }
-    return { state: result.state, paints };
+    return { state: result.state, paints, opacities };
   } finally {
     result.free();
     runtime.free();
   }
 }
+
+it.each(['light', 'dark'])(
+  'keeps the selected brand label readable on both %s menu surfaces',
+  (theme) => {
+    const { selectedLabel, list, hover } = components.select.roles;
+    const hex = (rgb) => `#${rgb.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+    for (const contrast of ['normal', 'more']) {
+      for (const palette of [undefined, { brand: [240, 230, 35] }]) {
+        const source = prepareThemeProgram(theme, contrast, palette);
+        const { state, paints, opacities } = resolve(source);
+        expect(state).toBe('ready');
+        const profile = themeProfile(theme, contrast);
+        const over = (name, backdrop) => {
+          const opacity = opacities[name];
+          return paints[name].map((value, i) =>
+            Math.round(value * opacity + backdrop[i] * (1 - opacity)),
+          );
+        };
+        const background = over(profile.roleName(list), source.background);
+        const highlighted = over(profile.roleName(hover), background);
+        const usage = contrast === 'more' ? 'sc-1.4.6-text-default' : 'sc-1.4.3-text-default';
+        for (const surface of [background, highlighted]) {
+          expect(
+            evaluateWcag22(hex(over(selectedLabel, surface)), hex(surface), usage).decision,
+          ).toBe('pass');
+        }
+        if (palette) {
+          expect(paints['label-brand-primary']).toEqual(palette.brand);
+          const [red, green, blue] = paints[selectedLabel];
+          expect(Math.min(red, green)).toBeGreaterThan(blue);
+        }
+      }
+    }
+  },
+);
 
 it.each([
   ['light', 'normal', [0, 117, 111]],

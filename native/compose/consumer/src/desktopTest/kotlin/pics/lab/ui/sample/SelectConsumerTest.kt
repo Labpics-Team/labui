@@ -1,6 +1,8 @@
 package pics.lab.ui.sample
 
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -8,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import java.io.File
+import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -31,8 +34,10 @@ class SelectConsumerTest {
     }
     @Test fun installedMavenSelectRefusesThenAcceptsRemovalResetsAndSavesAcceptedState() {
         val output = File("build/select-consumer").apply { mkdirs() }
-        for (appearance in LabAppearance.entries) for (scale in listOf(1f, 1.25f, 2f)) {
-            val preferences = LabPreferences(appearance = appearance, reducedMotion = true)
+        val displays = listOf(1f to false, 1.25f to false, 2f to false, 1f to true)
+        for (appearance in LabAppearance.entries) for ((scale, increasedContrast) in displays) {
+            val preferences = LabPreferences(appearance = appearance, increasedContrast = increasedContrast, reducedMotion = true)
+            val variant = appearance.name.lowercase() + if (increasedContrast) "-more" else ""
             val scene = ImageComposeScene(440, 900, Density(1f, scale)) {
                 SelectFormExample(LabThemeState(initialLabColors(preferences), preferences))
             }
@@ -51,7 +56,27 @@ class SelectConsumerTest {
                 assertTrue(named("Сохранено: |design").config.contains(SemanticsProperties.Text))
                 if (scale == 1f) assertEquals(28f, named("Удалить Дизайн").boundsInRoot.height)
                 else assertTrue(named("Удалить Дизайн").boundsInRoot.height >= 28f)
-                File(output, "consumer-${appearance.name.lowercase()}-$scale.png").writeBytes(settle(scene))
+                File(output, "consumer-$variant-$scale.png").writeBytes(settle(scene))
+                if (scale == 1f) {
+                    click("Отделы")
+                    val open = File(output, "consumer-$variant-selected.png")
+                    open.writeBytes(settle(scene))
+                    val image = ImageIO.read(open)
+                    val colors = initialLabColors(preferences)
+                    val selected = colors["label-brand-readable"].toArgb()
+                    val list = colors["bg-secondary"]
+                    val highlighted = colors["fill-quaternary"].compositeOver(list)
+                    val backgrounds = (0 until image.height).mapNotNull { y ->
+                        val pixels = image.getRGB(0, y, image.width, 1, null, 0, image.width)
+                        if (selected in pixels) pixels.toList().groupingBy { it }.eachCount().maxBy { it.value }.key else null
+                    }.toSet()
+                    for (background in listOf(list, highlighted)) {
+                        val expected = background.toArgb()
+                        assertTrue(backgrounds.any { actual -> listOf(0, 8, 16).all { shift ->
+                            kotlin.math.abs(((actual shr shift) and 255) - ((expected shr shift) and 255)) <= 1
+                        } }, "Checked text in ${appearance.name} must appear on its actual list and highlighted backgrounds")
+                    }
+                }
             } finally { scene.close() }
         }
     }

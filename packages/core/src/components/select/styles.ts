@@ -86,13 +86,13 @@ ${sizes}
 [data-lab-select][data-multiple] .lab-select-control:focus-within .lab-select-label,
 [data-lab-select][data-multiple] .lab-select-control:has([data-state="open"]) .lab-select-label { color: var(--lab-${p.roles.label}); }
 [data-lab-select] .lab-select-label-hidden, [data-lab-select] .lab-select-hidden { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-.lab-select-content { box-sizing: border-box; min-inline-size: var(--reference-width, 12rem); max-block-size: 16rem; overflow-y: auto; margin: 0; padding: .25rem; list-style: none; border-radius: .75rem; background: var(--lab-bg-secondary); color: var(--lab-label-primary); border: 1px solid var(--lab-border-soft); box-shadow: var(--lab-elevation-overlay); font-family: var(--lab-font-family); font-size: 1rem; line-height: 1.5; letter-spacing: -.015625em; z-index: var(--lab-z-dropdown, 900); }
+.lab-select-content { box-sizing: border-box; min-inline-size: var(--reference-width, 12rem); max-block-size: 16rem; overflow-y: auto; margin: 0; padding: .25rem; list-style: none; border-radius: .75rem; background: var(--lab-${p.roles.list}); color: var(--lab-label-primary); border: 1px solid var(--lab-border-soft); box-shadow: var(--lab-elevation-overlay); font-family: var(--lab-font-family); font-size: 1rem; line-height: 1.5; letter-spacing: -.015625em; z-index: var(--lab-z-dropdown, 900); }
 .lab-select-content[hidden] { display: none; }
 .lab-select-content:focus-visible { outline: none; }
 .lab-select-item { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .5rem; border-radius: .25rem; cursor: pointer; user-select: none; }
-.lab-select-item[data-highlighted] { background: var(--lab-fill-quaternary); }
-.lab-select-item[data-state="checked"] { color: var(--lab-label-accent); }
-.lab-select-item[data-disabled] { color: var(--lab-label-quaternary); cursor: default; }
+.lab-select-item[data-highlighted] { background: var(--lab-${p.roles.hover}); }
+.lab-select-item[data-state="checked"] { color: var(--lab-${p.roles.selectedLabel}); }
+.lab-select-item[data-disabled] { color: var(--lab-${p.roles.disabled}); cursor: default; }
 .lab-select-item-text { overflow-wrap: anywhere; min-inline-size: 0; }
 .lab-select-item-indicator { flex: none; }
 [data-lab-select]:not([data-multiple]) .lab-select-trigger[data-lab-optical] {

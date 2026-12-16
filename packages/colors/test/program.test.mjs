@@ -263,7 +263,6 @@ describe('LabUI profile over the published Colors Program', () => {
         name.split('-').includes('brand') &&
         !name.includes('-on-') &&
         name !== 'badge-label-brand' &&
-        name !== 'label-brand-readable' &&
         Array.isArray(value)
       ) {
         expect(value.slice(0, 3), name).toEqual([10, 90, 240]);
@@ -273,7 +272,6 @@ describe('LabUI profile over the published Colors Program', () => {
     expect(after.resolve('fill-accent').slice(0, 3)).toEqual([10, 90, 240]);
     expect(after.resolve('badge-label-on-brand')).toEqual(before.resolve('badge-label-on-brand'));
     expect(after.resolve('label-danger-primary')).toEqual(before.resolve('label-danger-primary'));
-    expect(after.resolve('label-brand-readable')).toEqual(before.resolve('label-brand-readable'));
     expect(themeProfile('dark', 'normal', changed).resolve('label-brand-primary')).toEqual(
       themeProfile('dark').resolve('label-brand-primary'),
     );
@@ -295,20 +293,5 @@ describe('LabUI profile over the published Colors Program', () => {
         }
       }
     }
-  });
-
-  it('small brand text follows the stronger light anchor and the current dark anchor', () => {
-    const changed = structuredClone(config);
-    changed.anchors.brand.increased.light = [10, 40, 150];
-    changed.anchors.brand.dark = [100, 170, 255];
-    expect(themeProfile('light', 'normal', changed).resolve('label-brand-readable')).toEqual([
-      10, 40, 150, 1,
-    ]);
-    expect(themeProfile('dark', 'normal', changed).resolve('label-brand-readable')).toEqual([
-      100, 170, 255, 1,
-    ]);
-    expect(themeProfile('light', 'normal', changed).resolve('fill-accent')).toEqual(
-      themeProfile('light').resolve('fill-accent'),
-    );
   });
 });
