@@ -83,6 +83,27 @@ describe('Chat authored colors and readable labels', () => {
           );
         }
       });
+      it(`${theme}/${mode}: keeps the selected delivery marks readable on both bubbles after an info edit`, () => {
+        const profile = themeProfile(theme, mode);
+        const program = createThemeProgram(theme, mode, { info: [16, 16, 18] });
+        try {
+          const outputs = program.update();
+          for (const role of [chat.status.roles.sent, chat.status.roles.received]) {
+            const [r, g, b, alpha = 1] = outputs[`--lab-${role}`].match(/[\d.]+/g).map(Number);
+            for (const name of [chat.roles.incoming, chat.roles.outgoing]) {
+              const ground = profile.resolve(name);
+              expectContrast(
+                composite([r, g, b, alpha], ground),
+                ground,
+                3,
+                `${theme}/${mode}/${name}/${role}`,
+              );
+            }
+          }
+        } finally {
+          program.dispose();
+        }
+      });
       it(`${theme}/${mode}: keeps all seven accents and readable text on both message surfaces`, () => {
         const profile = themeProfile(theme, mode);
         const program = createThemeProgram(theme, mode);
