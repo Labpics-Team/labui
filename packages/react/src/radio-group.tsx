@@ -55,6 +55,13 @@ interface RadioContext {
 }
 const RadioGroupContext = createContext<RadioContext | null>(null);
 
+function groupRadios(root: HTMLElement | null): HTMLInputElement[] {
+  if (!root) return [];
+  return Array.from(
+    root.querySelectorAll<HTMLInputElement>('[data-kind="radio"] > input[type="radio"]'),
+  ).filter((input) => input.closest('[data-lab-radio-group]') === root);
+}
+
 export function RadioGroup({
   type = 'accent',
   size = 'm',
@@ -79,7 +86,7 @@ export function RadioGroup({
   const current = useRef({ value, defaultValue });
   useClientLayoutEffect(() => {
     current.current = { value, defaultValue };
-    const inputs = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input') ?? []);
+    const inputs = groupRadios(root.current);
     const next =
       !mounted.current && value === undefined
         ? (inputs.find((input) => input.checked)?.value ?? null)
@@ -96,7 +103,7 @@ export function RadioGroup({
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: form and child topology can change the first native input.
   useEffect(() => {
-    const input = root.current?.querySelector<HTMLInputElement>('input');
+    const input = groupRadios(root.current)[0];
     if (!input) return;
     return listenSelectionReset(
       input,
@@ -105,7 +112,7 @@ export function RadioGroup({
           current.current.value !== undefined
             ? current.current.value
             : current.current.defaultValue;
-        for (const item of root.current?.querySelectorAll<HTMLInputElement>('input') ?? [])
+        for (const item of groupRadios(root.current))
           item.checked = item.value === next;
         if (current.current.value === undefined) setLocalValue(next);
       },
@@ -127,7 +134,7 @@ export function RadioGroup({
       onValueChange?.(next);
       const committed = current.current.value;
       if (committed !== undefined)
-        for (const input of root.current?.querySelectorAll<HTMLInputElement>('input') ?? [])
+        for (const input of groupRadios(root.current))
           input.checked = input.value === committed;
     },
   };
@@ -144,7 +151,7 @@ export function RadioGroup({
       aria-labelledby={label != null ? `${id}-label` : undefined}
       aria-label={label == null ? ariaLabel : undefined}
       onKeyDown={(event) =>
-        navigateRadio(event.nativeEvent, Array.from(root.current?.querySelectorAll('input') ?? []))
+        navigateRadio(event.nativeEvent, groupRadios(root.current))
       }
     >
       {label != null && (
