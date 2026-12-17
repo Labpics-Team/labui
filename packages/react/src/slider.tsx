@@ -122,6 +122,14 @@ export function Slider({
     hasError,
   });
 
+  const syncFormValues = (values: number[]) => {
+    control.current
+      ?.querySelectorAll<HTMLInputElement>('.lab-slider-thumb > input')
+      .forEach((input, index) => {
+        input.value = String(values[index] ?? '');
+      });
+  };
+
   const api = useZag(sliderModule, {
     id: baseId,
     value,
@@ -141,6 +149,8 @@ export function Slider({
     name,
     form,
     onValueChange: (details) => {
+      // A consumer may submit the form synchronously in this callback.
+      if (value === undefined) syncFormValues(details.value);
       if (!resettingForm.current) onValueChange?.(details.value);
       refreshForm((revision) => revision + 1);
     },
@@ -171,7 +181,7 @@ export function Slider({
   useClientLayoutEffect(() => {
     const native = nativeInput.current;
     if (!native) return;
-    native.value = String(api.value[0] ?? '');
+    syncFormValues(api.value);
     native.setCustomValidity(
       invalid ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
     );

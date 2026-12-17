@@ -80,7 +80,13 @@ function Fixture({family,props}) {
   const control=overlay?<Component {...current} heading="Heading" content={<button type="button" data-body>Body</button>}
     onOpenChange={open=>window.requests.push(open)} trigger={({props,ref})=><Button {...props} ref={ref}>Open</Button>}/>:
     <Component label="Field" name="field" count={2} items={items} {...current}
-      onValueChange={value=>window.requests.push(value)}/>;
+      onValueChange={value=>{
+        window.requests.push(value);
+        if(family==='slider' && window.submitSliderChange) {
+          if(window.submitSliderChange==='accept') window.patchReact({value});
+          document.getElementById('form').requestSubmit();
+        }
+      }}/>;
   return <form id="form"><fieldset id="fieldset">{control}</fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>;
 }
 window.mountReact=(family,props,inShadow)=>{
@@ -420,6 +426,43 @@ try {
             .toEqual(expected.split(','));
         }
         results.push(`${engine} ${renderer} TagsInput: Save commits edits; Escape cancels`);
+      }
+
+      for (const renderer of ['lit', 'react']) {
+        for (const mode of renderer === 'react'
+          ? ['local', 'reject', 'accept']
+          : ['local', 'reject']) {
+          const controlled = mode !== 'local';
+          await mount(page, renderer, 'slider', {
+            defaultValue: [10, 20],
+            ...(controlled ? { value: [10, 20] } : {}),
+          });
+          const form = page.locator('#form');
+          await form.evaluate(
+            (node, { renderer, mode }) => {
+              window.submitSliderChange = renderer === 'react' ? mode : false;
+              if (renderer === 'lit')
+                window.field.addEventListener('value-change', () => node.requestSubmit());
+              node.addEventListener('submit', (event) => {
+                event.preventDefault();
+                node.dataset.savedRange = JSON.stringify(Array.from(new FormData(node)));
+              });
+            },
+            { renderer, mode },
+          );
+          await form.getByRole('slider').nth(1).press('ArrowRight');
+          await expect(form).toHaveAttribute(
+            'data-saved-range',
+            JSON.stringify([
+              ['field[]', '10'],
+              ['field[]', mode === 'reject' ? '20' : '21'],
+            ]),
+          );
+          await page.evaluate(() => {
+            window.submitSliderChange = false;
+          });
+        }
+        results.push(`${engine} ${renderer} Slider: synchronous submit reads only accepted values`);
       }
 
       // A native reset bubbles inside a shadow tree but never reaches document.
