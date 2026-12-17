@@ -184,12 +184,8 @@ export const DataTable = forwardRef<HTMLDivElement, DataTableProps>(function Dat
                         column.label,
                         nextDataTableSort(sort, column.key).direction,
                       )}
-                      onClick={(event) => {
-                        if (busy) {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          return;
-                        }
+                      onClick={() => {
+                        if (busy) return;
                         onSortChange?.(nextDataTableSort(sort, column.key));
                       }}
                     >

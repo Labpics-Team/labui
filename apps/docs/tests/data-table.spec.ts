@@ -115,9 +115,20 @@ for (const renderer of ['lit', 'react']) {
       await expect(sort).toBeDisabled();
       await expect(sort).toBeFocused();
       await expect(table.locator('th[aria-sort]')).toHaveCount(0);
+      // Reject the sort without consuming the surrounding app's click (e.g. outside dismissal).
+      await page.evaluate(() => {
+        document.addEventListener(
+          'click',
+          () => {
+            document.body.dataset.sawSortClick = 'true';
+          },
+          { once: true },
+        );
+      });
       await page.keyboard.press('Enter');
       await page.keyboard.press('Space');
       await sort.evaluate((button) => (button as HTMLButtonElement).click());
+      await expect(page.locator('body')).toHaveAttribute('data-saw-sort-click', 'true');
       release();
       await expect(table).toHaveAttribute('aria-busy', 'false');
       await expect(table.locator('th[aria-sort="ascending"]')).toHaveCount(1);

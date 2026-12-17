@@ -36,6 +36,11 @@ output.dataset.testid = 'request';
 lit.append(table, output);
 let query = '';
 let page = 0;
+let manuallyBusy = false;
+let sortPending = false;
+const updateBusy = () => {
+  table.busy = manuallyBusy || sortPending;
+};
 const update = () => {
   table.rows = rows(query, table.sort, page);
 };
@@ -54,10 +59,12 @@ table.addEventListener('sort-change', (event) => {
     update();
   };
   if (waitsForSort) {
-    table.busy = true;
+    sortPending = true;
+    updateBusy();
     void waitForSort().then(() => {
       apply();
-      table.busy = false;
+      sortPending = false;
+      updateBusy();
     });
   } else apply();
 });
@@ -67,7 +74,8 @@ lit.querySelector('[data-action="filter"]')?.addEventListener('input', (event) =
   update();
 });
 lit.querySelector('[data-action="busy"]')?.addEventListener('change', (event) => {
-  table.busy = (event.target as HTMLInputElement).checked;
+  manuallyBusy = (event.target as HTMLInputElement).checked;
+  updateBusy();
 });
 lit.querySelector('[data-action="page"]')?.addEventListener('click', () => {
   page = page ? 0 : 1;
@@ -81,6 +89,7 @@ update();
 function ReactTable() {
   const [accept, setAccept] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [sortPending, setSortPending] = useState(false);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState<'s' | 'm'>('m');
@@ -132,7 +141,7 @@ function ReactTable() {
         selectable
         selectedKeys={selectedKeys}
         sort={sort}
-        busy={busy}
+        busy={busy || sortPending}
         onSelectionChange={(next) => {
           setRequest(JSON.stringify({ selectedKeys: next }));
           if (accept) setSelection(next);
@@ -141,10 +150,10 @@ function ReactTable() {
           setRequest(JSON.stringify(next));
           if (!accept) return;
           if (waitsForSort) {
-            setBusy(true);
+            setSortPending(true);
             void waitForSort().then(() => {
               setSort(next);
-              setBusy(false);
+              setSortPending(false);
             });
           } else setSort(next);
         }}
