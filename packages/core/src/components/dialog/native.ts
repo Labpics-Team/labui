@@ -132,16 +132,22 @@ function descendants(scope: Boundaries, boundary: Boundary): Boundary[] {
 // Lit owns the light-DOM content before its first render assigns the slot.
 export const dialogContentHost = Symbol.for('@labpics/ui/dialog-content-host:1');
 
-function hasClosedAncestor(element: HTMLElement): boolean {
-  return composedAncestors(element)
-    .slice(1)
-    .some((parent) => {
-      if (parent.matches('dialog:not([open]), dialog[inert]')) return true;
-      const host = parent.parentElement as (Element & { [dialogContentHost]?: true }) | null;
-      return (
-        parent.slot === 'content' && !parent.assignedSlot && host?.[dialogContentHost] === true
-      );
-    });
+function hasClosedAncestor(element: HTMLElement, scope: Boundaries): boolean {
+  const ancestors = composedAncestors(element).slice(1);
+  // A Sheet can still be in the top layer for its exit and reversal gesture.
+  for (const boundary of scope.entries) {
+    if (
+      boundary.element.localName === 'dialog' &&
+      !boundary.requested() &&
+      ancestors.includes(boundary.element)
+    )
+      return true;
+  }
+  return ancestors.some((parent) => {
+    if (parent.matches('dialog:not([open])')) return true;
+    const host = parent.parentElement as (Element & { [dialogContentHost]?: true }) | null;
+    return parent.slot === 'content' && !parent.assignedSlot && host?.[dialogContentHost] === true;
+  });
 }
 
 function lockScroll(document: Document): () => void {
@@ -404,7 +410,7 @@ export function mountNativeDialog(
 
   function reconcile(): void {
     if (disposed) return;
-    if (!present || hasClosedAncestor(dialog)) {
+    if (!present || hasClosedAncestor(dialog, scope)) {
       close(!present);
       return;
     }
@@ -453,14 +459,11 @@ export function mountNativeDialog(
       requestedOpen = open;
       const exiting = present && !requestedOpen;
       if (exiting && !wasExiting) {
-        // Keep the exit animation and modal backdrop, not its actions or tab stops.
         exitFocus = focusedInDialog();
-        dialog.inert = true;
         closeDescendants(false);
         // Chromium can retain a newly inert control as the keyboard target until paint.
         focusedInDialog()?.blur();
       } else if (!exiting && wasExiting) {
-        dialog.inert = false;
         if (present && dialog.open) {
           // A reversed exit never calls showModal again to place focus.
           for (const child of descendants(scope, boundary)) child.reconcile();
@@ -487,7 +490,6 @@ export function mountNativeDialog(
       disposed = true;
       listeners.abort();
       close(dialog.isConnected);
-      if (present && !requestedOpen) dialog.inert = false;
       registration.dispose();
     },
   };
@@ -522,7 +524,7 @@ export function mountNativePopover(
   }
   function reconcile(): void {
     if (disposed) return;
-    if (!requestedOpen || hasClosedAncestor(element)) {
+    if (!requestedOpen || hasClosedAncestor(element, registration.scope)) {
       hide();
       return;
     }
