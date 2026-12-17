@@ -50,7 +50,7 @@ import {
   fieldPartIds,
 } from '../field/field-a11y.js';
 import { fieldStyles } from '../field/field-styles.js';
-import { type NativeNumberInputApi, numberInputForm } from './form.js';
+import { type NativeNumberEditor, numberInputForm } from './form.js';
 import { numberInputValidationMessage } from './validation.js';
 
 export type { LabFieldSize as LabNumberInputSize, LabFieldType as LabNumberInputType };
@@ -122,7 +122,10 @@ export class LabNumberInput extends LabFormElement {
   declare invalid: boolean;
   declare name: string;
 
-  private readonly machineCtl: ZagController<NumberInputSchema, NativeNumberInputApi>;
+  private readonly machineCtl: ZagController<
+    NumberInputSchema,
+    numberInputMachine.Api & NativeNumberEditor
+  >;
   /** Stable machine id — the input/label/trigger ids and the derived helper/error ids
    * all key off this, so nothing collides across instances. */
   private fieldId = `lab-number-input-${++numberInputSeq}`;

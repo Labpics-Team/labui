@@ -1,24 +1,21 @@
-import type * as numberInput from '@zag-js/number-input';
 import { rendererOwnedForm } from '../../behaviors/native-form.js';
-import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
+import type { MachineModule, MachineSchema } from '../../behaviors/types.js';
 
-type NumberSchema = SchemaOf<numberInput.Service>;
-export type NativeNumberInputApi = numberInput.Api & {
+export type NativeNumberEditor = {
   draftValue: string;
   resumeInput(input: HTMLInputElement, uncontrolled: boolean): void;
 };
 
 /** A server-rendered editor can already hold a draft and own focus when its machine starts. */
-export function numberInputForm(
-  module: MachineModule<NumberSchema, numberInput.Api>,
-): MachineModule<NumberSchema, NativeNumberInputApi> {
+export function numberInputForm<
+  T extends MachineSchema & { context: { value: string } },
+  Api extends { valueAsNumber: number },
+>(module: MachineModule<T, Api>): MachineModule<T, Api & NativeNumberEditor> {
   const formMachine = rendererOwnedForm(module).machine;
+  // Reflect native focus without taking it back if the app moves it during the same commit.
+  const on = { ...formMachine.on, 'NATIVE.FOCUS': { target: 'focused' } };
   return {
-    machine: {
-      ...formMachine,
-      // Reflect native focus without taking it back if the app moves it during the same commit.
-      on: { ...formMachine.on, 'NATIVE.FOCUS': { target: 'focused' } },
-    },
+    machine: { ...formMachine, on },
     connect(service, normalize) {
       return {
         ...module.connect(service, normalize),
