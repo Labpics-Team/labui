@@ -102,11 +102,15 @@ window.mountRouteTabs=(renderer)=>{
   }else{
     function RouteTabs(){
       const [value,setValue]=React.useState(route);
+      const [historyOpen,setHistoryOpen]=React.useState(true);
       React.useEffect(()=>{window.onpopstate=()=>setValue(route());return()=>{window.onpopstate=null;};},[]);
+      React.useEffect(()=>{
+        if(!historyOpen){navigate('draft');setValue('draft');}
+      },[historyOpen]);
       return <><button data-before>Before</button><Tabs value={value} onValueChange={next=>{navigate(next);setValue(next);}}>
-        <Tab value="draft">Draft</Tab><Tab value="history">History</Tab>
+        <Tab value="draft">Draft</Tab>{historyOpen&&<Tab value="history">History</Tab>}
         <TabPanel value="draft"><button>Draft action</button></TabPanel>
-        <TabPanel value="history"><button>History action</button></TabPanel>
+        {historyOpen&&<TabPanel value="history"><button onKeyDown={event=>{if(event.key==='Delete')setHistoryOpen(false);}}>History action</button></TabPanel>}
       </Tabs><button>Footer action</button></>;
     }
     reactRoot=createRoot(mount);flushSync(()=>reactRoot.render(<RouteTabs/>));
@@ -518,6 +522,19 @@ try {
         results.push(
           `${engine} ${renderer} tabs: Back keeps keyboard in the current panel without stealing outside focus`,
         );
+        if (renderer === 'react') {
+          // The app removes the active panel before its route commits the next selection.
+          await history.click();
+          await expect(history).toHaveAttribute('aria-selected', 'true');
+          await inside.focus();
+          await inside.press('Delete');
+          await expect(history).toHaveCount(0);
+          await expect(draft).toHaveAttribute('aria-selected', 'true');
+          await expect(draft).toBeFocused();
+          results.push(
+            `${engine} React tabs: closing the active panel keeps focus through a later route commit`,
+          );
+        }
       }
       assert.deepEqual(errors, [], `${engine}: browser errors`);
     } finally {

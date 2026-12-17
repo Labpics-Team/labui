@@ -83,12 +83,11 @@ function leaves(children: ReactNode): ReactNode[] {
 // Read ownership before React mutates hidden/inert; layout effects run after that.
 class Panels extends Component<{
   root: RefObject<HTMLDivElement>;
-  selected: string | null;
   children: ReactNode;
 }> {
-  override getSnapshotBeforeUpdate(previous: Readonly<typeof this.props>) {
+  override getSnapshotBeforeUpdate() {
     const root = this.props.root.current;
-    return root && previous.selected !== this.props.selected ? captureTabsPanelFocus(root) : null;
+    return root ? captureTabsPanelFocus(root) : null;
   }
 
   override componentDidUpdate(
@@ -179,9 +178,7 @@ export function Tabs({
         <div {...api.getListProps()} className="lab-tabs-list">
           {triggers}
         </div>
-        <Panels root={root} selected={api.value}>
-          {panels}
-        </Panels>
+        <Panels root={root}>{panels}</Panels>
       </div>
     </TabsContext.Provider>
   );
