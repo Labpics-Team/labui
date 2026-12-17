@@ -2,32 +2,22 @@
 
 ## Установить Web SDK
 
-В [выпусках Web SDK](https://github.com/Labpics-Team/labui/releases?q=web-sdk)
-откройте **Assets** одного выпуска `web-sdk-*`. Версии пакетов внутри выпуска
-могут различаться. Выберите семь архивов `labpics-<имя>-<версия>.tgz`:
-`ui`, `fonts`, `ui-core`, `ui-colors`, `ui-tokens`, `ui-materials` и `ui-shadow`.
-Комплект только для Core не включает `@labpics/ui` и шрифты.
+Откройте [Web SDK и скопируйте готовую команду установки](https://github.com/Labpics-Team/labui/releases/tag/web-sdk-65cd63ac).
+Выполните её в корне приложения на Node.js 22.19 или новее. GitHub-аккаунт
+и ручное скачивание архивов не нужны. Сохраните `package.json` и `package-lock.json`: `npm ci` скачает те же архивы
+с проверкой целостности.
 
-Если используете привязку, добавьте только её архив из того же выпуска.
+Для приложения с фреймворком возьмите на той же странице его команду установки.
+После подключения [общих стилей](#подключить-стили) импортируйте компонент:
 
-| Приложение | Дополнительный архив | Как импортировать кнопку |
-| --- | --- | --- |
-| HTML + JS | Не нужен | `import '@labpics/ui/button';` |
-| React | `ui-react` | `import { Button } from '@labpics/ui/react/button';` |
-| Vue | `ui-vue` | `import { Button } from '@labpics/ui/vue/button';` |
-| Solid | `ui-solid` | `import { Button } from '@labpics/ui/solid/button';` |
-| Svelte | `ui-svelte` | `import { Button } from '@labpics/ui/svelte';` |
-| Astro | `ui-astro` | `import Button from '@labpics/ui/astro/Button.astro';` |
-
-Скопируйте ссылки на выбранные архивы прямо из Assets, до перенаправления
-на временные адреса. В корне приложения передайте их через пробел одной
-команде `npm install`. Сохраните `package.json` и `package-lock.json`:
-на чистой машине `npm ci` скачает те же архивы сам.
-
-Если архивы уже скачаны, положите только их в `labui` рядом с `package.json`.
-Выполните `npm install ./labui/*.tgz` (PowerShell:
-`npm install (Get-ChildItem ./labui/*.tgz).FullName`). В этом случае npm сохранит
-пути `file:labui/…`, и для установки без кэша потребуется и сама папка.
+| Приложение | Импорт кнопки |
+| --- | --- |
+| HTML и JavaScript | `import '@labpics/ui/button';` |
+| React | `import { Button } from '@labpics/ui/react/button';` |
+| Vue | `import { Button } from '@labpics/ui/vue/button';` |
+| Solid | `import { Button } from '@labpics/ui/solid/button';` |
+| Svelte | `import { Button } from '@labpics/ui/svelte';` |
+| Astro | `import Button from '@labpics/ui/astro/Button.astro';` |
 
 Для Astro и других случаев [серверной отрисовки Web Components](../reference/framework-ssr.md)
 установите ещё `@lit-labs/ssr`.
