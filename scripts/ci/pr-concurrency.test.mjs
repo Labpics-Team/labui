@@ -70,7 +70,7 @@ test('PR checks stay independent when an older attempt joins after the current o
   }
 });
 
-test('A docs PR behind a native PR still exercises the combined application', (t) => {
+test('Repository prose alone avoids unchanged runtimes; a mixed queue still tests the application', (t) => {
   const step = workflow.jobs.security.steps.find((item) => item.id === 'native');
   const cwd = mkdtempSync(join(tmpdir(), 'labui-queue-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -86,7 +86,8 @@ test('A docs PR behind a native PR still exercises the combined application', (t
   git('init', '-q');
   const base = commit('README.md');
   const first = commit('native/compose/Button.kt');
-  const head = commit('apps/docs/guide.md');
+  const app = commit('apps/docs/guide.md');
+  const head = commit('docs/reference/guide.md');
   const scope = (baseSha, event = {}) => {
     const env = {
       ...gitEnv,
@@ -110,6 +111,34 @@ test('A docs PR behind a native PR still exercises the combined application', (t
   const pr = { GITHUB_EVENT_NAME: 'pull_request', GITHUB_BASE_REF: 'main', DEFAULT_BRANCH: 'main' };
   assert.equal(scope('', pr), 'scope=queue');
   assert.equal(scope('', { ...pr, GITHUB_BASE_REF: 'other' }), 'scope=required');
+
+  // Run the real browser entry point, stopping at toolchain setup before any install.
+  const runner = join(cwd, '.github/scripts/browser-check.sh');
+  mkdirSync(dirname(runner), { recursive: true });
+  writeFileSync(
+    runner,
+    readFileSync(new URL('../../.github/scripts/browser-check.sh', import.meta.url)),
+  );
+  const bin = join(cwd, '.git');
+  writeFileSync(join(bin, 'corepack'), '#!/bin/sh\nexit 42\n', { mode: 0o755 });
+  const browser = (baseSha, sha = head) =>
+    spawnSync('bash', [runner], {
+      cwd,
+      env: {
+        ...gitEnv,
+        PATH: `${bin}:${gitEnv.PATH}`,
+        GITHUB_ACTIONS: 'true',
+        GITHUB_SHA: sha,
+        E2E_SMOKE: '1',
+        E2E_BASE: baseSha,
+        RUNNER_TEMP: bin,
+      },
+    }).status;
+  assert.equal(browser(app), 0); // Only repository Markdown changed.
+  assert.equal(browser(first), 42); // Markdown inside the web application is not exempt.
+  assert.equal(browser(base), 42); // Includes the preceding queue member.
+  assert.equal(browser(head), 42); // A self-comparison is not evidence of a prose-only change.
+  assert.equal(browser(app, first), 42); // Unverified checkout takes the full path.
 });
 
 test('CI stops with the workflow and rejects incomplete prerequisite results', () => {
