@@ -16,6 +16,10 @@ function rows(query: string, sort: LabDataTableSort | null, page: number) {
     .slice(page * 3, (page + 1) * 3);
 }
 
+// The keyboard scenario holds the response so loading cannot complete mid-test.
+const waitsForSort = new URLSearchParams(location.search).has('async-sort');
+const waitForSort = () => fetch('/_fixtures/data-table-sort');
+
 const lit = document.querySelector<HTMLElement>('#lit');
 if (!lit) throw new Error('Missing Lit fixture');
 lit.insertAdjacentHTML(
@@ -44,10 +48,18 @@ table.addEventListener('selection-change', (event) => {
 table.addEventListener('sort-change', (event) => {
   const sort = (event as CustomEvent<LabDataTableSort>).detail;
   output.textContent = JSON.stringify(sort);
-  if (accepts()) {
+  if (!accepts()) return;
+  const apply = () => {
     table.sort = sort;
     update();
-  }
+  };
+  if (waitsForSort) {
+    table.busy = true;
+    void waitForSort().then(() => {
+      apply();
+      table.busy = false;
+    });
+  } else apply();
 });
 lit.querySelector('[data-action="filter"]')?.addEventListener('input', (event) => {
   query = (event.target as HTMLInputElement).value;
@@ -127,7 +139,14 @@ function ReactTable() {
         }}
         onSortChange={(next) => {
           setRequest(JSON.stringify(next));
-          if (accept) setSort(next);
+          if (!accept) return;
+          if (waitsForSort) {
+            setBusy(true);
+            void waitForSort().then(() => {
+              setSort(next);
+              setBusy(false);
+            });
+          } else setSort(next);
         }}
       />
       <output data-testid="request">{request}</output>

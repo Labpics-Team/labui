@@ -87,8 +87,8 @@ export const dataTableCss = [
   padding: 0; border: 0; background: transparent; color: inherit; font: inherit;
   letter-spacing: inherit; white-space: nowrap; cursor: pointer;
 }
-.lab-data-table-sort:disabled { cursor: default; }
-.lab-data-table-sort:hover:not(:disabled), [aria-sort] .lab-data-table-sort { color: var(--lab-${p.roles.label}); }
+.lab-data-table-sort[aria-disabled="true"] { cursor: default; }
+.lab-data-table-sort:hover:not([aria-disabled="true"]), [aria-sort] .lab-data-table-sort { color: var(--lab-${p.roles.label}); }
 .lab-data-table-sort-glyph { display: inline-block; flex: none; inline-size: ${rem(p.sortGlyph.viewBox)}; block-size: ${rem(p.sortGlyph.viewBox)}; background: currentColor; mask: ${glyph()} center / contain no-repeat; }
 [aria-sort="ascending"] .lab-data-table-sort-glyph { mask-image: ${glyph('ascending')}; }
 [aria-sort="descending"] .lab-data-table-sort-glyph { mask-image: ${glyph('descending')}; }
