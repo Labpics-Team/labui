@@ -33,12 +33,7 @@ import {
   fieldErrorIsActive,
   fieldPartIds,
 } from '@labpics/ui-core';
-import {
-  type MachineModule,
-  type SchemaOf,
-  numberInputValidationMessage,
-  rendererOwnedForm,
-} from '@labpics/ui-core';
+import { numberInputForm, numberInputValidationMessage } from '@labpics/ui-core';
 import * as numberInputMachine from '@zag-js/number-input';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
@@ -47,33 +42,7 @@ import './number-input.css';
 
 export type { LabFieldSize as LabNumberInputSize, LabFieldType as LabNumberInputType };
 
-type NumberInputSchema = SchemaOf<numberInputMachine.Service>;
-type NumberInputApi = numberInputMachine.Api;
-
-const formMachine = rendererOwnedForm(numberInputMachine).machine;
-const numberInputModule: MachineModule<
-  NumberInputSchema,
-  NumberInputApi & { resumeInput(input: HTMLInputElement, uncontrolled: boolean): void }
-> = {
-  machine: {
-    ...formMachine,
-    // Focus already belongs to the field. Replaying a normal focus action could
-    // take it back from a control the application focused during the same commit.
-    on: { ...formMachine.on, 'NATIVE.FOCUS': { target: 'focused' } },
-  },
-  connect(service, normalize) {
-    return {
-      ...numberInputMachine.connect(service, normalize),
-      resumeInput(input, uncontrolled) {
-        const focused = input.matches(':focus');
-        if (focused) service.send({ type: 'NATIVE.FOCUS' });
-        if (!uncontrolled || input.value === input.defaultValue) return;
-        if (focused) service.send({ type: 'INPUT.CHANGE', value: input.value, hint: 'set' });
-        else service.context.set('value', input.value);
-      },
-    };
-  },
-};
+const numberInputModule = numberInputForm(numberInputMachine);
 
 export interface NumberInputProps {
   /** Sentiment of the field. */

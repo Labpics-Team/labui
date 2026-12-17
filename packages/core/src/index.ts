@@ -20,6 +20,7 @@
 
 // Behaviors seam — the cross-renderer contract.
 export { rendererOwnedForm } from './behaviors/native-form.js';
+export { numberInputForm } from './components/number-input/form.js';
 export { numberInputValidationMessage } from './components/number-input/validation.js';
 export type {
   Machine,

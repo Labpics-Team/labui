@@ -22,6 +22,11 @@ const { NumberInput: ServerNumber } = require('@labpics/ui-react/number-input');
 const numberDraftHtml = renderToString(createElement(ServerNumber, numberDraftProps), {
   identifierPrefix: 'number-draft-',
 });
+const { html, renderToString: renderLit } = require('@labpics/ui-core/ssr');
+require('@labpics/ui-core/number-input');
+const litQuantity = renderLit(
+  html`<lab-number-input label="Copies" name="copies" default-value="3"></lab-number-input>`,
+);
 const families = ['number-input', 'pin-input', 'slider', 'tags-input', 'combobox'];
 const defaults = {
   'number-input': '2',
@@ -56,6 +61,7 @@ const built = await build({
     resolveDir: resolve(root, 'apps/docs'),
     loader: 'jsx',
     contents: `
+import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
 import React,{useState} from 'react';import {createRoot,hydrateRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {NumberInput} from '@labpics/ui-react/number-input';
 import {PinInput} from '@labpics/ui-react/pin-input';
@@ -146,6 +152,10 @@ window.mountLit=(family,props)=>{
 const server = createServer((request, response) => {
   if (request.url === '/client.js')
     response.setHeader('Content-Type', 'text/javascript').end(built.outputFiles[0].text);
+  else if (request.url === '/lit-number-draft')
+    response.end(
+      `<!doctype html><meta charset="utf-8"><form id="copies">${litQuantity}<button type="reset">Reset copies</button></form>`,
+    );
   else if (request.url === '/pin-draft')
     response.end(
       `<!doctype html><meta charset="utf-8"><form id="form"><div id="pin-draft">${pinDraftHtml}</div><button type="submit">Continue</button></form><form id="copies"><div id="number-draft">${numberDraftHtml}</div><button type="reset">Reset copies</button></form><script type="module" src="/client.js"></script>`,
@@ -406,29 +416,43 @@ try {
       assert.deepEqual(await pinPage.evaluate(() => window.pinSubmissions), ['2469']);
       results.push(`${engine} React PinInput: pre-hydration draft and explicit completion`);
 
-      const copies = pinPage.getByRole('spinbutton', { name: 'Copies' });
-      await copies.fill('42.');
-      await pinPage.evaluate(() => window.hydrateNumberDraft());
-      await expect(copies).toHaveAttribute('aria-valuenow', '42');
-      await expect(copies).toBeFocused();
-      await expect(copies).toHaveValue('42.');
-      assert.deepEqual(await pinPage.evaluate(() => window.numberEdits), []);
-      await copies.press('5');
-      await expect(copies).toHaveValue('42.5');
-      await copies.press('ArrowUp');
-      await expect(copies).toHaveAttribute('aria-valuenow', '43.5');
-      assert.deepEqual(await pinPage.evaluate(() => window.numberEdits), [
-        ['42.5', '42.5'],
-        ['43.5', '43.5'],
-      ]);
-      assert.equal(
-        await pinPage.locator('#copies').evaluate((form) => new FormData(form).get('copies')),
-        '43.5',
-      );
-      await pinPage.getByRole('button', { name: 'Reset copies' }).click();
-      await expect(copies).toHaveValue('3');
+      for (const renderer of ['react', 'lit']) {
+        if (renderer === 'lit')
+          await pinPage.goto(`http://127.0.0.1:${server.address().port}/lit-number-draft`);
+        const copies = pinPage.getByRole('spinbutton', { name: 'Copies' });
+        await copies.fill('42.');
+        if (renderer === 'react') {
+          await pinPage.evaluate(() => window.hydrateNumberDraft());
+        } else {
+          await pinPage.locator('lab-number-input').evaluate((host) => {
+            window.numberEdits = [];
+            host.addEventListener('value-change', (event) => {
+              window.numberEdits.push([event.detail.value, new FormData(host.form).get('copies')]);
+            });
+          });
+          await pinPage.addScriptTag({ type: 'module', url: '/client.js' });
+        }
+        await expect(copies).toHaveAttribute('aria-valuenow', '42');
+        await expect(copies).toBeFocused();
+        await expect(copies).toHaveValue('42.');
+        assert.deepEqual(await pinPage.evaluate(() => window.numberEdits), []);
+        await copies.press('5');
+        await expect(copies).toHaveValue('42.5');
+        await copies.press('ArrowUp');
+        await expect(copies).toHaveAttribute('aria-valuenow', '43.5');
+        assert.deepEqual(await pinPage.evaluate(() => window.numberEdits), [
+          ['42.5', '42.5'],
+          ['43.5', '43.5'],
+        ]);
+        assert.equal(
+          await pinPage.locator('#copies').evaluate((form) => new FormData(form).get('copies')),
+          '43.5',
+        );
+        await pinPage.getByRole('button', { name: 'Reset copies' }).click();
+        await expect(copies).toHaveValue('3');
+        results.push(`${engine} ${renderer} NumberInput: continue a pre-hydration draft and reset`);
+      }
       await pinPage.close();
-      results.push(`${engine} React NumberInput: continue editing and reset a pre-hydration draft`);
 
       for (const renderer of ['lit', 'react']) {
         for (const [draft, cancel, expected] of [
