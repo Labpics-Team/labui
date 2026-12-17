@@ -50,8 +50,30 @@ export type { LabFieldSize as LabNumberInputSize, LabFieldType as LabNumberInput
 type NumberInputSchema = SchemaOf<numberInputMachine.Service>;
 type NumberInputApi = numberInputMachine.Api;
 
-const numberInputModule: MachineModule<NumberInputSchema, NumberInputApi> =
-  rendererOwnedForm(numberInputMachine);
+const formMachine = rendererOwnedForm(numberInputMachine).machine;
+const numberInputModule: MachineModule<
+  NumberInputSchema,
+  NumberInputApi & { resumeInput(input: HTMLInputElement, uncontrolled: boolean): void }
+> = {
+  machine: {
+    ...formMachine,
+    // Focus already belongs to the field. Replaying a normal focus action could
+    // take it back from a control the application focused during the same commit.
+    on: { ...formMachine.on, 'NATIVE.FOCUS': { target: 'focused' } },
+  },
+  connect(service, normalize) {
+    return {
+      ...numberInputMachine.connect(service, normalize),
+      resumeInput(input, uncontrolled) {
+        const focused = input.matches(':focus');
+        if (focused) service.send({ type: 'NATIVE.FOCUS' });
+        if (!uncontrolled || input.value === input.defaultValue) return;
+        if (focused) service.send({ type: 'INPUT.CHANGE', value: input.value, hint: 'set' });
+        else service.context.set('value', input.value);
+      },
+    };
+  },
+};
 
 export interface NumberInputProps {
   /** Sentiment of the field. */
@@ -120,6 +142,8 @@ export function NumberInput({
 }: NumberInputProps): ReactNode {
   const nativeInput = useRef<HTMLInputElement>(null);
   const resettingForm = useRef(false);
+  const mounted = useRef(false);
+  const adoptedDraft = useRef<string>();
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [, refreshForm] = useState(0);
   const initialValue = useRef(defaultValue ?? '');
@@ -135,6 +159,7 @@ export function NumberInput({
 
   const api = useZag(numberInputModule, {
     id: baseId,
+    getRootNode: () => nativeInput.current?.getRootNode() ?? globalThis.document,
     value,
     defaultValue,
     min,
@@ -148,7 +173,13 @@ export function NumberInput({
     form,
     allowMouseWheel,
     onValueChange: (details) => {
-      if (!resettingForm.current) onValueChange?.(details.value, details.valueAsNumber);
+      // A submit in the consumer's callback must already see the accepted quantity.
+      const native = nativeInput.current;
+      if (value === undefined && native && native.value !== details.value)
+        native.value = details.value;
+      if (!resettingForm.current && adoptedDraft.current !== details.value)
+        onValueChange?.(details.value, details.valueAsNumber);
+      adoptedDraft.current = undefined;
       refreshForm((revision) => revision + 1);
     },
   });
@@ -176,7 +207,14 @@ export function NumberInput({
   useClientLayoutEffect(() => {
     const native = nativeInput.current;
     if (!native) return;
-    native.value = api.value;
+    if (!mounted.current) {
+      // The server-rendered field may already be edited and focused before React starts.
+      mounted.current = true;
+      if (value === undefined && native.value !== native.defaultValue)
+        adoptedDraft.current = native.value;
+      api.resumeInput(native, value === undefined);
+    }
+    if (value !== undefined && native.value !== api.value) native.value = api.value;
     native.setCustomValidity(
       invalid
         ? typeof error === 'string' && error
