@@ -10,6 +10,13 @@ const require = createRequire(import.meta.url);
 const viteRequire = createRequire(require.resolve('vite/package.json'));
 const { build } = await import(pathToFileURL(viteRequire.resolve('esbuild')).href);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const pinDraftProps = { label: 'Code', name: 'pin', required: true, count: 4 };
+const { createElement: createPinElement } = require('react');
+const { renderToString: renderPin } = require('react-dom/server');
+const { PinInput: ServerPin } = require('@labpics/ui-react/pin-input');
+const pinDraftHtml = renderPin(createPinElement(ServerPin, pinDraftProps), {
+  identifierPrefix: 'pin-draft-',
+});
 const families = ['number-input', 'pin-input', 'slider', 'tags-input', 'combobox'];
 const defaults = {
   'number-input': '2',
@@ -44,7 +51,7 @@ const built = await build({
     resolveDir: resolve(root, 'apps/docs'),
     loader: 'jsx',
     contents: `
-import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+import React,{useState} from 'react';import {createRoot,hydrateRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {NumberInput} from '@labpics/ui-react/number-input';
 import {PinInput} from '@labpics/ui-react/pin-input';
 import {Slider} from '@labpics/ui-react/slider';
@@ -60,6 +67,12 @@ import '@labpics/ui-core/dialog';import '@labpics/ui-core/alert-dialog';import '
 import '@labpics/ui-core/tooltip';import '@labpics/ui-core/button';
 const components={'number-input':NumberInput,'pin-input':PinInput,slider:Slider,'tags-input':TagsInput,combobox:Combobox,dialog:Dialog,popover:Popover,tooltip:Tooltip};
 const items=[{value:'a',label:'Alpha'},{value:'b',label:'Beta'},{value:'c',label:'Disabled',disabled:true}];
+window.hydratePinDraft=()=>{
+  window.pinCompletions=[];
+  hydrateRoot(document.getElementById('pin-draft'),
+    <PinInput {...${JSON.stringify(pinDraftProps)}} onValueComplete={(_,value)=>window.pinCompletions.push(value)} />,
+    {identifierPrefix:'pin-draft-'});
+};
 let reactRoot;let generation=0;window.requests=[];
 function Fixture({family,props}) {
   const [current,setCurrent]=useState(props);window.patchReact=patch=>flushSync(()=>setCurrent(value=>({...value,...patch})));
@@ -116,6 +129,10 @@ window.mountLit=(family,props)=>{
 const server = createServer((request, response) => {
   if (request.url === '/client.js')
     response.setHeader('Content-Type', 'text/javascript').end(built.outputFiles[0].text);
+  else if (request.url === '/pin-draft')
+    response.end(
+      `<!doctype html><meta charset="utf-8"><form id="form"><div id="pin-draft">${pinDraftHtml}</div><button type="submit">Continue</button></form><script type="module" src="/client.js"></script>`,
+    );
   else
     response.end(
       '<!doctype html><html><body><div id="mount"></div><script type="module" src="/client.js"></script></body></html>',
@@ -285,6 +302,37 @@ try {
             .toBe(false);
           assert.equal(await page.locator('#form').evaluate((form) => form.checkValidity()), true);
         }
+      const pinPage = await browser.newPage();
+      pinPage.on('pageerror', (error) => errors.push(error.message));
+      await pinPage.goto(`http://127.0.0.1:${server.address().port}/pin-draft`);
+      await pinPage.waitForFunction(() => window.ready);
+      const digits = pinPage.locator('.lab-pin-input-segment');
+      await digits.first().fill('2468');
+      await pinPage.evaluate(() => {
+        window.pinSubmissions = [];
+        document.querySelector('form').addEventListener('submit', (event) => {
+          event.preventDefault();
+          window.pinSubmissions.push(new FormData(event.currentTarget).get('pin'));
+        });
+        window.hydratePinDraft();
+      });
+      await expect(digits.last()).toHaveValue('8');
+      await expect(digits.first()).toBeFocused();
+      await expect.poll(() => formValue(pinPage)).toEqual([['pin', '2468']]);
+      await pinPage.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      assert.deepEqual(await pinPage.evaluate(() => window.pinCompletions), []);
+      assert.deepEqual(await pinPage.evaluate(() => window.pinSubmissions), []);
+      await digits.last().press('Backspace');
+      await expect.poll(() => formValue(pinPage)).toEqual([['pin', '246']]);
+      await digits.last().press('9');
+      await expect.poll(() => pinPage.evaluate(() => window.pinCompletions)).toEqual(['2469']);
+      await pinPage.getByRole('button', { name: 'Continue', exact: true }).click();
+      assert.deepEqual(await pinPage.evaluate(() => window.pinSubmissions), ['2469']);
+      await pinPage.close();
+      results.push(`${engine} React PinInput: pre-hydration draft and explicit completion`);
+
       // A native reset bubbles inside a shadow tree but never reaches document.
       // Reset must update the visible editor and the next submission without an app handler.
       await mount(page, 'react', 'number-input', { defaultValue: '2' }, true);
