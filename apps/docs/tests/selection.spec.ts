@@ -190,6 +190,22 @@ for (const renderer of ['lit', 'react']) {
     await expect(last).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(form.getByRole('radio', { name: 'Личный', exact: true })).toBeFocused();
+
+    if (renderer === 'react') {
+      const later = form.getByRole('radio', { name: 'Позже', exact: true });
+      await expect(later).toBeDisabled();
+      await form.locator('fieldset[disabled]').evaluate((fieldset) => {
+        (fieldset as HTMLFieldSetElement).disabled = false;
+      });
+      await form.getByRole('checkbox', { name: 'Недоступно', exact: true }).focus();
+      await page.keyboard.press('Tab');
+      await expect(later).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(form.getByRole('radio', { name: 'Сегодня', exact: true })).toBeChecked();
+      await expect
+        .poll(async () => (await values(form)).find(([name]) => name === 'delivery-option'))
+        .toEqual(['delivery-option', 'today']);
+    }
   });
   test(`${renderer}: rich content, 200% text and RTL stay inside a narrow container`, async ({
     page,

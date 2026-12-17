@@ -87,7 +87,8 @@ export function RadioGroup({
     if (!mounted.current && value === undefined) setLocalValue(next);
     mounted.current = true;
     for (const input of inputs) input.checked = input.value === next;
-    const enabled = inputs.filter((input) => !input.matches(':disabled'));
+    // The browser already disables the entire fieldset, even between React renders.
+    const enabled = inputs.filter((input) => !input.disabled);
     const tabStop = enabled.find((input) => input.checked) ?? enabled[0];
     for (const input of inputs) input.tabIndex = input === tabStop ? 0 : -1;
     const missing = required && !enabled.some((input) => input.checked);

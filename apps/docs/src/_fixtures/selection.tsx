@@ -57,6 +57,10 @@ createRoot(node).render(
         <Checkbox name="blocked" checked>
           Недоступно
         </Checkbox>
+        <RadioGroup label="Дополнительная доставка" name="delivery-option" defaultValue="later">
+          <Radio value="later">Позже</Radio>
+          <Radio value="today">Сегодня</Radio>
+        </RadioGroup>
       </fieldset>
       <button type="reset">Сбросить</button>
     </form>
