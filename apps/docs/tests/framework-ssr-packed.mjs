@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, webkit } from '@playwright/test';
+import { chromium, expect, webkit } from '@playwright/test';
 import { archiveName, packArchives } from '../../../scripts/release/artifacts.mjs';
 import {
   externalFieldValue,
@@ -15,6 +15,54 @@ import {
 } from './fixtures/framework-ssr/field-values.mjs';
 import { checkClientMount } from './framework-client-mount.mjs';
 import { runPnpm, writePackedConsumerProject } from './packed-consumer-project.mjs';
+
+async function checkProfile(browser, origin) {
+  const page = await browser.newPage();
+  const saved = [];
+  const addressError = 'That address is already in use.';
+  try {
+    await page.route('**/save-profile', async (route) => {
+      const fields = Object.fromEntries(new URLSearchParams(route.request().postData()));
+      saved.push(fields);
+      if (fields.address === 'taken@example.test') {
+        await route.fulfill({ status: 422, json: { address: addressError } });
+      } else {
+        await route.fulfill({ status: 200 });
+      }
+    });
+    await page.goto(`${origin}/profile/`);
+    await page.waitForFunction(() => typeof window.hydrateProfile === 'function');
+    const email = page.getByRole('textbox', { name: 'Email' });
+    const notes = page.getByRole('textbox', { name: 'About you' });
+    const save = page.getByRole('button', { name: 'Save profile' });
+    const description = 'I make illustrations.';
+    await notes.fill(description);
+    await email.fill('taken@example.test');
+    await page.evaluate(() => window.hydrateProfile());
+    await expect(email).toBeFocused();
+    await save.click();
+    await expect
+      .poll(() => saved)
+      .toEqual([{ address: 'taken@example.test', notes: description, action: 'save' }]);
+    await expect(page.getByRole('alert')).toHaveText(addressError);
+    await expect(email).toBeFocused();
+    await expect(notes).toHaveValue(description);
+
+    await email.fill('available@example.test');
+    await save.click();
+    await expect(page.getByRole('status')).toHaveText('Profile saved');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    assert.deepEqual(saved, [
+      { address: 'taken@example.test', notes: description, action: 'save' },
+      { address: 'available@example.test', notes: description, action: 'save' },
+    ]);
+    await page.locator('form').evaluate((form) => form.reset());
+    await expect(email).toHaveValue('previous@example.test');
+    await expect(notes).toHaveValue('Previous description');
+  } finally {
+    await page.close();
+  }
+}
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const output = join(root, 'test-results/framework-ssr-packed');
@@ -395,6 +443,8 @@ try {
         });
         await page.close();
       }
+      console.info(`Checking form rejection and correction -> ${browserName}`);
+      await checkProfile(browser, `http://127.0.0.1:${server.address().port}`);
     } finally {
       await browser.close();
     }
@@ -410,7 +460,7 @@ try {
     join(output, 'result.json'),
     `${JSON.stringify({ archives, qualification, clientMount, records }, null, 2)}\n`,
   );
-  console.info('Six installed client mounts and six native framework SSR/hydration cases passed');
+  console.info('Installed client mounts, native SSR/hydration and profile recovery passed');
 } finally {
   if (server) await new Promise((done) => server.close(done));
   assert(
