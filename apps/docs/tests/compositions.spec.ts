@@ -73,7 +73,11 @@ for (const renderer of ['lit', 'react']) {
   }) => {
     const host = page.getByTestId(renderer);
     await expect(host.getByRole('status').filter({ hasText: 'Изменения сохранены' })).toBeVisible();
-    await host.getByRole('button', { name: 'Закрыть уведомление' }).click();
+    const dismiss = host.getByRole('button', { name: 'Закрыть уведомление' });
+    await host.evaluate((node) => node.style.setProperty('--lab-radius-s', '9px'));
+    await dismiss.focus();
+    await expect(dismiss).toHaveCSS('border-radius', '9px');
+    await dismiss.click();
     await expect(host.getByRole('status').filter({ hasText: 'Изменения сохранены' })).toBeHidden();
     await expect(host.locator('[aria-current="step"]')).toHaveCount(2);
     await expect(host.getByRole('article')).toHaveCount(2);
