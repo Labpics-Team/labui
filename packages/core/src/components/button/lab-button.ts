@@ -70,7 +70,6 @@ export class LabButton extends LabFormElement {
     loading: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     htmlType: { attribute: 'html-type' },
-    formOwnerId: { attribute: 'form' },
     name: {},
     value: {},
     formAction: { attribute: 'formaction' },
@@ -97,7 +96,6 @@ export class LabButton extends LabFormElement {
   declare loading: boolean;
   declare disabled: boolean;
   declare htmlType: LabButtonHtmlType;
-  private declare formOwnerId: string | null;
   declare name: string;
   declare value: string;
   declare formAction: string;
@@ -123,7 +121,6 @@ export class LabButton extends LabFormElement {
     this.loading = false;
     this.disabled = false;
     this.htmlType = 'button';
-    this.formOwnerId = null;
     this.name = '';
     this.value = '';
     this.formAction = '';
@@ -224,7 +221,8 @@ export class LabButton extends LabFormElement {
     }, 0);
   };
   private syncSubmitter(): void {
-    if (!this.isConnected || !this.nativeTarget || this.htmlType !== 'submit' || !this.form) {
+    const form = this.form;
+    if (!this.isConnected || !this.nativeTarget || this.htmlType !== 'submit' || !form) {
       this.removeSubmitter();
       return;
     }
@@ -247,8 +245,10 @@ export class LabButton extends LabFormElement {
       this.submitterContents.observe(this, { childList: true });
     }
     submitter.disabled = this.disabled || this.disabledByForm || this.loading;
-    if (this.formOwnerId === null) submitter.removeAttribute('form');
-    else submitter.setAttribute('form', this.formOwnerId);
+    // A native child already shares the nearest form. Only an external owner
+    // needs an explicit association, so removing form= on the host cannot stale it.
+    if (this.closest('form') === form) submitter.removeAttribute('form');
+    else submitter.setAttribute('form', form.id);
     if (submitter.parentNode !== this) this.append(submitter);
   }
   private readonly activate = (event: MouseEvent): void => {
