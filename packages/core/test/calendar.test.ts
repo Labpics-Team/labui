@@ -58,7 +58,7 @@ describe('date-only selection contract', () => {
       value: [],
       error: messages.invalid,
     });
-    expect(calendarFormSelection({ ...options, draft: [' 2025-05-16 '] })).toEqual({
+    expect(calendarFormSelection({ ...options, draft: [' 2025-05-16 ', ''] })).toEqual({
       value: ['2025-05-16'],
       error: '',
     });

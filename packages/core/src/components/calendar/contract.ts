@@ -137,11 +137,13 @@ export function calendarDraftSelection(
   mode: LabDateSelectionMode,
   bounds: LabDateBounds,
 ): { value: string[]; issue?: 'invalid' | 'incomplete' } {
-  const values = draft.map((date) => date.trim());
+  const count = mode === 'range' ? 2 : 1;
+  const values = draft.slice(0, count).map((date) => date.trim());
   if (!values.some(Boolean)) return { value: [] };
   if (values.some((date) => date && !calendarDateAvailable(date, bounds)))
     return { value: [], issue: 'invalid' };
-  if (values.some((date) => !date)) return { value: [], issue: 'incomplete' };
+  if (values.length < count || values.some((date) => !date))
+    return { value: [], issue: 'incomplete' };
   const value = calendarSelection(values, mode, bounds);
   return value.length === values.length ? { value } : { value: [], issue: 'invalid' };
 }

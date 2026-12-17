@@ -122,6 +122,9 @@ for (const renderer of ['lit', 'react'] as const) {
           node.dataset.submissions = JSON.stringify(submissions);
         });
       });
+      await input.fill('2025-05-18');
+      await input.press('Control+s');
+      await expect(form).toHaveAttribute('data-submissions', '[]');
       await input.fill('2025-02-30');
       await input.press('Control+s');
       await expect(form).toHaveAttribute('data-submissions', '[]');
