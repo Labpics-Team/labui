@@ -200,7 +200,9 @@ const serverCombobox = Object.entries({
       props.form ? null : field,
       h('button', { type: 'submit' }, 'Save'),
     );
-    return renderToStaticMarkup(props.form ? h('section', null, form, field) : form);
+    return renderToStaticMarkup(props.form ? h('section', null, form, field) : form, {
+      identifierPrefix: `combobox-${id}-`,
+    });
   })
   .join('');
 
