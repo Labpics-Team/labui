@@ -14,8 +14,14 @@ export function numberInputForm<
   const formMachine = rendererOwnedForm(module).machine;
   // Reflect native focus without taking it back if the app moves it during the same commit.
   const on = { ...formMachine.on, 'NATIVE.FOCUS': { target: 'focused' } };
+  // Both renderers project accepted text before notifying consumers. A second,
+  // deferred write would replace a selection made since that edit or reset.
+  const implementations = formMachine.implementations;
+  const actions = implementations?.actions && { ...implementations.actions };
+  if (actions && Object.hasOwn(actions, 'syncInputElement'))
+    Reflect.set(actions, 'syncInputElement', () => {});
   return {
-    machine: { ...formMachine, on },
+    machine: { ...formMachine, on, implementations: { ...implementations, actions } },
     connect(service, normalize) {
       return {
         ...module.connect(service, normalize),
