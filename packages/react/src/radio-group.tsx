@@ -112,8 +112,7 @@ export function RadioGroup({
           current.current.value !== undefined
             ? current.current.value
             : current.current.defaultValue;
-        for (const item of groupRadios(root.current))
-          item.checked = item.value === next;
+        for (const item of groupRadios(root.current)) item.checked = item.value === next;
         if (current.current.value === undefined) setLocalValue(next);
       },
       root.current ?? input,
@@ -134,8 +133,7 @@ export function RadioGroup({
       onValueChange?.(next);
       const committed = current.current.value;
       if (committed !== undefined)
-        for (const input of groupRadios(root.current))
-          input.checked = input.value === committed;
+        for (const input of groupRadios(root.current)) input.checked = input.value === committed;
     },
   };
   return (
@@ -150,9 +148,7 @@ export function RadioGroup({
       aria-required={required}
       aria-labelledby={label != null ? `${id}-label` : undefined}
       aria-label={label == null ? ariaLabel : undefined}
-      onKeyDown={(event) =>
-        navigateRadio(event.nativeEvent, groupRadios(root.current))
-      }
+      onKeyDown={(event) => navigateRadio(event.nativeEvent, groupRadios(root.current))}
     >
       {label != null && (
         <span id={`${id}-label`} className="lab-selection-group-label">
