@@ -194,6 +194,35 @@ async function edit(page, renderer, family) {
   }
 }
 
+const { createElement: h } = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const { Combobox: ReactCombobox } = require('@labpics/ui-react/combobox');
+const regions = [
+  { value: 'eu', label: 'Europe' },
+  { value: 'na', label: 'North America' },
+  { value: 'retired', label: 'Retired region', disabled: true },
+];
+const serverCombobox = Object.entries({
+  required: { required: true },
+  optional: {},
+  disabledChoice: { required: true, defaultValue: ['retired'] },
+  external: { required: true, form: 'external' },
+  multiple: { required: true, multiple: true, defaultValue: ['na', 'eu'] },
+})
+  .map(([id, props]) => {
+    const field = h(ReactCombobox, { label: 'Region', name: 'region', items: regions, ...props });
+    const form = h(
+      'form',
+      { id },
+      props.form ? null : field,
+      h('button', { type: 'submit' }, 'Save'),
+    );
+    return renderToStaticMarkup(props.form ? h('section', null, form, field) : form, {
+      identifierPrefix: `combobox-${id}-`,
+    });
+  })
+  .join('');
+
 const results = [];
 try {
   for (const [engine, kind] of Object.entries({ chromium, webkit })) {
@@ -206,6 +235,34 @@ try {
         errors.push(error.message);
         console.error(error.message);
       });
+      await page.setContent(serverCombobox);
+      // Search drafts cannot satisfy a required selection before React starts.
+      await page.locator('#required').getByRole('combobox').fill('Europe');
+      const serverSubmissions = await page.locator('form').evaluateAll((forms) =>
+        Object.fromEntries(
+          forms.map((form) => {
+            let data = null;
+            form.addEventListener('submit', (event) => {
+              event.preventDefault();
+              data = Array.from(new FormData(form));
+            });
+            form.requestSubmit();
+            return [form.id, data];
+          }),
+        ),
+      );
+      assert.deepEqual(serverSubmissions, {
+        required: null,
+        optional: [],
+        disabledChoice: null,
+        external: null,
+        multiple: [
+          ['region', 'na'],
+          ['region', 'eu'],
+        ],
+      });
+      results.push(`${engine} React Combobox: native validation before hydration`);
+
       await page.goto(`http://127.0.0.1:${server.address().port}`);
       await page.waitForFunction(() => window.ready);
       for (const renderer of ['lit', 'react'])

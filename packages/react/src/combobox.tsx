@@ -100,6 +100,7 @@ export function Combobox({
   onOpenChange,
 }: ComboboxProps): ReactNode {
   const nativeInput = useRef<HTMLInputElement>(null);
+  const formSelect = useRef<HTMLSelectElement>(null);
   const resettingForm = useRef(false);
   const pendingSelection = useRef(false);
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
@@ -163,6 +164,10 @@ export function Combobox({
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
   });
 
+  const selected = api.value.filter(
+    (entry) => !items.find((item) => item.value === entry)?.disabled,
+  );
+
   useNativeForm(
     nativeInput,
     () => {
@@ -194,17 +199,16 @@ export function Combobox({
         if (api.inputValue !== text) api.setInputValue(text);
       }
     }
-    const selected = api.value.filter(
-      (entry) => !items.find((item) => item.value === entry)?.disabled,
-    );
-    native.setCustomValidity(
-      invalid
-        ? typeof error === 'string' && error
-          ? error
-          : 'Invalid value.'
-        : required && !selected.length
-          ? 'Select a value.'
-          : '',
+    const select = formSelect.current;
+    if (!select) return;
+    // The form carrier contains only accepted options. Preserve their order and
+    // selectedness across updates; the editable search never supplies a value.
+    for (const option of select.options) {
+      option.defaultSelected = true;
+      option.selected = true;
+    }
+    select.setCustomValidity(
+      invalid && !readOnly ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
     );
   });
 
@@ -294,18 +298,33 @@ export function Combobox({
           </span>
         </button>
       </div>
-      {api.value
-        .filter((entry) => !items.find((item) => item.value === entry)?.disabled)
-        .map((entry) => (
-          <input
-            key={entry}
-            type="hidden"
-            name={name}
-            form={form}
-            value={entry}
-            disabled={disabled || fieldsetDisabled}
-          />
+      {/* Native submission and validity share a control, including before JS. */}
+      <select
+        ref={formSelect}
+        name={name}
+        form={form}
+        multiple
+        required={required && !readOnly}
+        disabled={disabled || fieldsetDisabled}
+        defaultValue={selected}
+        tabIndex={-1}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          width: 1,
+          height: 1,
+          overflow: 'hidden',
+          clipPath: 'inset(50%)',
+          pointerEvents: 'none',
+        }}
+        onFocus={() => nativeInput.current?.focus({ preventScroll: true })}
+      >
+        {selected.map((entry) => (
+          <option key={entry} value={entry}>
+            {entry}
+          </option>
         ))}
+      </select>
       {hasHelper ? (
         <span id={ids.helper} className="lab-combobox-helper">
           {helper}
