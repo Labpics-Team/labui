@@ -25,7 +25,7 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import ts from 'typescript';
-import { classify } from './consumed-contract.js';
+import { localInputs } from './consumed-contract.js';
 import { cssImports, stripComments } from './css-source.js';
 export { stripComments } from './css-source.js';
 import { repoRoot } from './no-literal-colour-fallback.js';
@@ -197,7 +197,7 @@ function consumeVarGroups(
           fallback !== undefined &&
           fallback.trim().length > 0 &&
           name.startsWith('--lab-') &&
-          classify(name) !== 'local-or-gap'
+          !localInputs.has(name)
         ) {
           const canonValue = canon.get(name);
           if (canonValue === undefined) {
