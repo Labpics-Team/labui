@@ -124,6 +124,36 @@ try {
     cwd: consumer,
     stdio: 'inherit',
   });
+  // React's hidden native select participates in form submission before hydration.
+  const reactSelectForms = execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+      import {createElement as h} from 'react';
+      import {renderToString} from 'react-dom/server';
+      import {Select} from '@labpics/ui-react/select';
+      const europe={value:'eu',label:'Europe'}, noPreference={value:'',label:'No preference'};
+      for(const [id, props] of Object.entries({
+        required:{required:true},
+        optional:{},
+        missing:{required:true,value:['retired']},
+        selected:{required:true,defaultValue:['eu']},
+        empty:{required:true,value:['']},
+      })) {
+        const items=id==='empty'?[noPreference,europe]:[europe,noPreference];
+        console.log(renderToString(h('form',{id},h(Select,{label:'Region',name:'region',items,...props}),
+          h('button',{type:'submit'},'Save'))));
+      }
+    `,
+    ],
+    { cwd: consumer, encoding: 'utf8' },
+  );
+  await writeFile(
+    join(consumer, 'web/react-select.html'),
+    `<!doctype html><meta charset="utf-8">${reactSelectForms}`,
+  );
   server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === '/favicon.ico') {
@@ -153,6 +183,29 @@ try {
   for (const [browserName, type] of Object.entries({ chromium, webkit })) {
     const browser = await type.launch({ headless: true });
     try {
+      const select = await browser.newPage();
+      await select.goto(`http://127.0.0.1:${server.address().port}/react-select.html`);
+      const submitted = await select.locator('form').evaluateAll((forms) =>
+        Object.fromEntries(
+          forms.map((form) => {
+            let data = null;
+            form.addEventListener('submit', (event) => {
+              event.preventDefault();
+              data = Array.from(new FormData(form));
+            });
+            form.requestSubmit();
+            return [form.id, data];
+          }),
+        ),
+      );
+      assert.deepEqual(submitted, {
+        required: null,
+        optional: [],
+        missing: null,
+        selected: [['region', 'eu']],
+        empty: [['region', '']],
+      });
+      await select.close();
       for (const framework of ['vue', 'solid', 'svelte']) {
         console.info(`Checking ${framework} client mount -> ${browserName}`);
         clientMount.push(

@@ -105,6 +105,11 @@ export function Select({
   });
 
   const positionerRef = useNativePopover(api.open, () => api.setOpen(false), true);
+  const nativeProps = api.getHiddenSelectProps();
+  const nativeDefault =
+    multiple || items.some((item) => item.value === api.value[0])
+      ? nativeProps.defaultValue
+      : undefined;
 
   // The collection may change without a value-change effect. Always project the
   // accepted array, including [] and [''], instead of assigning it to scalar value.
@@ -226,7 +231,15 @@ export function Select({
           </fieldset>
         )}
       </div>
-      <select {...api.getHiddenSelectProps()} ref={hiddenSelect} className="lab-select-hidden">
+      {/* A size-one native select picks its first option when parsing empty server
+          HTML. This hidden list can stay empty without becoming multiple. */}
+      <select
+        {...nativeProps}
+        defaultValue={nativeDefault}
+        size={multiple ? undefined : 2}
+        ref={hiddenSelect}
+        className="lab-select-hidden"
+      >
         {items.map((item) => (
           <option key={item.value} value={item.value} disabled={item.disabled}>
             {item.label}
