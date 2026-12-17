@@ -48,9 +48,19 @@ import '@labpics/ui-core/pin-input.css';
 export type { LabFieldSize as LabPinInputSize, LabFieldType as LabPinInputType };
 
 type PinInputSchema = SchemaOf<pinInputMachine.Service>;
-type PinInputApi = pinInputMachine.Api;
+type PinInputApi = pinInputMachine.Api & { connectFocus(index: number): void };
 
-const pinInputModule: MachineModule<PinInputSchema, PinInputApi> = pinInputMachine;
+const pinInputModule: MachineModule<PinInputSchema, PinInputApi> = {
+  ...pinInputMachine,
+  connect(service, normalize) {
+    return {
+      ...pinInputMachine.connect(service, normalize),
+      connectFocus(index) {
+        service.send({ type: 'INPUT.FOCUS', index });
+      },
+    };
+  },
+};
 
 export interface PinInputProps {
   /** Visible label text — rendered into a real `<label>`; names the control group. */
@@ -121,6 +131,9 @@ export function PinInput({
   onValueComplete,
 }: PinInputProps): ReactNode {
   const nativeInput = useRef<HTMLInputElement>(null);
+  const projected = useRef(false);
+  const initialFocus = useRef<Element | null>(null);
+  const adoptedDraft = useRef<string>();
   const resettingForm = useRef(false);
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [, refreshForm] = useState(0);
@@ -163,11 +176,18 @@ export function PinInput({
     name,
     form,
     onValueChange: (details) => {
-      if (!resettingForm.current) onValueChange?.(details.value, details.valueAsString);
+      if (adoptedDraft.current !== details.value.join('|')) {
+        adoptedDraft.current = undefined;
+        if (!resettingForm.current) onValueChange?.(details.value, details.valueAsString);
+      }
       refreshForm((revision) => revision + 1);
     },
     onValueComplete: onValueComplete
       ? (details) => {
+          if (adoptedDraft.current === details.value.join('|')) {
+            adoptedDraft.current = undefined;
+            return;
+          }
           if (!resettingForm.current) onValueComplete(details.value, details.valueAsString);
         }
       : undefined,
@@ -193,12 +213,48 @@ export function PinInput({
   useClientLayoutEffect(() => {
     const native = nativeInput.current;
     if (!native) return;
-    native.value = api.valueAsString;
+    const segments = Array.from(
+      native.parentElement?.querySelectorAll<HTMLInputElement>('.lab-pin-input-segment') ?? [],
+    );
+    let accepted = api.value;
+    const root = native.getRootNode() as Document | ShadowRoot;
+    if (!projected.current) {
+      projected.current = true;
+      initialFocus.current = root.activeElement;
+      if (value === undefined && !readOnly && !native.matches(':disabled')) {
+        const next = [...accepted];
+        // Use the machine's native form pattern for the character alphabet.
+        const allowed = new RegExp(`^(?:${native.pattern})$`);
+        for (const [index, segment] of segments.entries()) {
+          const { value: draft, defaultValue: original } = segment;
+          if (draft === original) continue;
+          // Static HTML cannot distinguish appending to a default digit from
+          // replacing it with a paste containing that same digit. Don't guess.
+          if (draft.length > 1 && original && draft.includes(original)) continue;
+          const chars = [...draft];
+          if (!chars.every((char) => allowed.test(char.repeat(segments.length)))) continue;
+          const replacement = chars.length ? chars.slice(0, segments.length - index) : [''];
+          next.splice(index, replacement.length, ...replacement);
+        }
+        if (next.some((char, index) => char !== accepted[index])) {
+          accepted = next;
+          // The machine may report completion after the hydration commit.
+          adoptedDraft.current = next.join('|');
+          api.setValue(next);
+        }
+      }
+    }
+    if (initialFocus.current && accepted === api.value) {
+      const focused = segments.findIndex(
+        (segment) => segment === initialFocus.current && segment === root.activeElement,
+      );
+      initialFocus.current = null;
+      if (focused !== -1) api.connectFocus(focused);
+    }
+    native.value = accepted.join('');
     native.required = false;
-    const segments =
-      native.parentElement?.querySelectorAll<HTMLInputElement>('.lab-pin-input-segment');
-    segments?.forEach((segment, index) => {
-      segment.value = api.value[index] ?? '';
+    segments.forEach((segment, index) => {
+      segment.value = accepted[index] ?? '';
       segment.required = required;
       segment.setCustomValidity(
         invalid ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
