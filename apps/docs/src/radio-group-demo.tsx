@@ -29,10 +29,11 @@ if (!mount) throw new Error('Missing #react-root mount node in radio-group.html'
 function ReactEventSpecimen() {
   const [last, setLast] = useState('');
   return (
-    <span data-testid="react-event">
+    <form data-testid="react-event">
       <RadioGroup
         type="accent"
         label="Delivery (event)"
+        name="shipping"
         defaultValue="express"
         onValueChange={(v) => setLast(v ?? '')}
       >
@@ -41,9 +42,13 @@ function ReactEventSpecimen() {
         <Radio value="overnight" disabled>
           Overnight
         </Radio>
+        <label>
+          Delivery note
+          <input name="note" defaultValue="Door" />
+        </label>
       </RadioGroup>
       <output data-testid="react-event-value">{last}</output>
-    </span>
+    </form>
   );
 }
 
