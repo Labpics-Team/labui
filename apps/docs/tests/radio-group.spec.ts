@@ -188,9 +188,10 @@ test('editing a delivery note does not change the selected method', async ({ pag
   await selected.focus();
   await page.keyboard.press('Tab');
   await expect(note).toBeFocused();
-  await note.press('End');
-  await note.press('ArrowLeft');
-  await note.press('Backspace');
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await expect(note).toBeFocused();
+  await page.keyboard.press('Backspace');
   await expect(note).toHaveValue('Dor');
   await expect(selected).toBeChecked();
   const data = await form.evaluate((el) => Object.fromEntries(new FormData(el as HTMLFormElement)));
