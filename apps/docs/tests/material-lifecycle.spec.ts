@@ -137,6 +137,15 @@ test('a scoped contrast change removes translucent effects', async ({ page }) =>
   await expect(surface).toHaveCSS('background-color', 'rgb(245, 245, 245)');
   await expect(surface).not.toHaveClass(/lab-material--lensed/);
   await expect(page.locator('body > .lab-lg-defs')).toHaveCount(0);
+  await surface.evaluate((el) => el.setAttribute('data-contrast', 'normal'));
+  await expect(surface).toHaveAttribute('data-lab-material-mode', 'glass');
+  await expect
+    .poll(() =>
+      surface.evaluate(
+        (el) => getComputedStyle(el.querySelector('.lab-material__capture') ?? el).backdropFilter,
+      ),
+    )
+    .toContain('blur(');
 });
 
 test('nearest material mode resolves before runtime, at any nesting depth and through a shadow', async ({

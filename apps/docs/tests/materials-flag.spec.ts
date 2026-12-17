@@ -243,19 +243,25 @@ test('DIFFERENTIAL byte-exact: compositeOverByte reproduces the canvas pixel (bl
   }
 });
 
-test('placement: no live-blur-on-live-blur nesting on the page (glass/acrylic)', async ({
-  page,
-}) => {
-  // The background policy forbids nesting a live-blur material inside another
-  // (double live blur = seam). Assert it across every live mode, not just glass.
-  await page.getByTestId('open-modal').click();
-  for (const mode of ['glass', 'acrylic'] as const) {
-    await page.evaluate((m) => document.documentElement.setAttribute('data-material', m), mode);
-    const nested = await page.evaluate(
-      () => document.querySelectorAll('.lab-material .lab-material').length,
-    );
-    expect(nested, `no nested material under ${mode}`).toBe(0);
-  }
+test('nested surfaces keep their independent material recipes before runtime', async ({ page }) => {
+  const card = page.getByTestId('surface-card');
+  await card.evaluate((outer) => {
+    outer.setAttribute('data-material', 'glass');
+    const inner = document.createElement('div');
+    inner.className = 'lab-material lab-material--base';
+    inner.dataset.testid = 'nested-surface';
+    inner.dataset.material = 'acrylic';
+    inner.textContent = 'Nested surface';
+    outer.append(inner);
+  });
+  const inner = card.getByTestId('nested-surface');
+  await expect(inner).toBeVisible();
+  expect(await readBackdropFilter(page, 'surface-card')).toContain('blur(10px)');
+  expect(await readBackdropFilter(page, 'nested-surface')).toContain('blur(24px)');
+
+  await inner.evaluate((el) => el.setAttribute('data-material', 'solid'));
+  expect(hasLiveBlur(await readBackdropFilter(page, 'nested-surface'))).toBe(false);
+  expect(await readBackdropFilter(page, 'surface-card')).toContain('blur(10px)');
 });
 
 /** The `::before` rim ring's resolved `background-image` (the specular gradient,

@@ -7,11 +7,20 @@ function normalizeColor(value: string): string {
   return value.replace(/\s+/g, '').toLowerCase();
 }
 
-test('documentation home renders the heading and tagline', async ({ page }) => {
+test('home provides a path from browsing components to installing either SDK', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('title')).toHaveText('LabUI');
-  await expect(page.getByTestId('title')).toBeVisible();
-  await expect(page.getByTestId('tagline')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Документация' });
+  await expect(nav.getByRole('link', { name: 'Подключить Web' })).toHaveAttribute(
+    'href',
+    'https://github.com/Labpics-Team/labui/blob/main/docs/how-to/use-components.md',
+  );
+  await expect(nav.getByRole('link', { name: 'Подключить Compose' })).toHaveAttribute(
+    'href',
+    'https://github.com/Labpics-Team/labui/blob/main/native/compose/DISTRIBUTION.md',
+  );
+  await nav.getByRole('link', { name: 'Каталог компонентов' }).click();
+  await expect(page).toHaveURL(/\/components\.html$/);
 });
 
 test('heading applies the --lab-label-primary token from @labpics/ui-colors', async ({ page }) => {

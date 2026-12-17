@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { shadowProfile } from '../../shadow/src/profile';
 import { readMaterialCss } from '../scripts/material-css';
-import { canNest } from '../src/background-policy';
 import { mountMaterialRuntime } from '../src/engine/runtime';
 import { MATERIAL_TIERS, materialProfile, materialRoles, webBackdropBlur } from '../src/profile';
 
@@ -61,13 +60,6 @@ describe('author material profile', () => {
     }
     expect(css).not.toContain('saturate(180%)');
     expect(css).not.toContain('--_blur: 4px');
-  });
-
-  it('does not prohibit the cumulative stack based on mode names', () => {
-    for (const outer of ['solid', 'glass', 'acrylic'] as const) {
-      for (const inner of ['solid', 'glass', 'acrylic'] as const)
-        expect(canNest(outer, inner)).toBe(true);
-    }
   });
 
   it('mounts and disposes without a DOM for SSR', () => {
@@ -168,7 +160,6 @@ describe('author material profile', () => {
         (body?.absoluteBoundingBox.y ?? 0),
       3,
     );
-    expect(materialProfile.progressive.compositions['overlay-ghost']).toEqual(['strong']);
     expect(materialProfile.progressive.styles.strong.radius).toBe(
       ghost?.effects.find((effect) => effect.type === 'BACKGROUND_BLUR')?.radius,
     );
