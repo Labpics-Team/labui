@@ -34,6 +34,8 @@ for (const renderButton of [
 ]) {
   renderButton({ disabled: false, 'aria-label': 'Save' });
 }
+const outsideForm: Parameters<typeof Solid.Button>[0] = { htmlType: 'submit', form: 'profile' };
+void outsideForm;
 // @ts-expect-error public placement remains a finite design-system axis
 const invalidPlacement: Core.LabPlacement = 'diagonal';
 // @ts-expect-error material tiers follow the authoring profile
