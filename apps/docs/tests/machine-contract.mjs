@@ -54,6 +54,7 @@ import {Dialog} from '@labpics/ui-react/dialog';
 import {Popover} from '@labpics/ui-react/popover';
 import {Tooltip} from '@labpics/ui-react/tooltip';
 import {Button} from '@labpics/ui-react/button';
+import {Tabs,Tab,TabPanel} from '@labpics/ui-react/tabs';import '@labpics/ui-core/tabs';
 import '@labpics/ui-core/number-input';import '@labpics/ui-core/pin-input';import '@labpics/ui-core/slider';
 import '@labpics/ui-core/tags-input';import '@labpics/ui-core/combobox';
 import '@labpics/ui-core/dialog';import '@labpics/ui-core/alert-dialog';import '@labpics/ui-core/popover';
@@ -85,6 +86,31 @@ window.mountLit=(family,props)=>{
   Object.assign(element,props);element.addEventListener('value-change',event=>window.requests.push(event.detail.value));
   element.addEventListener('open-change',event=>window.requests.push(event.detail.open));
   document.getElementById('fieldset').append(element);window.field=element;
+};
+window.mountRouteTabs=(renderer)=>{
+  if(reactRoot){flushSync(()=>reactRoot.unmount());reactRoot=undefined;}
+  history.replaceState(null,'',location.pathname);
+  const mount=document.getElementById('mount');mount.replaceChildren();
+  const route=()=>location.hash==='#history'?'history':'draft';
+  const navigate=(value)=>{if(route()!==value)history.pushState(null,'','#'+value);};
+  if(renderer==='lit'){
+    mount.innerHTML='<button data-before>Before</button><lab-tabs><button slot="draft">Draft action</button><button slot="history">History action</button></lab-tabs><button>Footer action</button>';
+    const tabs=mount.querySelector('lab-tabs');
+    tabs.items=[{value:'draft',label:'Draft'},{value:'history',label:'History'}];tabs.value=route();
+    tabs.addEventListener('value-change',event=>{navigate(event.detail.value);tabs.value=event.detail.value;});
+    window.onpopstate=()=>{tabs.value=route();};
+  }else{
+    function RouteTabs(){
+      const [value,setValue]=React.useState(route);
+      React.useEffect(()=>{window.onpopstate=()=>setValue(route());return()=>{window.onpopstate=null;};},[]);
+      return <><button data-before>Before</button><Tabs value={value} onValueChange={next=>{navigate(next);setValue(next);}}>
+        <Tab value="draft">Draft</Tab><Tab value="history">History</Tab>
+        <TabPanel value="draft"><button>Draft action</button></TabPanel>
+        <TabPanel value="history"><button>History action</button></TabPanel>
+      </Tabs><button>Footer action</button></>;
+    }
+    reactRoot=createRoot(mount);flushSync(()=>reactRoot.render(<RouteTabs/>));
+  }
 };window.ready=true;
 `,
   },
@@ -454,6 +480,45 @@ try {
       await page.keyboard.press('Escape');
       await expect(tooltip).toBeHidden();
       results.push(`${engine} tooltip: top-layer custom trigger, hoverable content, Escape`);
+      for (const renderer of ['lit', 'react']) {
+        await page.evaluate((renderer) => window.mountRouteTabs(renderer), renderer);
+        const draft = page.getByRole('tab', { name: 'Draft', exact: true });
+        const history = page.getByRole('tab', { name: 'History', exact: true });
+        const inside = page.getByRole('button', { name: 'History action' });
+        const before = page.locator('[data-before]');
+        await history.click();
+        await expect(history).toHaveAttribute('aria-selected', 'true');
+        await inside.focus();
+        await page.goBack();
+        await expect(draft).toHaveAttribute('aria-selected', 'true');
+        await expect(draft).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect
+          .poll(() =>
+            page.getByRole('tabpanel').evaluate((panel) => {
+              const focus = panel.getRootNode().activeElement ?? panel.ownerDocument.activeElement;
+              return (
+                focus === panel ||
+                panel.contains(focus) ||
+                Array.from(panel.querySelectorAll('slot')).some((slot) =>
+                  slot
+                    .assignedElements({ flatten: true })
+                    .some((element) => element.contains(focus)),
+                )
+              );
+            }),
+          )
+          .toBe(true);
+        await history.click();
+        await expect(history).toHaveAttribute('aria-selected', 'true');
+        await before.focus();
+        await page.goBack();
+        await expect(draft).toHaveAttribute('aria-selected', 'true');
+        await expect(before).toBeFocused();
+        results.push(
+          `${engine} ${renderer} tabs: Back keeps keyboard in the current panel without stealing outside focus`,
+        );
+      }
       assert.deepEqual(errors, [], `${engine}: browser errors`);
     } finally {
       await browser.close();

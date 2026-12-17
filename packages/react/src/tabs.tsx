@@ -8,14 +8,20 @@ import type {
   LabTabsSize,
   LabTabsVariant,
 } from '@labpics/ui-core/tabs';
-import { mountTabsMotion } from '@labpics/ui-core/tabs/runtime';
+import {
+  captureTabsPanelFocus,
+  mountTabsMotion,
+  restoreTabsPanelFocus,
+} from '@labpics/ui-core/tabs/runtime';
 import * as tabsMachine from '@zag-js/tabs';
 import {
   Children,
+  Component,
   Fragment,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
+  type RefObject,
   cloneElement,
   createContext,
   isValidElement,
@@ -72,6 +78,32 @@ function leaves(children: ReactNode): ReactNode[] {
       ? leaves(child.props.children)
       : [child],
   );
+}
+
+// Read ownership before React mutates hidden/inert; layout effects run after that.
+class Panels extends Component<{
+  root: RefObject<HTMLDivElement>;
+  selected: string | null;
+  children: ReactNode;
+}> {
+  override getSnapshotBeforeUpdate(previous: Readonly<typeof this.props>) {
+    const root = this.props.root.current;
+    return root && previous.selected !== this.props.selected ? captureTabsPanelFocus(root) : null;
+  }
+
+  override componentDidUpdate(
+    _previous: Readonly<typeof this.props>,
+    _state: unknown,
+    focus: ReturnType<typeof captureTabsPanelFocus>,
+  ) {
+    const root = this.props.root.current;
+    // The trigger dispatches focus to React. Let the current commit finish first.
+    if (root && focus) queueMicrotask(() => restoreTabsPanelFocus(root, focus));
+  }
+
+  override render() {
+    return this.props.children;
+  }
 }
 
 export function Tabs({
@@ -147,7 +179,9 @@ export function Tabs({
         <div {...api.getListProps()} className="lab-tabs-list">
           {triggers}
         </div>
-        {panels}
+        <Panels root={root} selected={api.value}>
+          {panels}
+        </Panels>
       </div>
     </TabsContext.Provider>
   );
