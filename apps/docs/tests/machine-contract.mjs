@@ -303,6 +303,7 @@ try {
           assert.equal(await page.locator('#form').evaluate((form) => form.checkValidity()), true);
         }
       const pinPage = await browser.newPage();
+      pinPage.on('pageerror', (error) => errors.push(error.message));
       await pinPage.goto(`http://127.0.0.1:${server.address().port}/pin-draft`);
       await pinPage.waitForFunction(() => window.ready);
       const digits = pinPage.locator('.lab-pin-input-segment');
