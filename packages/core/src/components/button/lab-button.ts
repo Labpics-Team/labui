@@ -70,6 +70,7 @@ export class LabButton extends LabFormElement {
     loading: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     htmlType: { attribute: 'html-type' },
+    formOwnerId: { attribute: 'form' },
     name: {},
     value: {},
     formAction: { attribute: 'formaction' },
@@ -96,6 +97,7 @@ export class LabButton extends LabFormElement {
   declare loading: boolean;
   declare disabled: boolean;
   declare htmlType: LabButtonHtmlType;
+  private declare formOwnerId: string | null;
   declare name: string;
   declare value: string;
   declare formAction: string;
@@ -106,6 +108,8 @@ export class LabButton extends LabFormElement {
   declare ariaLabel: string | null;
 
   private nativeTarget: HTMLButtonElement | null = null;
+  private submitter?: HTMLButtonElement;
+  private submitterPosition?: MutationObserver;
   private readonly targetListeners = new Set<(target: HTMLButtonElement | null) => void>();
   /** Компоненты используют настоящий control без знания устройства Shadow DOM. */
   readonly interactionTarget: LabButtonInteractionTarget;
@@ -119,6 +123,7 @@ export class LabButton extends LabFormElement {
     this.loading = false;
     this.disabled = false;
     this.htmlType = 'button';
+    this.formOwnerId = null;
     this.name = '';
     this.value = '';
     this.formAction = '';
@@ -150,10 +155,20 @@ export class LabButton extends LabFormElement {
     this.requestUpdate();
   }
   override updated(): void {
-    if (this.isConnected) this.publishInteractionTarget(this.renderRoot.querySelector('button'));
+    if (!this.isConnected) return;
+    this.publishInteractionTarget(this.renderRoot.querySelector('button'));
+    this.syncSubmitter();
+  }
+  formAssociatedCallback(): void {
+    this.syncSubmitter();
+  }
+  override formDisabledCallback(disabled: boolean): void {
+    super.formDisabledCallback(disabled);
+    this.syncSubmitter();
   }
   override disconnectedCallback(): void {
     try {
+      this.removeSubmitter();
       this.publishInteractionTarget(null);
     } finally {
       super.disconnectedCallback();
@@ -165,30 +180,80 @@ export class LabButton extends LabFormElement {
   override click(): void {
     this.nativeTarget?.click();
   }
+  private removeSubmitter(): void {
+    this.submitterPosition?.disconnect();
+    this.submitterPosition = undefined;
+    this.submitter?.removeEventListener('click', this.activateSubmitter);
+    this.submitter?.remove();
+    this.submitter = undefined;
+  }
+  private readonly activateSubmitter = (event: MouseEvent): void => {
+    const allowed = !event.defaultPrevented;
+    event.preventDefault();
+    event.stopPropagation();
+    if (allowed && this.form && this.submitter?.form === this.form) this.click();
+  };
+  private syncSubmitter(): HTMLButtonElement | undefined {
+    const parent = this.parentNode;
+    if (
+      !this.isConnected ||
+      !parent ||
+      !this.nativeTarget ||
+      this.htmlType !== 'submit' ||
+      !this.form
+    ) {
+      this.removeSubmitter();
+      return;
+    }
+    let submitter = this.submitter;
+    if (!submitter) {
+      submitter = this.ownerDocument.createElement('button');
+      submitter.type = 'submit';
+      submitter.hidden = true;
+      submitter.tabIndex = -1;
+      submitter.style.display = 'none';
+      submitter.addEventListener('click', this.activateSubmitter);
+      this.submitter = submitter;
+      // Default submission uses tree order. Keep the native button by its host,
+      // including when the app inserts a different action immediately after it.
+      const placed = submitter;
+      const place = () => {
+        if (this.parentNode === parent && this.nextElementSibling !== placed) this.after(placed);
+      };
+      this.submitterPosition = new MutationObserver(place);
+      this.submitterPosition.observe(parent, { childList: true });
+    }
+    submitter.disabled = this.disabled || this.disabledByForm || this.loading;
+    if (this.formOwnerId === null) submitter.removeAttribute('form');
+    else submitter.setAttribute('form', this.formOwnerId);
+    if (this.nextElementSibling !== submitter) this.after(submitter);
+    return submitter;
+  }
   private readonly activate = (event: MouseEvent): void => {
-    // Shadow controls cannot submit a form outside their tree. Wait until the
-    // composed click has reached the application so preventDefault is respected,
-    // then use a real, temporary submitter in the associated form. Native form
-    // validation, submit events and submitter overrides remain browser-owned.
+    // Let the visible button's composed click reach the app before the native
+    // submitter runs validation and applies the form's overrides.
+    const form = this.form;
+    const type = this.htmlType;
     setTimeout(() => {
       if (
         event.defaultPrevented ||
         !this.isConnected ||
+        !form ||
+        this.form !== form ||
+        this.htmlType !== type ||
         this.disabled ||
         this.disabledByForm ||
         this.loading
       )
         return;
-      const form = this.form;
-      if (!form || this.htmlType === 'button') return;
-      if (this.htmlType === 'reset') {
+      if (type === 'reset') {
         form.reset();
         return;
       }
-      const submitter = this.ownerDocument.createElement('button');
-      submitter.type = 'submit';
-      submitter.hidden = true;
-      submitter.tabIndex = -1;
+      if (type !== 'submit') return;
+      const submitter = this.syncSubmitter();
+      if (!submitter || submitter.form !== form) return;
+      // An idle proxy does not shadow the host in form.elements.namedItem().
       submitter.name = this.name;
       submitter.value = this.value;
       submitter.formNoValidate = this.formNoValidate;
@@ -199,11 +264,12 @@ export class LabButton extends LabFormElement {
         ['formtarget', this.formTarget],
       ] as const)
         if (value) submitter.setAttribute(attribute, value);
-      form.append(submitter);
+        else submitter.removeAttribute(attribute);
       try {
         form.requestSubmit(submitter);
       } finally {
-        submitter.remove();
+        submitter.removeAttribute('name');
+        submitter.removeAttribute('value');
       }
     }, 0);
   };
