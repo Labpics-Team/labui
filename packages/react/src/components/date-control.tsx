@@ -9,6 +9,8 @@ import {
   type LabDateValue,
   calendarBoundsValid,
   calendarDayLabel,
+  calendarDraftSelection,
+  calendarFormSelection,
   calendarIndicatorCount,
   calendarIndicatorKeys,
   calendarMaximum,
@@ -127,7 +129,6 @@ export function DateControl({
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const effectiveDisabled = disabled || fieldsetDisabled || !calendarBoundsValid(bounds);
   const selected = calendarSelection(value ?? internal, selectionMode, bounds);
-  const complete = dateSelectionComplete(selected, selectionMode);
   const selectedKey = JSON.stringify([selected, min, max, selectionMode]);
   const draft = editing?.key === selectedKey ? editing.draft : undefined;
   const selectionError = editing?.key === selectedKey ? editing.error : '';
@@ -213,11 +214,17 @@ export function DateControl({
     },
     setFieldsetDisabled,
   );
-  const formError =
-    selectionError ||
-    (invalid ? error || text.invalid : '') ||
-    (!readOnly && selected.length && !complete ? text.incomplete : '') ||
-    (!readOnly && required && !selected.length ? text.required : '');
+  const formSelection = calendarFormSelection({
+    selected,
+    draft,
+    mode: selectionMode,
+    bounds,
+    controlled: value !== undefined,
+    readOnly,
+    required,
+    messages: text,
+  });
+  const formError = selectionError || (invalid ? error || text.invalid : '') || formSelection.error;
   useClientLayoutEffect(() => {
     formInput.current?.setCustomValidity(effectiveDisabled ? '' : formError);
     if (!inline && dialog.current) {
@@ -333,25 +340,15 @@ export function DateControl({
       </div>
     </fieldset>
   );
-  const commit = (index: number) => {
+  const commit = () => {
     if (effectiveDisabled || readOnly) return;
     const candidate = inputs.current
       .slice(0, selectionMode === 'range' ? 2 : 1)
-      .map((input) => input?.value.trim() ?? '');
+      .map((input) => input?.value ?? '');
     setDraft(candidate);
-    if (candidate.every((date) => !date)) {
-      accept([]);
-      return;
-    }
-    if (!candidate[index] || !isCalendarDate(candidate[index])) {
-      setSelectionError(text.invalid);
-      return;
-    }
-    if (selectionMode === 'range' && (!candidate[0] || !candidate[1])) {
-      setSelectionError(text.incomplete);
-      return;
-    }
-    accept(candidate);
+    const { value: next, issue } = calendarDraftSelection(candidate, selectionMode, bounds);
+    if (issue) setSelectionError(text[issue]);
+    else accept(next);
   };
   const field = (index: number) => {
     const inputId = api.getInputProps({ index }).id;
@@ -393,11 +390,11 @@ export function DateControl({
               setDraft(inputs.current.map((input) => input?.value ?? ''));
               setSelectionError('');
             }}
-            onBlur={() => commit(index)}
+            onBlur={commit}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
-                commit(index);
+                commit();
               }
               if (event.key === 'ArrowDown' && event.altKey && !effectiveDisabled && !readOnly) {
                 event.preventDefault();
@@ -487,11 +484,10 @@ export function DateControl({
           </dialog>
         </>
       )}
-      {complete &&
-        name &&
+      {name &&
         [
-          { key: 'start', date: selected[0] },
-          { key: 'end', date: selected[1] },
+          { key: 'start', date: formSelection.value[0] },
+          { key: 'end', date: formSelection.value[1] },
         ]
           .filter((field) => field.date)
           .map(({ key, date }) => (
