@@ -75,8 +75,30 @@ type TagsInputApi = tagsInputMachine.Api;
  * The `@zag-js/tags-input` package seen through the renderer-agnostic seam — the SAME
  * `MachineModule` shape the Lit base binds for every machine-driven component, no casts.
  */
-const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> =
-  rendererOwnedForm(tagsInputMachine);
+const tagsInputForm = rendererOwnedForm(tagsInputMachine);
+
+export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> = {
+  ...tagsInputForm,
+  machine: {
+    ...tagsInputForm.machine,
+    implementations: {
+      ...tagsInputForm.machine.implementations,
+      actions: {
+        ...tagsInputForm.machine.implementations?.actions,
+        clearEditedTagValue(args) {
+          // Leaving the editor commits a valid rename; Escape still discards it.
+          if (
+            args.event.type === 'TAG_INPUT_BLUR' &&
+            args.prop('sanitizeValue')(args.context.get('editedTagValue')) !== ''
+          ) {
+            tagsInputForm.machine.implementations?.actions?.submitEditedTagValue?.(args);
+          }
+          tagsInputForm.machine.implementations?.actions?.clearEditedTagValue?.(args);
+        },
+      },
+    },
+  },
+};
 
 /** Per-instance machine id source — keeps the input/label/chip ids deterministic and the
  * derived helper/error ids collision-free across instances. */
