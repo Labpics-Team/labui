@@ -15,14 +15,15 @@ export function useNativeForm(
   setFieldsetDisabled: (disabled: boolean) => void,
 ): void {
   const current = useRef({ reset, setFieldsetDisabled });
-  const binding = useRef<{ native: HTMLInputElement; dispose(): void }>();
+  const binding = useRef<{ native: HTMLInputElement; formRoot: Node; dispose(): void }>();
   useClientLayoutEffect(() => {
     current.current = { reset, setFieldsetDisabled };
     const native = input.current;
-    if (binding.current?.native === native) return;
+    const formRoot = native?.getRootNode();
+    if (binding.current?.native === native && binding.current.formRoot === formRoot) return;
     binding.current?.dispose();
     binding.current = undefined;
-    if (!native) return;
+    if (!native || !formRoot) return;
     const document = native.ownerDocument;
     const fieldsets: HTMLFieldSetElement[] = [];
     for (let parent = native.parentElement; parent; parent = parent.parentElement) {
@@ -49,24 +50,31 @@ export function useNativeForm(
       task = undefined;
     };
     const onReset = (event: Event) => {
-      if (event.target !== native.form) return;
+      // Dispatch can clear event.target when the form is inside a shadow tree.
+      const form = native.form;
+      if (!form || event.target !== form) return;
       cancel();
       task = setTimeout(() => {
         task = undefined;
-        if (!event.defaultPrevented && native.isConnected && event.target === native.form)
+        if (!event.defaultPrevented && native.isConnected && form === native.form)
           current.current.reset();
       }, 0);
     };
+    // Reset stays inside its tree. Keep the document path for a mounted app
+    // moved out of a shadow root before its next render.
     document.addEventListener('reset', onReset, true);
+    if (formRoot !== document) formRoot.addEventListener('reset', onReset, true);
     // Native input (including Zag's input synchronization) supersedes reset.
     const root = native.closest('[data-part="root"]') ?? native;
     root.addEventListener('input', cancel);
     binding.current = {
       native,
+      formRoot,
       dispose() {
         cancel();
         observer.disconnect();
         document.removeEventListener('reset', onReset, true);
+        if (formRoot !== document) formRoot.removeEventListener('reset', onReset, true);
         root.removeEventListener('input', cancel);
       },
     };

@@ -70,9 +70,12 @@ function Fixture({family,props}) {
       onValueChange={value=>window.requests.push(value)}/>;
   return <form id="form"><fieldset id="fieldset">{control}</fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>;
 }
-window.mountReact=(family,props)=>{
+window.mountReact=(family,props,inShadow)=>{
   window.requests=[];if(reactRoot)flushSync(()=>reactRoot.unmount());
-  const mount=document.getElementById('mount');mount.replaceChildren();reactRoot=createRoot(mount);
+  const mount=document.getElementById('mount');mount.replaceChildren();
+  const shadow=inShadow?mount.appendChild(document.createElement('div')).attachShadow({mode:'open'}):null;
+  const target=shadow?.appendChild(document.createElement('div'))??mount;
+  reactRoot=createRoot(target);
   flushSync(()=>reactRoot.render(<Fixture key={++generation} family={family} props={props}/>));
 };
 window.mountLit=(family,props)=>{
@@ -137,11 +140,11 @@ async function accepted(page, value) {
     throw error;
   }
 }
-async function mount(page, renderer, family, props) {
+async function mount(page, renderer, family, props, inShadow = false) {
   await page.evaluate(
-    ({ renderer, family, props }) =>
-      window[renderer === 'lit' ? 'mountLit' : 'mountReact'](family, props),
-    { renderer, family, props },
+    ({ renderer, family, props, inShadow }) =>
+      window[renderer === 'lit' ? 'mountLit' : 'mountReact'](family, props, inShadow),
+    { renderer, family, props, inShadow },
   );
   await expect(page.locator('#form')).toBeVisible();
 }
@@ -282,6 +285,38 @@ try {
             .toBe(false);
           assert.equal(await page.locator('#form').evaluate((form) => form.checkValidity()), true);
         }
+      // A native reset bubbles inside a shadow tree but never reaches document.
+      // Reset must update the visible editor and the next submission without an app handler.
+      await mount(page, 'react', 'number-input', { defaultValue: '2' }, true);
+      const shadowInput = page.locator(selector('react', 'number-input', 'input'));
+      await shadowInput.fill('9');
+      await expect.poll(() => formValue(page)).toEqual([['field', '9']]);
+      await page.locator('#form').evaluate((form) => {
+        form.getRootNode().addEventListener('reset', (event) => event.preventDefault(), {
+          once: true,
+        });
+        form.reset();
+      });
+      // The helper waits for the browser to apply or cancel the default action.
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      await expect(shadowInput).toHaveValue('9');
+      await expect.poll(() => formValue(page)).toEqual([['field', '9']]);
+      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      await expect(shadowInput).toHaveValue('2');
+      await expect.poll(() => formValue(page)).toEqual([['field', '2']]);
+      await shadowInput.fill('8');
+      await expect.poll(() => formValue(page)).toEqual([['field', '8']]);
+      // Move the existing app without a React render. The document form still resets.
+      await page.locator('#mount').evaluate((mount) => {
+        mount.append(mount.firstElementChild.shadowRoot.firstElementChild);
+      });
+      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      await expect(shadowInput).toHaveValue('2');
+      await expect.poll(() => formValue(page)).toEqual([['field', '2']]);
+      results.push(
+        `${engine} React NumberInput: native and cancelled reset inside Shadow DOM and after reparent`,
+      );
+
       for (const renderer of ['lit', 'react']) {
         await mount(page, renderer, 'number-input', { value: '20', min: 0, max: 10 });
         await expect
