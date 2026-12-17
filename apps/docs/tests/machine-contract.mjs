@@ -333,6 +333,38 @@ try {
       await pinPage.close();
       results.push(`${engine} React PinInput: pre-hydration draft and explicit completion`);
 
+      for (const renderer of ['lit', 'react']) {
+        for (const [draft, cancel, expected] of [
+          ['renamed', false, 'renamed,two'],
+          ['one more', true, 'one,two'],
+          ['two', false, 'one,two'],
+          ['', false, 'one,two'],
+        ]) {
+          await mount(page, renderer, 'tags-input', { defaultValue: ['one', 'two'] });
+          const form = page.locator('#form');
+          await form.evaluate((node) => {
+            const save = document.createElement('button');
+            save.textContent = 'Save tags';
+            node.append(save);
+            node.addEventListener('submit', (event) => {
+              event.preventDefault();
+              node.dataset.saved = String(new FormData(node).get('field'));
+            });
+          });
+          await form.getByText('one', { exact: true }).dblclick();
+          const editor = form.getByRole('textbox', { name: /Editing tag/ });
+          await editor.fill(draft);
+          if (cancel) await editor.press('Escape');
+          await form.getByRole('button', { name: 'Save tags' }).click();
+          await expect
+            .poll(async () =>
+              (await form.getAttribute('data-saved'))?.split(',').map((tag) => tag.trim()),
+            )
+            .toEqual(expected.split(','));
+        }
+        results.push(`${engine} ${renderer} TagsInput: Save commits edits; Escape cancels`);
+      }
+
       // A native reset bubbles inside a shadow tree but never reaches document.
       // Reset must update the visible editor and the next submission without an app handler.
       await mount(page, 'react', 'number-input', { defaultValue: '2' }, true);

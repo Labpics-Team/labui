@@ -37,15 +37,12 @@ import {
   type FieldControlAria,
   type LabFieldSize,
   type LabFieldType,
-  type MachineModule,
-  type SchemaOf,
   fieldControlAria,
   fieldErrorIsActive,
   fieldPartIds,
 } from '@labpics/ui-core';
-import { rendererOwnedForm } from '@labpics/ui-core';
-import { tagsInputTranslations } from '@labpics/ui-core/tags-input';
-import * as tagsInputMachine from '@zag-js/tags-input';
+import { tagsInputModule, tagsInputTranslations } from '@labpics/ui-core/tags-input';
+import type * as tagsInputMachine from '@zag-js/tags-input';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
@@ -53,12 +50,6 @@ import '@labpics/ui-core/control-geometry.css';
 import './tags-input.css';
 
 export type { LabFieldSize as LabTagsInputSize, LabFieldType as LabTagsInputType };
-
-type TagsInputSchema = SchemaOf<tagsInputMachine.Service>;
-type TagsInputApi = tagsInputMachine.Api;
-
-const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> =
-  rendererOwnedForm(tagsInputMachine);
 
 export interface TagsInputProps {
   /** Visible label text — rendered into a real `<label htmlFor>` (accessible name). */
