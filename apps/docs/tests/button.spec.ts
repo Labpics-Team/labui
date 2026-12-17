@@ -428,6 +428,18 @@ test('Enter in a native field uses the first submit action, including a Lab Butt
       <lab-button html-type="submit" name="action" value="save" formaction="/save-profile">Save profile</lab-button>
       <button name="action" value="discard">Discard changes</button>`;
     form.dataset.submitted = '[]';
+    form.dataset.captured = '0';
+    form.dataset.bubbled = '0';
+    form.addEventListener(
+      'click',
+      () => {
+        form.dataset.captured = String(Number(form.dataset.captured) + 1);
+      },
+      true,
+    );
+    form.addEventListener('click', () => {
+      form.dataset.bubbled = String(Number(form.dataset.bubbled) + 1);
+    });
     const actions: unknown[] = [];
     form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -468,6 +480,8 @@ test('Enter in a native field uses the first submit action, including a Lab Butt
     },
   ]);
   await expect(form).toHaveAttribute('data-submitted', submitted);
+  await expect(form).toHaveAttribute('data-captured', '2');
+  await expect(form).toHaveAttribute('data-bubbled', '2');
 
   const host = form.locator('lab-button');
   await host.evaluate((element) => {
