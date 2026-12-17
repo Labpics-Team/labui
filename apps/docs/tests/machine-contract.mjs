@@ -73,7 +73,8 @@ function Fixture({family,props}) {
 window.mountReact=(family,props,inShadow)=>{
   window.requests=[];if(reactRoot)flushSync(()=>reactRoot.unmount());
   const mount=document.getElementById('mount');mount.replaceChildren();
-  const target=inShadow?mount.appendChild(document.createElement('div')).attachShadow({mode:'open'}):mount;
+  const shadow=inShadow?mount.appendChild(document.createElement('div')).attachShadow({mode:'open'}):null;
+  const target=shadow?.appendChild(document.createElement('div'))??mount;
   reactRoot=createRoot(target);
   flushSync(()=>reactRoot.render(<Fixture key={++generation} family={family} props={props}/>));
 };
@@ -303,7 +304,18 @@ try {
       await page.getByRole('button', { name: 'Reset', exact: true }).click();
       await expect(shadowInput).toHaveValue('2');
       await expect.poll(() => formValue(page)).toEqual([['field', '2']]);
-      results.push(`${engine} React NumberInput: native and cancelled reset inside Shadow DOM`);
+      await shadowInput.fill('8');
+      await expect.poll(() => formValue(page)).toEqual([['field', '8']]);
+      // Move the existing app without a React render. The document form still resets.
+      await page.locator('#mount').evaluate((mount) => {
+        mount.append(mount.firstElementChild.shadowRoot.firstElementChild);
+      });
+      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      await expect(shadowInput).toHaveValue('2');
+      await expect.poll(() => formValue(page)).toEqual([['field', '2']]);
+      results.push(
+        `${engine} React NumberInput: native and cancelled reset inside Shadow DOM and after reparent`,
+      );
 
       for (const renderer of ['lit', 'react']) {
         await mount(page, renderer, 'number-input', { value: '20', min: 0, max: 10 });
