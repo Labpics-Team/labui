@@ -136,7 +136,7 @@ function hasClosedAncestor(element: HTMLElement): boolean {
   return composedAncestors(element)
     .slice(1)
     .some((parent) => {
-      if (parent.matches('dialog:not([open])')) return true;
+      if (parent.matches('dialog:not([open]), dialog[inert]')) return true;
       const host = parent.parentElement as (Element & { [dialogContentHost]?: true }) | null;
       return (
         parent.slot === 'content' && !parent.assignedSlot && host?.[dialogContentHost] === true
@@ -184,6 +184,7 @@ export function mountNativeDialog(
   let unlock: (() => void) | undefined;
   let outsidePointer: number | undefined;
   let externalFocus: HTMLElement | null = null;
+  let exitFocus: HTMLElement | null = null;
   const listeners = new AbortController();
   const eventOptions = { signal: listeners.signal };
   const boundary: Boundary = {
@@ -192,7 +193,7 @@ export function mountNativeDialog(
     order: 0,
     requested: () => requestedOpen,
     dismiss() {
-      if (!disposed && dialog.open) options.onDismiss();
+      if (!disposed && dialog.open && requestedOpen) options.onDismiss();
     },
     closeFromAncestor() {
       close(false);
@@ -218,6 +219,12 @@ export function mountNativeDialog(
     let element = dialog.ownerDocument.activeElement;
     while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
     return element;
+  };
+  const focusedInDialog = (): HTMLElement | null => {
+    const active = activeElement();
+    return active instanceof HTMLElement && composedAncestors(active).includes(dialog)
+      ? active
+      : null;
   };
   const shouldRestoreFocus = (active: Element | null): boolean => {
     const ancestors = composedAncestors(active);
@@ -340,9 +347,7 @@ export function mountNativeDialog(
       // still owns one native close, unlike a cancelled opening.
       boundary.order ||= ++scope.nextOrder;
       if (closingEvents) return;
-      const active = activeElement();
-      externalFocus =
-        active instanceof HTMLElement && composedAncestors(active).includes(dialog) ? active : null;
+      externalFocus = focusedInDialog();
     },
     eventOptions,
   );
@@ -442,9 +447,39 @@ export function mountNativeDialog(
 
   return {
     update(nextPresent, nextModal, open) {
+      const wasExiting = present && !requestedOpen;
       present = nextPresent;
       modal = nextModal;
       requestedOpen = open;
+      const exiting = present && !requestedOpen;
+      if (exiting && !wasExiting) {
+        // Keep the exit animation and modal backdrop, not its actions or tab stops.
+        exitFocus = focusedInDialog();
+        dialog.inert = true;
+        closeDescendants(false);
+        // Chromium can retain a newly inert control as the keyboard target until paint.
+        focusedInDialog()?.blur();
+      } else if (!exiting && wasExiting) {
+        dialog.inert = false;
+        if (present && dialog.open) {
+          // A reversed exit never calls showModal again to place focus.
+          for (const child of descendants(scope, boundary)) child.reconcile();
+          const active = activeElement();
+          if (
+            latest(scope) === boundary &&
+            (!active || active === dialog || active === dialog.ownerDocument.body)
+          ) {
+            const target =
+              exitFocus?.isConnected &&
+              composedAncestors(exitFocus).includes(dialog) &&
+              isFocusable(exitFocus)
+                ? exitFocus
+                : dialog;
+            target.focus({ preventScroll: true });
+          }
+        }
+        exitFocus = null;
+      }
       reconcile();
     },
     dispose() {
@@ -452,6 +487,7 @@ export function mountNativeDialog(
       disposed = true;
       listeners.abort();
       close(dialog.isConnected);
+      if (present && !requestedOpen) dialog.inert = false;
       registration.dispose();
     },
   };

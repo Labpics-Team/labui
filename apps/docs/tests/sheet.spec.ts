@@ -155,6 +155,37 @@ test('повторное открытие во время native close прод�
   await expect(page.getByRole('textbox', { name: 'Название пространства' })).toHaveValue('Labpics');
 });
 
+test('Reversing a Sheet exit returns focus to the unchanged draft', async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
+  const input = page.getByRole('textbox', { name: 'Название пространства' });
+  const sheet = page.locator('lab-sheet');
+  await trigger.click();
+  await input.fill('Черновик без сохранения');
+  await expect(input).toBeFocused();
+
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+  try {
+    await sheet.evaluate(async (host: LabSheet) => {
+      host.open = false;
+      await host.updateComplete;
+    });
+    await expect(sheet.locator('dialog[open]')).toHaveCount(1);
+    await expect(input).not.toBeFocused();
+    await sheet.evaluate(async (host: LabSheet) => {
+      host.open = true;
+      await host.updateComplete;
+    });
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('Черновик без сохранения');
+  } finally {
+    await page.clock.resume();
+  }
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+});
+
 test('native close освобождает scroll lock и не открывает панель повторно', async ({ page }) => {
   const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
   await trigger.click();
