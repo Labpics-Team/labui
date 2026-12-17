@@ -104,6 +104,37 @@ for (const renderer of ['lit', 'react'] as const) {
       ).toEqual([]);
       expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
     });
+    test('A save shortcut validates and submits the date still being edited', async ({ page }) => {
+      const form = page.getByTestId(`${renderer}-picker`);
+      const input = form.getByRole('textbox', { name: 'Appointment date' });
+      await form.evaluate((element) => {
+        const node = element as HTMLFormElement;
+        const submissions: FormDataEntryValue[][] = [];
+        node.dataset.submissions = '[]';
+        node.addEventListener('keydown', (event) => {
+          if (!event.ctrlKey || event.key !== 's') return;
+          event.preventDefault();
+          node.requestSubmit();
+        });
+        node.addEventListener('submit', (event) => {
+          event.preventDefault();
+          submissions.push(new FormData(node).getAll('date'));
+          node.dataset.submissions = JSON.stringify(submissions);
+        });
+      });
+      await input.fill('2025-02-30');
+      await input.press('Control+s');
+      await expect(form).toHaveAttribute('data-submissions', '[]');
+      await expect(input).toBeFocused();
+      await input.fill('');
+      await input.press('Control+s');
+      await expect(form).toHaveAttribute('data-submissions', '[]');
+      await input.fill('2025-05-16');
+      await input.press('Control+s');
+      await expect(form).toHaveAttribute('data-submissions', '[["2025-05-16"]]');
+      await expect(input).toBeFocused();
+    });
+
     test('disabled fieldset controls the complete picker and form submission', async ({ page }) => {
       const form = page.getByTestId(`${renderer}-picker`);
       await form
