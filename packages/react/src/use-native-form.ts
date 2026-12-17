@@ -23,7 +23,8 @@ export function useNativeForm(
     binding.current?.dispose();
     binding.current = undefined;
     if (!native) return;
-    const document = native.ownerDocument;
+    // A native reset bubbles only within the form's own tree.
+    const formRoot = native.getRootNode();
     const fieldsets: HTMLFieldSetElement[] = [];
     for (let parent = native.parentElement; parent; parent = parent.parentElement) {
       if (parent.tagName === 'FIELDSET') fieldsets.push(parent as HTMLFieldSetElement);
@@ -49,15 +50,17 @@ export function useNativeForm(
       task = undefined;
     };
     const onReset = (event: Event) => {
-      if (event.target !== native.form) return;
+      // Dispatch can clear event.target when the form is inside a shadow tree.
+      const form = native.form;
+      if (!form || event.target !== form) return;
       cancel();
       task = setTimeout(() => {
         task = undefined;
-        if (!event.defaultPrevented && native.isConnected && event.target === native.form)
+        if (!event.defaultPrevented && native.isConnected && form === native.form)
           current.current.reset();
       }, 0);
     };
-    document.addEventListener('reset', onReset, true);
+    formRoot.addEventListener('reset', onReset, true);
     // Native input (including Zag's input synchronization) supersedes reset.
     const root = native.closest('[data-part="root"]') ?? native;
     root.addEventListener('input', cancel);
@@ -66,7 +69,7 @@ export function useNativeForm(
       dispose() {
         cancel();
         observer.disconnect();
-        document.removeEventListener('reset', onReset, true);
+        formRoot.removeEventListener('reset', onReset, true);
         root.removeEventListener('input', cancel);
       },
     };
