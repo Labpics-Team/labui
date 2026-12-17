@@ -172,6 +172,8 @@ export class LabSlider extends LabFormElement {
       name: this.name || undefined,
       onValueChange: (details: sliderMachine.ValueChangeDetails) => {
         if (this.restoringForm) return;
+        // A consumer may submit the form synchronously in this event.
+        if (this.value === null) this.syncFormValue(details.value);
         this.requestUpdate();
         this.dispatchEvent(
           new CustomEvent<sliderMachine.ValueChangeDetails>('value-change', {
@@ -397,19 +399,23 @@ export class LabSlider extends LabFormElement {
           : props,
       );
     }
-    const data = new FormData();
-    for (const input of root.querySelectorAll<HTMLInputElement>('.thumb input')) {
-      if (input.name && !input.disabled) data.append(input.name, input.value);
-    }
-    this.internals?.setFormValue(
-      this.disabled || this.disabledByForm ? null : data,
-      JSON.stringify(api.value),
-    );
+    this.syncFormValue(api.value);
     const anchor = root.querySelector<HTMLElement>('.thumb');
     this.internals?.setValidity(
       this.invalid ? { customError: true } : {},
       this.invalid ? this.error || 'Invalid value.' : '',
       anchor ?? undefined,
+    );
+  }
+
+  private syncFormValue(values: number[]): void {
+    const data = new FormData();
+    this.renderRoot.querySelectorAll<HTMLInputElement>('.thumb input').forEach((input, index) => {
+      if (input.name && !input.disabled) data.append(input.name, String(values[index] ?? ''));
+    });
+    this.internals?.setFormValue(
+      this.disabled || this.disabledByForm ? null : data,
+      JSON.stringify(values),
     );
   }
 
