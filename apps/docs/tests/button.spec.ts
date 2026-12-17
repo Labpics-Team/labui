@@ -416,6 +416,86 @@ test('behaviour: a default-type button inside a <form> does NOT submit (htmlType
   expect(reactSubmits, 'React: a type=button button must not submit the form').toBe(0);
 });
 
+test('Enter in a native field uses the first submit action, including a Lab Button', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.setAttribute('aria-label', 'Profile');
+    form.innerHTML = `
+      <label>Given name <input name="given" required></label>
+      <label>Family name <input name="family" required></label>
+      <lab-button html-type="submit" name="action" value="save" formaction="/save-profile">Save profile</lab-button>
+      <button name="action" value="discard">Discard changes</button>`;
+    form.dataset.submitted = '[]';
+    form.dataset.captured = '0';
+    form.dataset.bubbled = '0';
+    form.addEventListener(
+      'click',
+      () => {
+        form.dataset.captured = String(Number(form.dataset.captured) + 1);
+      },
+      true,
+    );
+    form.addEventListener('click', () => {
+      form.dataset.bubbled = String(Number(form.dataset.bubbled) + 1);
+    });
+    const actions: unknown[] = [];
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      actions.push({
+        url: event.submitter?.getAttribute('formaction'),
+        fields: [...new FormData(form, event.submitter)],
+      });
+      form.dataset.submitted = JSON.stringify(actions);
+    });
+    document.body.append(form);
+  });
+  const form = page.getByRole('form', { name: 'Profile' });
+  const given = form.getByRole('textbox', { name: 'Given name' });
+  const family = form.getByRole('textbox', { name: 'Family name' });
+  const save = form.getByRole('button', { name: 'Save profile' });
+  const discard = form.getByRole('button', { name: 'Discard changes' });
+  await expect(form.getByRole('button')).toHaveCount(2);
+  await family.focus();
+  await page.keyboard.press('Tab');
+  await expect(save).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(discard).toBeFocused();
+
+  await family.fill('Chen');
+  await family.press('Enter');
+  await expect(given).toBeFocused();
+  await expect(form).toHaveAttribute('data-submitted', '[]');
+  await given.fill('Maya');
+  await family.press('Enter');
+  const submitted = JSON.stringify([
+    {
+      url: '/save-profile',
+      fields: [
+        ['given', 'Maya'],
+        ['family', 'Chen'],
+        ['action', 'save'],
+      ],
+    },
+  ]);
+  await expect(form).toHaveAttribute('data-submitted', submitted);
+  await expect(form).toHaveAttribute('data-captured', '2');
+  await expect(form).toHaveAttribute('data-bubbled', '2');
+
+  const host = form.locator('lab-button');
+  await host.evaluate((element) => {
+    element.addEventListener('click', (event) => event.preventDefault(), { once: true });
+  });
+  await family.press('Enter');
+  await form.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await expect(form).toHaveAttribute('data-submitted', submitted);
+  await host.evaluate((element) => element.setAttribute('disabled', ''));
+  await expect(save).toBeDisabled();
+  await family.press('Enter');
+  await expect(form).toHaveAttribute('data-submitted', submitted);
+});
+
 test('A disabled button cannot dispatch a click in either renderer', async ({ page }) => {
   for (const button of [litButton(page, 'lit-disabled'), reactButton(page, 'react-disabled')]) {
     await expect(button).toBeDisabled();
