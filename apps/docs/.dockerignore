@@ -1,6 +1,0 @@
-*
-!Dockerfile
-!Caddyfile
-!dist/
-!dist/**
-dist/_fixtures/
