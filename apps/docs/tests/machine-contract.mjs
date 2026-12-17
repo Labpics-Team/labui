@@ -86,7 +86,7 @@ window.hydratePinDraft=()=>{
 };
 window.hydrateNumberDraft=()=>{
   hydrateRoot(document.getElementById('number-draft'),
-    <NumberInput {...${JSON.stringify(numberDraftProps)}} onValueChange={()=>document.getElementById('copies').requestSubmit()} />,
+    <NumberInput {...${JSON.stringify(numberDraftProps)}} onValueChange={window.saveCopies} />,
     {identifierPrefix:'number-draft-'});
 };
 let reactRoot;let generation=0;window.requests=[];
@@ -422,18 +422,23 @@ try {
         await copies.fill('42.');
         await pinPage.locator('#copies').evaluate((form) => {
           window.savedCopies = [];
+          window.attemptedCopies = [];
+          window.saveCopies = (value) => {
+            window.attemptedCopies.push(value);
+            form.requestSubmit();
+          };
           form.addEventListener('submit', (event) => {
             event.preventDefault();
             window.savedCopies.push(new FormData(form).get('copies'));
           });
-          form.addEventListener('value-change', () => form.requestSubmit());
+          form.addEventListener('value-change', (event) => window.saveCopies(event.detail.value));
         });
         if (renderer === 'react') await pinPage.evaluate(() => window.hydrateNumberDraft());
         else await pinPage.addScriptTag({ type: 'module', url: '/client.js' });
         await expect(copies).toHaveAttribute('aria-valuenow', '42');
         await expect(copies).toBeFocused();
         await expect(copies).toHaveValue('42.');
-        assert.deepEqual(await pinPage.evaluate(() => window.savedCopies), []);
+        assert.deepEqual(await pinPage.evaluate(() => window.attemptedCopies), []);
         await copies.press('5');
         await expect(copies).toHaveValue('42.5');
         await copies.press('ArrowUp');
@@ -442,8 +447,11 @@ try {
         await expect(copies).toHaveAttribute('aria-valuenow', '99');
         await copies.fill('6');
         await expect
-          .poll(() => pinPage.evaluate(() => window.savedCopies))
-          .toEqual(['42.5', '43.5', '6']);
+          .poll(() => pinPage.evaluate(() => [window.attemptedCopies, window.savedCopies]))
+          .toEqual([
+            ['42.5', '43.5', '99', '6'],
+            ['42.5', '43.5', '6'],
+          ]);
         await pinPage.getByRole('button', { name: 'Reset copies' }).click();
         await expect(copies).toHaveValue('3');
         results.push(`${engine} ${renderer} NumberInput: continue a pre-hydration draft and reset`);
