@@ -25,6 +25,14 @@ if [[ "${E2E_SMOKE:-}" == 1 && "${GITHUB_ACTIONS:-}" == true ]]; then
   if ! "${repo[@]}" cat-file -e "$E2E_BASE^{tree}" 2>/dev/null; then
     "${repo[@]}" fetch --no-tags --no-recurse-submodules --depth=1 origin "$E2E_BASE"
   fi
+  # Root guidance and docs/ Markdown are not part of the installed SDK or the web app.
+  if [[ "$#" -eq 0 && "$E2E_BASE" != "${GITHUB_SHA:-}" && "${GITHUB_SHA:-}" == "$("${repo[@]}" rev-parse HEAD)" ]] &&
+     "${repo[@]}" merge-base --is-ancestor "$E2E_BASE" HEAD &&
+     "${repo[@]}" diff --quiet --no-renames "$E2E_BASE" HEAD -- . \
+       ':(top,exclude)AGENTS.md' ':(top,exclude,glob)docs/**/*.md'; then
+    echo 'Only repository prose changed; no web or package inputs changed.'
+    exit 0
+  fi
   export E2E_CHANGED_SPECS="${RUNNER_TEMP:?Missing browser runner temporary directory}/labui-browser-specs"
   "${repo[@]}" diff --name-only --no-renames --diff-filter=d -z "$E2E_BASE" HEAD -- \
     'apps/docs/tests/*.spec.ts' > "$E2E_CHANGED_SPECS"
