@@ -126,6 +126,12 @@ export function NumberInput({
   // OVER the machine's input getter, the same split the Lit element uses.
   const fieldAria = fieldControlAria({ id: baseId, invalid, required, hasHelper, hasError });
 
+  const validationMessage = (accepted: string, numeric: number) =>
+    invalid
+      ? typeof error === 'string' && error
+        ? error
+        : 'Invalid value.'
+      : numberInputValidationMessage(accepted, numeric, min, max);
   const api = useZag(numberInputModule, {
     id: baseId,
     getRootNode: () => nativeInput.current?.getRootNode() ?? globalThis.document,
@@ -142,10 +148,12 @@ export function NumberInput({
     form,
     allowMouseWheel,
     onValueChange: (details) => {
-      // A submit in the consumer's callback must already see the accepted quantity.
+      // An autosave can call requestSubmit() inside onValueChange.
       const native = nativeInput.current;
-      if (value === undefined && native && native.value !== details.value)
-        native.value = details.value;
+      if (value === undefined && native) {
+        if (native.value !== details.value) native.value = details.value;
+        native.setCustomValidity(validationMessage(details.value, details.valueAsNumber));
+      }
       if (!resettingForm.current && adoptedDraft.current !== details.value)
         onValueChange?.(details.value, details.valueAsNumber);
       adoptedDraft.current = undefined;
@@ -185,11 +193,7 @@ export function NumberInput({
     }
     if (value !== undefined && native.value !== api.value) native.value = api.value;
     native.setCustomValidity(
-      invalid
-        ? typeof error === 'string' && error
-          ? error
-          : 'Invalid value.'
-        : numberInputValidationMessage(api.value, api.valueAsNumber, min, max),
+      validationMessage(value === undefined ? api.draftValue : api.value, api.valueAsNumber),
     );
   });
 

@@ -175,8 +175,9 @@ export class LabNumberInput extends LabFormElement {
       allowMouseWheel: this.allowMouseWheel,
       onValueChange: (details: numberInputMachine.ValueChangeDetails) => {
         if (this.restoringForm) return;
-        if (this.value === null)
-          this.internals?.setFormValue(this.disabled || this.disabledByForm ? null : details.value);
+        const input = this.renderRoot?.querySelector<HTMLInputElement>('.input');
+        if (this.value === null && input)
+          this.syncAcceptedInput(input, details.value, details.valueAsNumber);
         this.requestUpdate();
         this.dispatchEvent(
           new CustomEvent<numberInputMachine.ValueChangeDetails>('value-change', {
@@ -388,6 +389,17 @@ export class LabNumberInput extends LabFormElement {
     };
   }
 
+  private syncAcceptedInput(input: HTMLInputElement, value: string, numeric: number): void {
+    if (input.value !== value) input.value = value;
+    this.internals?.setFormValue(input.disabled ? null : value);
+    this.syncNativeValidity(
+      input,
+      this.invalid
+        ? this.error || 'Invalid value.'
+        : numberInputValidationMessage(value, numeric, this.min, this.max),
+    );
+  }
+
   override updated(_changed: PropertyValues): void {
     // Spread the machine's connect props onto the real shadow nodes (root, label,
     // control group, the spinbutton input + its value ARIA, the +/- triggers). We do
@@ -425,14 +437,7 @@ export class LabNumberInput extends LabFormElement {
       // A rejected controlled edit still has to restore the accepted native value.
       if (Number.isNaN(api.valueAsNumber)) inputEl.removeAttribute('aria-valuenow');
       const value = this.value === null ? api.draftValue : api.value;
-      if (inputEl.value !== value) inputEl.value = value;
-      this.internals?.setFormValue(inputEl.disabled ? null : value);
-      this.syncNativeValidity(
-        inputEl,
-        this.invalid
-          ? this.error || 'Invalid value.'
-          : numberInputValidationMessage(value, api.valueAsNumber, this.min, this.max),
-      );
+      this.syncAcceptedInput(inputEl, value, api.valueAsNumber);
     }
   }
 
