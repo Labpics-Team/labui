@@ -39,8 +39,6 @@ export const proofDoc: ComponentDoc = {
   order: 8,
   tag: 'lab-proof',
   title: 'Proof',
-  summary:
-    'A proof element — not the production Button. It drives the whole component scaffold seam end to end: Lit base, Zag toggle machine, semantic --lab-* roles, theme/material agnosticism, and server-side rendering.',
   status: {
     kind: 'proof',
     note: 'Validates the scaffold, not a real primitive. The Button is a later chapter and will reuse only this seam.',

@@ -32,8 +32,6 @@ export const fileUploadDoc: ComponentDoc = {
   slug: 'file-upload',
   tag: 'lab-file-upload',
   title: 'File Upload',
-  summary:
-    'Авторская большая зона с иллюстрацией и компактное поле 40/48/56 px. Общие системный диалог, перетаскивание, проверка ограничений и FormData.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

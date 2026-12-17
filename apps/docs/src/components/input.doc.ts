@@ -27,7 +27,6 @@ export const inputDoc: ComponentDoc = {
   order: 9,
   tag: 'lab-input',
   title: 'Input',
-  summary: 'Однострочный ввод с постоянной подписью в рамке, подсказкой и состояниями проверки.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

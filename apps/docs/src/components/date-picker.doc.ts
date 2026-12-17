@@ -5,8 +5,6 @@ export const datePickerDoc: ComponentDoc = {
   slug: 'date-picker',
   tag: 'lab-date-picker',
   title: 'Date Picker',
-  summary:
-    'Поле ISO и авторский Calendar в открываемой панели. Пустое значение, выбор диапазона и ограничения совпадают с Calendar.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

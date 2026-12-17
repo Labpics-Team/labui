@@ -18,7 +18,6 @@ export interface ComponentDoc {
   /** Human title shown in nav and as the page <h1>. e.g. "Proof". */
   readonly title: string;
   /** One-sentence summary under the title. Plain text, no markup. */
-  readonly summary: string;
   /**
    * Authored example status, retained for existing modules and internal proofs.
    * Catalog capability and source coverage are derived independently; this field

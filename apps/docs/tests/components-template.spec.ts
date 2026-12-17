@@ -6,7 +6,7 @@ const catalog = JSON.parse(
   readFileSync(new URL('../../../catalog/registry.json', import.meta.url), 'utf8'),
 ) as CatalogRegistry;
 
-test('the example page identifies its status and presents the five sections in order', async ({
+test('the example page shows the live internal example first without an install link', async ({
   page,
 }) => {
   await page.goto('/components.html?component=proof');
@@ -14,14 +14,10 @@ test('the example page identifies its status and presents the five sections in o
   const badge = page.locator('.status-badge');
   await expect(badge).toHaveAttribute('data-status', 'proof');
   await expect(badge).toContainText('Proof');
-  await expect(page.locator('.doc-section')).toHaveCount(5);
-  await expect(page.locator('.doc-section > h2').and(page.getByRole('heading'))).toHaveText([
-    'Состояния',
-    'Анатомия',
-    'Применение',
-    'Живой пример',
-    'Props / API',
-  ]);
+  await expect(
+    page.locator('main .doc-section').first().getByRole('heading', { level: 2 }),
+  ).toHaveText('Живой пример');
+  await expect(page.getByRole('link', { name: /Подключить/ })).toHaveCount(0);
 });
 
 test('disabling the live example leaves every button state available for comparison', async ({
@@ -98,16 +94,33 @@ test('materials link to their guide instead of showing an unrelated demo', async
   await expect(main.locator('.live-stage, lab-button')).toHaveCount(0);
 });
 
-test('Button shows its live example and available platforms without a blanket status', async ({
+test('Button leads from its live example to the installed Web and Compose entries', async ({
   page,
 }) => {
-  await page.goto('/components.html?component=button');
+  await page.goto('/components.html');
+  await page
+    .locator('.catalog-grid')
+    .getByRole('link', { name: /^Button / })
+    .click();
   await expect(page.locator('#doc-title')).toContainText('lab-button');
   await expect(page.locator('.live-stage lab-button')).toBeVisible();
   await expect(page.locator('.doc-header .catalog-capabilities')).toContainText('Web · есть API');
   await expect(page.locator('.doc-header .catalog-capabilities')).toContainText(
     'Compose · есть API',
   );
+  const live = page.getByRole('region', { name: 'Живой пример' });
+  await expect(live.getByText("import '@labpics/ui/button';", { exact: true })).toBeVisible();
+  await expect(live.getByRole('link', { name: 'Подключить Web' })).toHaveAttribute(
+    'href',
+    /use-components\.md$/,
+  );
+  await expect(live.getByRole('link', { name: 'Подключить Compose' })).toHaveAttribute(
+    'href',
+    /DISTRIBUTION\.md$/,
+  );
+  await expect(
+    page.getByText('Состав семейства и соответствие Figma', { exact: true }).locator('..'),
+  ).not.toHaveAttribute('open');
   await expect(page.locator('.status-badge')).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('catalog-button.png') });
 });

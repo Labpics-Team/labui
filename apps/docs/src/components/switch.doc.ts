@@ -15,7 +15,6 @@ export const switchDoc: ComponentDoc = {
   order: 6,
   tag: 'lab-switch',
   title: 'Переключатель',
-  summary: 'Включает и выключает настройку. Подпись называет её и сохраняется при смене состояния.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

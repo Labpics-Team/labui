@@ -29,8 +29,6 @@ export const accordionDoc: ComponentDoc = {
   order: 12,
   tag: 'lab-accordion',
   title: 'Accordion',
-  summary:
-    'Раскрывающиеся разделы страницы. Сохраняют содержимое и ввод при сворачивании; заголовок остаётся доступен с клавиатуры.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

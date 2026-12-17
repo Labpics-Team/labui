@@ -19,8 +19,6 @@ export const radioGroupDoc: ComponentDoc = {
   order: 15,
   tag: 'lab-radio-group',
   title: 'Одиночный выбор',
-  summary:
-    'Один вариант из группы. Выбранный Radio сохраняет прозрачную середину авторского кольца.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [

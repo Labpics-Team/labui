@@ -39,20 +39,44 @@ export function renderComponentPage(
     renderRootControls(),
   ]);
 
+  const install: HTMLElement[] = [];
+  if (entry.web && entry.capabilities.web?.tag) {
+    install.push(
+      el('p', {}, [
+        el(
+          'a',
+          { href: 'https://github.com/Labpics-Team/labui/blob/main/docs/how-to/use-components.md' },
+          ['Подключить Web'],
+        ),
+        ': ',
+        el('code', {}, [`import '@labpics/ui/${entry.web.subpath}';`]),
+      ]),
+    );
+  }
+  if (entry.capabilities.native) {
+    install.push(
+      el('p', {}, [
+        el(
+          'a',
+          {
+            href: 'https://github.com/Labpics-Team/labui/blob/main/native/compose/DISTRIBUTION.md',
+          },
+          ['Подключить Compose'],
+        ),
+        ': ',
+        el('code', {}, [entry.capabilities.native.symbol]),
+      ]),
+    );
+  }
+
   const main = el('main', { class: 'doc-main', id: 'doc-main' }, [
     header,
-    renderSourceCoverage(entry),
+    section('sec-live', 'Живой пример', [renderLiveExample(doc.liveExample), ...install]),
+    section('sec-meaning', 'Применение', [renderMeaning(doc.meaning)]),
+    section('sec-api', 'Props / API', [renderApi(doc.api)]),
     section('sec-states', 'Состояния', [renderStatesMatrix(doc.statesMatrix)]),
     section('sec-anatomy', 'Анатомия', [renderAnatomy(doc.liveExample.make(), doc.anatomy)]),
-    section('sec-meaning', 'Применение', [renderMeaning(doc.meaning)]),
-    section('sec-live', 'Живой пример', [renderLiveExample(doc.liveExample)]),
-    section('sec-api', 'Props / API', [
-      renderApi(doc.api),
-      el('details', { class: 'catalog-example-note' }, [
-        el('summary', {}, ['Примечание к текущему примеру']),
-        el('p', {}, [doc.summary]),
-      ]),
-    ]),
+    renderSourceCoverage(entry),
   ]);
 
   const layout = el('div', { class: 'doc-layout' }, [renderSidebar(registry, doc.slug), main]);

@@ -24,8 +24,6 @@ export const tooltipDoc: ComponentDoc = {
   order: 9,
   tag: 'lab-tooltip',
   title: 'Tooltip',
-  summary:
-    'Краткая подсказка по наведению и клавиатурному фокусу. Авторские Neutral/Inverted/Accent и хвосты Chevron/Bubble используют общий профиль Lit, React и Compose. Подсказка следует за элементом при прокрутке и переворачивается у края окна; Escape закрывает её, сохраняя фокус.',
   status: { kind: 'stable' },
 
   statesMatrix: {

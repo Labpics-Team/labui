@@ -33,8 +33,6 @@ export const buttonDoc: ComponentDoc = {
   order: 1,
   tag: 'lab-button',
   title: 'Button',
-  summary:
-    'The primary action control. Three intents (accent / neutral / danger) across four surface kinds (fill / tinted / border / ghost) and three sizes, with icon-only, loading, and disabled states — built only on semantic --lab-* roles, identical on the Lit and native-React renderers.',
   // Beta, honestly: the API and behaviour are production and frozen, but two
   // colour roles it pairs (the SOLID neutral fill + its on-fill label) are
   // PROVISIONAL in the generated colour contract, awaiting the owner's visual sign-off. That

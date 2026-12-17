@@ -30,8 +30,6 @@ export const dialogDoc: ComponentDoc = {
   order: 11,
   tag: 'lab-dialog',
   title: 'Dialog',
-  summary:
-    'A centered task surface with a scrim, keyboard dismissal and focus return. Native dialog modality in both renderers includes nested controls and keeps the original DOM, forms and local theme inheritance. Both accept controlled open or local defaultOpen state.',
   status: { kind: 'stable' },
 
   statesMatrix: {

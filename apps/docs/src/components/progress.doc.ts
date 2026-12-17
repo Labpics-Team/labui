@@ -15,8 +15,6 @@ export const progressDoc: ComponentDoc = {
   order: 14,
   tag: 'lab-progress',
   title: 'Progress',
-  summary:
-    'Ход работы в линейном или круглом представлении. Число задаёт реальную долю; null показывает ожидание без процента.',
   status: { kind: 'stable' },
   statesMatrix: {
     axes: [
