@@ -258,7 +258,7 @@ test('the form shows the accepted choice even if the previous search excludes it
       reactInput(page, 'react-combobox-event'),
       reactOpenContent(page),
     ],
-  ]) {
+  ] as const) {
     const loadFruit = (value: string) =>
       form.evaluate((node, id) => {
         node.dispatchEvent(new CustomEvent('load-fruit', { detail: [id] }));
