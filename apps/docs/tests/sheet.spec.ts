@@ -186,6 +186,75 @@ test('Reversing a Sheet exit returns focus to the unchanged draft', async ({ pag
   await expect(trigger).toBeFocused();
 });
 
+test('Reversing a Sheet exit resumes typing in the nested editor without saving it', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('#sheet-form').evaluate((content) => {
+    const nested = document.createElement('lab-dialog');
+    nested.setAttribute('heading', 'Advanced settings');
+    nested.innerHTML = [
+      '<button type="button" slot="trigger">Edit advanced settings</button>',
+      '<form slot="content">',
+      '<button type="submit">Save advanced settings</button>',
+      '<label>Advanced note <input name="note"></label>',
+      '</form>',
+    ].join('');
+    const saved = document.createElement('output');
+    saved.id = 'advanced-saved';
+    saved.textContent = 'Not saved';
+    nested.querySelector('form')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      saved.textContent = String(new FormData(event.currentTarget as HTMLFormElement).get('note'));
+    });
+    content.append(nested, saved);
+  });
+
+  const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
+  const advanced = page.getByRole('button', { name: 'Edit advanced settings', exact: true });
+  const outer = page.locator('lab-sheet');
+  const dialog = page.getByRole('dialog', { name: 'Advanced settings', exact: true });
+  const note = page.getByRole('textbox', { name: 'Advanced note', exact: true });
+  const saved = page.locator('#advanced-saved');
+  const setOpen = (open: boolean) =>
+    outer.evaluate(async (host: LabSheet, value) => {
+      host.open = value;
+      await host.updateComplete;
+    }, open);
+
+  await trigger.click();
+  await advanced.click();
+  await note.fill('Draft');
+  await note.press('Home');
+  await note.press('ArrowRight');
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+  try {
+    await setOpen(false);
+    await expect(outer.locator('dialog[open]')).toHaveCount(1);
+    expect(await dialog.isVisible()).toBe(false);
+    await page.keyboard.press('Enter');
+    await expect(saved).toHaveText('Not saved');
+
+    await setOpen(true);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.type('!');
+    await expect(note).toHaveValue('D!raft');
+    await expect(saved).toHaveText('Not saved');
+  } finally {
+    await page.clock.resume();
+  }
+
+  await setOpen(false);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(dialog).toBeHidden();
+  await advanced.click();
+  await note.fill('Explicit save');
+  await page.getByRole('button', { name: 'Save advanced settings', exact: true }).click();
+  await expect(saved).toHaveText('Explicit save');
+});
+
 test('native close освобождает scroll lock и не открывает панель повторно', async ({ page }) => {
   const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
   await trigger.click();

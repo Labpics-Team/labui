@@ -202,10 +202,13 @@ export function mountNativeDialog(
       if (!disposed && dialog.open && requestedOpen) options.onDismiss();
     },
     closeFromAncestor() {
+      externalFocus = null;
       close(false);
       options.onDismiss();
     },
     suspend() {
+      // A reversed ancestor exit resumes this opening, not a fresh autofocus.
+      if (dialog.open) externalFocus = focusedInDialog() ?? externalFocus;
       close(false, false);
     },
     reconcile,
@@ -437,7 +440,9 @@ export function mountNativeDialog(
     const retainedFocus =
       requestedOpen &&
       externalFocus?.isConnected &&
-      composedAncestors(externalFocus).includes(dialog)
+      composedAncestors(externalFocus).includes(dialog) &&
+      isFocusable(externalFocus) &&
+      latest(scope, true) === boundary
         ? externalFocus
         : null;
     if (retainedFocus) retainedFocus.focus({ preventScroll: true });
@@ -457,6 +462,7 @@ export function mountNativeDialog(
       present = nextPresent;
       modal = nextModal;
       requestedOpen = open;
+      if (!requestedOpen) externalFocus = null;
       const exiting = present && !requestedOpen;
       if (exiting && !wasExiting) {
         exitFocus = focusedInDialog();
