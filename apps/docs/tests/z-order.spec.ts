@@ -24,7 +24,8 @@ test('dialog panels stay above their scrims and follow the caller’s layers', a
       const plane = host.locator('dialog:modal');
       await expect(plane).toBeVisible();
       // A set of layer names cannot tell whether the scrim steals this click.
-      await page.getByTestId(`${id}-action`).click();
+      const action = host.getByTestId(`${id}-action`);
+      await action.click();
       await expect(plane).toBeVisible();
 
       const scrim = plane.locator('[part="backdrop"], .lab-dialog-backdrop');
@@ -39,6 +40,8 @@ test('dialog panels stay above their scrims and follow the caller’s layers', a
       });
       await expect(scrim).toHaveCSS('z-index', '41');
       await expect(panel).toHaveCSS('z-index', '42');
+      await action.click();
+      await expect(plane).toBeVisible();
       await plane.getByRole('button', { name: 'Close' }).click();
       await expect(host.locator('dialog')).toBeHidden();
       await expect(trigger).toBeFocused();
