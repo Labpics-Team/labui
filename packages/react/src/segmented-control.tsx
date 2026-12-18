@@ -54,10 +54,6 @@ export function SegmentedControl({
   const current = useRef({ value, defaultValue });
   const motion = useRef<ReturnType<typeof mountSegmentedMotion>>();
   const mounted = useRef(false);
-  const tabStop = (
-    items.find((item) => item.value === selected && !item.disabled) ??
-    items.find((item) => !item.disabled)
-  )?.value;
   useEffect(() => {
     if (root.current) motion.current = mountSegmentedMotion(root.current);
     return () => {
@@ -73,7 +69,14 @@ export function SegmentedControl({
         ? (inputs.find((input) => input.checked)?.value ?? null)
         : selected;
     if (!mounted.current && value === undefined) setLocalValue(next);
-    for (const input of inputs) input.checked = input.value === next;
+    const tabStop =
+      inputs.find((input) => !input.disabled && input.value === next) ??
+      inputs.find((input) => !input.disabled);
+    // Keep the server radios native until this commit can follow the live selection.
+    for (const input of inputs) {
+      input.checked = input.value === next;
+      input.tabIndex = input === tabStop ? 0 : -1;
+    }
     mounted.current = true;
     motion.current?.update();
     const enabled = inputs.filter((input) => !input.matches(':disabled'));
@@ -144,7 +147,6 @@ export function SegmentedControl({
             defaultChecked={item.value === (value === undefined ? defaultValue : value)}
             disabled={disabled || item.disabled}
             required={required}
-            tabIndex={!disabled && item.value === tabStop ? 0 : -1}
             onInput={(event) => {
               if (!event.currentTarget.checked) return;
               if (value === undefined) setLocalValue(item.value);
