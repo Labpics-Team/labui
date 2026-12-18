@@ -252,7 +252,6 @@
       "--lab-badge-base-secondary",
       "--lab-badge-base-tint",
       "--lab-badge-base-disabled-fill",
-      "--lab-badge-base-disabled-label",
       "--lab-badge-fill-blue",
       "--lab-badge-tint-blue",
       "--lab-badge-label-on-blue",
@@ -305,7 +304,8 @@
       "--lab-badge-label-pink",
       "--lab-badge-tint-brand",
       "--lab-badge-icon-on-brand",
-      "--lab-badge-label-brand"
+      "--lab-badge-label-brand",
+      "--lab-badge-base-disabled-label"
     ],
     "AuthoredAvatar": [
       "--lab-avatar-fill-red",
