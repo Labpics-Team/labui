@@ -1,5 +1,8 @@
 import { LAB_INPUTS_PROPERTY, type LabPropSpec } from '@labpics/ui-core/adapter-runtime';
-import { renderElementParts } from '@labpics/ui-core/element-ssr';
+import {
+  type ElementSsrInputs,
+  renderElementParts as renderCoreElementParts,
+} from '@labpics/ui-core/element-ssr';
 /**
  * Фабрика тонких Solid-обёрток над Lit web-components (ADR-0001, A-prime).
  *
@@ -109,4 +112,18 @@ export function createLabComponent<Props, Events extends string>(
       }) as Parameters<typeof Dynamic>[0],
     );
   };
+}
+
+// Core returns HTML attributes. Solid's Dynamic treats an empty string as false
+// for native boolean props, so forward reflected presence as a literal attribute.
+function renderElementParts(tag: string, inputs: ElementSsrInputs) {
+  const rendered = renderCoreElementParts(tag, inputs);
+  if (!rendered) return undefined;
+  const attributes = { ...rendered.attributes };
+  for (const { attr, kind } of inputs.specs) {
+    if (kind !== 'boolean' || attributes[attr] !== '') continue;
+    delete attributes[attr];
+    attributes[`attr:${attr}`] = '';
+  }
+  return { ...rendered, attributes };
 }

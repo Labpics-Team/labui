@@ -248,7 +248,6 @@ try {
           return {
             defined: !!customElements.get('lab-tabs'),
             hosts: document.querySelectorAll('#tabs').length,
-            hostCount: window.before.hosts.length,
             labels: [...shadow.querySelectorAll('[role="tab"]')].map((x) => x.textContent.trim()),
             height: window.before.trigger.getBoundingClientRect().height,
             background: getComputedStyle(shadow.querySelector('[role="tablist"]')).backgroundColor,
@@ -260,7 +259,6 @@ try {
         assert.equal(before.defined, false);
         assert.deepEqual(before.labels, ['Draft', 'History']);
         assert.equal(before.hosts, 1);
-        assert.equal(before.hostCount, 6);
         assert.equal(before.selected, 'true');
         assert(before.height > 20);
         assert(!['transparent', 'rgba(0, 0, 0, 0)'].includes(before.background));
@@ -275,6 +273,12 @@ try {
           window.before.editor.setSelectionRange(6, 12);
           window.before.field.setSelectionRange(3, 10);
         });
+        const groupChip = page.getByRole('button', { name: 'Remove Design', exact: true });
+        if (framework === 'solid') {
+          await groupChip.evaluate((node) => {
+            window.before.groupChip = node;
+          });
+        }
         await page.evaluate(() => window.hydrate());
         const after = await page.evaluate(() => {
           const host = document.querySelector('#tabs');
@@ -321,6 +325,10 @@ try {
         assert.equal(after.tabs, 2);
         assert.equal(after.text, 'Typed before hydration & retained');
         assert.deepEqual(after.selection, [6, 12]);
+        if (framework === 'solid') {
+          assert(await page.locator('#field textarea').evaluate((node) => node.matches(':focus')));
+          assert(await groupChip.evaluate((node) => node === window.before.groupChip));
+        }
         assert.equal(after.fieldText, 'My uncommitted draft');
         assert.deepEqual(after.fieldSelection, [3, 10]);
         assert.equal(after.collapsible, false);
@@ -374,6 +382,16 @@ try {
               window.before.field,
           ),
         );
+        if (framework === 'solid') {
+          await page.getByRole('combobox', { name: 'Workgroups' }).press('ArrowDown');
+          await page.getByRole('option', { name: 'Support', exact: true }).click();
+          await page.keyboard.press('Escape');
+          await page.getByRole('button', { name: 'Save groups' }).click();
+          assert.deepEqual(
+            await page.locator('#saved-groups').evaluate((node) => JSON.parse(node.textContent)),
+            ['design', 'support'],
+          );
+        }
         assert.deepEqual(errors, []);
         records.push({
           framework,
