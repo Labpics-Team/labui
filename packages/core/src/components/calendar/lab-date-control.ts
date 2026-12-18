@@ -4,7 +4,6 @@ import * as datePicker from '@zag-js/date-picker';
 import { VanillaMachine, normalizeProps } from '@zag-js/vanilla';
 import {
   type PropertyDeclarations,
-  type PropertyValues,
   type TemplateResult,
   css,
   html,
@@ -36,6 +35,7 @@ import {
   calendarSelection,
   calendarWeekday,
   dateSelectionComplete,
+  dateSelectionsEqual,
   isCalendarDate,
 } from './contract.js';
 import { type CalendarPopup, mountCalendarPopup } from './runtime.js';
@@ -85,7 +85,7 @@ export abstract class LabDateControl extends LabFormElement {
     invalid: { type: Boolean, reflect: true },
     localValue: { state: true },
     draft: { state: true },
-    selectionError: { state: true },
+    selectionFeedback: { state: true },
   };
   declare size: LabCalendarSize;
   /** null is uncontrolled; [] is a controlled empty selection. */
@@ -110,7 +110,7 @@ export abstract class LabDateControl extends LabFormElement {
   declare invalid: boolean;
   private declare localValue: LabDateValue | undefined;
   private declare draft: readonly string[] | undefined;
-  private declare selectionError: string;
+  private declare selectionFeedback: 'draft' | 'selection' | undefined;
   private initialValue?: LabDateValue;
   private lastValue = '';
   private readonly machineCtl: ZagController<Schema, datePicker.Api>;
@@ -141,7 +141,7 @@ export abstract class LabDateControl extends LabFormElement {
     this.invalid = false;
     this.localValue = undefined;
     this.draft = undefined;
-    this.selectionError = '';
+    this.selectionFeedback = undefined;
     this.machineCtl = this.runMachine(module, () => this.machineProps());
   }
   protected get inline(): boolean {
@@ -159,12 +159,17 @@ export abstract class LabDateControl extends LabFormElement {
   private get effectiveDisabled(): boolean {
     return this.disabled || this.disabledByForm || !calendarBoundsValid(this.bounds);
   }
+  private get acceptedValue(): LabDateValue {
+    return this.value ?? this.localValue ?? this.initialValue ?? this.defaultValue;
+  }
   get currentValue(): string[] {
-    return calendarSelection(
-      this.value ?? this.localValue ?? this.initialValue ?? this.defaultValue,
-      this.selectionMode,
-      this.bounds,
-    );
+    return calendarSelection(this.acceptedValue, this.selectionMode, this.bounds);
+  }
+  private get selectionError(): string {
+    if (this.selectionFeedback === 'selection') return this.text.invalid;
+    if (this.selectionFeedback !== 'draft' || !this.draft) return '';
+    const { issue } = calendarDraftSelection(this.draft, this.selectionMode, this.bounds);
+    return issue ? this.text[issue] : '';
   }
   get currentOpen(): boolean {
     return !this.inline && this.api.open;
@@ -173,15 +178,18 @@ export abstract class LabDateControl extends LabFormElement {
   clear(): void {
     this.accept([]);
   }
-  private accept(values: readonly string[]): void {
+  private accept(values: readonly string[], edited?: readonly string[]): void {
     if (this.effectiveDisabled || this.readonly) return;
     const value = calendarSelection(values, this.selectionMode, this.bounds);
     if (values.length && value.length !== values.length) {
-      this.selectionError = this.text.invalid;
+      this.selectionFeedback = 'selection';
       return;
     }
-    this.selectionError = '';
-    this.draft = undefined;
+    this.selectionFeedback = undefined;
+    // A blur may be the first part of clicking Save. A controlled proposal
+    // remains an edit until the owner actually accepts a different value.
+    this.draft =
+      this.value !== null && !dateSelectionsEqual(this.currentValue, value) ? edited : undefined;
     if (this.value === null) this.localValue = value;
     if (!this.restoringForm)
       this.dispatchEvent(
@@ -255,21 +263,23 @@ export abstract class LabDateControl extends LabFormElement {
         )
       : this.machineCtl.api;
   }
-  protected override willUpdate(changed: PropertyValues): void {
+  protected override willUpdate(): void {
     this.initialValue ??= [...this.defaultValue];
-    const key = JSON.stringify(this.currentValue);
-    if (
-      key !== this.lastValue ||
-      changed.has('min') ||
-      changed.has('max') ||
-      changed.has('selectionMode')
-    ) {
+    // Availability changes the validation of this edit, not its starting value.
+    const key = JSON.stringify([
+      this.selectionMode,
+      ...calendarSelection(this.acceptedValue, this.selectionMode),
+    ]);
+    if (key !== this.lastValue) {
       this.draft = undefined;
-      this.selectionError = '';
+      this.selectionFeedback = undefined;
       this.lastValue = key;
     }
   }
   protected override restoreFormState(state: string | undefined): void {
+    if (this.value !== null && state !== undefined) return;
+    this.draft = undefined;
+    this.selectionFeedback = undefined;
     if (this.value !== null) return;
     let restored: LabDateValue = this.initialValue ?? this.defaultValue;
     if (state !== undefined) {
@@ -281,8 +291,6 @@ export abstract class LabDateControl extends LabFormElement {
       }
     }
     this.localValue = calendarSelection(restored, this.selectionMode, this.bounds);
-    this.draft = undefined;
-    this.selectionError = '';
   }
   static override styles = [
     css`:host { display: block; min-inline-size: 0; }`,
@@ -345,8 +353,8 @@ export abstract class LabDateControl extends LabFormElement {
     if (this.effectiveDisabled || this.readonly) return;
     this.draft = this.readDraft();
     const { value, issue } = calendarDraftSelection(this.draft, this.selectionMode, this.bounds);
-    if (issue) this.selectionError = this.text[issue];
-    else this.accept(value);
+    if (issue) this.selectionFeedback = 'draft';
+    else this.accept(value, this.draft);
   }
   private renderField(index: number): TemplateResult {
     const api = this.api;
@@ -364,7 +372,7 @@ export abstract class LabDateControl extends LabFormElement {
           aria-describedby="lab-date-help" aria-errormessage=${this.selectionError || this.invalid ? 'lab-date-error' : nothing}
           @input=${() => {
             this.draft = this.readDraft();
-            this.selectionError = '';
+            this.selectionFeedback = undefined;
             this.syncForm();
           }}
           @blur=${() => this.commitInput()} @keydown=${(event: KeyboardEvent) => {
