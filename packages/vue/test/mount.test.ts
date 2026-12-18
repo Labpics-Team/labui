@@ -113,4 +113,23 @@ describe('Vue mount (проброс на <lab-*>)', () => {
     expect(onCheckedChange).toHaveBeenCalledTimes(1);
     expect(onCheckedChange.mock.calls[0]?.[0]).toBeInstanceOf(CustomEvent);
   });
+  it('consumes a once listener only for an event from its component', () => {
+    const listener = vi.fn();
+    const { host, unmount } = mount(h(Checkbox, { onCheckedChangeOnce: listener }));
+    try {
+      const checkbox = host.querySelector('lab-checkbox');
+      const child = document.createElement('span');
+      checkbox?.append(child);
+      const event = (detail: string) =>
+        new CustomEvent('checked-change', { detail, bubbles: true, composed: true });
+      child.dispatchEvent(event('child'));
+      checkbox?.dispatchEvent(event('first owner event'));
+      checkbox?.dispatchEvent(event('second owner event'));
+      expect(listener.mock.calls.map(([received]) => received.detail)).toEqual([
+        'first owner event',
+      ]);
+    } finally {
+      unmount();
+    }
+  });
 });

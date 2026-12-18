@@ -67,6 +67,32 @@ export async function checkClientMount(browser, framework, browserName, origin, 
       () => document.querySelector('#client-events').textContent === 'b,c',
     );
     assert.deepEqual(await state('uncontrolled'), { selected: ['b', 'c'], text: 'B, C' });
+    const nestedValue = await page.locator('#uncontrolled').evaluate(async (owner) => {
+      const child = document.createElement('span');
+      // Across a shadow root, event.target can be the wrapper even though
+      // the event originates at a different control.
+      owner.shadowRoot.append(child);
+      const event = new CustomEvent('value-change', {
+        detail: { value: ['a'] },
+        bubbles: true,
+        composed: true,
+      });
+      let delegated = false;
+      const observe = (received) => {
+        delegated ||= received === event;
+      };
+      document.addEventListener('value-change', observe);
+      try {
+        child.dispatchEvent(event);
+        await new Promise(requestAnimationFrame);
+        return { delegated, callback: document.querySelector('#client-events').textContent };
+      } finally {
+        document.removeEventListener('value-change', observe);
+        child.remove();
+      }
+    });
+    assert.deepEqual(nestedValue, { delegated: true, callback: 'b,c' });
+
     await page.locator('#uncontrolled').getByRole('combobox').click();
     await page.locator('#rename-choice').click();
     await page.waitForFunction(() =>

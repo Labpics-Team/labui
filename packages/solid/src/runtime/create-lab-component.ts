@@ -1,4 +1,8 @@
-import { LAB_INPUTS_PROPERTY, type LabPropSpec } from '@labpics/ui-core/adapter-runtime';
+import {
+  LAB_INPUTS_PROPERTY,
+  type LabPropSpec,
+  ownComponentEvent,
+} from '@labpics/ui-core/adapter-runtime';
 import {
   type ElementSsrInputs,
   renderElementParts as renderCoreElementParts,
@@ -87,8 +91,9 @@ export function createLabComponent<Props, Events extends string>(
       for (const event of spec.events) {
         const handler = all[handlerName(event)];
         if (typeof handler === 'function') {
-          node.addEventListener(event, handler as EventListener);
-          attached.push([event, handler as EventListener]);
+          const listener = ownComponentEvent(handler as (event: CustomEvent) => void);
+          node.addEventListener(event, listener);
+          attached.push([event, listener]);
         }
       }
       onCleanup(() => {

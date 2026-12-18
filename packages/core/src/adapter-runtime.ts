@@ -15,6 +15,14 @@ export interface LabInputBinding {
   readonly props: Readonly<Record<string, unknown>>;
 }
 
+/** Component callbacks receive only this host's event; DOM delegation stays intact. */
+export function ownComponentEvent(handler: (event: CustomEvent) => void): EventListener {
+  return (event) => {
+    const host = event.currentTarget;
+    if (event.composedPath()[0] === host) handler.call(host, event as CustomEvent);
+  };
+}
+
 const forwarded = new WeakMap<HTMLElement, Map<string, unknown>>();
 
 /**
