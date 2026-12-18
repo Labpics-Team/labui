@@ -303,6 +303,112 @@ test('отмена не затирает более новое сохранен�
   await other.close();
 });
 
+test('Independent edits survive and an unchanged form does not block Undo', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  for (const tab of [page, other]) {
+    await tab.goto('/experience.html');
+    await tab.getByRole('button', { name: 'Изменить настройки' }).click();
+  }
+
+  const description = 'Описание из первой вкладки';
+  await page.getByRole('textbox', { name: 'Описание', exact: true }).fill(description);
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Настройки сохранены');
+  await other.getByRole('textbox', { name: 'Почта для уведомлений' }).fill('team@example.com');
+  await other.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(other.getByRole('status')).toHaveText('Настройки сохранены');
+
+  const undo = other.getByRole('button', { name: 'Отменить', exact: true });
+  await undo.focus();
+  await page.reload();
+  await expect(page.getByText(description, { exact: true })).toBeVisible();
+  await expect(page.getByText('team@example.com', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Изменить настройки' }).click();
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Изменений нет');
+
+  await undo.click();
+  await expect(other.getByRole('status')).toHaveText('Изменения отменены');
+  await page.reload();
+  await expect(page.getByText(description, { exact: true })).toBeVisible();
+  await expect(page.getByText('hello@labpics.ru', { exact: true })).toBeVisible();
+});
+
+test('Concurrent notification and email edits cannot commit an invalid form', async ({
+  page,
+  context,
+}) => {
+  const edit = (tab: typeof page) => tab.getByRole('button', { name: 'Изменить настройки' });
+  const save = (tab: typeof page) => tab.getByRole('button', { name: 'Сохранить', exact: true });
+  const notifications = (tab: typeof page) =>
+    tab.getByRole('switch', { name: 'Уведомления команды' });
+  const email = (tab: typeof page) => tab.getByRole('textbox', { name: 'Почта для уведомлений' });
+
+  await page.goto('/experience.html');
+  await edit(page).click();
+  await notifications(page).press('Space');
+  await save(page).click();
+  await expect(page.getByRole('status')).toHaveText('Настройки сохранены');
+  const other = await context.newPage();
+  await other.goto('/experience.html');
+  await edit(other).click();
+  await notifications(other).press('Space');
+
+  await edit(page).click();
+  await email(page).fill('');
+  await save(page).click();
+  await expect(page.getByText('Не указана', { exact: true })).toBeVisible();
+
+  await save(other).click();
+  await expect(other.getByRole('dialog')).toBeVisible();
+  await expect(
+    other.getByText(
+      'Настройки изменились в другой вкладке. Проверьте поля. «Сохранить» применит этот вариант, «Отмена» оставит сохранённые настройки.',
+    ),
+  ).toBeVisible();
+  await expect(email(other)).toHaveValue('');
+  await expect(email(other)).toHaveAttribute('aria-invalid', 'true');
+  await expect(notifications(other)).toBeChecked();
+  await page.reload();
+  await expect(page.getByText('Выключены', { exact: true })).toBeVisible();
+
+  await email(other).fill('fresh@example.com');
+  await save(other).click();
+  await expect(other.getByRole('status')).toHaveText('Настройки сохранены');
+  await page.reload();
+  await expect(page.getByText('fresh@example.com', { exact: true })).toBeVisible();
+  await expect(page.getByText('Включены', { exact: true })).toBeVisible();
+});
+
+test('Cancel keeps the committed value when two tabs edit the same field', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  for (const tab of [page, other]) {
+    await tab.goto('/experience.html');
+    await tab.getByRole('button', { name: 'Изменить настройки' }).click();
+  }
+  const field = (tab: typeof page) => tab.getByRole('textbox', { name: 'Название пространства' });
+  const save = (tab: typeof page) => tab.getByRole('button', { name: 'Сохранить', exact: true });
+  await field(page).fill('Сохранено в первой вкладке');
+  await save(page).click();
+  await expect(page.getByRole('status')).toHaveText('Настройки сохранены');
+
+  await field(other).fill('Мои несохранённые правки');
+  await save(other).click();
+  await expect(other.getByRole('dialog')).toBeVisible();
+  await expect(field(other)).toHaveValue('Мои несохранённые правки');
+  await expect(other.getByText(/«Отмена» оставит сохранённые настройки/)).toBeVisible();
+  await other.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await expect(other.getByRole('heading', { name: 'Сохранено в первой вкладке' })).toBeVisible();
+  await other.reload();
+  await expect(other.getByRole('heading', { name: 'Сохранено в первой вкладке' })).toBeVisible();
+});
+
 test('недоступное хранилище допускает повтор чтения', async ({ page }) => {
   await page.addInitScript(() => {
     const open = IDBFactory.prototype.open;

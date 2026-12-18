@@ -15,9 +15,8 @@ import {
   readWorkspace,
   saveWorkspace,
   undoWorkspace,
+  workspaceErrors,
 } from './workspace-store.js';
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Workspace() {
   const [record, setRecord] = useState<WorkspaceRecord | null>(null);
@@ -27,7 +26,7 @@ function Workspace() {
   const [open, setOpen] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [emailInvalid, setEmailInvalid] = useState(false);
-  const [saveError, setSaveError] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const pending = useRef(false);
@@ -105,7 +104,7 @@ function Workspace() {
       setDraft(record.workspace);
       setInvalid(false);
       setEmailInvalid(false);
-      setSaveError(false);
+      setSaveError(undefined);
       setNotice(null);
     }
     setOpen(next);
@@ -113,10 +112,8 @@ function Workspace() {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (pending.current) return;
-    const nameError = !draft.name.trim();
-    const emailError =
-      (draft.notifications || !!draft.email.trim()) && !emailPattern.test(draft.email.trim());
+    if (!record || pending.current) return;
+    const { name: nameError, email: emailError } = workspaceErrors(draft);
     setInvalid(nameError);
     setEmailInvalid(emailError);
     if (nameError || emailError) {
@@ -125,15 +122,29 @@ function Workspace() {
     }
     pending.current = true;
     setSaving(true);
-    setSaveError(false);
+    setSaveError(undefined);
     try {
-      const change = await saveWorkspace(draft);
+      const result = await saveWorkspace(record.workspace, draft);
       if (!mounted.current) return;
-      setRecord(change.after);
+      setRecord(result.record);
+      if ('review' in result) {
+        setDraft(result.review);
+        const errors = workspaceErrors(result.review);
+        setInvalid(errors.name);
+        setEmailInvalid(errors.email);
+        setSaveError(
+          'Настройки изменились в другой вкладке. Проверьте поля. «Сохранить» применит этот вариант, «Отмена» оставит сохранённые настройки.',
+        );
+        return;
+      }
       setOpen(false);
-      setNotice({ key: ++noticeKey.current, message: 'Настройки сохранены', undo: change });
+      setNotice({
+        key: ++noticeKey.current,
+        message: result.undo ? 'Настройки сохранены' : 'Изменений нет',
+        undo: result.undo,
+      });
     } catch {
-      if (mounted.current) setSaveError(true);
+      if (mounted.current) setSaveError('Не удалось сохранить изменения. Попробуйте ещё раз.');
     } finally {
       pending.current = false;
       if (mounted.current) setSaving(false);
@@ -283,7 +294,7 @@ function Workspace() {
                     </div>
                     {saveError && (
                       <p className="workspace-error" role="alert">
-                        Не удалось сохранить изменения. Попробуйте ещё раз.
+                        {saveError}
                       </p>
                     )}
                     <div className="workspace-actions">
