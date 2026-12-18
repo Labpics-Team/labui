@@ -101,11 +101,12 @@ function register(boundary: Boundary): { scope: Boundaries; dispose(): void } {
       event.stopPropagation();
       top.dismiss();
     };
-    document.addEventListener('keydown', onKeyDown, true);
+    // A field handles Escape before its containing overlay can dismiss.
+    document.addEventListener('keydown', onKeyDown);
     scope = {
       entries,
       nextOrder: 0,
-      dispose: () => document.removeEventListener('keydown', onKeyDown, true),
+      dispose: () => document.removeEventListener('keydown', onKeyDown),
     };
     state.scope = scope;
   }

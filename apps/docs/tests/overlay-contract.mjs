@@ -25,8 +25,9 @@ import {Slider} from '@labpics/ui-react/slider';
 import {Select} from '@labpics/ui-react/select';
 import {Combobox} from '@labpics/ui-react/combobox';
 import {Sheet} from '@labpics/ui-react/sheet';
+import {TagsInput} from '@labpics/ui-react/tags-input';
 
-import '@labpics/ui-core/dialog';import '@labpics/ui-core/popover';import '@labpics/ui-core/tooltip';import '@labpics/ui-core/select';import '@labpics/ui-core/combobox';
+import '@labpics/ui-core/dialog';import '@labpics/ui-core/popover';import '@labpics/ui-core/tooltip';import '@labpics/ui-core/select';import '@labpics/ui-core/combobox';import '@labpics/ui-core/tags-input';
 let root;window.requests=[];window.actions=[];
 const onChange=(layer)=>open=>window.requests.push({layer,open});
 const realTrigger=label=>({props,ref})=><Button {...props} ref={ref}>{label}</Button>;
@@ -40,7 +41,16 @@ function Child({state}) {
     <Tooltip content="Nested hint" openDelay={0} closeDelay={20} trigger={realTrigger('Hint trigger')}/>
    </>}/>;
 }
-const body=state=><div id="parent-body"><Child state={state}/><button type="button" id="parent-action">Parent action</button>
+const body=state=>state.tags?<form onSubmit={event=>{
+ event.preventDefault();
+ window.actions.push(Object.fromEntries(new FormData(event.currentTarget)));
+}}>
+ <label>Note<input name="note"/></label>
+ {state.tags==='react'
+  ? <TagsInput label="Project tags" name="tags" editable defaultValue={['design','release']}/>
+  : <lab-tags-input label="Project tags" name="tags" editable="" default-value='["design","release"]'/>}
+ <button type="submit">Save settings</button>
+</form>:<div id="parent-body"><Child state={state}/><button type="button" id="parent-action">Parent action</button>
  <Select label="Choice" items={items} onValueChange={value=>window.actions.push({field:'select',value})}/>
  <Combobox label="Search" items={items} onValueChange={value=>window.actions.push({field:'combobox',value})}/>
  <form method="dialog"><button id="native-close" type="submit" value="done">Native close</button></form></div>;
@@ -186,6 +196,45 @@ try {
         { layer: 'child', open: false },
       ]);
       results.push(`${engine}: initially open React child waits for Lit dialog`);
+
+      for (const kind of ['react', 'mixed']) {
+        await page.evaluate(
+          (kind) => window.mount(kind, { tags: kind === 'react' ? 'react' : 'lit' }),
+          kind,
+        );
+        const panel = page.getByRole('dialog', { name: 'Parent panel', exact: true });
+        const note = page.getByRole('textbox', { name: 'Note', exact: true });
+        await note.fill('Keep this note');
+        await page.getByText('design', { exact: true }).dblclick();
+        const editor = page.getByRole('textbox', { name: /Editing tag design/ });
+        await editor.fill('Discard this edit');
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeVisible();
+        await expect(editor).toBeHidden();
+        await expect(
+          page.getByRole('textbox', { name: 'Project tags', exact: true }),
+        ).toBeFocused();
+        await expect(note).toHaveValue('Keep this note');
+        assert.deepEqual(await page.evaluate(() => window.requests), []);
+        assert.deepEqual(await page.evaluate(() => window.actions), []);
+        await page.getByRole('button', { name: 'Save settings', exact: true }).click();
+        const submissions = await page.evaluate(() => window.actions);
+        assert.equal(submissions.length, 1);
+        assert.equal(submissions[0].note, 'Keep this note');
+        assert.deepEqual(
+          submissions[0].tags.split(',').map((tag) => tag.trim()),
+          ['design', 'release'],
+        );
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(
+          page.getByRole('button', { name: 'Parent trigger', exact: true }),
+        ).toBeFocused();
+        assert.deepEqual(await page.evaluate(() => window.requests), [
+          { layer: 'parent', open: false },
+        ]);
+        results.push(`${engine} ${kind}: Escape discards the tag edit before closing settings`);
+      }
 
       for (const kind of ['react', 'mixed', 'sheet']) {
         await page.evaluate((kind) => window.mount(kind), kind);
