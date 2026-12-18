@@ -98,6 +98,16 @@ describe('elevation', () => {
 });
 
 describe('component colours', () => {
+  it('accepts a tone of a role without permitting a literal hue or paint', () => {
+    const rule = (paint: string) => `.button { background-color: ${paint}; }`;
+    const tone = 'oklch(from var(--lab-fill-accent) min(l, 0.53) c h)';
+    expect(scanSource('p.css', rule(tone))).toEqual([]);
+    expect(
+      scanSource('p.css', rule(tone.replace('var(--lab-fill-accent)', '#123456'))),
+    ).not.toEqual([]);
+    expect(scanSource('p.css', rule(tone.replace('c h)', 'c 35)')))).not.toEqual([]);
+  });
+
   it('detects an escaped paint after a CRLF comment without a CSS exception', () => {
     const source = `// example #abc\r\nconst style = '.x { color: \\x23ff00ff; }';`;
     expect(scanSource('p.ts', source)).toMatchObject([{ line: 2, token: '#ff00ff' }]);

@@ -449,6 +449,15 @@ export class LabButton extends LabFormElement {
       background-color: ${litVar('--lab-fill-accent')};
       color: ${litVar('--lab-label-on-accent')};
     }
+    @supports (background-color: oklch(from white min(l, 0.5) c h)) {
+      /* Keep the brand hue under the white label rather than washing it out with a white sheen. */
+      :host([type='accent'][kind='fill']) button {
+        background-color: oklch(from var(--lab-fill-accent) min(l, 0.525) c h);
+      }
+      :host([type='accent'][kind='fill']) button:not(:active) {
+        --_light: var(--lab-fill-accent);
+      }
+    }
     :host([type='accent'][kind='tinted']) button {
       background-color: ${litVar('--lab-fill-accent-tinted')};
       color: ${litVar('--lab-label-accent')};

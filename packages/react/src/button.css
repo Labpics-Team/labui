@@ -115,6 +115,14 @@
   background-color: var(--lab-fill-accent);
   color: var(--lab-label-on-accent);
 }
+@supports (background-color: oklch(from white min(l, 0.5) c h)) {
+  [data-lab-button][data-type="accent"][data-kind="fill"] {
+    background-color: oklch(from var(--lab-fill-accent) min(l, 0.525) c h);
+  }
+  [data-lab-button][data-type="accent"][data-kind="fill"]:not(:active) {
+    --_lab-btn-light: var(--lab-fill-accent);
+  }
+}
 [data-lab-button][data-type="accent"][data-kind="tinted"] {
   background-color: var(--lab-fill-accent-tinted);
   color: var(--lab-label-accent);
