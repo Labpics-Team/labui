@@ -24,7 +24,7 @@ Regular 16/24 трекинг −0.25 px, а у Medium 16/24 — 0.
 
 Для обновления Geist или Geist Mono замените исходный WOFF2, обновите
 [ссылку и SHA-256 в тесте](../../packages/fonts/test/fonts.test.ts) и запустите
-`pnpm --filter @labpics/fonts test`.
+`pnpm --filter @labpics/fonts test`. Для Geist обновите и файлы `geist_*.ttf` той же версии в [ресурсах Compose](../../native/compose/src/commonMain/composeResources/font).
 
 ## Проекции и потребители
 

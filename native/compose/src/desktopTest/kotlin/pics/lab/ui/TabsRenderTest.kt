@@ -397,7 +397,7 @@ class TabsRenderTest {
     }
 
     @Test fun tabCountPreservesDensityAndInset() {
-        for (size in LabControlSize.entries) for (fontScale in listOf(1f, 2f)) for (count in 3..5) {
+        for (size in LabControlSize.entries) for (fontScale in listOf(1f, 2f)) for (count in 2..5) {
             val scene = ImageComposeScene(640, 180, Density(1f, fontScale)) { LabTheme(theme()) {
                 LabTabs("0", {}, List(count) { LabTabItem("$it", "Tab") }, variant = LabTabsVariant.Tinted, size = size) {}
             } }
