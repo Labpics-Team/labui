@@ -27,6 +27,7 @@ function Workspace() {
   const [invalid, setInvalid] = useState(false);
   const [emailInvalid, setEmailInvalid] = useState(false);
   const [saveError, setSaveError] = useState<string>();
+  const [opening, setOpening] = useState(false);
   const [saving, setSaving] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const pending = useRef(false);
@@ -97,17 +98,34 @@ function Workspace() {
     if (result && !result.ok) setStatus('Не удалось изменить тему. Предыдущая палитра сохранена.');
   }, [dark, contrast, themeReady]);
 
-  function changeOpen(next: boolean) {
+  async function changeOpen(next: boolean) {
     if (pending.current) return;
-    if (next) {
-      if (!record) return;
-      setDraft(record.workspace);
+    if (!next) {
+      setOpen(false);
+      return;
+    }
+    if (!record) return;
+    pending.current = true;
+    setOpening(true);
+    setStatus('');
+    try {
+      // A loaded tab can be older than a completed save in another tab.
+      // Start editing from one fresh snapshot; never refresh an open draft.
+      const current = await readWorkspace();
+      if (!mounted.current) return;
+      setRecord(current);
+      setDraft(current.workspace);
       setInvalid(false);
       setEmailInvalid(false);
       setSaveError(undefined);
       setNotice(null);
+      setOpen(true);
+    } catch {
+      if (mounted.current) setStatus('Не удалось открыть настройки. Попробуйте ещё раз.');
+    } finally {
+      pending.current = false;
+      if (mounted.current) setOpening(false);
     }
-    setOpen(next);
   }
 
   async function save(event: FormEvent) {
@@ -230,6 +248,7 @@ function Workspace() {
                       ref(element);
                       settingsTrigger.current = element;
                     }}
+                    loading={opening}
                     disabled={undoing}
                   >
                     Изменить настройки

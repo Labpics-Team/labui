@@ -411,6 +411,38 @@ test('Cancel keeps the committed value when two tabs edit the same field', async
   await expect(other.getByRole('heading', { name: 'Сохранено в первой вкладке' })).toBeVisible();
 });
 
+test('Reopening settings starts with the latest saved workspace', async ({ page, context }) => {
+  const edit = (tab: typeof page) => tab.getByRole('button', { name: 'Изменить настройки' });
+  const name = (tab: typeof page) => tab.getByRole('textbox', { name: 'Название пространства' });
+  const save = (tab: typeof page) => tab.getByRole('button', { name: 'Сохранить', exact: true });
+
+  await page.goto('/experience.html');
+  await edit(page).click();
+  await expect(name(page)).toHaveValue('Labpics');
+  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(edit(page)).toBeFocused();
+
+  const other = await context.newPage();
+  await other.goto('/experience.html');
+  await edit(other).click();
+  await name(other).fill('Сохранено в соседней вкладке');
+  await save(other).click();
+  await expect(other.getByRole('status')).toHaveText('Настройки сохранены');
+  await other.close();
+
+  await edit(page).click();
+  await expect(name(page)).toHaveValue('Сохранено в соседней вкладке');
+  await name(page).fill('Актуальные настройки пространства');
+  await save(page).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('status')).toHaveText('Настройки сохранены');
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Актуальные настройки пространства' }),
+  ).toBeVisible();
+});
+
 test('недоступное хранилище допускает повтор чтения', async ({ page }) => {
   await page.addInitScript(() => {
     const open = IDBFactory.prototype.open;
@@ -427,5 +459,23 @@ test('недоступное хранилище допускает повтор 
   await page.evaluate(() => Reflect.get(window, 'restoreWorkspaceStorage')());
   await page.getByRole('button', { name: 'Повторить', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Labpics', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Изменить настройки' })).toBeEnabled();
+  const edit = page.getByRole('button', { name: 'Изменить настройки' });
+  await expect(edit).toBeEnabled();
+
+  await page.evaluate(() => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, version) {
+      if (name !== 'labui.workspace') return open.call(this, name, version);
+      IDBFactory.prototype.open = open;
+      throw new DOMException('Storage unavailable', 'UnknownError');
+    };
+  });
+  await edit.click();
+  await expect(page.getByText('Не удалось открыть настройки. Попробуйте ещё раз.')).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await edit.click();
+  await expect(page.getByRole('textbox', { name: 'Название пространства' })).toHaveValue('Labpics');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(edit).toBeFocused();
 });
