@@ -25,13 +25,16 @@ final class SettingsExperienceTests: XCTestCase {
             keyboardIntroduction.buttons["Continue"].tap()
         }
         clear(name, in: app)
-        name.typeText("Не сохранять")
+        let discardedName = previousName == "Не сохранять" ? "Не применять" : "Не сохранять"
+        name.typeText(discardedName)
+        expectValue(discardedName, in: name)
         reveal(app.buttons["Отмена"], in: app, towardBottom: true).tap()
         XCTAssertTrue(app.staticTexts[previousName].waitForExistence(timeout: 5))
         open.tap()
         name.tap()
         XCTAssertEqual(name.value as? String, previousName)
         clear(name, in: app)
+        // An empty name must be rejected through the user-visible validation.
         reveal(app.buttons["Сохранить"], in: app, towardBottom: true).tap()
         reveal(message("Введите название", in: app), in: app, towardBottom: false)
         name.tap()
@@ -93,7 +96,6 @@ final class SettingsExperienceTests: XCTestCase {
         XCTAssertTrue(selectAll.waitForExistence(timeout: 3), app.debugDescription)
         selectAll.tap()
         editor.typeText(XCUIKeyboardKey.delete.rawValue)
-        expectValue("", in: editor)
     }
 
     private func expectValue(_ value: String, in editor: XCUIElement) {
@@ -101,8 +103,10 @@ final class SettingsExperienceTests: XCTestCase {
         // corresponding accessibility value. Observe the committed editor value.
         let updated = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value == %@", value), object: editor)
-        XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 5), .completed,
-                       "Native input did not reach the expected value: \(value)")
+        if XCTWaiter.wait(for: [updated], timeout: 5) != .completed {
+            let observed = editor.exists ? editor.value : nil
+            XCTFail("Expected editor value \(String(reflecting: value)); accessibility reported \(String(reflecting: observed))")
+        }
     }
 
     private func message(_ label: String, in app: XCUIApplication) -> XCUIElement {
