@@ -89,7 +89,7 @@ ${sizes}
 .lab-select-content {
   --_select-list-limit: var(--available-width, 100vw);
   box-sizing: border-box; min-inline-size: min(var(--reference-width, 12rem), var(--_select-list-limit));
-  max-inline-size: var(--_select-list-limit); max-block-size: 16rem; overflow-y: auto; margin: 0; padding: .25rem; list-style: none; border-radius: .75rem; background: var(--lab-${p.roles.list}); color: var(--lab-label-primary); border: 1px solid var(--lab-border-soft); box-shadow: var(--lab-elevation-overlay); font-family: var(--lab-font-family); font-size: 1rem; line-height: 1.5; letter-spacing: -.015625em; z-index: var(--lab-z-dropdown, 900);
+  max-inline-size: var(--_select-list-limit); max-block-size: min(16rem, var(--available-height, 100vh)); overflow-y: auto; margin: 0; padding: .25rem; list-style: none; border-radius: .75rem; background: var(--lab-${p.roles.list}); color: var(--lab-label-primary); border: 1px solid var(--lab-border-soft); box-shadow: var(--lab-elevation-overlay); font-family: var(--lab-font-family); font-size: 1rem; line-height: 1.5; letter-spacing: -.015625em; z-index: var(--lab-z-dropdown, 900);
 }
 .lab-select-content[hidden] { display: none; }
 .lab-select-content:focus-visible { outline: none; }

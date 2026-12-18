@@ -62,6 +62,8 @@ test('a table Select keeps long choices on screen and restores focus', async ({ 
     document.body.style.padding = '8px';
     const template = document.createElement('template');
     template.innerHTML = `
+      <h1 style="font-size:1.6rem;line-height:1.15">Пункт доставки</h1>
+      <p style="font-size:.875rem;line-height:1.4">Выберите склад для этого маршрута. Адрес получателя и содержимое заказа не изменятся.</p>
       <form>
         <div aria-label="Warehouses" role="region" tabindex="0" style="height:107px;overflow:auto">
           <table style="width:690px;table-layout:fixed">
@@ -81,6 +83,12 @@ test('a table Select keeps long choices on screen and restores focus', async ({ 
       JSON.stringify([
         { value: 'local', label: 'Local warehouse' },
         { value: 'regional', label },
+        { value: 'west', label: 'Санкт-Петербург, грузовой терминал' },
+        { value: 'center', label: 'Подмосковный транспортный узел' },
+        { value: 'east', label: 'Региональный склад Нижний Новгород' },
+        { value: 'north', label: 'Городской склад Санкт-Петербурга на Выборгской набережной' },
+        { value: 'port', label: 'Калининград, распределительный центр' },
+        { value: 'reserve', label: 'Склад в Казани' },
       ]),
     );
     main.replaceChildren(template.content);
@@ -129,12 +137,25 @@ test('a table Select keeps long choices on screen and restores focus', async ({ 
   await expect(trigger).toBeFocused();
   await expect(trigger).toContainText(long);
 
-  await page.keyboard.press('Enter');
+  const save = page.getByRole('button', { name: 'Save warehouse' });
+  const form = page.locator('main form');
+  await save.click();
+  await expect(form).toHaveAttribute('data-saved', 'regional');
+
+  await trigger.press('Enter');
   await expect(list).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 375, height: 445 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '24px';
+  });
+  await page.keyboard.press('Home');
+  const first = list.getByRole('option', { name: 'Local warehouse', exact: true });
+  await expect(first).toHaveAttribute('data-highlighted', '');
+  await expect(first).toBeInViewport({ ratio: 1 });
+  await first.click();
   await expect(list).toBeHidden();
   await expect(trigger).toBeFocused();
   await expect.poll(pageFits).toBe(true);
-  await page.getByRole('button', { name: 'Save warehouse' }).click();
-  await expect(page.locator('main form')).toHaveAttribute('data-saved', 'regional');
+  await save.click();
+  await expect(form).toHaveAttribute('data-saved', 'local');
 });
