@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { expect } from '@playwright/test';
 
 export async function checkClientMount(browser, framework, browserName, origin, output) {
   const page = await browser.newPage();
@@ -129,6 +130,25 @@ export async function checkClientMount(browser, framework, browserName, origin, 
       () => document.querySelector('#controlled').selectedValues.length === 0,
     );
     assert.deepEqual(await state('controlled'), { selected: [], text: 'Choose' });
+    if (framework === 'solid') {
+      const notes = 'Keep the typed notes when the toolbar changes forms.';
+      const submitted = () =>
+        page
+          .locator('#notes-submission')
+          .evaluate((node) => JSON.parse(node.textContent || 'null'));
+      await page.getByRole('textbox', { name: 'Project notes' }).fill(notes);
+      const save = page.getByRole('button', { name: 'Save notes' });
+      await save.click();
+      await expect.poll(submitted).toEqual({ workspace: 'profile', notes, action: 'save' });
+
+      await page.getByRole('button', { name: 'Switch to proposal' }).click();
+      await save.click();
+      await expect.poll(submitted).toEqual({ workspace: 'proposal', notes, action: 'save' });
+      assert.deepEqual(
+        await page.locator('#profile').evaluate((form) => Object.fromEntries(new FormData(form))),
+        { workspace: 'profile' },
+      );
+    }
     assert.deepEqual(errors, []);
     await page.screenshot({
       path: join(output, `${framework}-${browserName}-mount.png`),
