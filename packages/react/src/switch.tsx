@@ -131,8 +131,14 @@ export function Switch({
         aria-labelledby={labels || undefined}
         aria-label={labels ? undefined : ariaLabel}
         onChange={(event) => {
-          if (checked === undefined) setLocalChecked(event.currentTarget.checked);
-          onCheckedChange?.(event.currentTarget.checked);
+          const next = event.currentTarget.checked;
+          if (checked !== undefined) {
+            // The callback can submit the form before React restores a controlled input.
+            event.currentTarget.checked = checked;
+          } else {
+            setLocalChecked(next);
+          }
+          onCheckedChange?.(next);
         }}
       />
       {hasEnd && (

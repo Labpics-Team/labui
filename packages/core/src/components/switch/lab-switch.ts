@@ -104,6 +104,8 @@ export class LabSwitch extends LabElement {
     else this.hasEnd = present;
   };
   private syncForm(input: HTMLInputElement): void {
+    // Set the live property here: SSR writes checked="false" as checked.
+    input.checked = this.checked;
     this.internals?.setFormValue(
       input.disabled || !input.checked ? null : this.value,
       input.checked ? 'true' : 'false',
@@ -114,6 +116,8 @@ export class LabSwitch extends LabElement {
     const input = event.target as HTMLInputElement;
     const checked = input.checked;
     if (!this.controlled) this.checked = checked;
+    const value = this.value;
+    this.syncForm(input);
     this.dispatchEvent(
       new CustomEvent<{ checked: boolean }>('checked-change', {
         detail: { checked },
@@ -121,8 +125,8 @@ export class LabSwitch extends LabElement {
         composed: true,
       }),
     );
-    input.checked = this.checked;
-    this.syncForm(input);
+    // A listener can accept the proposal or change its form value synchronously.
+    if (input.checked !== this.checked || this.value !== value) this.syncForm(input);
     this.requestUpdate();
   };
   formDisabledCallback(disabled: boolean): void {
@@ -137,10 +141,7 @@ export class LabSwitch extends LabElement {
   private restoreChecked(checked: boolean): void {
     this.checked = checked;
     const input = this.renderRoot.querySelector<HTMLInputElement>('input');
-    if (input) {
-      input.checked = checked;
-      this.syncForm(input);
-    }
+    if (input) this.syncForm(input);
   }
   get form(): HTMLFormElement | null {
     return this.internals?.form ?? null;
@@ -179,9 +180,6 @@ export class LabSwitch extends LabElement {
           });
       }
     }
-    // Property writes belong to the client: Lit SSR serializes .checked=false
-    // as the present HTML boolean attribute checked="false" (which means ON).
-    input.checked = this.checked;
     // ARIA element references can cross the shadow boundary, unlike IDREF strings.
     // The string in render() also names the control on older browser engines.
     if ('ariaLabelledByElements' in input) {

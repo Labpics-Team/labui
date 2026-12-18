@@ -11,7 +11,7 @@
  */
 import '@labpics/ui-core/switch';
 import { Switch } from '@labpics/ui-react/switch';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
@@ -22,12 +22,25 @@ if (!mount) throw new Error('Missing #react-root mount node in switch.html');
 
 function ControlledSwitch() {
   const [value, setValue] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   return (
     <>
       <Switch checked={value} onCheckedChange={setValue}>
         Согласованное значение
       </Switch>
-      <Switch checked={false}>Закреплённое значение</Switch>
+      <form ref={form} data-testid="react-controlled-form">
+        <Switch
+          name="alerts"
+          value="yes"
+          required
+          checked={false}
+          onCheckedChange={(proposed) => {
+            if (proposed && form.current?.hasAttribute('action')) form.current.requestSubmit();
+          }}
+        >
+          Закреплённое значение
+        </Switch>
+      </form>
     </>
   );
 }
@@ -88,9 +101,9 @@ createRoot(mount).render(
         </Switch>
       </fieldset>
     </form>
-    <span data-testid="react-controlled">
+    <div data-testid="react-controlled">
       <ControlledSwitch />
-    </span>
+    </div>
     <ChangingDefaults />
     <span data-testid="react-long">
       <Switch size="l" icon labelStart="Включить">
