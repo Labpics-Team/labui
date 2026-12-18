@@ -14,7 +14,7 @@ import '@labpics/ui-core/combobox';
 import type { LabComboboxItem } from '@labpics/ui-core/combobox';
 // Per-component subpath (the tree-shaking seam): no edit to the React barrel.
 import { Combobox } from '@labpics/ui-react/combobox';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
@@ -29,19 +29,32 @@ const FRUITS: LabComboboxItem[] = [
   { value: 'elderberry', label: 'Elderberry' },
 ];
 
-/** A combobox wired to a readout so the suite can assert the public value-change EVENT. */
+/** The selection is owned by the form and can also arrive from a saved record. */
 function ComboboxWithEventReadout(): React.ReactNode {
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const form = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    const node = form.current;
+    const load = (event: Event) => setSelected((event as CustomEvent<string[]>).detail);
+    node?.addEventListener('load-fruit', load);
+    return () => node?.removeEventListener('load-fruit', load);
+  }, []);
   return (
-    <span data-testid="react-combobox-event">
+    <form
+      ref={form}
+      data-testid="react-combobox-event"
+      onSubmit={(event) => event.preventDefault()}
+    >
       <Combobox
         label="Fruit"
         placeholder="Search a fruit…"
+        name="fruit"
         items={FRUITS}
-        onValueChange={(value) => setSelected(value.join(','))}
+        value={selected}
+        onValueChange={setSelected}
       />
-      <output data-testid="react-combobox-event-value">{selected}</output>
-    </span>
+      <output data-testid="react-combobox-event-value">{selected.join(',')}</output>
+    </form>
   );
 }
 

@@ -5,6 +5,7 @@ import {
   type MachineModule,
   type PropTypes,
   type SchemaOf,
+  comboboxCollection,
   comboboxValueText,
   fieldControlAria,
   fieldControlAriaProps,
@@ -116,18 +117,7 @@ export function Combobox({
   const [query, setQuery] = useState('');
   const visibleItems = useMemo(() => filterComboboxItems(items, query), [items, query]);
 
-  // The collection the machine resolves over — built from the VISIBLE items, memoised on
-  // them so a stable visible list yields a stable collection (no needless resets).
-  const collection = useMemo(
-    () =>
-      comboboxMachine.collection<LabComboboxItem>({
-        items: [...visibleItems],
-        itemToValue: (item) => item.value,
-        itemToString: (item) => item.label,
-        isItemDisabled: (item) => item.disabled ?? false,
-      }),
-    [visibleItems],
-  );
+  const collection = useMemo(() => comboboxCollection(items, visibleItems), [items, visibleItems]);
 
   const api = useZag(comboboxModule, {
     id: baseId,
