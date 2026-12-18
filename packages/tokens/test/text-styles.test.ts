@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import authoredComponents from '../src/components.json' with { type: 'json' };
 import components from '../src/components.js';
-import { kbdProfile } from '../src/kbd.js';
-import { textStyle, type TextStyleRole } from '../src/generated/tokens.js';
+import authoredComponents from '../src/components.json' with { type: 'json' };
 import { defaultConfig } from '../src/config/default-config.js';
 import { resolveConfig } from '../src/config/merge.js';
 import { authoredTextStyles, buildTextStyleTokens } from '../src/domain/text-styles.js';
 import { generate, generateFromOverride } from '../src/generate/index.js';
+import { type TextStyleRole, textStyle } from '../src/generated/tokens.js';
+import { kbdProfile } from '../src/kbd.js';
 import { resolveTextStyles } from '../src/resolve-text-styles.mjs';
 
 const sourceText = [

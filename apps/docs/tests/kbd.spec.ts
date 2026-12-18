@@ -133,10 +133,10 @@ test('small and large text roles remain live and isolated in both renderers', as
     for (const renderer of ['lit', 'react'] as const) {
       const otherRenderer = renderer === 'lit' ? 'react' : 'lit';
       const unaffectedSize = await read(renderer, otherSize);
-      await page.getByTestId(renderer + '-renderer').evaluate(
+      await page.getByTestId(`${renderer}-renderer`).evaluate(
         (container, override) => {
           for (const [property, value] of Object.entries(override.values))
-            container.style.setProperty('--lab-text-' + override.role + '-' + property, value);
+            container.style.setProperty(`--lab-text-${override.role}-${property}`, value);
         },
         { role, values },
       );
@@ -150,10 +150,10 @@ test('small and large text roles remain live and isolated in both renderers', as
       expect(await read(renderer, otherSize)).toEqual(unaffectedSize);
       expect(await read(otherRenderer, size)).toEqual(original[otherRenderer]);
 
-      await page.getByTestId(renderer + '-renderer').evaluate(
+      await page.getByTestId(`${renderer}-renderer`).evaluate(
         (container, override) => {
           for (const property of override.names)
-            container.style.removeProperty('--lab-text-' + override.role + '-' + property);
+            container.style.removeProperty(`--lab-text-${override.role}-${property}`);
         },
         { role, names: properties },
       );

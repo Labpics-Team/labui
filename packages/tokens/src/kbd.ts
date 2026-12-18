@@ -1,6 +1,6 @@
-import authored from './components.json' with { type: 'json' };
 import components from './components.js';
-import { textStyle, type TextStyleRole } from './generated/tokens.js';
+import authored from './components.json' with { type: 'json' };
+import { type TextStyleRole, textStyle } from './generated/tokens.js';
 
 type KbdTextStyles = {
   [Size in keyof typeof components.kbd.sizes]: (typeof textStyle)[TextStyleRole];
