@@ -4,7 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { LabElement } from '../../lit/lab-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
-import { mountTabsMotion } from './runtime.js';
+import { captureTabsPanelFocus, mountTabsMotion, restoreTabsPanelFocus } from './runtime.js';
 import { tabsCss } from './styles.js';
 
 export type LabTabsOrientation = 'horizontal' | 'vertical';
@@ -87,6 +87,7 @@ export class LabTabs extends LabElement {
   private readonly machineCtl: ZagController<TabsSchema, TabsApi>;
   private tabsId = this.uid;
   private motion?: ReturnType<typeof mountTabsMotion>;
+  private priorFocus: ReturnType<typeof captureTabsPanelFocus> = null;
 
   constructor() {
     super();
@@ -170,6 +171,12 @@ export class LabTabs extends LabElement {
     super.disconnectedCallback();
   }
 
+  protected override willUpdate(): void {
+    const root =
+      !isServer && this.hasUpdated ? this.renderRoot.querySelector<HTMLElement>('.root') : null;
+    this.priorFocus = root ? captureTabsPanelFocus(root) : null;
+  }
+
   override updated(): void {
     // All semantic attributes are rendered below, including removals. Clear old
     // listeners here so keyed reorders/removals do not retain stale closures.
@@ -195,7 +202,9 @@ export class LabTabs extends LabElement {
     if (root) {
       this.motion ??= mountTabsMotion(root);
       this.motion.update();
+      restoreTabsPanelFocus(root, this.priorFocus);
     }
+    this.priorFocus = null;
   }
 
   private tabStopValue(): string | undefined {
