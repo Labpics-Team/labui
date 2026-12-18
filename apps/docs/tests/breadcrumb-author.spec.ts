@@ -38,7 +38,9 @@ for (const renderer of ['lit', 'react'] as const) {
     await expect(host.getByRole('navigation', { name: 'Навигационная цепочка' })).toBeVisible();
     await expect(host.getByRole('link')).toHaveCount(2);
     await expect(host.locator('[aria-current="page"]')).toHaveText('Design');
-    const expand = host.getByRole('button', { name: 'Показать все разделы' });
+    const expand = host
+      .locator('summary')
+      .and(host.getByLabel('Показать все разделы', { exact: true }));
     await expand.focus();
     await expand.press('Enter');
     await expect(host.getByRole('link')).toHaveCount(4);
@@ -46,7 +48,7 @@ for (const renderer of ['lit', 'react'] as const) {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#team$/);
     await expect(host.locator('.lab-breadcrumb-separator')).toHaveCount(4);
-    await expect(host.getByRole('button')).toHaveCount(0);
+    await expect(host.locator('summary')).toHaveCount(0);
   });
 
   for (const direction of ['ltr', 'rtl'])
@@ -58,7 +60,9 @@ for (const renderer of ['lit', 'react'] as const) {
       await page.evaluate(() => document.fonts.ready);
       const measurements = await host.locator('.lab-breadcrumb-list').evaluate((element) => {
         const texts = Array.from(
-          element.querySelectorAll('.lab-breadcrumb-link, .lab-breadcrumb-current'),
+          element.querySelectorAll(
+            ':scope > .lab-breadcrumb-item > :is(.lab-breadcrumb-link, .lab-breadcrumb-current)',
+          ),
         ) as HTMLElement[];
         return {
           width: document.documentElement.scrollWidth,
@@ -88,25 +92,28 @@ for (const renderer of ['lit', 'react'] as const) {
   }) => {
     await page.goto('/_fixtures/breadcrumb.html?maxItems=NaN&size=unknown&group');
     const host = page.locator(selector);
-    await expect(host.locator('.lab-breadcrumb-item')).toHaveCount(4);
+    await expect(host.locator('.lab-breadcrumb-list > .lab-breadcrumb-item')).toHaveCount(4);
     await expect(host.locator('nav')).toHaveAttribute('data-size', 'm');
-    await host.getByRole('button', { name: 'Показать все разделы' }).click();
+    await host
+      .locator('summary')
+      .and(host.getByLabel('Показать все разделы', { exact: true }))
+      .click();
     await expect(host.getByText('Team', { exact: true })).toBeFocused();
     await expect(host.getByRole('link', { name: 'Team', exact: true })).toHaveCount(0);
     await page.goto('/_fixtures/breadcrumb.html?maxItems=0');
-    await expect(host.locator('.lab-breadcrumb-item')).toHaveCount(5);
-    await expect(host.getByRole('button')).toHaveCount(0);
+    await expect(host.locator('.lab-breadcrumb-list > .lab-breadcrumb-item')).toHaveCount(5);
+    await expect(host.locator('summary')).toHaveCount(0);
     if (renderer === 'lit') {
       await host.evaluate((element) => {
         element.setAttribute('max-items', '3');
         element.setAttribute('size', 'l');
       });
-      await expect(host.locator('.lab-breadcrumb-item')).toHaveCount(3);
+      await expect(host.locator('.lab-breadcrumb-list > .lab-breadcrumb-item')).toHaveCount(3);
       await host.evaluate((element) => {
         element.removeAttribute('max-items');
         element.removeAttribute('size');
       });
-      await expect(host.locator('.lab-breadcrumb-item')).toHaveCount(4);
+      await expect(host.locator('.lab-breadcrumb-list > .lab-breadcrumb-item')).toHaveCount(4);
       await expect(host.locator('nav')).toHaveAttribute('data-size', 'm');
     }
   });
@@ -119,7 +126,9 @@ for (const renderer of ['lit', 'react'] as const) {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/_fixtures/breadcrumb.html');
     const host = page.locator(selector);
-    const expand = host.getByRole('button', { name: 'Показать все разделы' });
+    const expand = host
+      .locator('summary')
+      .and(host.getByLabel('Показать все разделы', { exact: true }));
     await expand.focus();
     await expect(expand).toHaveCSS('outline-style', 'solid');
     const glyph = host.locator('.lab-breadcrumb-ellipsis');
@@ -154,7 +163,9 @@ test('both renderers fit the authored breadcrumb on one line at 320px', async ({
           const last = items.at(-1);
           if (!first || !last) throw new Error('Missing breadcrumb items');
           const labels = Array.from(
-            el.querySelectorAll('.lab-breadcrumb-link, .lab-breadcrumb-current'),
+            el.querySelectorAll(
+              ':scope > .lab-breadcrumb-item > :is(.lab-breadcrumb-link, .lab-breadcrumb-current)',
+            ),
           );
           return {
             width: last.right - first.left,
