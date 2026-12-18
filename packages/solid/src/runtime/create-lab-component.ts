@@ -115,15 +115,14 @@ export function createLabComponent<Props, Events extends string>(
 }
 
 // Core returns HTML attributes. Solid's Dynamic treats an empty string as false
-// for native boolean props, so forward reflected presence as a literal attribute.
+// for boolean props, so pass true for a present reflected flag. This also
+// works with older Dynamic implementations that do not support attr: in SSR.
 function renderElementParts(tag: string, inputs: ElementSsrInputs) {
   const rendered = renderCoreElementParts(tag, inputs);
   if (!rendered) return undefined;
-  const attributes = { ...rendered.attributes };
+  const attributes: Record<string, string | boolean> = { ...rendered.attributes };
   for (const { attr, kind } of inputs.specs) {
-    if (kind !== 'boolean' || attributes[attr] !== '') continue;
-    delete attributes[attr];
-    attributes[`attr:${attr}`] = '';
+    if (kind === 'boolean' && attributes[attr] === '') attributes[attr] = true;
   }
   return { ...rendered, attributes };
 }
