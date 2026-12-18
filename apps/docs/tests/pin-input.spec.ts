@@ -286,32 +286,29 @@ test('backspace: removes and steps focus back (the machine owns reverse focus)',
   }
 });
 
-/**
- * Paste-fill — pasting a multi-character code distributes it across the boxes (the machine
- * owns the distribution). Falsifiable: after pasting "1234" the four boxes read 1,2,3,4.
- * Driven via the clipboard API in-page so the machine's onPaste runs for real.
- */
-test('paste-fill: pasting a code distributes across the boxes (both renderers)', async ({
-  page,
-}) => {
-  const pasteInto = async (input: Locator) => {
+test('a pasted new code replaces the old code regardless of the focused box', async ({ page }) => {
+  const pasteInto = async (input: Locator, text: string) => {
     await input.focus();
-    await input.evaluate((el) => {
+    await input.evaluate((element, code) => {
       const dt = new DataTransfer();
-      dt.setData('text/plain', '1234');
-      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
-    });
+      dt.setData('text/plain', code);
+      element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
+    }, text);
   };
 
-  await pasteInto(litSegment(page, 'lit-neutral', 0));
-  await expect.poll(() => litSegment(page, 'lit-neutral', 0).inputValue()).toBe('1');
-  await expect.poll(() => litSegment(page, 'lit-neutral', 1).inputValue()).toBe('2');
-  await expect.poll(() => litSegment(page, 'lit-neutral', 2).inputValue()).toBe('3');
-  await expect.poll(() => litSegment(page, 'lit-neutral', 3).inputValue()).toBe('4');
-
-  await pasteInto(reactSegment(page, 'react-neutral', 0));
-  await expect.poll(() => reactSegment(page, 'react-neutral', 0).inputValue()).toBe('1');
-  await expect.poll(() => reactSegment(page, 'react-neutral', 3).inputValue()).toBe('4');
+  for (const segment of [
+    (index: number) => litSegment(page, 'lit-neutral', index),
+    (index: number) => reactSegment(page, 'react-neutral', index),
+  ]) {
+    const code = async () =>
+      (await Promise.all([0, 1, 2, 3].map((index) => segment(index).inputValue()))).join('');
+    await pasteInto(segment(0), '1286');
+    await expect.poll(code).toBe('1286');
+    await pasteInto(segment(3), '7359');
+    await expect.poll(code).toBe('7359');
+    await pasteInto(segment(2), '62');
+    await expect.poll(code).toBe('7362');
+  }
 });
 
 /** Masking — the masked specimen renders each box as type=password (the machine owns it). */

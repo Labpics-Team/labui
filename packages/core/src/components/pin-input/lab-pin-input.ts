@@ -54,6 +54,7 @@ import {
   fieldPartIds,
 } from '../field/field-a11y.js';
 import { pinInputCss } from './styles.js';
+import { wholePinPaste } from './whole-paste.js';
 
 export type { LabFieldSize as LabPinInputSize, LabFieldType as LabPinInputType };
 
@@ -68,7 +69,10 @@ type PinInputApi = pinInputMachine.Api;
  * The `@zag-js/pin-input` package seen through the renderer-agnostic seam — the SAME
  * `MachineModule` shape the Lit base binds for every machine-driven component, no casts.
  */
-const pinInputModule: MachineModule<PinInputSchema, PinInputApi> = pinInputMachine;
+const pinInputModule: MachineModule<PinInputSchema, PinInputApi> = {
+  ...pinInputMachine,
+  machine: wholePinPaste(pinInputMachine.machine),
+};
 
 /** Per-instance machine id source — keeps the input/label/control ids deterministic and
  * the derived helper/error ids collision-free across instances. */
