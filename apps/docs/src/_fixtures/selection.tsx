@@ -64,6 +64,15 @@ createRoot(node).render(
       </fieldset>
       <button type="reset">Сбросить</button>
     </form>
+    <form data-testid="react-partial-delivery" onSubmit={(event) => event.preventDefault()}>
+      <RadioGroup label="Способ получения" name="delivery" required defaultValue="pickup">
+        <fieldset disabled>
+          <Radio value="pickup">Самовывоз</Radio>
+        </fieldset>
+        <Radio value="courier">Курьер</Radio>
+      </RadioGroup>
+      <button type="submit">Применить способ получения</button>
+    </form>
     <div data-testid="react-controlled">
       <Checkbox checked>Закреплённый</Checkbox>
     </div>

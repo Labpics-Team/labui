@@ -205,6 +205,29 @@ for (const renderer of ['lit', 'react']) {
       await expect
         .poll(async () => (await values(form)).find(([name]) => name === 'delivery-option'))
         .toEqual(['delivery-option', 'today']);
+
+      const partial = page.getByTestId('react-partial-delivery');
+      await partial.evaluate((node) => {
+        const delivery = node as HTMLFormElement;
+        const outcomes: Array<string | null> = [];
+        const record = (outcome: string | null) => {
+          outcomes.push(outcome);
+          delivery.dataset.outcome = JSON.stringify(outcomes);
+        };
+        delivery.addEventListener('invalid', () => record('invalid'), true);
+        delivery.addEventListener('submit', (event) => {
+          record(new FormData(delivery, event.submitter).get('delivery')?.toString() ?? null);
+        });
+      });
+      const apply = partial.getByRole('button', {
+        name: 'Применить способ получения',
+        exact: true,
+      });
+      await apply.click();
+      await expect(partial).toHaveAttribute('data-outcome', JSON.stringify(['invalid']));
+      await activate(partial.getByRole('radio', { name: 'Курьер', exact: true }));
+      await apply.click();
+      await expect(partial).toHaveAttribute('data-outcome', JSON.stringify(['invalid', 'courier']));
     }
   });
   test(`${renderer}: rich content, 200% text and RTL stay inside a narrow container`, async ({
