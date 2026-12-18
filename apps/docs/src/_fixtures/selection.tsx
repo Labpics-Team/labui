@@ -57,8 +57,21 @@ createRoot(node).render(
         <Checkbox name="blocked" checked>
           Недоступно
         </Checkbox>
+        <RadioGroup label="Дополнительная доставка" name="delivery-option" defaultValue="later">
+          <Radio value="later">Позже</Radio>
+          <Radio value="today">Сегодня</Radio>
+        </RadioGroup>
       </fieldset>
       <button type="reset">Сбросить</button>
+    </form>
+    <form data-testid="react-partial-delivery" onSubmit={(event) => event.preventDefault()}>
+      <RadioGroup label="Способ получения" name="delivery" required defaultValue="pickup">
+        <fieldset disabled>
+          <Radio value="pickup">Самовывоз</Radio>
+        </fieldset>
+        <Radio value="courier">Курьер</Radio>
+      </RadioGroup>
+      <button type="submit">Применить способ получения</button>
     </form>
     <div data-testid="react-controlled">
       <Checkbox checked>Закреплённый</Checkbox>

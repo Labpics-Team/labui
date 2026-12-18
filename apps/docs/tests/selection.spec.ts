@@ -190,6 +190,45 @@ for (const renderer of ['lit', 'react']) {
     await expect(last).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(form.getByRole('radio', { name: 'Личный', exact: true })).toBeFocused();
+
+    if (renderer === 'react') {
+      const later = form.getByRole('radio', { name: 'Позже', exact: true });
+      await expect(later).toBeDisabled();
+      await form.locator('fieldset[disabled]').evaluate((fieldset) => {
+        (fieldset as HTMLFieldSetElement).disabled = false;
+      });
+      await form.getByRole('checkbox', { name: 'Недоступно', exact: true }).focus();
+      await page.keyboard.press('Tab');
+      await expect(later).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(form.getByRole('radio', { name: 'Сегодня', exact: true })).toBeChecked();
+      await expect
+        .poll(async () => (await values(form)).find(([name]) => name === 'delivery-option'))
+        .toEqual(['delivery-option', 'today']);
+
+      const partial = page.getByTestId('react-partial-delivery');
+      await partial.evaluate((node) => {
+        const delivery = node as HTMLFormElement;
+        const outcomes: Array<string | null> = [];
+        const record = (outcome: string | null) => {
+          outcomes.push(outcome);
+          delivery.dataset.outcome = JSON.stringify(outcomes);
+        };
+        delivery.addEventListener('invalid', () => record('invalid'), true);
+        delivery.addEventListener('submit', (event) => {
+          record(new FormData(delivery, event.submitter).get('delivery')?.toString() ?? null);
+        });
+      });
+      const apply = partial.getByRole('button', {
+        name: 'Применить способ получения',
+        exact: true,
+      });
+      await apply.click();
+      await expect(partial).toHaveAttribute('data-outcome', JSON.stringify(['invalid']));
+      await activate(partial.getByRole('radio', { name: 'Курьер', exact: true }));
+      await apply.click();
+      await expect(partial).toHaveAttribute('data-outcome', JSON.stringify(['invalid', 'courier']));
+    }
   });
   test(`${renderer}: rich content, 200% text and RTL stay inside a narrow container`, async ({
     page,
