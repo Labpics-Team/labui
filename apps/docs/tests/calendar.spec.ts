@@ -175,6 +175,11 @@ for (const renderer of ['lit', 'react'] as const) {
       await expect(input).toHaveValue('2025-05-16');
       expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
 
+      await input.press('Enter');
+      await save.click();
+      await expect(form).toHaveAttribute('data-submissions', '[]');
+      await expect(input).toHaveValue('2025-05-16');
+
       await input.focus();
       await input.press('Tab');
       await expect(form.getByRole('button', { name: 'Choose date' })).toBeFocused();

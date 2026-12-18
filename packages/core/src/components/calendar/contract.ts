@@ -43,7 +43,7 @@ const english: LabCalendarMessages = {
   invalid: 'Choose an available date within the allowed range.',
   required: 'Choose a date.',
   incomplete: 'Choose the end date.',
-  confirm: 'Press Enter to confirm the date before submitting.',
+  confirm: 'This date change has not been accepted.',
   format: 'Date format: YYYY-MM-DD',
   events: 'Events',
 };
@@ -58,7 +58,7 @@ const russian: LabCalendarMessages = {
   invalid: 'Выберите доступную дату в разрешённом диапазоне.',
   required: 'Выберите дату.',
   incomplete: 'Выберите конечную дату.',
-  confirm: 'Нажмите Enter, чтобы подтвердить дату перед отправкой.',
+  confirm: 'Изменение даты ещё не принято.',
   format: 'Формат даты: ГГГГ-ММ-ДД',
   events: 'События',
 };
