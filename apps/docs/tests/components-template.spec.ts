@@ -83,6 +83,33 @@ test('the Calendar link opens its live example and Figma sources', async ({ page
   await page.screenshot({ path: test.info().outputPath('catalog-calendar.png') });
 });
 
+test('Data Table keeps the selected record and keyboard place across pages', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 646 });
+  await page.goto('/components.html?component=data-table');
+  const live = page.getByRole('region', { name: 'Живой пример' });
+  const table = live.getByRole('table', { name: 'Счета участников' });
+  const row = table.getByRole('checkbox', { name: 'Выбрать строку Анна Морозова' });
+  const pager = live.getByRole('navigation', { name: 'Pagination' });
+  const previous = pager.getByRole('button', { name: 'Previous page' });
+  const next = pager.getByRole('button', { name: 'Next page' });
+  const current = pager.locator('[aria-current="page"]');
+
+  await row.press('Space');
+  await expect(row).toBeChecked();
+  await next.press('Enter');
+  await expect(table.getByRole('rowheader', { name: /Мария Соколова/ })).toBeVisible();
+  await expect(live.locator('[slot="bottom"] [aria-live="polite"]')).toHaveText('Выбрано строк: 1');
+  await expect(next).toBeDisabled();
+  await expect(current).toHaveAccessibleName('Page 2');
+  await expect(current).toBeFocused();
+
+  await previous.press('Space');
+  await expect(row).toBeChecked();
+  await expect(previous).toBeDisabled();
+  await expect(current).toHaveAccessibleName('Page 1');
+  await expect(current).toBeFocused();
+});
+
 test('materials link to their guide instead of showing an unrelated demo', async ({ page }) => {
   await page.goto('/components.html?component=materials');
   const main = page.getByRole('main');
