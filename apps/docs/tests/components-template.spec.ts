@@ -131,9 +131,10 @@ test('catalog fits a narrow viewport and every public family is reachable', asyn
         (link as HTMLAnchorElement).href,
       ]),
     );
-  const expected = catalog.families
-    .filter((family) => family.kind !== 'internal')
-    .map(({ slug, title }) => [title, new URL(`?component=${slug}`, page.url()).href]);
+  const expected = catalog.families.map(({ slug, title }) => [
+    title,
+    new URL(`?component=${slug}`, page.url()).href,
+  ]);
   expect(routes.sort(), 'Every public family links to its own page').toEqual(expected.sort());
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,

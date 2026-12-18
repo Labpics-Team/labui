@@ -56,7 +56,7 @@ describe('authored text roles', () => {
   it('retains each Kbd size role as a live CSS text style', () => {
     for (const [size, metrics] of Object.entries(authoredComponents.kbd.sizes)) {
       const role = metrics.$textStyle as TextStyleRole;
-      expect(kbdProfile.textStyles[size]).toEqual(textStyle[role]);
+      expect(kbdProfile.textStyles[size as keyof typeof kbdProfile.sizes]).toEqual(textStyle[role]);
     }
   });
 

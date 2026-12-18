@@ -89,15 +89,17 @@ test('Ctrl+N stays one text cap and follows the theme font family', async ({ pag
 
 test('small and large text roles remain live and isolated in both renderers', async ({ page }) => {
   const read = (renderer: string, size: string) =>
-    cap(page, renderer, size, 1).first().evaluate((element) => {
-      const style = getComputedStyle(element);
-      return {
-        fontSize: style.fontSize,
-        lineHeight: style.lineHeight,
-        fontWeight: style.fontWeight,
-        letterSpacing: style.letterSpacing,
-      };
-    });
+    cap(page, renderer, size, 1)
+      .first()
+      .evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          fontSize: style.fontSize,
+          lineHeight: style.lineHeight,
+          fontWeight: style.fontWeight,
+          letterSpacing: style.letterSpacing,
+        };
+      });
   const roles = {
     s: {
       name: 'caption-xs',
