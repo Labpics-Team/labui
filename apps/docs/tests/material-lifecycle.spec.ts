@@ -406,9 +406,9 @@ test('a veil retains authored paint between its own and nested backdrop passes',
   const veil = page.locator('#ordered-veil');
   const order = () =>
     veil.evaluate((el) =>
-      Array.from(el.children).map((child) =>
-        child.hasAttribute('data-veil-paint') ? 'paint' : child.className,
-      ),
+      Array.from(el.children)
+        .filter((child) => getComputedStyle(child).visibility !== 'hidden')
+        .map((child) => (child.hasAttribute('data-veil-paint') ? 'paint' : child.className)),
     );
   const strong = [
     ...Array(5).fill('lab-veil__strip'),
@@ -438,6 +438,77 @@ test('a veil retains authored paint between its own and nested backdrop passes',
   await page.evaluate(() => document.documentElement.setAttribute('data-contrast', 'more'));
   await expect(veil.locator('.lab-veil__strip,.lab-veil__noise')).toHaveCount(0);
   await expect(veil.locator('[data-veil-paint]')).toHaveCount(1);
+});
+
+test('veil radius and feather follow a root font change without resizing', async ({ page }) => {
+  await page.evaluate(() => {
+    const styles = document.createElement('style');
+    styles.id = 'veil-relative-font';
+    styles.textContent = ':root { font-size: 20px; }';
+    const scene = document.createElement('section');
+    scene.dataset.testid = 'veil-relative-case';
+    scene.innerHTML = [
+      ['relative', '2rem', '1rem'],
+      ['original', '40px', '20px'],
+      ['larger', '48px', '24px'],
+      // The default radius keeps the width probe unchanged even on its first observation.
+      ['fluid-relative', 'initial', '1rem', '--lab-veil-axis-length:176px'],
+      ['fluid-original', 'initial', '20px', '--lab-veil-axis-length:176px'],
+      ['fluid-wider', 'initial', '24px', '--lab-veil-axis-length:176px'],
+    ]
+      .map(
+        ([id, strength, feather, extent = '']) =>
+          `<div id="${id}" data-veil="bottom" style="width:160px;height:176px;--lab-veil-strength:${strength};--lab-veil-feather:${feather};${extent}"></div>`,
+      )
+      .join('');
+    document.head.append(styles);
+    document.body.append(scene);
+    window.materialFixture.mount(scene);
+  });
+
+  const scene = page.getByTestId('veil-relative-case');
+  const read = () =>
+    scene.evaluate((root) => {
+      const bands = (id: string) =>
+        JSON.stringify(
+          Array.from(root.querySelectorAll(`#${id} .lab-veil__strip`), (strip) => {
+            const style = getComputedStyle(strip);
+            return [style.backdropFilter, style.maskImage];
+          }),
+        );
+      const veil = root.querySelector<HTMLElement>('#relative');
+      return {
+        ready: bands('relative') !== '[]',
+        original: bands('relative') === bands('original'),
+        wider: bands('relative') === bands('larger'),
+        featherOriginal: bands('fluid-relative') === bands('fluid-original'),
+        featherWider: bands('fluid-relative') === bands('fluid-wider'),
+        extent: [veil?.scrollWidth, veil?.scrollHeight],
+      };
+    });
+  await expect.poll(read).toEqual({
+    ready: true,
+    original: true,
+    wider: false,
+    featherOriginal: true,
+    featherWider: false,
+    extent: [160, 176],
+  });
+
+  await page.evaluate(() => {
+    const style =
+      document.querySelector<HTMLStyleElement>('#veil-relative-font')?.sheet?.cssRules[0];
+    if (!(style instanceof CSSStyleRule)) throw new Error('Missing fixture stylesheet rule');
+    style.style.fontSize = '24px';
+  });
+  await expect.poll(read).toEqual({
+    ready: true,
+    original: false,
+    wider: true,
+    featherOriginal: false,
+    featherWider: true,
+    extent: [160, 176],
+  });
 });
 
 test('authored veil profiles retain the two Strong passes and one Overlay Ghost pass', async ({

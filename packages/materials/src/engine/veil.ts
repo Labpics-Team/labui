@@ -7,7 +7,7 @@
  * loud-failure rules):
  *
  *   · Tokens renamed at the boundary: `--pb-*` → `--lab-veil-*`. New at the
- *     boundary is `--lab-veil-strength` (px at the strong end, default 24px):
+ *     boundary is `--lab-veil-strength` (CSS length, default 24px):
  *     the canonical profile is `0 var(--lab-veil-strength), 1 0px ease-out` —
  *     strength at the edge, decaying away from it. `--lab-veil-stops`
  *     overrides the whole profile; `--lab-veil-levels` / `--lab-veil-feather`
@@ -59,7 +59,14 @@
 import { materialProfile } from '../profile';
 import { trailingRaf } from './mount';
 import { type VeilEdge, axisBandStyle } from './veil-axis';
-import { type Point, type Stop, bandBBox, bandify, parseStops } from './veil-math';
+import {
+  MIN_VISIBLE_BLUR,
+  type Point,
+  type Stop,
+  bandBBox,
+  bandify,
+  parseStops,
+} from './veil-math';
 
 /** The strip class material.css binds its base styling and honest fallbacks
  *  to — the veil analogue of LENSED_CLASS (asserted by the CSS contract test). */
@@ -82,6 +89,36 @@ interface VeilState {
 }
 
 const registry = new WeakMap<HTMLElement, VeilHandle>(); // host → handle (no DOM expando)
+
+// Resolve on the effect surface, including when its styles live in a shadow root.
+const resolvedStrength = '--_lab-veil-strength-length';
+const resolvedFeather = '--_lab-veil-feather-length';
+const lengthsRegistered = new WeakSet<Document>();
+
+function registerVeilLengths(doc: Document): void {
+  if (lengthsRegistered.has(doc)) return;
+  const css = doc.defaultView?.CSS;
+  if (!css?.registerProperty) return;
+  for (const [name, syntax, initialValue] of [
+    [resolvedStrength, '<length>', '-1px'],
+    [resolvedFeather, '<length> | auto', '0px'],
+  ] as const) {
+    try {
+      css.registerProperty({ name, syntax, inherits: false, initialValue });
+    } catch (error) {
+      // Another installed copy can share these document-local registrations.
+      if ((error as { name?: string })?.name !== 'InvalidModificationError') throw error;
+    }
+  }
+  lengthsRegistered.add(doc);
+}
+
+function finitePixels(value: string): number | undefined {
+  const match = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(?:px)?$/i.exec(value);
+  if (!match) return;
+  const pixels = Number(match[1]);
+  return Number.isFinite(pixels) && pixels >= 0 ? pixels : undefined;
+}
 
 const DEFAULTS = {
   from: '50% 0%',
@@ -134,7 +171,7 @@ interface VeilConfig {
   passes: { stops: string; noiseOpacity: number }[];
   noise: string;
   levels: number;
-  feather: string;
+  feather: 'auto' | number;
   reduced: boolean;
   fluidEdge: VeilEdge | null;
 }
@@ -163,12 +200,17 @@ function readConfig(el: HTMLElement): VeilConfig {
   const composition = Object.hasOwn(author.compositions, profileName)
     ? author.compositions[profileName]
     : undefined;
+  const pixels = (value: string, resolved: string) =>
+    finitePixels(value) ?? finitePixels(raw(resolved, ''));
+  const explicitStops = raw('--lab-veil-stops', '');
+  const strength = explicitStops
+    ? undefined
+    : pixels(raw('--lab-veil-strength', ''), resolvedStrength);
+  const feather = raw('--lab-veil-feather', DEFAULTS.feather);
   const makePass = (defaultStrength: number, noiseOpacity: number, easing: string) => {
-    const strengthRaw = Number.parseFloat(raw('--lab-veil-strength', `${defaultStrength}px`));
-    const strength =
-      Number.isFinite(strengthRaw) && strengthRaw >= 0 ? strengthRaw : defaultStrength;
+    const radius = strength ?? defaultStrength;
     return {
-      stops: raw('--lab-veil-stops', `0 ${strength}px, 1 0px ${easing}`),
+      stops: explicitStops || `0 ${radius < MIN_VISIBLE_BLUR ? 0 : radius}px, 1 0px ${easing}`,
       noiseOpacity,
     };
   };
@@ -189,7 +231,7 @@ function readConfig(el: HTMLElement): VeilConfig {
     noise: raw('--_veil-noise', 'none'),
     levels:
       Number.parseInt(raw('--lab-veil-levels', String(DEFAULTS.levels)), 10) || DEFAULTS.levels,
-    feather: raw('--lab-veil-feather', DEFAULTS.feather),
+    feather: feather === 'auto' ? feather : (pixels(feather, resolvedFeather) ?? 0),
     reduced:
       typeof matchMedia !== 'undefined' &&
       matchMedia('(prefers-reduced-transparency: reduce)').matches,
@@ -263,10 +305,7 @@ function renderPass(
   const { levels, runs } = bandify(stops, { maxLevels: c.levels });
   // Feather width along the axis (px → t units), clamped so a cross-fade never
   // eats more than half of either neighbouring band.
-  const featherPx =
-    c.feather === 'auto'
-      ? Math.min(48, Math.max(8, axisLen * 0.06))
-      : Math.max(0, Number.parseFloat(c.feather) || 0);
+  const featherPx = c.feather === 'auto' ? Math.min(48, Math.max(8, axisLen * 0.06)) : c.feather;
   const f = featherPx / axisLen;
 
   const tOf = (pt: Point): number => ((pt.x - A.x) * dx + (pt.y - A.y) * dy) / (axisLen * axisLen);
@@ -382,6 +421,7 @@ function renderPass(
  */
 export function attach(el: HTMLElement): VeilHandle {
   registry.get(el)?.destroy();
+  registerVeilLengths(el.ownerDocument);
   // The one integration invariant: a host that forms a backdrop root makes
   // the strips blur the ELEMENT instead of the page behind it — the effect
   // silently dies. Shout once instead of degrading quietly.
@@ -409,10 +449,26 @@ export function attach(el: HTMLElement): VeilHandle {
   const update = (): void => render(state);
   // Trailing-edge rAF — общий примитив (./mount): шторм ресайза → один render.
   const raf = trailingRaf(update);
-  const ro = new ResizeObserver(() => {
-    if (!state.fluid) raf.schedule();
+  // The stylesheet can change either length without resizing the veil.
+  const measurement = el.ownerDocument.createElement('span');
+  measurement.className = 'lab-veil__measure';
+  measurement.setAttribute('aria-hidden', 'true');
+  const length = el.ownerDocument.createElement('span');
+  measurement.append(length);
+  el.append(measurement);
+  let measuredWidth = 0;
+  let measuredHeight = 0;
+  const ro = new ResizeObserver((entries) => {
+    const size = entries.find(({ target }) => target === length)?.contentRect;
+    if (!state.fluid || (size && (size.width !== measuredWidth || size.height !== measuredHeight)))
+      raf.schedule();
+    if (size) {
+      measuredWidth = size.width;
+      measuredHeight = size.height;
+    }
   });
   ro.observe(el);
+  ro.observe(length);
   window.addEventListener('resize', raf.schedule);
   const mq =
     typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-transparency: reduce)') : null;
@@ -426,6 +482,7 @@ export function attach(el: HTMLElement): VeilHandle {
     },
     destroy: (): void => {
       ro.disconnect();
+      measurement.remove();
       raf.cancel();
       window.removeEventListener('resize', raf.schedule);
       mq?.removeEventListener('change', update);
