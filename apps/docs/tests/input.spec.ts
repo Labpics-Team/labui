@@ -143,17 +143,21 @@ test('Lit and React inputs keep their geometry and follow the selected theme', a
 
   // Distinct roles catch a shared wiring error even if Lit and React still agree.
   const roles = borders.map(([, role, color]) => `--lab-border-${role}: ${color}`).join(';');
-  await page.addStyleTag({ content: `:root[data-theme="light"] { ${roles} }` });
+  await page.addStyleTag({ content: `:root[data-theme] { ${roles} }` });
+  const checkRoleBindings = async () => {
+    for (const [state, , color] of borders) {
+      for (const renderer of ['lit', 'react']) {
+        await expect(outline(`${renderer}-${state}`)).toHaveCSS('border-top-color', color);
+      }
+    }
+  };
+  await checkRoleBindings();
   const theme = page.getByRole('combobox', { name: 'Theme' });
   await theme.selectOption('light');
   const light = await text();
   expect(light).not.toBe(dark);
   for (const control of controls) await expect(control).toHaveCSS('color', light);
-  for (const [state, , color] of borders) {
-    for (const renderer of ['lit', 'react']) {
-      await expect(outline(`${renderer}-${state}`)).toHaveCSS('border-top-color', color);
-    }
-  }
+  await checkRoleBindings();
   await theme.selectOption('dark');
   for (const control of controls) await expect(control).toHaveCSS('color', dark);
 });
