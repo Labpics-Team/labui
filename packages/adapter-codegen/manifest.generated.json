@@ -298,7 +298,11 @@
           "icon",
           "icon-end"
         ],
-        "dynamic": false
+        "dynamic": false,
+        "wrappers": {
+          "icon": "lab-button-icon",
+          "icon-end": "lab-button-icon"
+        }
       }
     },
     {

@@ -36,6 +36,8 @@
   }));
   let namedContent: Readonly<Record<string, Snippet | undefined>> = $derived({ 'dot': labInput5, 'icon': labInput6, 'icon-end': labInput7, ...labInput4 });
 
+  const slotWrappers: Readonly<Record<string, string>> = {"icon":"lab-button-icon","icon-end":"lab-button-icon"};
+
 
   let el: HTMLElement | undefined = $state();
 
@@ -46,6 +48,6 @@
   {@html server?.shadowHtml ?? ''}
   {@render labInput3?.()}
   {#each Object.entries(namedContent) as [name, content] (name)}
-    {#if content}<div {...{ slot: name }} style="display:contents">{@render content()}</div>{/if}
+    {#if content}{@const wrapperServer = slotWrappers[name] ? renderElementParts(slotWrappers[name], { specs: [], props: {} }) : undefined}<svelte:element this={slotWrappers[name] ?? "div"} {...{ slot: name }} style={slotWrappers[name] ? undefined : "display:contents"}>{@html wrapperServer?.shadowHtml ?? ""}{@render content()}</svelte:element>{/if}
   {/each}
 </lab-badge>

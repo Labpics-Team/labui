@@ -130,6 +130,34 @@ export async function checkClientMount(browser, framework, browserName, origin, 
       () => document.querySelector('#controlled').selectedValues.length === 0,
     );
     assert.deepEqual(await state('controlled'), { selected: [], text: 'Choose' });
+    if (framework === 'svelte') {
+      const measure = (id) =>
+        page.locator(`#${id}`).evaluate((node) => {
+          const box = node.shadowRoot.querySelector('[data-lab-badge]').getBoundingClientRect();
+          const icon = node.querySelector('svg');
+          const size = icon?.getBoundingClientRect();
+          return {
+            badge: [box.width, box.height],
+            icon: size ? [size.width, size.height] : null,
+            source: icon ? [icon.getAttribute('width'), icon.getAttribute('height')] : null,
+          };
+        });
+      const toggle = page.getByRole('button', { name: 'Toggle status icon' });
+      for (const root of [16, 20]) {
+        await page.locator('html').evaluate((node, size) => {
+          node.style.fontSize = `${size}px`;
+        }, root);
+        const native = await measure('direct-badge');
+        assert.deepEqual(native.icon, [root * 0.75, root * 0.75]);
+        assert.deepEqual(native.source, ['24', '24']);
+        await expect.poll(() => measure('svelte-badge')).toEqual(native);
+        await toggle.click();
+        await expect.poll(() => measure('svelte-badge')).toEqual(await measure('plain-badge'));
+        await toggle.click();
+        await expect.poll(() => measure('svelte-badge')).toEqual(native);
+      }
+      await page.locator('html').evaluate((node) => node.style.removeProperty('font-size'));
+    }
     if (framework === 'solid') {
       const notes = 'Keep the typed notes when the toolbar changes forms.';
       const submitted = () =>
