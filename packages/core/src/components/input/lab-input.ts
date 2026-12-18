@@ -195,7 +195,14 @@ export class LabInput extends LabElement {
     // Retain SSR identity regardless of how many fields the server rendered
     // before this document; every later ARIA update must target these parts.
     const existing = this.shadowRoot?.querySelector<HTMLInputElement>('input.lab-field-control');
-    if (!this.hasUpdated && existing?.id) this.fieldId = existing.id;
+    if (!this.hasUpdated && existing) {
+      if (existing.id) this.fieldId = existing.id;
+      // The visible field may have been edited while the component was loading.
+      if (existing.value !== existing.defaultValue) {
+        this.resetValue = existing.defaultValue;
+        this.value = existing.value;
+      }
+    }
     super.connectedCallback();
   }
 
