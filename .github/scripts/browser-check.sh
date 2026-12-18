@@ -18,18 +18,30 @@ resume_token="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
 trap 'printf "::%s::\n" "$resume_token"' EXIT
 printf '::stop-commands::%s\n' "$resume_token"
 
+repo=(git -c "safe.directory=$root")
+# Root guidance and docs/ Markdown are not part of the installed SDK or the web app.
+only_repository_prose() {
+  local base=$1
+  [[ "$base" =~ ^[a-f0-9]{40}$ && "$base" != "${GITHUB_SHA:-}" &&
+     "${GITHUB_SHA:-}" == "$("${repo[@]}" rev-parse HEAD)" ]] &&
+    "${repo[@]}" merge-base --is-ancestor "$base" HEAD &&
+    "${repo[@]}" diff --quiet --no-renames "$base" HEAD -- . \
+      ':(top,exclude)AGENTS.md' ':(top,exclude,glob)docs/**/*.md'
+}
+
+if [[ "$#" -ne 0 && "${GITHUB_ACTIONS:-}" == true && "${GITHUB_EVENT_NAME:-}" == merge_group ]] &&
+   only_repository_prose "${E2E_BASE:-}"; then
+  echo 'Installed Icons browser not run: only repository prose changed.'
+  exit 0
+fi
+
 if [[ "${E2E_SMOKE:-}" == 1 && "${GITHUB_ACTIONS:-}" == true ]]; then
   [[ "${E2E_BASE:-}" =~ ^[a-f0-9]{40}$ ]] || { echo 'Missing browser test base commit.'; exit 1; }
-  repo=(git -c "safe.directory=$root")
   # A merge group can include earlier PRs between this checkout and its base.
   if ! "${repo[@]}" cat-file -e "$E2E_BASE^{tree}" 2>/dev/null; then
     "${repo[@]}" fetch --no-tags --no-recurse-submodules --depth=1 origin "$E2E_BASE"
   fi
-  # Root guidance and docs/ Markdown are not part of the installed SDK or the web app.
-  if [[ "$#" -eq 0 && "$E2E_BASE" != "${GITHUB_SHA:-}" && "${GITHUB_SHA:-}" == "$("${repo[@]}" rev-parse HEAD)" ]] &&
-     "${repo[@]}" merge-base --is-ancestor "$E2E_BASE" HEAD &&
-     "${repo[@]}" diff --quiet --no-renames "$E2E_BASE" HEAD -- . \
-       ':(top,exclude)AGENTS.md' ':(top,exclude,glob)docs/**/*.md'; then
+  if [[ "$#" -eq 0 ]] && only_repository_prose "$E2E_BASE"; then
     echo 'Only repository prose changed; no web or package inputs changed.'
     exit 0
   fi

@@ -45,6 +45,7 @@ jobs:
         with:
           ref: ${{ env.UI_SOURCE_COMMIT }}
           path: ui
+          fetch-depth: ${{ github.event_name == 'merge_group' && 6 || 1 }}
           persist-credentials: false
 
       - name: Read the pinned Lab Icons revision
@@ -70,4 +71,6 @@ jobs:
       - name: Test installed Lab UI icons in the browser
         id: browser
         shell: bash
+        env:
+          E2E_BASE: ${{ github.event.merge_group.base_sha }}
         run: bash ui/.github/scripts/browser-check.sh --icons-consumer "$GITHUB_WORKSPACE/icons"

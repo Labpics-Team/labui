@@ -121,16 +121,29 @@ test('Repository prose alone avoids unchanged runtimes; a mixed queue still test
   );
   const bin = join(cwd, '.git');
   writeFileSync(join(bin, 'corepack'), '#!/bin/sh\nexit 42\n', { mode: 0o755 });
-  const browser = (baseSha, sha = head) =>
-    spawnSync('bash', [runner], {
+  writeFileSync(join(bin, 'node'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  const iconJob = load(
+    readFileSync(new URL('../../.github/workflows/icons-consumer.yml', import.meta.url), 'utf8'),
+  ).jobs.packed;
+  const iconsStep = iconJob.steps.find(({ id }) => id === 'browser');
+  const iconsBase = (baseSha) => {
+    const field = iconsStep.env?.E2E_BASE ?? '';
+    const context = { github: { event: { merge_group: { base_sha: baseSha } } } };
+    return field.startsWith('$' + '{{') && field.endsWith('}}')
+      ? runInNewContext(field.slice(3, -2), context, { timeout: 100 })
+      : field;
+  };
+  const browser = (baseSha, sha = head, mode = 'web', event = 'merge_group') =>
+    spawnSync('bash', [runner, ...(mode === 'icons' ? ['--icons-consumer', cwd] : [])], {
       cwd,
       env: {
         ...gitEnv,
         PATH: `${bin}:${gitEnv.PATH}`,
         GITHUB_ACTIONS: 'true',
         GITHUB_SHA: sha,
-        E2E_SMOKE: '1',
-        E2E_BASE: baseSha,
+        GITHUB_EVENT_NAME: event,
+        E2E_SMOKE: mode === 'web' ? '1' : '0',
+        E2E_BASE: mode === 'icons' ? iconsBase(baseSha) : baseSha,
         RUNNER_TEMP: bin,
       },
     }).status;
@@ -139,6 +152,16 @@ test('Repository prose alone avoids unchanged runtimes; a mixed queue still test
   assert.equal(browser(base), 42); // Includes the preceding queue member.
   assert.equal(browser(head), 42); // A self-comparison is not evidence of a prose-only change.
   assert.equal(browser(app, first), 42); // Unverified checkout takes the full path.
+
+  const icons = (baseSha, sha = head, event = 'merge_group') =>
+    browser(baseSha, sha, 'icons', event);
+  assert.equal(icons(app), 0); // The installed check has the same prose-only boundary.
+  assert.equal(icons(first), 42);
+  assert.equal(icons(base), 42);
+  assert.equal(icons(head), 42);
+  assert.equal(icons(''), 42); // Unknown merge-group base must keep the proof.
+  assert.equal(icons(app, first), 42);
+  assert.equal(icons(app, head, 'pull_request'), 42); // Explicit PR requests are not suppressed.
 });
 
 test('CI stops with the workflow and rejects incomplete prerequisite results', () => {
