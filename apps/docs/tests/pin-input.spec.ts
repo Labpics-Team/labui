@@ -286,28 +286,75 @@ test('backspace: removes and steps focus back (the machine owns reverse focus)',
   }
 });
 
-test('a pasted new code replaces the old code regardless of the focused box', async ({ page }) => {
-  const pasteInto = async (input: Locator, text: string) => {
-    await input.focus();
-    await input.evaluate((element, code) => {
-      const dt = new DataTransfer();
-      dt.setData('text/plain', code);
-      element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
-    }, text);
-  };
+async function pasteCode(input: Locator, text: string): Promise<void> {
+  await input.focus();
+  await input.evaluate((element, code) => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', code);
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
+  }, text);
+}
 
+test('a pasted new code replaces the old code regardless of the focused box', async ({ page }) => {
   for (const segment of [
     (index: number) => litSegment(page, 'lit-neutral', index),
     (index: number) => reactSegment(page, 'react-neutral', index),
   ]) {
     const code = async () =>
       (await Promise.all([0, 1, 2, 3].map((index) => segment(index).inputValue()))).join('');
-    await pasteInto(segment(0), '1286');
+    await pasteCode(segment(0), '1286');
     await expect.poll(code).toBe('1286');
-    await pasteInto(segment(3), '7359');
+    await pasteCode(segment(3), '7359');
     await expect.poll(code).toBe('7359');
-    await pasteInto(segment(2), '62');
+    await pasteCode(segment(2), '62');
     await expect.poll(code).toBe('7362');
+  }
+});
+
+test('reviewing a read-only code does not edit the value in the form', async ({ page }) => {
+  await page.goto('/pin-input.html?review');
+  await litHost(page, 'lit-neutral').evaluate((host) => {
+    const form = document.createElement('form');
+    form.dataset.testid = 'lit-pin-review';
+    const pin = document.createElement('lab-pin-input');
+    Object.assign(pin, {
+      label: 'Verification code',
+      name: 'code',
+      defaultValue: ['1', '2', '8', '6'],
+      readonly: true,
+    });
+    form.append(pin);
+    host.after(form);
+  });
+
+  for (const form of [page.getByTestId('lit-pin-review'), page.getByTestId('react-pin-event')]) {
+    const digits = form.getByRole('textbox', { name: /Verification code, digit/ });
+    const last = digits.nth(3);
+    await expect(last).toHaveValue('6');
+    await expect(last).toHaveJSProperty('readOnly', true);
+
+    await last.press('Backspace');
+    await expect(last).toBeFocused();
+    await expect(last).toHaveValue('6');
+    await pasteCode(last, '7359');
+    // Zag may accept the paste on the next frame, not during dispatch.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    expect(await Promise.all([0, 1, 2, 3].map((index) => digits.nth(index).inputValue()))).toEqual([
+      '1',
+      '2',
+      '8',
+      '6',
+    ]);
+    expect(await form.evaluate((node) => new FormData(node as HTMLFormElement).get('code'))).toBe(
+      '1286',
+    );
+    await last.press('ArrowLeft');
+    await expect(digits.nth(2)).toBeFocused();
   }
 });
 

@@ -24,6 +24,7 @@ wireThemeSwitch();
 function PinInputWithEventReadout(): React.ReactNode {
   const form = useRef<HTMLFormElement>(null);
   const [submitted, setSubmitted] = useState<string[]>([]);
+  const review = new URLSearchParams(location.search).has('review');
   return (
     <form
       ref={form}
@@ -38,6 +39,8 @@ function PinInputWithEventReadout(): React.ReactNode {
         label="Verification code"
         name="code"
         count={4}
+        defaultValue={review ? ['1', '2', '8', '6'] : undefined}
+        readOnly={review}
         required
         onValueComplete={(_value, code) => {
           if (!form.current) return;

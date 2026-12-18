@@ -1,24 +1,60 @@
-import type { machine as zagPinInput } from '@zag-js/pin-input';
+import type { GuardFn, Transition } from '@zag-js/core';
+import type { Service, machine as zagPinInput } from '@zag-js/pin-input';
+import type { SchemaOf } from '../../behaviors/types.js';
 
-/** A complete code replaces the old code, not just its suffix at the cursor. */
+type PinInputSchema = SchemaOf<Service>;
+type EditTransition = Transition<PinInputSchema, 'focused'>;
+
+const canEdit: GuardFn<PinInputSchema> = ({ prop }) => !prop('disabled') && !prop('readOnly');
+
+function editable(transition: EditTransition | EditTransition[] | undefined) {
+  const withGuard = (step: EditTransition): EditTransition => ({
+    ...step,
+    guard: (args) => canEdit(args) && (!step.guard || args.guard(step.guard) === true),
+  });
+  return Array.isArray(transition)
+    ? transition.map(withGuard)
+    : transition && withGuard(transition);
+}
+
+/** User edits respect form state; a complete paste replaces the code from any box. */
 export function wholePinPaste(module: typeof zagPinInput): typeof zagPinInput {
-  const { implementations } = module;
+  const { implementations, states } = module;
   const paste = implementations?.actions?.setPastedValue;
   if (!paste) return module;
+  const input = states.focused.on;
   return {
     ...module,
+    states: {
+      ...states,
+      focused: {
+        ...states.focused,
+        on: {
+          ...input,
+          'INPUT.CHANGE': editable(input?.['INPUT.CHANGE']),
+          'INPUT.ADVANCE': editable(input?.['INPUT.ADVANCE']),
+          'INPUT.PASTE': editable(input?.['INPUT.PASTE']),
+          'INPUT.DELETE': editable(input?.['INPUT.DELETE']),
+          'INPUT.BACKSPACE': editable(input?.['INPUT.BACKSPACE']),
+          'VALUE.INVALID': editable(input?.['VALUE.INVALID']),
+        },
+      },
+    },
     implementations: {
       ...implementations,
       actions: {
         ...implementations?.actions,
         setPastedValue(args) {
-          const { event, context, computed, refs, flush } = args;
+          const { event, context, computed, refs } = args;
+          // The form may lock after Paste, while either kind of paste waits for its frame.
+          const flush = (commit: VoidFunction) => {
+            if (canEdit(args)) args.flush(commit);
+          };
           const value = event.value;
           if (typeof value !== 'string' || value.length !== computed('valueLength')) {
-            paste(args);
+            paste({ ...args, flush });
             return;
           }
-          // Keep the machine's paste frame, controlled commit and following focus.
           refs.get('pasteFrame').request(() => {
             if (value.length === computed('valueLength')) {
               flush(() => context.set('value', value.split('')));
