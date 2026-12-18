@@ -86,16 +86,32 @@ export function FileUpload({
   const text = fileUploadMessages(locale, messages);
   const labelId = `${machineId}:label`;
   const descriptionId = `${machineId}:description`;
+  const syncAcceptedForm = (accepted: readonly File[]) => {
+    const native = input.current;
+    if (!native) return;
+    syncFileInput(native, accepted);
+    if (accepted.length && name) native.name = name;
+    else native.removeAttribute('name');
+    native.setCustomValidity(
+      effectiveDisabled || readOnly
+        ? ''
+        : invalid
+          ? error || text.invalid
+          : required && !accepted.length
+            ? text.required
+            : '',
+    );
+  };
   const latest = useRef({ files, commit: (_detail: LabFileChangeDetails) => {} });
-  latest.current = {
-    files,
-    commit: (detail) => {
-      if (effectiveDisabled || readOnly) return;
-      setRejections(detail.rejectedFiles);
-      if (value === undefined) setLocal(detail.value);
-      setRevision((current) => current + 1);
-      onValueChange?.(detail);
-    },
+  const commit = (detail: LabFileChangeDetails) => {
+    if (effectiveDisabled || readOnly) return;
+    if (value === undefined) latest.current.files = acceptedFileValue(detail.value, limits);
+    // A consumer can submit in the callback. Publish what this field owns,
+    // not the picker's proposed FileList, before notifying that consumer.
+    syncAcceptedForm(latest.current.files);
+    if (value === undefined) setLocal(detail.value);
+    setRejections(detail.rejectedFiles);
+    onValueChange?.(detail);
   };
   const [changes] = useState(() =>
     fileChangeHandlers(
@@ -127,17 +143,9 @@ export function FileUpload({
     setFieldsetDisabled,
   );
   useClientLayoutEffect(() => {
-    if (!input.current) return;
-    syncFileInput(input.current, files);
-    input.current.setCustomValidity(
-      effectiveDisabled || readOnly
-        ? ''
-        : invalid
-          ? error || text.invalid
-          : required && !files.length
-            ? text.required
-            : '',
-    );
+    // Suspended renders do not own this form until React commits them.
+    latest.current = { files, commit };
+    syncAcceptedForm(files);
   });
   const { role: _dropRole, ...dropProps } = api.getDropzoneProps({ disableClick: true });
   const names = files.map((file) => file.name).join(', ');
@@ -156,7 +164,7 @@ export function FileUpload({
         {...api.getHiddenInputProps()}
         ref={input}
         form={form}
-        name={files.length ? name : undefined}
+        name={undefined}
         className="lab-file-input"
         disabled={effectiveDisabled}
         onClick={(event) => {

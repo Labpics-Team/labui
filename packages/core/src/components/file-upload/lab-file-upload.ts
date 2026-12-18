@@ -135,6 +135,8 @@ export class LabFileUpload extends LabFormElement {
     if (this.effectiveDisabled || this.readonly) return;
     this.rejections = detail.rejectedFiles;
     if (this.value === null) this.localValue = detail.value;
+    const input = this.renderRoot?.querySelector<HTMLInputElement>('input');
+    if (input) this.syncAcceptedForm(input);
     if (!this.restoringForm)
       this.dispatchEvent(
         new CustomEvent<LabFileChangeDetails>('value-change', {
@@ -270,6 +272,9 @@ export class LabFileUpload extends LabFormElement {
       'aria-labelledby': 'lab-file-label',
       'aria-describedby': 'lab-file-description',
     });
+    this.syncAcceptedForm(input);
+  }
+  private syncAcceptedForm(input: HTMLInputElement): void {
     const files = this.currentValue;
     syncFileInput(input, files);
     const data = new FormData();
