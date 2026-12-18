@@ -216,25 +216,26 @@ export class LabSwitch extends LabElement {
       .join(' ')
       .trim();
     const accessibleName = this.ariaLabel || externalName;
-    const labels =
-      this.hasStart || this.hasEnd || !accessibleName ? `${this.uid}-start ${this.uid}-label` : '';
+    const labels = this.hasStart || this.hasEnd || !accessibleName ? `${this.uid}-label` : '';
     return html`
       <label data-lab-switch data-type=${this.type} data-size=${this.size}
         data-appearance=${switchAppearance(this.type, checked)}
         ?data-checked=${checked} ?data-disabled=${disabled} ?data-icon=${this.icon}
         ?data-custom-on=${this.hasIconOn} ?data-custom-off=${this.hasIconOff}>
-        <span class="lab-switch-label lab-switch-label-start" id=${`${this.uid}-start`}><slot name="label-start" @slotchange=${this.onSlotChange}></slot></span>
-        <span class="lab-switch-control" part="control" aria-hidden="true">
-          <span class="lab-switch-thumb" part="thumb">
-            <span class="lab-switch-icon lab-switch-icon-on"><slot name="icon-on" @slotchange=${this.onSlotChange}></slot></span>
-            <span class="lab-switch-icon lab-switch-icon-off"><slot name="icon-off" @slotchange=${this.onSlotChange}></slot></span>
+        <span id=${`${this.uid}-label`} class="lab-switch-body">
+          <span class="lab-switch-label lab-switch-label-start"><slot name="label-start" @slotchange=${this.onSlotChange}></slot></span>
+          <span class="lab-switch-control" part="control" aria-hidden="true">
+            <span class="lab-switch-thumb" part="thumb">
+              <span class="lab-switch-icon lab-switch-icon-on"><slot name="icon-on" @slotchange=${this.onSlotChange}></slot></span>
+              <span class="lab-switch-icon lab-switch-icon-off"><slot name="icon-off" @slotchange=${this.onSlotChange}></slot></span>
+            </span>
           </span>
+          <span class="lab-switch-label" part="label"><slot @slotchange=${this.onSlotChange}></slot></span>
         </span>
         <input id=${`${this.uid}-input`} type="checkbox" role="switch" ?checked=${checked}
           ?disabled=${disabled} ?required=${this.required} name=${this.name || nothing} value=${this.value}
-          aria-labelledby=${labels || nothing} aria-label=${labels ? nothing : accessibleName || nothing}
+          aria-labelledby=${labels || nothing} aria-label=${accessibleName || nothing}
           @change=${this.onChange} />
-        <span class="lab-switch-label" part="label" id=${`${this.uid}-label`}><slot @slotchange=${this.onSlotChange}></slot></span>
       </label>`;
   }
 }

@@ -236,10 +236,24 @@ test('theme: flipping [data-theme] re-skins both renderers with zero edits', asy
   await expect.poll(() => react.evaluate(bg)).not.toBe(reactDark);
 });
 
-for (const renderer of ['lit', 'react']) {
-  test(`${renderer}: native form submission, required, reset and disabled fieldset`, async ({
-    page,
-  }) => {
+test('Switch stays named and usable when its caption hides', async ({ page }) => {
+  const visible = 'Включить уведомления';
+  const fallback = 'Уведомления';
+  // Read the browser's own tree: resolving the same DOM IDREF is not a native name.
+  const names = async () => {
+    const tree = await page.accessibility.snapshot({ interestingOnly: false });
+    const collect = (node: NonNullable<typeof tree>): string[] => {
+      const isSwitch = node.role === 'switch' || node.role === 'checkbox';
+      const match = isSwitch && (node.name === visible || node.name === fallback);
+      return [...(match ? [node.name] : []), ...(node.children ?? []).flatMap(collect)];
+    };
+    return tree ? collect(tree) : [];
+  };
+  await expect.poll(names).toEqual([visible, visible]);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await expect.poll(names).toEqual([fallback, fallback]);
+
+  for (const renderer of ['lit', 'react']) {
     const form = page.getByTestId(`${renderer}-form`);
     const input = form.locator('input[name="alerts"]');
     await expect(input).toBeChecked();
@@ -259,8 +273,12 @@ for (const renderer of ['lit', 'react']) {
       true,
     );
     await expect(form.locator('input[name="disabled"]')).toBeDisabled();
-  });
+  }
+  await page.setViewportSize({ width: 950, height: 900 });
+  await expect.poll(names).toEqual([visible, visible]);
+});
 
+for (const renderer of ['lit', 'react']) {
   test(`${renderer}: all authored sizes and pressed/hover geometry`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const host =

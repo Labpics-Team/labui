@@ -182,6 +182,14 @@ ${p.cutout.hideOnColoredPressed ? '[data-lab-switch][data-pressed]:not([data-app
 [data-lab-switch] .lab-switch-icon > :is(svg, img, lab-icon) { inline-size: 100%; block-size: 100%; }
 [data-lab-switch]:not([data-checked]) .lab-switch-icon-on,
 [data-lab-switch][data-checked] .lab-switch-icon-off { display: none; }
+[data-lab-switch] .lab-switch-body {
+  display: inline-flex;
+  flex-wrap: inherit;
+  align-items: inherit;
+  gap: inherit;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 [data-lab-switch] .lab-switch-label {
   display: contents;
   min-inline-size: 0;

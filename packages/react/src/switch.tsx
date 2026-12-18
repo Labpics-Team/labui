@@ -89,9 +89,7 @@ export function Switch({
   });
   const hasStart = labelStart != null && labelStart !== false && labelStart !== '';
   const hasEnd = children != null && children !== false && children !== '';
-  const labels = [hasStart ? `${id}-start` : '', hasEnd ? `${id}-label` : '']
-    .filter(Boolean)
-    .join(' ');
+  const labels = hasStart || hasEnd ? `${id}-label` : undefined;
   return (
     <label
       ref={root}
@@ -105,16 +103,15 @@ export function Switch({
       data-custom-on={iconOn != null || undefined}
       data-custom-off={iconOff != null || undefined}
     >
-      {hasStart && (
-        <span id={`${id}-start`} className="lab-switch-label">
-          {labelStart}
+      <span id={`${id}-label`} className="lab-switch-body">
+        {hasStart && <span className="lab-switch-label">{labelStart}</span>}
+        <span className="lab-switch-control" aria-hidden="true">
+          <span className="lab-switch-thumb">
+            <span className="lab-switch-icon lab-switch-icon-on">{iconOn}</span>
+            <span className="lab-switch-icon lab-switch-icon-off">{iconOff}</span>
+          </span>
         </span>
-      )}
-      <span className="lab-switch-control" aria-hidden="true">
-        <span className="lab-switch-thumb">
-          <span className="lab-switch-icon lab-switch-icon-on">{iconOn}</span>
-          <span className="lab-switch-icon lab-switch-icon-off">{iconOff}</span>
-        </span>
+        {hasEnd && <span className="lab-switch-label">{children}</span>}
       </span>
       <input
         ref={input}
@@ -128,8 +125,8 @@ export function Switch({
         name={name}
         value={value}
         form={form}
-        aria-labelledby={labels || undefined}
-        aria-label={labels ? undefined : ariaLabel}
+        aria-labelledby={labels}
+        aria-label={ariaLabel}
         onChange={(event) => {
           const next = event.currentTarget.checked;
           if (checked !== undefined) {
@@ -141,11 +138,6 @@ export function Switch({
           onCheckedChange?.(next);
         }}
       />
-      {hasEnd && (
-        <span id={`${id}-label`} className="lab-switch-label">
-          {children}
-        </span>
-      )}
     </label>
   );
 }
