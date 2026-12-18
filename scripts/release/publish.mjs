@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFile, readFile } from 'node:fs/promises';
+import { appendFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { integrity, loadRelease, releaseOptions } from './artifacts.mjs';
+import { loadVerifiedRelease, releaseOptions } from './artifacts.mjs';
 
 // Keep external effects at one boundary so the exact release path can run offline.
 export async function publishRelease(
@@ -17,17 +17,7 @@ export async function publishRelease(
   } = {},
 ) {
   const directory = resolve(options.dir);
-  const release = await loadRelease(directory);
-  const verified = JSON.parse(await readFile(join(directory, 'verified.json'), 'utf8'));
-  assert.equal(
-    verified.releaseIntegrity,
-    await integrity(join(directory, 'release.json')),
-    'Run release:verify for this archive set',
-  );
-  assert.deepEqual(
-    verified.packages,
-    release.packages.map(({ name, version, integrity }) => ({ name, version, integrity })),
-  );
+  const release = await loadVerifiedRelease(directory);
   assert.equal(release.source.dirty, false, 'Publish archives built from a committed source tree');
   assert(/^[a-z][a-z0-9-]*$/.test(options.tag), 'Use an explicit npm dist-tag');
   if (environment.GITHUB_ACTIONS === 'true') {
