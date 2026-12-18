@@ -204,6 +204,8 @@ export class LabPinInput extends LabFormElement {
       },
       onValueComplete: (details: pinInputMachine.ValueChangeDetails) => {
         if (this.restoringForm) return;
+        // A consumer can submit immediately from this event, before Lit renders.
+        this.syncFormValue(details.value);
         this.dispatchEvent(
           new CustomEvent<pinInputMachine.ValueChangeDetails>('value-complete', {
             detail: details,
@@ -323,24 +325,28 @@ export class LabPinInput extends LabFormElement {
       setOrRemove(controlEl, 'aria-errormessage', aria['aria-errormessage']);
       controlEl.removeAttribute('aria-required');
     }
-    if (hiddenEl) {
-      hiddenEl.value = api.valueAsString;
-      this.internals?.setFormValue(
-        hiddenEl.disabled ? null : api.valueAsString,
-        JSON.stringify(api.value),
+    this.syncFormValue(api.value, hiddenEl);
+  }
+
+  private syncFormValue(
+    accepted: string[],
+    input = this.renderRoot.querySelector<HTMLInputElement>('.hidden-input'),
+  ): void {
+    if (!input) return;
+    const value = accepted.join('');
+    input.value = value;
+    this.internals?.setFormValue(input.disabled ? null : value, JSON.stringify(accepted));
+    const anchor = this.renderRoot.querySelector<HTMLInputElement>('.segment');
+    if (anchor)
+      this.syncNativeValidity(
+        input,
+        this.invalid
+          ? this.error || 'Invalid value.'
+          : this.required && accepted.filter(Boolean).length < this.count
+            ? 'Complete every character.'
+            : '',
+        anchor,
       );
-      const anchor = root.querySelector<HTMLInputElement>('.segment');
-      if (anchor)
-        this.syncNativeValidity(
-          hiddenEl,
-          this.invalid
-            ? this.error || 'Invalid value.'
-            : this.required && api.value.filter(Boolean).length < this.count
-              ? 'Complete every character.'
-              : '',
-          anchor,
-        );
-    }
   }
 
   override render(): TemplateResult {

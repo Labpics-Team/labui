@@ -15,7 +15,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
  *   5. Backspace — removes and steps back (the machine owns the reverse focus).
  *   6. Paste-fill — pasting a code distributes it across the boxes.
  *   7. Masking — the masked specimen renders type=password boxes.
- *   8. Complete event — filling all boxes fires the public complete event with the value.
+ *   8. Complete event — a native form can submit the full code from the public callback.
  *   9. Disabled — the boxes are non-interactive.
  *  10. Control-surface parity — the group wrapper carries NO field surface (the surface is
  *      on each segment), and the segment surface matches React (the combobox double-paint
@@ -320,36 +320,42 @@ test('masking: the masked specimen renders password boxes (both renderers)', asy
   await expect(reactSegment(page, 'react-masked', 0)).toHaveAttribute('type', 'password');
 });
 
-/**
- * Complete event — the public contract. Lit dispatches a composed
- * CustomEvent('value-complete'); React surfaces its onValueComplete payload into a readout.
- * Both fire with "1234" once all four boxes are filled.
- */
-test('event contract: filling all boxes fires the public complete event (both renderers)', async ({
-  page,
-}) => {
-  // Lit — listen for the composed event, then fill the boxes.
-  const litDetail = page.evaluate(
-    () =>
-      new Promise<string>((resolve) => {
-        const host = document.querySelector('[data-testid="lit-neutral"]');
-        host?.addEventListener(
-          'value-complete',
-          (e) => resolve((e as CustomEvent<{ valueAsString: string }>).detail.valueAsString),
-          { once: true },
-        );
-      }),
-  );
-  await litSegment(page, 'lit-neutral', 0).focus();
-  await page.keyboard.type('1234');
-  expect(await litDetail).toBe('1234');
-
-  // React — the readout starts empty (no spurious fire on mount) and fills once complete.
-  const readout = page.getByTestId('react-pin-event-value');
-  await expect(readout).toBeEmpty();
-  await page.getByTestId('react-pin-event').locator('.lab-pin-input-segment').first().focus();
-  await page.keyboard.type('1234');
-  await expect(readout).toHaveText('1234');
+test('completion can immediately submit the full verification code', async ({ page }) => {
+  const lit = litHost(page, 'lit-neutral');
+  await lit.evaluate((host) => {
+    const form = document.createElement('form');
+    form.setAttribute('aria-label', 'Lit verification');
+    const output = document.createElement('output');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const code = String(new FormData(form).get('code'));
+      output.value = output.value ? `${output.value}, ${code}` : code;
+    });
+    host.before(form);
+    host.setAttribute('name', 'code');
+    host.setAttribute('required', '');
+    form.append(host, output);
+    host.addEventListener('value-complete', (event) => {
+      output.dataset.completed = (
+        event as CustomEvent<{ valueAsString: string }>
+      ).detail.valueAsString;
+      form.requestSubmit();
+    });
+  });
+  const litReceipt = page.getByRole('form', { name: 'Lit verification' }).locator('output');
+  const reactReceipt = page.getByTestId('react-pin-event-value');
+  for (const [first, receipt] of [
+    [litSegment(page, 'lit-neutral', 0), litReceipt],
+    [page.getByTestId('react-pin-event').locator('.lab-pin-input-segment').first(), reactReceipt],
+  ] as const) {
+    await first.focus();
+    await page.keyboard.type('12');
+    await expect(receipt).toBeEmpty();
+    await page.keyboard.type('86');
+    await expect(receipt).toHaveText('1286');
+  }
+  await expect(litReceipt).toHaveAttribute('data-completed', '1286');
+  await expect(page.getByTestId('react-pin-event')).toHaveAttribute('data-completed', '1286');
 });
 
 test('disabled: the segments are non-interactive on both renderers', async ({ page }) => {
