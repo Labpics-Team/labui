@@ -19,14 +19,11 @@ export function axisBandStyle(
   t0: number,
   t1: number,
   radius: number,
-  feather: string,
+  feather: 'auto' | number,
 ): Record<string, string> {
   const fadeIn = t0 > 1e-6;
   const fadeOut = t1 < 1 - 1e-6;
-  const half =
-    feather === 'auto'
-      ? `clamp(4px, ${length(0.03)}, 24px)`
-      : `${Math.max(0, Number.parseFloat(feather) || 0) / 2}px`;
+  const half = feather === 'auto' ? `clamp(4px, ${length(0.03)}, 24px)` : `${feather / 2}px`;
   const bleed = n(radius + 2);
   const start = fadeIn
     ? `max(0px, calc(${length(t0)} - var(--_veil-half-feather) - ${bleed}px))`

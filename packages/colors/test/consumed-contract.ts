@@ -18,6 +18,8 @@ function declarations(file: string) {
 // Optional inputs are set on the surface. Other effects are declared by their producers.
 export const localInputs = new Set([
   '--lab-surface-shadow-tint',
+  '--lab-veil-strength',
+  '--lab-veil-feather',
   '--lab-veil-axis-length',
   '--lab-contour-clip',
   '--lab-contour-inset',
