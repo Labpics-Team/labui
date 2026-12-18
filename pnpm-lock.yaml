@@ -261,9 +261,6 @@ importers:
       '@zag-js/tags-input':
         specifier: 1.49.1
         version: 1.49.1
-      '@zag-js/toggle':
-        specifier: 1.49.1
-        version: 1.49.1
       '@zag-js/tooltip':
         specifier: 1.49.1
         version: 1.49.1
@@ -389,9 +386,6 @@ importers:
         specifier: 1.49.1
         version: 1.49.1
       '@zag-js/tags-input':
-        specifier: 1.49.1
-        version: 1.49.1
-      '@zag-js/toggle':
         specifier: 1.49.1
         version: 1.49.1
       '@zag-js/tooltip':
@@ -2057,9 +2051,6 @@ packages:
 
   '@zag-js/tags-input@1.49.1':
     resolution: {integrity: sha512-9jzh4OaEa/mMnI2BynU9FwdT+XnGtnIcffk9xSowEuqEwKAU25TrWol0IMj8XIW/TdHLst742AsrgPk0GSofSQ==}
-
-  '@zag-js/toggle@1.49.1':
-    resolution: {integrity: sha512-dG7GbKb2p1dls2o3xP66VxBeZbope61kp/dfPwFXcs8gjiHmqJiZrpCvtBq9f5aB/90JKna42qlKKElMFlieqQ==}
 
   '@zag-js/tooltip@1.49.1':
     resolution: {integrity: sha512-HMAMatS6I8+N2CyIdlDDtjQvoSm4rSKFuKTtDJPytji1mzkagPVlMYifokvEAFgmHeN397zb1lousHuZgCS0nw==}
@@ -5016,14 +5007,6 @@ snapshots:
       '@zag-js/dom-query': 1.49.1
       '@zag-js/interact-outside': 1.49.1
       '@zag-js/live-region': 1.49.1
-      '@zag-js/types': 1.49.1
-      '@zag-js/utils': 1.49.1
-
-  '@zag-js/toggle@1.49.1':
-    dependencies:
-      '@zag-js/anatomy': 1.49.1
-      '@zag-js/core': 1.49.1
-      '@zag-js/dom-query': 1.49.1
       '@zag-js/types': 1.49.1
       '@zag-js/utils': 1.49.1
 

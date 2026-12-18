@@ -43,10 +43,8 @@ function makeSelect(attrs: Readonly<Record<string, string | boolean>>): HTMLElem
 
 export const selectDoc: ComponentDoc = {
   slug: 'select',
-  order: 11,
   tag: 'lab-select',
   title: 'Select',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

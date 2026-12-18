@@ -28,10 +28,8 @@ function makeAlertDialog(attrs: Readonly<Record<string, string | boolean>>): HTM
 
 export const alertDialogDoc: ComponentDoc = {
   slug: 'alert-dialog',
-  order: 12,
   tag: 'lab-alert-dialog',
   title: 'Alert Dialog',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

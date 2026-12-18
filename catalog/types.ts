@@ -22,7 +22,7 @@ export interface CatalogFamily {
   readonly title: string;
   readonly summary: string;
   readonly group: string;
-  readonly kind: 'control' | 'composition' | 'material' | 'extension' | 'internal';
+  readonly kind: 'control' | 'composition' | 'material' | 'extension';
   readonly web?: { readonly subpath: string; readonly reactExport: string };
   readonly webModule?: { readonly path: string; readonly export: string };
   readonly native?: { readonly symbol: string };
@@ -45,8 +45,6 @@ export interface CatalogRegistry {
 }
 
 export interface NativeApi {
-  readonly revision: string;
-  readonly sourceDigest: string;
   readonly symbols: readonly { readonly name: string; readonly file: string }[];
 }
 
@@ -67,7 +65,6 @@ export interface CatalogEntry extends CatalogFamily {
     readonly native: {
       readonly symbol: string;
       readonly file: string;
-      readonly revision: string;
     } | null;
   };
   readonly sources: readonly (Omit<CatalogSource, 'uses'> & CatalogSource['uses'][number])[];

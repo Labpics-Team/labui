@@ -28,7 +28,7 @@ export const segmentedCss = `
 [data-lab-segmented] {
   display: flex; box-sizing: border-box; position: relative; min-inline-size: 0; max-inline-size: 100%;
   padding: ${rem(p.padding)}; background: ${role(p.roles.track)}; overflow-x: auto; overflow-y: hidden;
-  scrollbar-width: thin; font-family: var(--lab-font-family); corner-shape: superellipse(var(--lab-radius-corner-k, 1.1));
+  scrollbar-width: thin; font-family: var(--lab-font-family); corner-shape: round;
 }
 ${Object.entries(p.shapes)
   .map(
@@ -40,7 +40,7 @@ ${Object.entries(p.shapes)
 [data-lab-segmented] > .lab-segment {
   display: flex; flex: 1 0 0; align-items: center; justify-content: center; position: relative;
   box-sizing: border-box; min-inline-size: max-content; min-block-size: ${rem(p.controlHeight)};
-  gap: ${rem(p.gap)}; padding: ${rem(p.controlPadding)}; border-radius: var(--_segment-radius); corner-shape: round;
+  gap: ${rem(p.gap)}; padding: ${rem(p.controlPadding)}; border-radius: var(--_segment-radius); corner-shape: inherit;
   color: ${role(p.roles.inactiveLabel)}; cursor: pointer; -webkit-tap-highlight-color: transparent;
   font-size: ${rem(p.fontSize)}; line-height: ${p.lineHeight / p.fontSize}; font-weight: ${p.fontWeight};
   letter-spacing: ${p.letterSpacing / p.fontSize}em; white-space: nowrap;
@@ -50,7 +50,7 @@ ${Object.entries(p.shapes)
 [data-lab-segmented] > .lab-segment:has(input:checked) { color: ${role(p.roles.label)}; }
 [data-lab-segmented] > .lab-segment:has(input:disabled) { color: ${role(p.roles.disabledLabel)}; cursor: default; }
 [data-lab-segmented] > .lab-segment > input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: inherit; }
-[data-lab-segmented] > .lab-segment > .lab-segment-active { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; corner-shape: round; }
+[data-lab-segmented] > .lab-segment > .lab-segment-active { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; corner-shape: inherit; }
 [data-lab-segmented] > .lab-segment:has(input:checked) > .lab-segment-active { background: ${role(p.roles.activeFill)}; box-shadow: var(--lab-shadow-${p.activeShadow}, ${shadow}); }
 [data-lab-segmented] > .lab-segment:not(:first-child):not(:has(input:checked))::before {
   content: ''; position: absolute; inset-block: ${rem(p.separatorInset)}; inset-inline-start: 0;

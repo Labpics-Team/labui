@@ -50,7 +50,6 @@ export const chatBubbleDoc: ComponentDoc = {
   slug: 'chat-bubble',
   tag: 'lab-chat-bubble',
   title: 'Сообщение',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

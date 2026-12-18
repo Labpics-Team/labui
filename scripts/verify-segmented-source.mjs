@@ -1,15 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolveTextStyles } from '../packages/tokens/src/resolve-text-styles.mjs';
+import profiles from '../packages/tokens/src/components.ts';
 
 const path = process.argv[2];
 if (!path) throw new Error('Pass the read-only Figma nodes JSON cache as the first argument.');
 const cache = JSON.parse(readFileSync(path, 'utf8'));
-const profiles = resolveTextStyles(
-  JSON.parse(
-    readFileSync(new URL('../packages/tokens/src/components.json', import.meta.url), 'utf8'),
-  ),
-);
 const p = profiles.segmented;
 const sets = Object.values(cache.nodes).map((entry) => entry.document);
 const group = sets.find(

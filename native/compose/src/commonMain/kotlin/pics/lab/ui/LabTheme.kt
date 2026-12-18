@@ -82,9 +82,6 @@ public fun LabTheme(state: LabThemeState, fontFamily: FontFamily = labFontFamily
     CompositionLocalProvider(LocalLabTheme provides state, LocalLabFont provides fontFamily, content = content)
 }
 
-@Composable
-public expect fun labFontFamily(): FontFamily
-
 internal object LabType {
     @Composable
     fun body(): TextStyle = LabTextStyles.Body.withTypography(

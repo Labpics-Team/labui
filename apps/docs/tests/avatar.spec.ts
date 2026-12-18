@@ -217,10 +217,10 @@ test('name, letter mark, texture and presence form one accessible image', async 
   }
 });
 
-test('ten author colors share geometry, a real rounded font and theme roles', async ({ page }) => {
-  expect(await page.evaluate(() => document.fonts.check('800 14px "Sunghyun Sans"', 'Д'))).toBe(
-    true,
-  );
+test('ten author colors share geometry, Geist initials and theme roles', async ({ page }) => {
+  expect(
+    await page.evaluate(async () => (await document.fonts.load('800 14px Geist', 'Д')).length),
+  ).toBeGreaterThan(0);
   for (const theme of ['light', 'dark']) {
     await page.evaluate((theme) => {
       document.documentElement.dataset.theme = theme;
@@ -240,7 +240,7 @@ test('ten author colors share geometry, a real rounded font and theme roles', as
         }
         const actual = await react.locator('.lab-avatar-initials').evaluate(paint);
         expect(actual).toEqual(await lit.locator('.lab-avatar-initials').evaluate(paint));
-        expect(actual.family).toContain('Sunghyun Sans');
+        expect(actual.family).toMatch(/^Geist,/);
         expect(actual.weight).toBe('800');
         expect(
           await react
@@ -254,16 +254,20 @@ test('ten author colors share geometry, a real rounded font and theme roles', as
       }
     }
   }
-  await page.evaluate(() =>
-    document.documentElement.style.setProperty('--lab-avatar-fill-blue', 'rgb(1, 2, 3)'),
-  );
-  for (const renderer of renderers)
-    expect(
-      await page
-        .getByTestId(`${renderer}-m-blue`)
-        .locator('.lab-avatar-initials')
-        .evaluate((el) => getComputedStyle(el).backgroundColor),
-    ).toBe('rgb(1, 2, 3)');
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--lab-avatar-fill-blue', 'rgb(1, 2, 3)');
+    document.documentElement.style.setProperty('--lab-font-family', 'serif');
+    document.documentElement.style.setProperty('--lab-size-avatar-m', '40px');
+  });
+  for (const renderer of renderers) {
+    const avatar = page.getByTestId(`${renderer}-m-blue`);
+    expect((await avatar.boundingBox())?.width).toBe(40);
+    await expect(avatar.locator('.lab-avatar-status')).toHaveCSS('width', '10px');
+    const initials = avatar.locator('.lab-avatar-initials');
+    await expect(initials).toHaveCSS('font-size', '17.5px');
+    await expect(initials).toHaveCSS('background-color', 'rgb(1, 2, 3)');
+    await expect(initials).toHaveCSS('font-family', 'serif');
+  }
 });
 
 test('presence cutout follows RTL and the whole avatar scales with text', async ({ page }) => {

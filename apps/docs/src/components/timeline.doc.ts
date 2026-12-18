@@ -35,7 +35,6 @@ export const timelineDoc: ComponentDoc = {
   slug: 'timeline',
   tag: 'lab-timeline',
   title: 'Ход работы',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [{ name: 'Направление', attribute: 'orientation', options: orientations }],
     make,

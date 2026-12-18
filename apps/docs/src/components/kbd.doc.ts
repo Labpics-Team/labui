@@ -4,19 +4,15 @@ import type { ComponentDoc } from '../template/component-doc.js';
 function makeKbd(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
   const kbd = document.createElement('lab-kbd');
   kbd.size = attrs.size === 'l' ? 'l' : 's';
-  kbd.keys = ['\u2318', '\u21e7', 'C', 'V'].slice(0, Number(attrs.keys ?? 1));
+  if (attrs.label === 'sequence') kbd.keys = ['Ctrl', 'N'];
+  else kbd.textContent = String(attrs.label ?? '⌘');
   return kbd;
 }
 
 export const kbdDoc: ComponentDoc = {
   slug: 'kbd',
-  order: 3,
   tag: 'lab-kbd',
   title: 'Kbd',
-  status: {
-    kind: 'beta',
-    note: 'Small and large caps, including all four authored key counts, are available on web and Compose.',
-  },
   statesMatrix: {
     axes: [
       {
@@ -28,9 +24,14 @@ export const kbdDoc: ComponentDoc = {
         ],
       },
       {
-        name: 'Keys',
-        attribute: 'keys',
-        options: [1, 2, 3, 4].map((count) => ({ label: String(count), value: String(count) })),
+        name: 'Label',
+        attribute: 'label',
+        options: [
+          { label: 'Symbol', value: '⌘' },
+          { label: 'Key name', value: 'Control' },
+          { label: 'One cap', value: 'Ctrl+N' },
+          { label: 'Separate caps', value: 'sequence' },
+        ],
       },
     ],
     make: makeKbd,
@@ -46,30 +47,25 @@ export const kbdDoc: ComponentDoc = {
       index: 2,
       name: 'Key label',
       description:
-        'Geist Medium at 12 or 16 pixels. Labels stay real text; longer names such as Esc and Ctrl make the cap wider.',
+        'Labels stay text and use the design system font family. Longer labels such as Ctrl+N make the cap wider.',
     },
     {
       index: 3,
       name: 'Shortcut',
       description:
-        'Ordered key caps with a two-pixel gap. On web, each key is a kbd element nested inside the shortcut kbd.',
+        'Each entry in keys becomes a separate cap. A label such as Ctrl+N remains one cap when passed as text.',
     },
   ],
   meaning: {
-    purpose:
-      'Kbd tells the reader which physical key or combination to press. It has no action of its own.',
+    purpose: 'Kbd displays a key label. It does not parse shortcuts or handle key events.',
     dos: [
-      'Use keys for a shortcut, keeping one label per physical key.',
-      'Use the default slot or children for a single key.',
-      'Use familiar key names, and provide a readable accessible label when a glyph needs explanation.',
+      'Use the default slot or children for one cap, including a complete label such as Ctrl+N.',
+      'Use keys when each entry should have its own cap.',
     ],
-    donts: [
-      'Do not use a key cap as a clickable button.',
-      'Do not put a whole shortcut such as Ctrl+Shift+P inside a single cap.',
-    ],
+    donts: ['Do not use a key cap as a clickable button.'],
   },
   liveExample: {
-    make: () => makeKbd({ size: 's', keys: '3' }),
+    make: () => makeKbd({ size: 's', label: 'Ctrl+N' }),
     controls: [
       {
         kind: 'select',
@@ -96,12 +92,15 @@ export const kbdDoc: ComponentDoc = {
         type: 'readonly string[]',
         default: '[]',
         description:
-          'An ordered shortcut. An empty list uses the default slot or children. Lit also accepts a JSON keys attribute.',
+          'Ordered labels rendered as separate caps. An empty list uses the default slot or children. Lit also accepts a JSON keys attribute.',
       },
     ],
     events: [],
     slots: [
-      { name: '(default) / children', description: 'One key label when keys is empty or omitted.' },
+      {
+        name: '(default) / children',
+        description: 'One cap label, including a composed label such as Ctrl+N.',
+      },
     ],
   },
 };

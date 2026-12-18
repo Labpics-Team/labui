@@ -1,13 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -15,7 +6,6 @@ import type { CatalogRegistry, NativeApi, ProfileSourceRef } from '../../../cata
 import {
   buildCatalog,
   catalogMain,
-  discoverNative,
   validateProfileSources,
   validatePublicMetadata,
   validateSourceCache,
@@ -129,13 +119,7 @@ describe('semantic catalog joined to real API and documentation', () => {
     ).toThrow('Unknown Compose symbol: LabButton');
   });
 
-  it('rejects docs orphaned from the catalog and a broken guide', () => {
-    expect(() =>
-      buildCatalog(
-        { ...registry, families: registry.families.filter((family) => family.slug !== 'proof') },
-        native,
-      ),
-    ).toThrow('Documentation is outside the catalog: proof');
+  it('rejects a broken guide', () => {
     const families = registry.families.map((family) =>
       family.slug === 'materials'
         ? { ...family, guide: { href: 'missing.html', label: 'Broken' } }
@@ -284,58 +268,16 @@ describe('complete source inventory from independently supplied metadata', () =>
   });
 });
 
-it('native provenance follows consumed Kotlin inputs rather than unrelated commits', () => {
-  const root = join(temporary, 'native-repo');
-  const directory = join(root, 'native/compose/src/commonMain/kotlin/pics/lab/ui');
-  mkdirSync(directory, { recursive: true });
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
-  const commit = () => {
-    git('add', '.');
-    git(
-      '-c',
-      'user.name=Catalog test',
-      '-c',
-      'user.email=catalog@example.invalid',
-      'commit',
-      '--quiet',
-      '-m',
-      'fixture',
-    );
-  };
-  git('init', '--quiet');
-  git('config', 'core.autocrlf', 'false');
-  writeFileSync(join(directory, 'LabExample.kt'), 'public fun LabExample() = Unit\n');
-  commit();
-  const before = discoverNative(root);
-  writeFileSync(join(directory, 'README.md'), 'This file is not a Kotlin source input.\n');
-  commit();
-  expect(discoverNative(root)).toEqual(before);
-  writeFileSync(join(directory, 'LabExample.kt'), 'public fun LabExample() = 1\n');
-  const changed = discoverNative(root);
-  expect(changed.sourceDigest).not.toBe(before.sourceDigest);
-  expect(changed.symbols).toEqual(before.symbols);
-  commit();
-  expect(discoverNative(root)).toEqual(changed);
-  writeFileSync(join(directory, 'LabAdded.kt'), 'public object LabAdded\n');
-  const added = discoverNative(root);
-  expect(added.symbols.map((symbol) => symbol.name)).toEqual(['LabAdded', 'LabExample']);
-  commit();
-  expect(discoverNative(root)).toEqual(added);
-  rmSync(join(directory, 'LabAdded.kt'));
-  commit();
-  const removed = discoverNative(root);
-  expect(removed.sourceDigest).toBe(changed.sourceDigest);
-});
-
-it('checks a source snapshot without Git and detects changed input even with the same API', () => {
+it('checks the published Compose API even in a source tree without Git', () => {
   const root = join(temporary, 'source-snapshot');
   const directory = 'native/compose/src/commonMain/kotlin/pics/lab/ui';
   cpSync(join(repoRoot, directory), join(root, directory), { recursive: true });
   expect(existsSync(join(root, '.git'))).toBe(false);
-  expect(() => catalogMain(['--check', '--native-root', root])).not.toThrow();
   const source = join(root, directory, 'LabSwitch.kt');
-  writeFileSync(source, `${readFileSync(source, 'utf8')}\n// Changed source snapshot\n`);
-  expect(() => catalogMain(['--check', '--native-root', root])).toThrow(
-    'Native API observation is stale; run pnpm catalog:generate',
-  );
+  const check = () => catalogMain(['--check', '--native-root', root]);
+  const original = readFileSync(source, 'utf8');
+  writeFileSync(source, `${original}\nprivate fun internalHelper() = Unit\n`);
+  expect(check).not.toThrow();
+  writeFileSync(source, original.replace('public fun LabSwitch(', 'public fun LabToggle('));
+  expect(check).toThrow('Compose symbols or paths changed');
 });

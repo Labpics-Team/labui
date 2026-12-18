@@ -45,10 +45,8 @@ function makeCombobox(attrs: Readonly<Record<string, string | boolean>>): HTMLEl
 
 export const comboboxDoc: ComponentDoc = {
   slug: 'combobox',
-  order: 13,
   tag: 'lab-combobox',
   title: 'Combobox',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

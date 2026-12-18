@@ -30,7 +30,6 @@ export const fileUploadDoc: ComponentDoc = {
   slug: 'file-upload',
   tag: 'lab-file-upload',
   title: 'File Upload',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

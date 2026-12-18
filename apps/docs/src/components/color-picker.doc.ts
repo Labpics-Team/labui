@@ -26,7 +26,6 @@ export const colorPickerDoc: ComponentDoc = {
   slug: 'color-picker',
   tag: 'lab-color-picker',
   title: 'Color Picker',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

@@ -92,19 +92,27 @@ class AvatarRenderTest {
         }
     }
 
-    @Test fun authoredLetterMastersRenderInBothThemesAndAtDoubleTextScale() {
+    @Test fun portraitSizeIsIndependentOfInitialsAndSystemTextScale() {
         val output = File("build/avatar-render").apply { mkdirs() }
         for (appearance in LabAppearance.entries) for (scale in listOf(1f, 2f)) {
             val theme = theme(appearance)
             val loaded = AtomicBoolean(false)
-            val scene = ImageComposeScene((720 * scale).toInt(), (240 * scale).toInt(), Density(1f, scale)) {
-                val font = labAvatarFontFamily()
+            val scene = ImageComposeScene(720, 240, Density(1f, scale)) {
+                val font = labFontFamily()
                 val resolver = LocalFontFamilyResolver.current
                 LaunchedEffect(font) { resolver.preload(font); loaded.set(true) }
-                LabTheme(theme) { Column(Modifier.fillMaxSize().background(theme.colors["bg-primary"]).padding(24.dp),
+                LabTheme(theme, font) { Column(Modifier.fillMaxSize().background(theme.colors["bg-primary"]).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     for (size in LabControlSize.entries) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        for (color in LabAvatarColor.entries) LabAvatar("Даниил", initials = "Д", size = size, color = color, status = LabAvatarStatus.Online)
+                        for ((index, color) in LabAvatarColor.entries.withIndex()) {
+                            LabAvatar(
+                                "Даниил Иванов",
+                                initials = listOf("Д", "WW", "ШЩ", "").getOrNull(index),
+                                size = size,
+                                color = color,
+                                status = LabAvatarStatus.Online,
+                            )
+                        }
                     }
                 } }
             }
@@ -112,7 +120,7 @@ class AvatarRenderTest {
                 File(output, "avatar-letters-${appearance.name.lowercase()}-${(scale * 100).toInt()}.png").writeBytes(settle(scene) { loaded.get() })
                 assertEquals(30, images(scene).size)
                 for ((index, node) in images(scene).withIndex()) {
-                    val diameter = listOf(24f, 32f, 48f)[index / 10] * scale
+                    val diameter = listOf(24f, 32f, 48f)[index / 10]
                     assertEquals(diameter, node.boundsInRoot.width, "Every authored avatar must keep its full diameter")
                     assertEquals(diameter, node.boundsInRoot.height)
                 }

@@ -222,7 +222,7 @@ export class LabTabs extends LabElement {
     return html`
       <div class="root" id=${ids.root} data-lab-tabs data-tabs-id=${this.tabsId}
         data-variant=${this.variant} data-edge=${this.edge} data-orientation=${this.orientation}
-        data-size=${this.size} data-count=${this.items.length} dir=${this.dir || nothing}
+        data-size=${this.size} dir=${this.dir || nothing}
         ?data-tabs-controlled=${this.value !== undefined} data-tabs-value=${this.value ?? nothing}>
         <div class="list lab-tabs-list" id=${ids.list} role="tablist"
           aria-orientation=${this.orientation} aria-label=${this.label || this.getAttribute('aria-label') || nothing}>

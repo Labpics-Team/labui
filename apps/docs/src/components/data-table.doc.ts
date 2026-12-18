@@ -91,7 +91,6 @@ export const dataTableDoc: ComponentDoc = {
   slug: 'data-table',
   tag: 'lab-data-table',
   title: 'Data Table',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {
