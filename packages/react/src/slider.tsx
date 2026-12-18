@@ -9,27 +9,20 @@ import {
   fieldErrorIsActive,
   fieldPartIds,
 } from '@labpics/ui-core';
-import { type MachineModule, type SchemaOf, rendererOwnedForm } from '@labpics/ui-core';
 import {
   circularSliderArc,
   circularSliderPoint,
   sliderPercent,
   sliderThumbStyle,
 } from '@labpics/ui-core/slider/contract';
-import { bindSliderPointer } from '@labpics/ui-core/slider/runtime';
+import { bindSliderPointer, sliderBehavior } from '@labpics/ui-core/slider/runtime';
 import { sliderProfile } from '@labpics/ui-tokens';
-import * as sliderMachine from '@zag-js/slider';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/slider.css';
 
 export type { LabSliderOrientation, LabSliderSize, LabSliderVariant };
-
-type SliderSchema = SchemaOf<sliderMachine.Service>;
-type SliderApi = sliderMachine.Api;
-
-const sliderModule: MachineModule<SliderSchema, SliderApi> = rendererOwnedForm(sliderMachine);
 
 export interface SliderProps {
   /** Control size — drives track thickness and thumb diameter. */
@@ -130,7 +123,7 @@ export function Slider({
       });
   };
 
-  const api = useZag(sliderModule, {
+  const api = useZag(sliderBehavior, {
     id: baseId,
     value,
     defaultValue,
