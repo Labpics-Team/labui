@@ -20,6 +20,7 @@ import {
   calendarSelection,
   calendarWeekday,
   dateSelectionComplete,
+  dateSelectionsEqual,
   isCalendarDate,
 } from '@labpics/ui-core/calendar/contract';
 import { type CalendarPopup, mountCalendarPopup } from '@labpics/ui-core/calendar/runtime';
@@ -124,26 +125,28 @@ export function DateControl({
   const [editing, setEditing] = useState<{
     key: string;
     draft?: readonly string[];
-    error: string;
+    feedback?: 'draft' | 'selection';
   }>();
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const effectiveDisabled = disabled || fieldsetDisabled || !calendarBoundsValid(bounds);
-  const selected = calendarSelection(value ?? internal, selectionMode, bounds);
-  const selectedKey = JSON.stringify([selected, min, max, selectionMode]);
-  const draft = editing?.key === selectedKey ? editing.draft : undefined;
-  const selectionError = editing?.key === selectedKey ? editing.error : '';
-  const setDraft = (draft: readonly string[] | undefined) =>
-    setEditing((previous) => ({
-      key: selectedKey,
-      draft,
-      error: previous?.key === selectedKey ? previous.error : '',
-    }));
-  const setSelectionError = (error: string) =>
-    setEditing((previous) => ({
-      key: selectedKey,
-      draft: previous?.key === selectedKey ? previous.draft : undefined,
-      error,
-    }));
+  const acceptedValue = value ?? internal;
+  const selected = calendarSelection(acceptedValue, selectionMode, bounds);
+  // Availability changes the validation of this edit, not its starting value.
+  const selectedKey = JSON.stringify([
+    selectionMode,
+    ...calendarSelection(acceptedValue, selectionMode),
+  ]);
+  const currentEdit = editing?.key === selectedKey ? editing : undefined;
+  const draft = currentEdit?.draft;
+  const issue =
+    currentEdit?.feedback === 'selection'
+      ? 'invalid'
+      : currentEdit?.feedback === 'draft' && draft
+        ? calendarDraftSelection(draft, selectionMode, bounds).issue
+        : undefined;
+  const selectionError = issue ? text[issue] : '';
+  const setDraft = (draft: readonly string[] | undefined, feedback?: 'draft' | 'selection') =>
+    setEditing(draft || feedback ? { key: selectedKey, draft, feedback } : undefined);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const formInput = useRef<HTMLInputElement | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -156,15 +159,16 @@ export function DateControl({
   const errorId = `${machineId}:error`;
   const planeId = `${machineId}:plane`;
 
-  const accept = (candidate: readonly string[]) => {
+  const accept = (candidate: readonly string[], edited?: readonly string[]) => {
     if (effectiveDisabled || readOnly) return;
     const next = calendarSelection(candidate, selectionMode, bounds);
     if (candidate.length && next.length !== candidate.length) {
-      setSelectionError(text.invalid);
+      setDraft(draft, 'selection');
       return;
     }
-    setSelectionError('');
-    setDraft(undefined);
+    // A blur may precede the same native Save action. Do not present an
+    // unaccepted edit as the form's previous committed date.
+    setDraft(value !== undefined && !dateSelectionsEqual(selected, next) ? edited : undefined);
     if (value === undefined) setInternal(next);
     onValueChange?.({ value: next, complete: dateSelectionComplete(next, selectionMode) });
   };
@@ -210,7 +214,6 @@ export function DateControl({
     () => {
       if (value === undefined) setInternal(initial.current);
       setDraft(undefined);
-      setSelectionError('');
     },
     setFieldsetDisabled,
   );
@@ -226,6 +229,7 @@ export function DateControl({
   });
   const formError = selectionError || (invalid ? error || text.invalid : '') || formSelection.error;
   useClientLayoutEffect(() => {
+    if (editing && !currentEdit) setEditing(undefined);
     formInput.current?.setCustomValidity(effectiveDisabled ? '' : formError);
     if (!inline && dialog.current) {
       popup.current ??= mountCalendarPopup(
@@ -345,10 +349,9 @@ export function DateControl({
     const candidate = inputs.current
       .slice(0, selectionMode === 'range' ? 2 : 1)
       .map((input) => input?.value ?? '');
-    setDraft(candidate);
     const { value: next, issue } = calendarDraftSelection(candidate, selectionMode, bounds);
-    if (issue) setSelectionError(text[issue]);
-    else accept(next);
+    if (issue) setDraft(candidate, 'draft');
+    else accept(next, candidate);
   };
   const field = (index: number) => {
     const inputId = api.getInputProps({ index }).id;
@@ -388,7 +391,6 @@ export function DateControl({
             aria-errormessage={invalid || selectionError ? errorId : undefined}
             onChange={() => {
               setDraft(inputs.current.map((input) => input?.value ?? ''));
-              setSelectionError('');
             }}
             onBlur={commit}
             onKeyDown={(event) => {
