@@ -71,9 +71,14 @@ test('rotating the light preserves depth, size aliases and local tint at a large
 });
 
 async function ink(page: Page, shadow: string) {
-  const color = shadow.match(/(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\([^)]*\)/)?.[0] ?? '';
-  const ply = await normalizeCssColor(page, color);
-  if (!ply) throw new Error(`Cannot resolve ${shadow}`);
+  const colors = shadow.match(/(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\([^)]*\)/g) ?? [];
+  expect(colors).toHaveLength(SHADOW_SLOTS.length);
+  const [ply, tail] = await Promise.all([
+    normalizeCssColor(page, colors[0] ?? ''),
+    normalizeCssColor(page, colors.at(-1) ?? ''),
+  ]);
+  if (!ply || !tail) throw new Error(`Cannot resolve ${shadow}`);
+  expect(tail.a, 'the farthest ply is painted').toBeGreaterThan(0);
   return relativeLuminance(ply);
 }
 
