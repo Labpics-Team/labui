@@ -1,6 +1,6 @@
 {
-  "revision": "ca94defbbe7c79111bbc7977d5c4e7cc7918c90e",
-  "sourceDigest": "sha256:7d317d8272b106476a9476053645513fbc418082a1b089d4d6745159b2a49c96",
+  "revision": "219a45b261fd6b0e4d9cbd1dd492fc522e75b92e",
+  "sourceDigest": "sha256:e993e0a0cdc8f9c9fc55e0cb4dd4048b1a0a0d67e5de44cd95329c692b7e2e08",
   "symbols": [
     {
       "name": "LabAccordion",
