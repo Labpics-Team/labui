@@ -33,12 +33,7 @@ import {
   fieldErrorIsActive,
   fieldPartIds,
 } from '@labpics/ui-core';
-import {
-  type MachineModule,
-  type SchemaOf,
-  numberInputValidationMessage,
-  rendererOwnedForm,
-} from '@labpics/ui-core';
+import { numberInputForm, numberInputValidationMessage } from '@labpics/ui-core';
 import * as numberInputMachine from '@zag-js/number-input';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
@@ -47,11 +42,7 @@ import './number-input.css';
 
 export type { LabFieldSize as LabNumberInputSize, LabFieldType as LabNumberInputType };
 
-type NumberInputSchema = SchemaOf<numberInputMachine.Service>;
-type NumberInputApi = numberInputMachine.Api;
-
-const numberInputModule: MachineModule<NumberInputSchema, NumberInputApi> =
-  rendererOwnedForm(numberInputMachine);
+const numberInputModule = numberInputForm(numberInputMachine);
 
 export interface NumberInputProps {
   /** Sentiment of the field. */
@@ -120,6 +111,8 @@ export function NumberInput({
 }: NumberInputProps): ReactNode {
   const nativeInput = useRef<HTMLInputElement>(null);
   const resettingForm = useRef(false);
+  const mounted = useRef(false);
+  const adoptedDraft = useRef<string>();
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [, refreshForm] = useState(0);
   const initialValue = useRef(defaultValue ?? '');
@@ -133,8 +126,15 @@ export function NumberInput({
   // OVER the machine's input getter, the same split the Lit element uses.
   const fieldAria = fieldControlAria({ id: baseId, invalid, required, hasHelper, hasError });
 
+  const validationMessage = (accepted: string, numeric: number) =>
+    invalid
+      ? typeof error === 'string' && error
+        ? error
+        : 'Invalid value.'
+      : numberInputValidationMessage(accepted, numeric, min, max);
   const api = useZag(numberInputModule, {
     id: baseId,
+    getRootNode: () => nativeInput.current?.getRootNode() ?? globalThis.document,
     value,
     defaultValue,
     min,
@@ -148,7 +148,15 @@ export function NumberInput({
     form,
     allowMouseWheel,
     onValueChange: (details) => {
-      if (!resettingForm.current) onValueChange?.(details.value, details.valueAsNumber);
+      // An autosave can call requestSubmit() inside onValueChange.
+      const native = nativeInput.current;
+      if (value === undefined && native) {
+        if (native.value !== details.value) native.value = details.value;
+        native.setCustomValidity(validationMessage(details.value, details.valueAsNumber));
+      }
+      if (!resettingForm.current && adoptedDraft.current !== details.value)
+        onValueChange?.(details.value, details.valueAsNumber);
+      adoptedDraft.current = undefined;
       refreshForm((revision) => revision + 1);
     },
   });
@@ -176,13 +184,16 @@ export function NumberInput({
   useClientLayoutEffect(() => {
     const native = nativeInput.current;
     if (!native) return;
-    native.value = api.value;
+    if (!mounted.current) {
+      // The server-rendered field may already be edited and focused before React starts.
+      mounted.current = true;
+      if (value === undefined && native.value !== native.defaultValue)
+        adoptedDraft.current = native.value;
+      api.resumeInput(native, value === undefined);
+    }
+    if (value !== undefined && native.value !== api.value) native.value = api.value;
     native.setCustomValidity(
-      invalid
-        ? typeof error === 'string' && error
-          ? error
-          : 'Invalid value.'
-        : numberInputValidationMessage(api.value, api.valueAsNumber, min, max),
+      validationMessage(value === undefined ? api.draftValue : api.value, api.valueAsNumber),
     );
   });
 

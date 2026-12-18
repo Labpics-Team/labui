@@ -11,12 +11,22 @@ const viteRequire = createRequire(require.resolve('vite/package.json'));
 const { build } = await import(pathToFileURL(viteRequire.resolve('esbuild')).href);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const pinDraftProps = { label: 'Code', name: 'pin', required: true, count: 4 };
-const { createElement: createPinElement } = require('react');
-const { renderToString: renderPin } = require('react-dom/server');
+const { createElement } = require('react');
+const { renderToString } = require('react-dom/server');
 const { PinInput: ServerPin } = require('@labpics/ui-react/pin-input');
-const pinDraftHtml = renderPin(createPinElement(ServerPin, pinDraftProps), {
+const pinDraftHtml = renderToString(createElement(ServerPin, pinDraftProps), {
   identifierPrefix: 'pin-draft-',
 });
+const numberDraftProps = { label: 'Copies', name: 'copies', defaultValue: '3', max: 50 };
+const { NumberInput: ServerNumber } = require('@labpics/ui-react/number-input');
+const numberDraftHtml = renderToString(createElement(ServerNumber, numberDraftProps), {
+  identifierPrefix: 'number-draft-',
+});
+const { html, renderToString: renderLit } = require('@labpics/ui-core/ssr');
+require('@labpics/ui-core/number-input');
+const litQuantity = renderLit(
+  html`<lab-number-input label="Copies" name="copies" default-value="3" max="50"></lab-number-input>`,
+);
 const families = ['number-input', 'pin-input', 'slider', 'tags-input', 'combobox'];
 const defaults = {
   'number-input': '2',
@@ -51,6 +61,7 @@ const built = await build({
     resolveDir: resolve(root, 'apps/docs'),
     loader: 'jsx',
     contents: `
+import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
 import React,{useState} from 'react';import {createRoot,hydrateRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {NumberInput} from '@labpics/ui-react/number-input';
 import {PinInput} from '@labpics/ui-react/pin-input';
@@ -73,6 +84,11 @@ window.hydratePinDraft=()=>{
   hydrateRoot(document.getElementById('pin-draft'),
     <PinInput {...${JSON.stringify(pinDraftProps)}} onValueComplete={(_,value)=>window.pinCompletions.push(value)} />,
     {identifierPrefix:'pin-draft-'});
+};
+window.hydrateNumberDraft=()=>{
+  hydrateRoot(document.getElementById('number-draft'),
+    <NumberInput {...${JSON.stringify(numberDraftProps)}} onValueChange={window.saveCopies} />,
+    {identifierPrefix:'number-draft-'});
 };
 let reactRoot;let generation=0;window.requests=[];
 function Fixture({family,props}) {
@@ -165,9 +181,13 @@ window.mountRouteTabs=(renderer)=>{
 const server = createServer((request, response) => {
   if (request.url === '/client.js')
     response.setHeader('Content-Type', 'text/javascript').end(built.outputFiles[0].text);
+  else if (request.url === '/lit-number-draft')
+    response.end(
+      `<!doctype html><meta charset="utf-8"><form id="copies">${litQuantity}<button type="reset">Reset copies</button></form>`,
+    );
   else if (request.url === '/pin-draft')
     response.end(
-      `<!doctype html><meta charset="utf-8"><form id="form"><div id="pin-draft">${pinDraftHtml}</div><button type="submit">Continue</button></form><script type="module" src="/client.js"></script>`,
+      `<!doctype html><meta charset="utf-8"><form id="form"><div id="pin-draft">${pinDraftHtml}</div><button type="submit">Continue</button></form><form id="copies"><div id="number-draft">${numberDraftHtml}</div><button type="reset">Reset copies</button></form><script type="module" src="/client.js"></script>`,
     );
   else
     response.end(
@@ -423,8 +443,50 @@ try {
       await expect.poll(() => pinPage.evaluate(() => window.pinCompletions)).toEqual(['2469']);
       await pinPage.getByRole('button', { name: 'Continue', exact: true }).click();
       assert.deepEqual(await pinPage.evaluate(() => window.pinSubmissions), ['2469']);
-      await pinPage.close();
       results.push(`${engine} React PinInput: pre-hydration draft and explicit completion`);
+
+      for (const renderer of ['react', 'lit']) {
+        if (renderer === 'lit')
+          await pinPage.goto(`http://127.0.0.1:${server.address().port}/lit-number-draft`);
+        const copies = pinPage.getByRole('spinbutton', { name: 'Copies' });
+        await copies.fill('42.');
+        await pinPage.locator('#copies').evaluate((form) => {
+          window.savedCopies = [];
+          window.attemptedCopies = [];
+          window.saveCopies = (value) => {
+            window.attemptedCopies.push(value);
+            form.requestSubmit();
+          };
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            window.savedCopies.push(new FormData(form).get('copies'));
+          });
+          form.addEventListener('value-change', (event) => window.saveCopies(event.detail.value));
+        });
+        if (renderer === 'react') await pinPage.evaluate(() => window.hydrateNumberDraft());
+        else await pinPage.addScriptTag({ type: 'module', url: '/client.js' });
+        await expect(copies).toHaveAttribute('aria-valuenow', '42');
+        await expect(copies).toBeFocused();
+        await expect(copies).toHaveValue('42.');
+        assert.deepEqual(await pinPage.evaluate(() => window.attemptedCopies), []);
+        await copies.press('5');
+        await expect(copies).toHaveValue('42.5');
+        await copies.press('ArrowUp');
+        await expect(copies).toHaveAttribute('aria-valuenow', '43.5');
+        await copies.fill('99');
+        await expect(copies).toHaveAttribute('aria-valuenow', '99');
+        await copies.fill('6');
+        await expect
+          .poll(() => pinPage.evaluate(() => [window.attemptedCopies, window.savedCopies]))
+          .toEqual([
+            ['42.5', '43.5', '99', '6'],
+            ['42.5', '43.5', '6'],
+          ]);
+        await pinPage.getByRole('button', { name: 'Reset copies' }).click();
+        await expect(copies).toHaveValue('3');
+        results.push(`${engine} ${renderer} NumberInput: continue a pre-hydration draft and reset`);
+      }
+      await pinPage.close();
 
       for (const renderer of ['lit', 'react']) {
         for (const [draft, cancel, expected] of [
