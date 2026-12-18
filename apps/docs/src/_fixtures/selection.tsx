@@ -14,6 +14,11 @@ import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import '@labpics/ui-colors/contract.css';
 
+function saveSelection(name: string): void {
+  const form = document.forms.namedItem(name);
+  if (form?.hasAttribute('action')) form.requestSubmit();
+}
+
 const node = document.getElementById('react');
 if (!node) throw new Error('Missing React fixture');
 createRoot(node).render(
@@ -64,8 +69,20 @@ createRoot(node).render(
       </fieldset>
       <button type="reset">Сбросить</button>
     </form>
-    <form data-testid="react-partial-delivery" onSubmit={(event) => event.preventDefault()}>
-      <RadioGroup label="Способ получения" name="delivery" required defaultValue="pickup">
+    <form
+      name="partial-delivery"
+      data-testid="react-partial-delivery"
+      onSubmit={(event) => {
+        if (!event.currentTarget.hasAttribute('action')) event.preventDefault();
+      }}
+    >
+      <RadioGroup
+        label="Способ получения"
+        name="delivery"
+        required
+        defaultValue="pickup"
+        onValueChange={() => saveSelection('partial-delivery')}
+      >
         <fieldset disabled>
           <Radio value="pickup">Самовывоз</Radio>
         </fieldset>
@@ -76,12 +93,12 @@ createRoot(node).render(
     <div data-testid="react-controlled">
       <Checkbox checked>Закреплённый</Checkbox>
     </div>
-    <div data-testid="react-controlled-radio">
-      <RadioGroup value="a">
+    <form name="controlled-delivery" data-testid="react-controlled-radio">
+      <RadioGroup name="radio" value="a" onValueChange={() => saveSelection('controlled-delivery')}>
         <Radio value="a">Первый</Radio>
         <Radio value="b">Второй</Radio>
       </RadioGroup>
-    </div>
+    </form>
     <div className="long" data-testid="react-long">
       <Checkbox size="l" labelStart="Включить">
         Отправлять уведомления о завершении обработки фотографий автоматически

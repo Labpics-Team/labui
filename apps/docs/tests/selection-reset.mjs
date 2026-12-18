@@ -14,18 +14,26 @@ const built = await build({
     resolveDir: resolve(root, 'apps/docs'),
     loader: 'jsx',
     contents: `
-  import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
+  import React,{useRef,useState} from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
   import {Checkbox} from '@labpics/ui-react/checkbox';import {RadioGroup,Radio} from '@labpics/ui-react/radio-group';
   import {Choicebox} from '@labpics/ui-react/choicebox';import {SegmentedControl} from '@labpics/ui-react/segmented-control';
   import {listenSelectionReset} from '@labpics/ui-core/selection/runtime';window.resetHelper=listenSelectionReset;
-  const items=[{value:'a',label:'A'},{value:'b',label:'B'}];window.requests={};
+  const items=[{value:'a',label:'A'},{value:'b',label:'B'}];window.requests={};window.detachedAtCommit={};
   const record=(key)=>(value)=>{(window.requests[key]??=[]).push(value)};
   function Lifecycle({model,mode}) {
     const key=model+'-'+mode;const [value,setValue]=useState(model==='checkbox'?true:model.startsWith('choice')?['a']:'a');
     const [visible,setVisible]=useState(true);
-    const change=next=>{record(key)(next);flushSync(()=>mode==='unmount'?setVisible(false):setValue(mode==='override'?(model==='checkbox'?'indeterminate':model.startsWith('choice')?['a']:'a'):next))};
+    const owner=useRef(null);
+    const change=next=>{
+      record(key)(next);
+      if(mode==='unmount'){
+        const input=owner.current.querySelector('input[value="b"]')??owner.current.querySelector('input');
+        flushSync(()=>setVisible(false));
+        window.detachedAtCommit[key]=input.checked;
+      }else flushSync(()=>setValue(mode==='override'?(model==='checkbox'?'indeterminate':model.startsWith('choice')?['a']:'a'):next));
+    };
     const common={name:'item',label:'Lifecycle',value,onValueChange:change};
-    return <form data-lifecycle={key}>{visible&&(model==='checkbox'?<Checkbox name="item" value="a" checked={value} onCheckedChange={change}>A</Checkbox>:
+    return <form ref={owner} data-lifecycle={key}>{visible&&(model==='checkbox'?<Checkbox name="item" value="a" checked={value} onCheckedChange={change}>A</Checkbox>:
       model==='radio'?<RadioGroup {...common}><Radio value="a">A</Radio><Radio value="b">B</Radio></RadioGroup>:
       model==='segmented'?<SegmentedControl {...common} items={items}/>:
       <Choicebox {...common} items={items} multiple={model==='choice-many'}/>)}</form>
@@ -108,7 +116,12 @@ try {
           );
           assert.equal(actual.mixed, mode === 'override' && model === 'checkbox');
           assert.equal(actual.connected, mode !== 'unmount');
-          if (mode === 'unmount') assert.equal(actual.detachedChecked, model !== 'checkbox');
+          if (mode === 'unmount')
+            assert.equal(
+              actual.detachedChecked,
+              await page.evaluate((key) => window.detachedAtCommit[key], key),
+              `${engine}/${key}: callback does not overwrite a detached control`,
+            );
           assert.equal(await page.evaluate((key) => window.requests[key]?.length, key), 1);
         }
       for (const controlled of [false, true])

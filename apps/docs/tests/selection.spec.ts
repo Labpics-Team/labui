@@ -1,3 +1,4 @@
+import type { LabRadioGroup } from '@labpics/ui-core/radio-group';
 import { type Locator, expect, test } from '@playwright/test';
 import components from '../../../packages/tokens/src/components.js';
 
@@ -8,6 +9,71 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/_fixtures/selection.html');
   await expect(page.getByTestId('react-form')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+});
+
+test('delivery autosave submits the accepted radio selection exactly once', async ({ page }) => {
+  const posts: [string | null, string | null][] = [];
+  const expected = [
+    ['lit', 'c'],
+    ['lit', 'c'],
+    ['react-required', 'courier'],
+    ['react-refusal', 'a'],
+  ];
+  const expectPosts = (count: number) => expect.poll(() => posts).toEqual(expected.slice(0, count));
+  await page.route('**/save-delivery?case=*', async (route) => {
+    const incoming = route.request();
+    expect(incoming.method()).toBe('POST');
+    const data = new URLSearchParams(incoming.postData() ?? '');
+    posts.push([
+      new URL(incoming.url()).searchParams.get('case'),
+      data.get('radio') ?? data.get('delivery'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  const enableAutosave = (form: Locator, name: string) =>
+    form.evaluate((node, name) => {
+      const delivery = node as HTMLFormElement;
+      delivery.action = `/save-delivery?case=${name}`;
+      delivery.method = 'post';
+    }, name);
+
+  const lit = page.getByTestId('lit-form');
+  await enableAutosave(lit, 'lit');
+  await lit.evaluate((node) => {
+    const delivery = node as HTMLFormElement;
+    delivery
+      .querySelector('lab-radio-group[name="radio"]')
+      ?.addEventListener('value-change', () => delivery.requestSubmit());
+  });
+  const ordinary = lit.getByRole('radio', { name: 'Обычная', exact: true });
+  const express = lit.getByRole('radio', { name: 'Срочная', exact: true });
+  await ordinary.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(express).toBeFocused();
+  await expectPosts(1);
+
+  await lit.locator('lab-radio-group[name="radio"]').evaluate(async (node) => {
+    const host = node as LabRadioGroup;
+    host.value = null;
+    await host.updateComplete;
+  });
+  await activate(express);
+  await expectPosts(2);
+
+  const partial = page.getByTestId('react-partial-delivery');
+  await enableAutosave(partial, 'react-required');
+  await activate(partial.getByRole('radio', { name: 'Курьер', exact: true }));
+  await expectPosts(3);
+
+  const controlled = page.getByTestId('react-controlled-radio');
+  await enableAutosave(controlled, 'react-refusal');
+  const accepted = controlled.getByRole('radio', { name: 'Первый', exact: true });
+  const rejected = controlled.getByRole('radio', { name: 'Второй', exact: true });
+  await accepted.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(rejected).toBeFocused();
+  await expect(accepted).toBeChecked();
+  await expectPosts(4);
 });
 
 for (const renderer of ['lit', 'react'])

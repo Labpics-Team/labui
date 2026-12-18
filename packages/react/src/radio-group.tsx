@@ -62,6 +62,19 @@ function groupRadios(root: HTMLElement | null): HTMLInputElement[] {
   ).filter((input) => input.closest('[data-lab-radio-group]') === root);
 }
 
+function syncRadioForm(
+  inputs: HTMLInputElement[],
+  value: string | null,
+  required: boolean,
+): HTMLInputElement[] {
+  for (const input of inputs) input.checked = input.value === value;
+  const enabled = inputs.filter((input) => !input.matches(':disabled'));
+  const missing = required && !enabled.some((input) => input.checked);
+  for (const input of inputs)
+    input.setCustomValidity(missing && enabled.includes(input) ? 'Выберите один вариант.' : '');
+  return enabled;
+}
+
 export function RadioGroup({
   type = 'accent',
   size = 'm',
@@ -93,15 +106,11 @@ export function RadioGroup({
         : selected;
     if (!mounted.current && value === undefined) setLocalValue(next);
     mounted.current = true;
-    for (const input of inputs) input.checked = input.value === next;
-    const enabled = inputs.filter((input) => !input.matches(':disabled'));
+    const enabled = syncRadioForm(inputs, next, required);
     // Keep a tab stop ready while a fieldset temporarily disables the whole group.
     const tabCandidates = enabled.length ? enabled : inputs.filter((input) => !input.disabled);
     const tabStop = tabCandidates.find((input) => input.checked) ?? tabCandidates[0];
     for (const input of inputs) input.tabIndex = input === tabStop ? 0 : -1;
-    const missing = required && !enabled.some((input) => input.checked);
-    for (const input of inputs)
-      input.setCustomValidity(missing && enabled.includes(input) ? 'Выберите один вариант.' : '');
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: form and child topology can change the first native input.
   useEffect(() => {
@@ -131,11 +140,15 @@ export function RadioGroup({
     name: name || `${id}-radio`,
     form: name ? form : '',
     select(next) {
-      if (value === undefined) setLocalValue(next);
-      onValueChange?.(next);
       const committed = current.current.value;
-      if (committed !== undefined)
-        for (const input of groupRadios(root.current)) input.checked = input.value === committed;
+      if (committed === undefined) setLocalValue(next);
+      // The browser has changed checkedness; publish only the accepted choice.
+      syncRadioForm(
+        groupRadios(root.current),
+        committed === undefined ? next : committed,
+        required,
+      );
+      onValueChange?.(next);
     },
   };
   return (
