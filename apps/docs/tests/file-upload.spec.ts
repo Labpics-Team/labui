@@ -244,6 +244,37 @@ for (const renderer of ['lit', 'react'])
         .analyze();
       expect(report.violations).toEqual([]);
     });
+    test('keyboard removal leaves a practical next action in FileUpload', async ({ page }) => {
+      const form = page.getByTestId(`${renderer}-upload`);
+      const accept = form.getByRole('checkbox', { name: 'Accept changes' });
+      const choose = form.getByRole('button', { name: 'Choose files', exact: true });
+      const first = form.getByRole('button', { name: 'Remove one.txt', exact: true });
+      const next = form.getByRole('button', { name: 'Remove two.txt', exact: true });
+
+      await accept.check();
+      await form.locator('input[type=file]').setInputFiles([file('one.txt'), file('two.txt')]);
+      await expect(next).toBeVisible();
+      await accept.uncheck();
+      await first.press('Enter');
+      await expect(form.locator('[data-request]')).toHaveText('["two.txt"]');
+      await expect(first).toBeFocused();
+
+      await accept.check();
+      await first.press('Enter');
+      await expect(first).toHaveCount(0);
+      await expect(next).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(choose).toBeFocused();
+
+      const chooser = page.waitForEvent('filechooser');
+      await page.keyboard.press('Enter');
+      await (await chooser).setFiles(file('replacement.txt', 'new'));
+      await expect(form.locator('.lab-file-name')).toHaveText('replacement.txt');
+      await trackAutoSave(form);
+      await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+      await expect(form).toHaveAttribute('data-submissions', '1');
+      await expect(form).toHaveAttribute('data-sent', JSON.stringify([['replacement.txt', 'new']]));
+    });
   });
 
 test('React submits the committed attachment during a pending preview', async ({ page }) => {

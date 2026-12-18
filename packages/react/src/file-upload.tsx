@@ -7,6 +7,8 @@ import {
   type LabFileUploadSize,
   type LabFileUploadVariant,
   acceptedFileValue,
+  applyFileRemovalFocus,
+  captureFileRemovalFocus,
   fileChangeHandlers,
   fileErrorText,
   fileLimitsValid,
@@ -15,8 +17,8 @@ import {
   syncFileInput,
 } from '@labpics/ui-core/file-upload/contract';
 import * as fileUpload from '@zag-js/file-upload';
-import type { CSSProperties, ReactNode } from 'react';
-import { useId, useRef, useState } from 'react';
+import type { CSSProperties, HTMLAttributes, MutableRefObject, ReactNode } from 'react';
+import { Component, createRef, useId, useRef, useState } from 'react';
 import { Button } from './button.js';
 import { FileArtwork, FileDropBorder, FileGlyph } from './components/file-artwork.js';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
@@ -45,6 +47,28 @@ export interface FileUploadProps extends LabFileLimits {
   className?: string;
   style?: CSSProperties;
 }
+type RemovalFocus = ReturnType<typeof captureFileRemovalFocus>;
+interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
+  removalFocus: MutableRefObject<RemovalFocus>;
+}
+
+class FileUploadSurface extends Component<SurfaceProps, object, RemovalFocus> {
+  private readonly root = createRef<HTMLDivElement>();
+
+  override getSnapshotBeforeUpdate(): RemovalFocus {
+    return captureFileRemovalFocus(this.root.current);
+  }
+
+  override componentDidUpdate(_props: SurfaceProps, _state: object, focus: RemovalFocus): void {
+    this.props.removalFocus.current = focus;
+  }
+
+  override render(): ReactNode {
+    const { removalFocus: _focus, ...attributes } = this.props;
+    return <div ref={this.root} {...attributes} />;
+  }
+}
+
 export function FileUpload({
   variant = 'dropzone',
   size = 'm',
@@ -75,6 +99,7 @@ export function FileUpload({
   const machineId = id || generated;
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const removalFocus = useRef<RemovalFocus>(null);
   const initial = useRef(defaultValue);
   const [local, setLocal] = useState<readonly File[]>(() => [...defaultValue]);
   const [rejections, setRejections] = useState<LabFileRejection[]>([]);
@@ -146,12 +171,16 @@ export function FileUpload({
     // Suspended renders do not own this form until React commits them.
     latest.current = { files, commit };
     syncAcceptedForm(files);
+    const focus = removalFocus.current;
+    removalFocus.current = null;
+    applyFileRemovalFocus(focus);
   });
   const { role: _dropRole, ...dropProps } = api.getDropzoneProps({ disableClick: true });
   const names = files.map((file) => file.name).join(', ');
   const triggerLabel = `${text.choose}: ${label}${names ? `. ${names}` : ''}`;
   return (
-    <div
+    <FileUploadSurface
+      removalFocus={removalFocus}
       id={id}
       className={className}
       style={style}
@@ -182,6 +211,8 @@ export function FileUpload({
       </p>
       <fieldset
         className="lab-file-group"
+        data-file-focus-fallback=""
+        tabIndex={-1}
         aria-labelledby={labelId}
         aria-describedby={descriptionId}
         aria-disabled={effectiveDisabled || readOnly || undefined}
@@ -272,6 +303,7 @@ export function FileUpload({
               type="neutral"
               kind="ghost"
               size="s"
+              data-file-remove=""
               aria-label={`${text.remove} ${file.name}`}
               disabled={effectiveDisabled || readOnly}
               onClick={() => api.deleteFile(file)}
@@ -287,6 +319,7 @@ export function FileUpload({
           kind="ghost"
           size="s"
           disabled={effectiveDisabled || readOnly}
+          data-file-clear=""
           onClick={() => api.clearFiles()}
         >
           {text.clear}
@@ -305,6 +338,6 @@ export function FileUpload({
           {error || text.invalid}
         </p>
       )}
-    </div>
+    </FileUploadSurface>
   );
 }
