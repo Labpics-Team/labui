@@ -1,5 +1,6 @@
 import { type TemplateResult, css, html, unsafeCSS } from 'lit';
 import { LabElement } from '../../lit/lab-element.js';
+import { registerButtonIcon } from '../button/button-icon.js';
 import {
   type LabBadgeColor,
   type LabBadgeType,
@@ -12,6 +13,10 @@ export type { LabBadgeColor, LabBadgeType } from './contract.js';
 
 /** Author Badge: a presentational label with optional decorative signs. */
 export class LabBadge extends LabElement {
+  static readonly slotWrappers = {
+    icon: 'lab-button-icon',
+    'icon-end': 'lab-button-icon',
+  } as const;
   static override properties = {
     color: { reflect: true },
     type: { reflect: true },
@@ -48,5 +53,6 @@ declare global {
     'lab-badge': LabBadge;
   }
 }
+registerButtonIcon();
 if (typeof customElements !== 'undefined' && !customElements.get('lab-badge'))
   customElements.define('lab-badge', LabBadge);

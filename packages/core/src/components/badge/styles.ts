@@ -48,7 +48,6 @@ export const badgeCss = `
   flex: none;
 }
 [data-lab-badge] .lab-badge-icon > *, [data-lab-badge] .lab-badge-icon::slotted(*) {
-  display: block;
   inline-size: var(--lab-size-badge-icon);
   block-size: var(--lab-size-badge-icon);
   margin-inline-end: var(--lab-space-badge-gap);
