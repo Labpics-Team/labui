@@ -55,6 +55,13 @@ interface LabButtonInteractionTarget {
   readonly subscribe: (listener: (target: HTMLButtonElement | null) => void) => () => void;
 }
 
+interface FormActivation {
+  click: MouseEvent;
+  form: HTMLFormElement;
+  type: 'submit' | 'reset';
+  enclosing?: FormActivation;
+}
+
 export class LabButton extends LabFormElement {
   /** Adapter-created icon containers use the same Core box on client and SSR. */
   static readonly slotWrappers = {
@@ -106,6 +113,8 @@ export class LabButton extends LabFormElement {
   declare ariaLabel: string | null;
 
   private nativeTarget: HTMLButtonElement | null = null;
+  private activationForm?: HTMLFormElement;
+  private activation?: FormActivation;
   private submitter?: HTMLButtonElement;
   private submitterContents?: MutationObserver;
   private readonly targetListeners = new Set<(target: HTMLButtonElement | null) => void>();
@@ -153,10 +162,13 @@ export class LabButton extends LabFormElement {
   }
   override updated(): void {
     if (!this.isConnected) return;
-    this.publishInteractionTarget(this.renderRoot.querySelector('button'));
+    const button = this.renderRoot.querySelector('button');
+    this.syncActivationForm(button);
+    this.publishInteractionTarget(button);
     this.syncSubmitter();
   }
   formAssociatedCallback(): void {
+    this.syncActivationForm(this.nativeTarget);
     this.syncSubmitter();
   }
   override formDisabledCallback(disabled: boolean): void {
@@ -165,6 +177,9 @@ export class LabButton extends LabFormElement {
   }
   override disconnectedCallback(): void {
     try {
+      this.activation = undefined;
+      this.activationForm?.remove();
+      this.activationForm = undefined;
       this.removeSubmitter();
       this.publishInteractionTarget(null);
     } finally {
@@ -251,40 +266,68 @@ export class LabButton extends LabFormElement {
     else submitter.setAttribute('form', form.id);
     if (submitter.parentNode !== this) this.append(submitter);
   }
-  private readonly activate = (event: MouseEvent): void => {
-    // The visible shadow button cannot submit an outer form. Let its composed
-    // click reach the app before using a native submitter alongside the form.
+  private syncActivationForm(button: HTMLButtonElement | null): void {
+    if (!button || !this.isConnected || !this.form || this.htmlType === 'button') {
+      button?.removeAttribute('form');
+      return;
+    }
+    // A native button can only associate within its tree. Its private form
+    // relays the browser's default action after the composed click settles.
+    if (!this.activationForm) {
+      const relay = this.ownerDocument.createElement('form');
+      relay.id = 'lab-button-activation';
+      relay.hidden = true;
+      relay.addEventListener('submit', this.forwardFormAction);
+      relay.addEventListener('reset', this.forwardFormAction);
+      this.renderRoot.append(relay);
+      this.activationForm = relay;
+    }
+    if (button.getAttribute('form') !== this.activationForm.id)
+      button.setAttribute('form', this.activationForm.id);
+  }
+  private readonly armFormAction = (click: MouseEvent): void => {
     const form = this.form;
     const type = this.htmlType;
-    setTimeout(() => {
-      if (
-        event.defaultPrevented ||
-        !this.isConnected ||
-        !form ||
-        this.form !== form ||
-        this.htmlType !== type ||
-        this.disabled ||
-        this.disabledByForm ||
-        this.loading
-      )
-        return;
-      if (type === 'reset') {
-        form.reset();
-        return;
-      }
-      if (type !== 'submit') return;
-      const submitter = this.ownerDocument.createElement('button');
-      submitter.type = 'submit';
-      submitter.hidden = true;
-      submitter.tabIndex = -1;
-      this.configureSubmitter(submitter);
-      form.append(submitter);
-      try {
-        form.requestSubmit(submitter);
-      } finally {
-        submitter.remove();
-      }
-    }, 0);
+    if (!form || type === 'button') return;
+    // Keep an enclosing click only while a consumer is dispatching another
+    // click from it. A canceled or otherwise completed click owns no action.
+    let enclosing = this.activation;
+    while (enclosing?.click.eventPhase === Event.NONE) enclosing = enclosing.enclosing;
+    this.activation = { click, form, type, enclosing };
+  };
+  private readonly forwardFormAction = (event: Event): void => {
+    event.preventDefault();
+    let action = this.activation;
+    while (action?.click.defaultPrevented) action = action.enclosing;
+    if (!action || action.click.eventPhase !== Event.NONE) return;
+    this.activation = action.enclosing;
+    const { form, type } = action;
+    if (
+      event.type !== type ||
+      !this.isConnected ||
+      this.form !== form ||
+      this.htmlType !== type ||
+      this.disabled ||
+      this.disabledByForm ||
+      this.loading
+    )
+      return;
+    if (type === 'reset') {
+      form.reset();
+      return;
+    }
+    if ((event as SubmitEvent).submitter !== this.nativeTarget) return;
+    const submitter = this.ownerDocument.createElement('button');
+    submitter.type = 'submit';
+    submitter.hidden = true;
+    submitter.tabIndex = -1;
+    this.configureSubmitter(submitter);
+    form.append(submitter);
+    try {
+      form.requestSubmit(submitter);
+    } finally {
+      submitter.remove();
+    }
   };
   private publishInteractionTarget(target: HTMLButtonElement | null): void {
     this.nativeTarget = target;
@@ -589,7 +632,7 @@ export class LabButton extends LabFormElement {
       <button
         data-lab-optical
         type=${this.htmlType}
-        @click=${this.activate}
+        @click=${this.armFormAction}
         ?disabled=${inactive}
         aria-label=${ifDefined(this.ariaLabel ?? undefined)}
         aria-busy=${ifDefined(this.loading ? 'true' : undefined)}

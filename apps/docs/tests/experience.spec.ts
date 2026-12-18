@@ -322,7 +322,9 @@ test('Independent edits survive and an unchanged form does not block Undo', asyn
   await expect(other.getByRole('status')).toHaveText('Настройки сохранены');
 
   const undo = other.getByRole('button', { name: 'Отменить', exact: true });
+  await expect(other.getByRole('dialog')).toBeHidden();
   await undo.focus();
+  await expect(undo).toBeFocused();
   await page.reload();
   await expect(page.getByText(description, { exact: true })).toBeVisible();
   await expect(page.getByText('team@example.com', { exact: true })).toBeVisible();

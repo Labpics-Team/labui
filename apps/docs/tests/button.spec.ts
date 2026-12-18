@@ -416,6 +416,64 @@ test('behaviour: a default-type button inside a <form> does NOT submit (htmlType
   expect(reactSubmits, 'React: a type=button button must not submit the form').toBe(0);
 });
 
+test('Save completes before the caller advances to the next draft', async ({ page }) => {
+  await page.evaluate(async () => {
+    await customElements.whenDefined('lab-button');
+    const scene = document.createElement('section');
+    scene.dataset.testid = 'save-next-draft';
+    scene.innerHTML = `
+      <form id="draft-to-save" aria-label="Draft"><label>Title <input required name="title"></label></form>
+      <lab-button html-type="submit" form="draft-to-save" name="action" value="save">Save</lab-button>
+      <button type="button">Save and add another</button>
+    `;
+    const form = scene.querySelector('form');
+    const title = scene.querySelector('input');
+    const save = scene.querySelector<LabButton>('lab-button');
+    const next = scene.querySelector('button');
+    if (!form || !title || !save || !next) throw new Error('Draft form did not mount');
+    let outcomes: unknown[] = [];
+    const record = (entry: unknown) => {
+      outcomes.push(entry);
+      scene.dataset.outcome = JSON.stringify(outcomes);
+    };
+    form.addEventListener('invalid', () => record('invalid'), true);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      record([...new FormData(form, event.submitter)]);
+    });
+    next.addEventListener('click', () => {
+      outcomes = [];
+      save.click();
+      record('returned');
+      form.reset();
+      title.value = 'next draft';
+    });
+    document.body.append(scene);
+    await save.updateComplete;
+  });
+  const scene = page.getByTestId('save-next-draft');
+  const title = scene.getByRole('textbox', { name: 'Title' });
+  const next = scene.getByRole('button', { name: 'Save and add another' });
+  await title.fill('first draft');
+  await next.click();
+  await expect(scene).toHaveAttribute(
+    'data-outcome',
+    JSON.stringify([
+      [
+        ['title', 'first draft'],
+        ['action', 'save'],
+      ],
+      'returned',
+    ]),
+  );
+  await expect(title).toHaveValue('next draft');
+
+  await title.clear();
+  await next.click();
+  await expect(scene).toHaveAttribute('data-outcome', JSON.stringify(['invalid', 'returned']));
+  await expect(title).toHaveValue('next draft');
+});
+
 test('Enter in a native field uses the first submit action, including a Lab Button', async ({
   page,
 }) => {

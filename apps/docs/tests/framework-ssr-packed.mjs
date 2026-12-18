@@ -56,7 +56,7 @@ async function checkProfile(browser, origin) {
       { address: 'taken@example.test', notes: description, action: 'save' },
       { address: 'available@example.test', notes: description, action: 'save' },
     ]);
-    await page.locator('form').evaluate((form) => form.reset());
+    await page.locator('form[action="/save-profile"]').evaluate((form) => form.reset());
     await expect(email).toHaveValue('previous@example.test');
     await expect(notes).toHaveValue('Previous description');
   } finally {
