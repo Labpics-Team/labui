@@ -108,6 +108,9 @@
 }
 [data-lab-tags-input][data-disabled] .lab-tags-input-control {
   cursor: not-allowed;
+}
+
+[data-lab-tags-input] .lab-tags-input-input:disabled {
   opacity: 0.5;
 }
 
@@ -161,10 +164,6 @@
   background-color: var(--lab-fill-neutral);
   color: var(--lab-label-on-neutral);
 }
-[data-lab-tags-input] .lab-tags-input-item[data-disabled] {
-  opacity: 0.5;
-}
-
 [data-lab-tags-input] .lab-tags-input-item-preview:not([hidden]) {
   display: inline-flex;
   align-items: center;

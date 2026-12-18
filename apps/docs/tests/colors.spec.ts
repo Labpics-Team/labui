@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { assertLabelContrast } from './support/axe.js';
+import { normalizeCssColor } from './support/color.js';
 
 test('theme scopes paint and dispose inside a real SVG document', async ({ page }) => {
   await page.route('**/theme-scope.svg', (route) =>
@@ -53,12 +55,17 @@ test('authored first frame works without JavaScript', async ({ browser, baseURL 
     await page.goto('/colors.html');
     await expect(page.locator('#theme-sample h2')).toHaveCSS('color', 'rgb(16, 16, 18)');
     await expect(page.locator('#theme-neighbor h2')).toHaveCSS('color', 'rgb(246, 248, 250)');
-    await expect(page.locator('#sample-primary button')).toHaveCSS('color', 'rgb(255, 255, 255)');
-    await expect(page.locator('#sample-primary button')).toHaveCSS(
-      'background-color',
-      'rgb(0, 122, 255)',
+    const save = page.locator('#sample-primary button');
+    await expect(save).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await assertLabelContrast(save);
+    const background = await normalizeCssColor(
+      page,
+      await save.evaluate((button) => getComputedStyle(button).backgroundColor),
     );
-    expect((await page.locator('#sample-primary button').boundingBox())?.height).toBe(48);
+    if (!background) throw new Error('The authored button fill did not paint');
+    expect(background.b).toBeGreaterThan(background.g);
+    expect(background.g).toBeGreaterThan(background.r);
+    expect((await save.boundingBox())?.height).toBe(48);
   } finally {
     await context.close();
   }

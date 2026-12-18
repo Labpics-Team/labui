@@ -384,6 +384,9 @@ export class LabTagsInput extends LabFormElement {
       }
       :host(:is([disabled], :disabled)) .control {
         cursor: not-allowed;
+      }
+
+      .input:disabled {
         opacity: 0.5;
       }
       /* Focus ring: the control surface lights when the inner input is focus-visible (the
@@ -433,10 +436,6 @@ export class LabTagsInput extends LabFormElement {
         background-color: ${litVar('--lab-fill-neutral')};
         color: ${litVar('--lab-label-on-neutral')};
       }
-      .item[data-disabled] {
-        opacity: 0.5;
-      }
-
       .item-preview:not([hidden]) {
         display: inline-flex;
         align-items: center;
