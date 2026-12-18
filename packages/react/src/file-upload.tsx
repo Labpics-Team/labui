@@ -12,6 +12,7 @@ import {
   fileLimitsValid,
   fileUploadKey,
   fileUploadMessages,
+  refuseFileDrop,
   syncFileInput,
 } from '@labpics/ui-core/file-upload/contract';
 import * as fileUpload from '@zag-js/file-upload';
@@ -148,6 +149,7 @@ export function FileUpload({
     syncAcceptedForm(files);
   });
   const { role: _dropRole, ...dropProps } = api.getDropzoneProps({ disableClick: true });
+  const canDrop = allowDrop && !effectiveDisabled && !readOnly;
   const names = files.map((file) => file.name).join(', ');
   const triggerLabel = `${text.choose}: ${label}${names ? `. ${names}` : ''}`;
   return (
@@ -190,8 +192,15 @@ export function FileUpload({
           {...dropProps}
           className="lab-file-zone"
           aria-label={undefined}
+          onDragOver={(event) => {
+            if (canDrop) dropProps.onDragOver?.(event);
+            else refuseFileDrop(event);
+          }}
           onDrop={(event) => {
-            if (!allowDrop || effectiveDisabled || readOnly) return;
+            if (!canDrop) {
+              refuseFileDrop(event);
+              return;
+            }
             event.preventDefault();
             event.stopPropagation();
             api.setClipboardFiles(event.dataTransfer);

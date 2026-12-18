@@ -179,6 +179,17 @@ export function fileErrorText(error: string, messages: LabFileUploadMessages): s
     )[error] ?? messages.invalid
   );
 }
+/** @internal Refusing a file locally must not ask the browser to open it. */
+export function refuseFileDrop(
+  event: Pick<DragEvent, 'dataTransfer' | 'defaultPrevented' | 'preventDefault' | 'type'>,
+): void {
+  const transfer = event.dataTransfer;
+  // Preserve a native parent's drop effect if its listener ran before React's delegation.
+  if (!transfer?.types.includes('Files') || event.defaultPrevented) return;
+  event.preventDefault();
+  if (event.type === 'dragover') transfer.dropEffect = 'none';
+}
+
 /** Project only accepted files. Browser cancellation must not erase the accepted list. */
 export function syncFileInput(input: HTMLInputElement, files: readonly File[]): void {
   if (
