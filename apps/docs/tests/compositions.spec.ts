@@ -64,13 +64,13 @@ test('Lit compositions preserve browser form and slot contracts', async ({ page,
   await test.step('cancel click, reset and disabled fieldset', async () => {
     await mount(form);
     await input.fill('Даня');
-    await host
-      .locator('form')
-      .evaluate((el) =>
-        el.addEventListener('click', (event) => event.preventDefault(), { once: true }),
-      );
+    await host.evaluate((root) => {
+      const form = root.querySelector('form');
+      if (!form) throw new Error('Missing composition form');
+      form.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    });
     await save.click();
-    // The composed click queues this control’s form action on the timer task source.
+    // A canceled click must not submit in a later browser task either.
     await page.evaluate(() => new Promise<void>((done) => window.setTimeout(done, 0)));
     expect(await events()).toEqual([]);
     await host.getByRole('button', { name: 'Сбросить' }).click();
