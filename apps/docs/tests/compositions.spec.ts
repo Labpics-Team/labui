@@ -25,7 +25,9 @@ test('Lit compositions preserve browser form and slot contracts', async ({ page,
       const append = (entry: unknown) => {
         root.dataset.events = JSON.stringify([...JSON.parse(root.dataset.events ?? '[]'), entry]);
       };
-      root.querySelector('form')?.addEventListener('submit', (event) => {
+      const form = root.querySelector('form');
+      form?.addEventListener('invalid', () => append({ invalid: true }), { capture: true });
+      form?.addEventListener('submit', (event) => {
         event.preventDefault();
         append([...new FormData(event.currentTarget as HTMLFormElement, event.submitter)]);
       });
@@ -42,20 +44,21 @@ test('Lit compositions preserve browser form and slot contracts', async ({ page,
   await test.step('required validation, real submitter and implicit Enter', async () => {
     for (const action of ['click', 'enter'] as const) {
       await mount(form);
-      await save.click();
-      expect(await events()).toEqual([]);
+      const rejected = action === 'click' ? [{ invalid: true }] : [];
+      if (action === 'click') {
+        await save.click();
+        await expect.poll(events).toEqual(rejected);
+      }
       await input.fill('Даня');
       if (action === 'click') await save.click();
       else await input.press('Enter');
-      const accepted = expect.poll(events);
-      if (action === 'click')
-        await accepted.toEqual([
-          [
-            ['person', 'Даня'],
-            ['action', 'save'],
-          ],
-        ]);
-      else await accepted.toHaveLength(1);
+      await expect.poll(events).toEqual([
+        ...rejected,
+        [
+          ['person', 'Даня'],
+          ['action', 'save'],
+        ],
+      ]);
     }
   });
   await test.step('cancel click, reset and disabled fieldset', async () => {
