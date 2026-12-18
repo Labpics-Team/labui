@@ -158,7 +158,10 @@ export class LabInput extends LabElement {
   }
 
   private syncForm(input: HTMLInputElement): void {
-    this.internals?.setFormValue(input.disabled ? null : input.value);
+    const value = input.value;
+    const privateState = input.type === 'password' || input.autocomplete.toLowerCase() === 'off';
+    const state = input.disabled && privateState ? null : value;
+    this.internals?.setFormValue(input.disabled ? null : value, state);
     input.setCustomValidity(this.invalid && this.error ? this.error : '');
     this.internals?.setValidity(
       input.willValidate ? input.validity : {},
@@ -169,12 +172,20 @@ export class LabInput extends LabElement {
 
   formDisabledCallback(disabled: boolean): void {
     this.disabledByForm = disabled;
+    const input = this.renderRoot?.querySelector<HTMLInputElement>('input');
+    if (input) {
+      input.disabled = this.disabled || disabled;
+      this.syncForm(input);
+    }
   }
   formResetCallback(): void {
     this.restoreValue(this.resetValue ?? '');
   }
   formStateRestoreCallback(state: string | File | FormData): void {
-    if (typeof state === 'string') this.restoreValue(state);
+    if (typeof state !== 'string') return;
+    // History restores the current value, not the original Reset default.
+    this.resetValue ??= this.value;
+    this.restoreValue(state);
   }
   private restoreValue(value: string): void {
     this.value = value;
