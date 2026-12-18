@@ -135,6 +135,7 @@ export function TagsInput({
 }: TagsInputProps): ReactNode {
   const nativeInput = useRef<HTMLInputElement>(null);
   const resettingForm = useRef(false);
+  const notifyValueChange = useRef<(selected: string[]) => void>();
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [, refreshForm] = useState(0);
   const initialValue = useRef(defaultValue ?? []);
@@ -171,7 +172,7 @@ export function TagsInput({
     // renderers), so the delete trigger and edit input announce the same.
     translations: tagsInputTranslations as tagsInputMachine.IntlTranslations,
     onValueChange: (details) => {
-      if (!resettingForm.current) onValueChange?.(details.value);
+      if (!resettingForm.current) notifyValueChange.current?.(details.value);
       refreshForm((revision) => revision + 1);
     },
     onInputValueChange: onInputValueChange
@@ -201,10 +202,10 @@ export function TagsInput({
     },
     setFieldsetDisabled,
   );
-  useClientLayoutEffect(() => {
+  const syncAcceptedForm = (accepted: string[]) => {
     const native = nativeInput.current;
     if (!native) return;
-    native.value = api.valueAsString;
+    native.value = tagsInputModule.formValue(accepted);
     native.required = false;
     const visible = native.parentElement?.querySelector<HTMLInputElement>('.lab-tags-input-input');
     visible?.setCustomValidity(
@@ -212,10 +213,19 @@ export function TagsInput({
         ? typeof error === 'string' && error
           ? error
           : 'Invalid value.'
-        : required && !api.value.length
+        : required && !accepted.length
           ? 'Add at least one tag.'
           : '',
     );
+  };
+  useClientLayoutEffect(() => {
+    // Suspended renders do not own this form. A controlled proposal leaves the
+    // committed native state alone; a committed render projects it as usual.
+    notifyValueChange.current = (selected) => {
+      if (value === undefined) syncAcceptedForm(selected);
+      onValueChange?.(selected);
+    };
+    syncAcceptedForm(api.value);
   });
 
   return (
