@@ -523,7 +523,13 @@
       }
     }
   },
-  "files": ["dist", "LICENSE"],
+  "imports": {
+    "#avatar-style": {
+      "browser": "./dist/avatar-material.css",
+      "default": "./server-style.js"
+    }
+  },
+  "files": ["dist", "LICENSE", "server-style.js"],
   "sideEffects": [
     "**/*.css",
     "./src/ssr/environment.ts",

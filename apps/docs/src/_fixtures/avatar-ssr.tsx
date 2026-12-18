@@ -7,7 +7,13 @@ const root = document.querySelector('#react-ssr');
 if (root) {
   const react = hydrateRoot(
     root,
-    <Avatar data-testid="react-ssr-avatar" name="Даниил" initials="Д" src="/avatar-cache.svg" />,
+    <Avatar
+      data-testid="react-ssr-avatar"
+      name="Даниил"
+      fallback="texture"
+      color="blue"
+      src="/avatar-cache.svg"
+    />,
   );
   Object.assign(window, {
     updateReactAvatar: (props: AvatarProps) =>

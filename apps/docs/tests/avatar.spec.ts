@@ -357,7 +357,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
 }) => {
   const adapter = new URL('../../../packages/vue/dist/ssr.js', import.meta.url).href;
   const react = new URL('../../../packages/react/dist/avatar.js', import.meta.url).href;
-  const props = { name: 'Даниил', initials: 'Д', src: '/avatar-cache.svg' };
+  const props = { name: 'Даниил', fallback: 'texture', color: 'blue', src: '/avatar-cache.svg' };
   const output = execFileSync(
     process.execPath,
     [
@@ -375,11 +375,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
     { encoding: 'utf8' },
   );
   expect(output).toContain('shadowrootmode="open"');
-  const css = readFileSync(
-    new URL('../../../packages/core/dist/avatar.css', import.meta.url),
-    'utf8',
-  );
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -400,10 +396,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
       const response = await route.fetch();
       await route.fulfill({
         response,
-        body: (await response.text()).replace(
-          '<!-- SSR-AVATAR -->',
-          `<style>${css}</style>${output}`,
-        ),
+        body: (await response.text()).replace('<!-- SSR-AVATAR -->', output),
       });
     });
     await page.route(/avatar-ssr.*\.(?:tsx|js)(?:\?.*)?$/, async (route) => {
@@ -420,6 +413,12 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
         (image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0,
       );
     });
+    for (const host of ['lab-avatar', '#react-ssr']) {
+      const texture = page.locator(`${host} .lab-avatar-texture`);
+      await expect(texture).toBeVisible();
+      const url = await texture.evaluate((el) => getComputedStyle(el).backgroundImage);
+      expect(url).toContain('blue-light-normal');
+    }
     await page.evaluate(() =>
       Object.assign(window, {
         ssrAvatarImages: [
@@ -448,6 +447,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
       const avatar = document.querySelector('lab-avatar');
       if (avatar) {
         avatar.src = undefined;
+        avatar.fallback = 'initials';
         avatar.initials = 'Я';
       }
       (window as unknown as { updateReactAvatar: (p: AvatarProps) => void }).updateReactAvatar({
