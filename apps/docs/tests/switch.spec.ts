@@ -348,6 +348,59 @@ test('controlled values only change when the consumer accepts the request', asyn
   await expect(react.locator('input').nth(1)).not.toBeChecked();
 });
 
+test('immediate form submit uses the accepted switch state', async ({ page }) => {
+  const applied = page.getByTestId('lit-form').locator('input[name="alerts"]');
+  await applied.press('Space');
+  await expect(applied).not.toBeChecked();
+
+  const posts: Array<{ path: string; data: string | null }> = [];
+  await page.route('**/save-switch-*', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    posts.push({ path: new URL(request.url()).pathname, data: request.postData() });
+    await route.fulfill({ status: 200, body: 'Saved' });
+  });
+  await page.evaluate(() => {
+    const receipt = document.createElement('iframe');
+    receipt.name = 'switch-receipt';
+    receipt.hidden = true;
+    document.body.append(receipt);
+    const lit = document.querySelector<HTMLFormElement>('[data-testid="lit-form"]');
+    const react = document.querySelector<HTMLFormElement>('[data-testid="react-controlled-form"]');
+    if (!lit || !react) throw new Error('Missing Switch forms');
+    for (const [renderer, form] of [
+      ['lit', lit],
+      ['react', react],
+    ] as const) {
+      form.action = `/save-switch-${renderer}`;
+      form.method = 'post';
+      form.target = receipt.name;
+    }
+    lit.addEventListener('checked-change', () => lit.requestSubmit());
+    react.addEventListener('change', () => {
+      react.dataset.changes = String(Number(react.dataset.changes ?? 0) + 1);
+    });
+    react.addEventListener(
+      'invalid',
+      () => {
+        react.dataset.rejected = '';
+      },
+      true,
+    );
+  });
+
+  const controlled = page.getByTestId('react-controlled-form');
+  const rejected = controlled.getByRole('switch', { name: 'Закреплённое значение' });
+  await rejected.press('Space');
+  await expect(controlled).toHaveAttribute('data-rejected', '');
+  await expect(controlled).toHaveAttribute('data-changes', '1');
+  await expect(rejected).not.toBeChecked();
+
+  await applied.press('Space');
+  await expect(applied).toBeChecked();
+  await expect.poll(() => posts).toEqual([{ path: '/save-switch-lit', data: 'alerts=yes' }]);
+});
+
 test('Lit participates in an external form and external label activates once', async ({ page }) => {
   await page.evaluate(async () => {
     const form = document.createElement('form');
