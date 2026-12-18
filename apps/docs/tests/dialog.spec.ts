@@ -87,3 +87,46 @@ test('both renderers paint the same panel and dismiss on a scrim click', async (
   }
   expect(backgrounds[0]).toBe(backgrounds[1]);
 });
+
+for (const id of examples) {
+  test(`${id} keeps a rejected submit open for correction`, async ({ page }) => {
+    await page.goto('/dialog.html');
+    const host = page.getByTestId(id);
+    const trigger = host.getByRole('button', { name: 'Open', exact: true });
+    const dialog = host.locator('dialog');
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await host.evaluate((element) => {
+      const content = element.querySelector('[slot="content"], .lab-dialog-content');
+      if (!content) throw new Error('Missing settings content');
+      const form = document.createElement('form');
+      form.method = 'dialog';
+      form.innerHTML = `<label>Note<input name="note"></label>
+        <p role="alert"></p><button value="saved">Save note</button>`;
+      content.append(form);
+      const note = form.querySelector('input');
+      const error = form.querySelector('[role="alert"]');
+      if (!note || !error) throw new Error('Missing note editor');
+      // A settings screen can delegate validation outside the dialog's own tree.
+      element.addEventListener('submit', (event) => {
+        if (event.target !== form || note.value.trim().length >= 5) return;
+        event.preventDefault();
+        error.textContent = 'Enter at least 5 letters';
+        note.focus();
+      });
+    });
+    const note = host.getByRole('textbox', { name: 'Note' });
+    await note.fill('No');
+    await host.getByRole('button', { name: 'Save note' }).click();
+    await expect(host.getByRole('alert')).toHaveText('Enter at least 5 letters');
+    await expect(dialog).toBeVisible();
+    await expect(note).toBeFocused();
+    await expect(note).toHaveValue('No');
+    await expect(dialog).toHaveJSProperty('returnValue', '');
+    await note.fill('Keep this note');
+    await note.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(dialog).toHaveJSProperty('returnValue', 'saved');
+    await expect(trigger).toBeFocused();
+  });
+}
