@@ -1,12 +1,12 @@
 import type { machine as zagPinInput } from '@zag-js/pin-input';
 
 /** A complete code replaces the old code, not just its suffix at the cursor. */
-export function wholePinPaste(machine: typeof zagPinInput): typeof zagPinInput {
-  const { implementations } = machine;
+export function wholePinPaste(module: typeof zagPinInput): typeof zagPinInput {
+  const { implementations } = module;
   const paste = implementations?.actions?.setPastedValue;
-  if (!paste) return machine;
+  if (!paste) return module;
   return {
-    ...machine,
+    ...module,
     implementations: {
       ...implementations,
       actions: {
