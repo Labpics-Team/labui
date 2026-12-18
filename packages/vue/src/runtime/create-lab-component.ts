@@ -1,4 +1,8 @@
-import { LAB_INPUTS_PROPERTY, type LabPropSpec } from '@labpics/ui-core/adapter-runtime';
+import {
+  LAB_INPUTS_PROPERTY,
+  type LabPropSpec,
+  ownComponentEvent,
+} from '@labpics/ui-core/adapter-runtime';
 /**
  * Фабрика тонких Vue-обёрток над Lit web-components (ADR-0001, A-prime).
  *
@@ -11,7 +15,7 @@ import { LAB_INPUTS_PROPERTY, type LabPropSpec } from '@labpics/ui-core/adapter-
  * `@labpics/ui-core/<subpath>`, поэтому обёртка приносит элемент с собой.
  */
 import { renderElementParts } from '@labpics/ui-core/element-ssr';
-import { type DefineComponent, type VNode, defineComponent, h } from 'vue';
+import { type DefineComponent, type VNode, camelize, defineComponent, h, toHandlerKey } from 'vue';
 
 /** Способ проброса одного пропа — зеркалит PropKind манифеста. */
 export type { LabPropKind, LabPropSpec } from '@labpics/ui-core/adapter-runtime';
@@ -61,7 +65,14 @@ export function createLabComponent<Props, Events extends string>(
     // ниже — отключаем авто-наследование, чтобы не применить дважды.
     inheritAttrs: false,
     props: propNames,
-    setup(props: Record<string, unknown>, { slots, attrs }) {
+    emits: [...spec.events],
+    setup(props: Record<string, unknown>, { slots, attrs, emit }) {
+      const listeners = Object.fromEntries(
+        spec.events.map((name) => [
+          toHandlerKey(camelize(name)),
+          ownComponentEvent((event) => emit(name, event)),
+        ]),
+      );
       return () => {
         // Reading the declared inputs during render tracks Vue's reactive props;
         // the shared forwarder owns their initial adoption and subsequent changes.
@@ -72,12 +83,12 @@ export function createLabComponent<Props, Events extends string>(
           props: inputs,
           attributes: attrs,
         });
-        // Натив и слушатели событий (onValueChange → 'value-change') — сначала,
-        // объявленные пропы форсируем ниже своими ключами (пересечений нет: Vue
-        // изымает объявленные пропы из attrs).
+        // Vue leaves native fallthrough attributes and excludes declared handlers.
+        // Forward the element's own event through Vue, including its .once rules.
         const bindings: Record<string, unknown> = {
           ...server?.attributes,
           ...attrs,
+          ...listeners,
           ...(!server && { [`.${LAB_INPUTS_PROPERTY}`]: { specs: spec.specs, props: inputs } }),
         };
         // Named content needs an assignable light-DOM element. Core declares a
