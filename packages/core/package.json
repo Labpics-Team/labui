@@ -59,16 +59,6 @@
         "default": "./dist/ssr/index.cjs"
       }
     },
-    "./proof": {
-      "import": {
-        "types": "./dist/proof/lab-proof.d.ts",
-        "default": "./dist/proof/lab-proof.js"
-      },
-      "require": {
-        "types": "./dist/proof/lab-proof.d.cts",
-        "default": "./dist/proof/lab-proof.cjs"
-      }
-    },
     "./*": {
       "import": {
         "types": "./dist/components/*/index.d.ts",
@@ -534,8 +524,6 @@
     "**/*.css",
     "./src/ssr/environment.ts",
     "./src/components/*/index.ts",
-    "./dist/proof/lab-proof.js",
-    "./dist/proof/lab-proof.cjs",
     "./dist/components/**",
     "./dist/chunk-*.js",
     "./dist/chunk-*.cjs"
@@ -570,7 +558,6 @@
     "@zag-js/switch": "1.49.1",
     "@zag-js/tabs": "1.49.1",
     "@zag-js/tags-input": "1.49.1",
-    "@zag-js/toggle": "1.49.1",
     "@zag-js/tooltip": "1.49.1",
     "@zag-js/types": "1.49.1",
     "@zag-js/vanilla": "1.49.1",

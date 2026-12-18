@@ -1414,8 +1414,6 @@
       "key": "component-set/Kbd/Kbd",
       "inspected": "2026-11-18"
     },
-    "fontWeight": 500,
-    "letterSpacing": 0,
     "gap": 2,
     "strokeWidth": 1,
     "labelRole": "label-secondary",
@@ -1430,8 +1428,7 @@
         "radius": 4,
         "paddingX": 2,
         "paddingY": 2,
-        "fontSize": 12,
-        "lineHeight": 12,
+        "$textStyle": "caption-xs",
         "bottomStrokeWidth": 1
       },
       "l": {
@@ -1439,8 +1436,7 @@
         "radius": 6,
         "paddingX": 4,
         "paddingY": 0,
-        "fontSize": 16,
-        "lineHeight": 24,
+        "$textStyle": "body-emphasized",
         "bottomStrokeWidth": 2
       }
     }
@@ -1670,7 +1666,6 @@
     "list": {
       "radius": 16,
       "padding": 4,
-      "fourHorizontalPadding": 2,
       "separatorInset": 8
     },
     "strokeWidth": 1,
@@ -1688,9 +1683,6 @@
     "focus": {
       "width": 2,
       "offset": 2
-    },
-    "underlined": {
-      "bottomIconOnlySize": 20
     }
   },
   "breadcrumb": {
@@ -1909,12 +1901,10 @@
     "activeShadow": "xs",
     "shapes": {
       "rounded": {
-        "trackRadius": 9999,
-        "controlRadius": 9999
+        "trackRadius": 9999
       },
       "regular": {
-        "trackRadius": 12,
-        "controlRadius": 10
+        "trackRadius": 12
       },
       "sharp": {
         "trackRadius": 0,
@@ -2038,29 +2028,10 @@
     "defaultColor": "blue",
     "defaultFallback": "initials",
     "sizes": {
-      "s": {
-        "diameter": 24,
-        "fontSize": 10.5,
-        "lineHeight": 9,
-        "statusSize": 6,
-        "statusGap": 1.5
-      },
-      "m": {
-        "diameter": 32,
-        "fontSize": 14,
-        "lineHeight": 12,
-        "statusSize": 8,
-        "statusGap": 2
-      },
-      "l": {
-        "diameter": 48,
-        "fontSize": 21,
-        "lineHeight": 18,
-        "statusSize": 12,
-        "statusGap": 3
-      }
+      "s": 24,
+      "m": 32,
+      "l": 48
     },
-    "fontFamily": "Sunghyun Sans",
     "letterBoxHeightRatio": 0.9375,
     "fontWeight": 800,
     "letterSpacing": 0,

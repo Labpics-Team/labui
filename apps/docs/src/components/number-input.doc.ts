@@ -29,10 +29,8 @@ function makeNumberInput(attrs: Readonly<Record<string, string | boolean>>): HTM
 
 export const numberInputDoc: ComponentDoc = {
   slug: 'number-input',
-  order: 9,
   tag: 'lab-number-input',
   title: 'Number Input',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

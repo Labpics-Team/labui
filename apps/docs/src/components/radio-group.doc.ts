@@ -16,10 +16,8 @@ function make(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
 }
 export const radioGroupDoc: ComponentDoc = {
   slug: 'radio-group',
-  order: 15,
   tag: 'lab-radio-group',
   title: 'Одиночный выбор',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       { name: 'Размер', attribute: 'size', options: sizes },

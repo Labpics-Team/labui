@@ -17,7 +17,6 @@ export const alertDoc: ComponentDoc = {
   slug: 'alert',
   tag: 'lab-alert',
   title: 'Уведомление',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       { name: 'Тон', attribute: 'tone', options: tones },

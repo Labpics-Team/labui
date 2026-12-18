@@ -58,27 +58,19 @@ export function renderSourceCoverage(entry: RegistryEntry): HTMLElement {
       ),
     ]);
     content.push(scrollTable(table, 'Соответствие Figma'));
-  } else
-    content.push(
-      el('p', {}, [
-        entry.kind === 'internal'
-          ? 'Технический пример для разработки.'
-          : 'Расширение LabUI: прямой одноимённый источник в авторском каталоге не назначен.',
-      ]),
-    );
+  } else content.push(el('p', {}, ['Расширение Lab UI без отдельного компонента в макете.']));
   if (entry.capabilities.native) {
     const native = entry.capabilities.native;
     content.push(
       el('p', { class: 'catalog-api-note' }, [
-        'Compose: ',
-        el('code', {}, [native.symbol]),
-        '. Наличие API проверено по ',
+        'Compose · ',
         el(
           'a',
-          { href: `https://github.com/Labpics-Team/labui/blob/${native.revision}/${native.file}` },
-          ['исходнику'],
+          {
+            href: `https://github.com/Labpics-Team/labui/blob/${import.meta.env.SOURCE_REVISION}/${native.file}`,
+          },
+          [native.symbol],
         ),
-        '; это не отчёт о проверке всех платформ.',
       ]),
     );
   }
@@ -138,28 +130,26 @@ export function renderCatalogPage(
       ]),
     ]);
   } else {
-    const sections = CATALOG.groups
-      .filter((group) => group.id !== 'development')
-      .map((group) =>
-        el('section', { class: 'catalog-group', 'aria-labelledby': `catalog-${group.id}` }, [
-          el('h2', { id: `catalog-${group.id}` }, [group.title]),
-          el(
-            'ul',
-            { class: 'catalog-grid' },
-            registry
-              .filter((family) => family.group === group.id)
-              .map((family) =>
-                el('li', {}, [
-                  el('a', { class: 'catalog-item', href: `?component=${family.slug}` }, [
-                    el('h3', {}, [family.title]),
-                    el('p', {}, [family.summary]),
-                    renderCapabilities(family),
-                  ]),
+    const sections = CATALOG.groups.map((group) =>
+      el('section', { class: 'catalog-group', 'aria-labelledby': `catalog-${group.id}` }, [
+        el('h2', { id: `catalog-${group.id}` }, [group.title]),
+        el(
+          'ul',
+          { class: 'catalog-grid' },
+          registry
+            .filter((family) => family.group === group.id)
+            .map((family) =>
+              el('li', {}, [
+                el('a', { class: 'catalog-item', href: `?component=${family.slug}` }, [
+                  el('h3', {}, [family.title]),
+                  el('p', {}, [family.summary]),
+                  renderCapabilities(family),
                 ]),
-              ),
-          ),
-        ]),
-      );
+              ]),
+            ),
+        ),
+      ]),
+    );
     main = el('main', { class: 'doc-main', id: 'doc-main' }, [
       el('header', { class: 'doc-header catalog-header' }, [
         el('p', { class: 'catalog-eyebrow' }, ['Lab UI v2.1']),

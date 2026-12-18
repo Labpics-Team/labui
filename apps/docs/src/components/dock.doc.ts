@@ -28,7 +28,6 @@ export const dockDoc: ComponentDoc = {
   slug: 'dock',
   tag: 'lab-dock',
   title: 'Dock',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

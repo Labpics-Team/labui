@@ -24,10 +24,6 @@ export const chipDoc: ComponentDoc = {
   slug: 'chip',
   tag: 'lab-chip',
   title: 'Chip',
-  status: {
-    kind: 'beta',
-    note: 'Web и Compose используют общий авторский профиль. Семантика действий выбрана LabUI: в Figma она не задана.',
-  },
   statesMatrix: {
     axes: [
       {

@@ -12,10 +12,8 @@ function make(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
 }
 export const progressDoc: ComponentDoc = {
   slug: 'progress',
-  order: 14,
   tag: 'lab-progress',
   title: 'Progress',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

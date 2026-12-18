@@ -232,7 +232,7 @@ for (const theme of ['light', 'dark']) {
             'normal',
           );
           const size = await root.locator('[role="tablist"]').boundingBox();
-          expect(size?.height).toBeCloseTo((variant === 'tinted' ? 52 : 48) * scale, 0);
+          expect(size?.height).toBeCloseTo((variant === 'tinted' ? 56 : 48) * scale, 0);
         }
         const paint = (node: HTMLElement) => ({
           fill: getComputedStyle(node).backgroundColor,
@@ -249,7 +249,42 @@ for (const theme of ['light', 'dark']) {
   }
 }
 
-test('tinted equal widths, separators and the four-tab author exception', async ({ page }) => {
+test('tinted corners follow the track inset as tabs are added', async ({ page }) => {
+  for (const orientation of ['horizontal', 'vertical']) {
+    const root = page.getByTestId(`lit-tinted-${orientation}`);
+    for (const size of ['s', 'm', 'l']) {
+      for (const count of [3, 4, 5]) {
+        await root.evaluate(
+          (host, { size, count }) => {
+            const items = Array.from({ length: count }, (_, i) => ({
+              value: String(i),
+              label: `View ${i}`,
+            }));
+            Object.assign(host, { size, items, value: '0' });
+          },
+          { size, count },
+        );
+        await expect(tabs(root)).toHaveCount(count);
+        const geometry = await selected(root).evaluate((tab) => {
+          const list = tab.parentElement;
+          if (!list) throw new Error('Missing tablist');
+          const track = list.getBoundingClientRect();
+          const control = tab.getBoundingClientRect();
+          return {
+            x: control.left - track.left,
+            y: control.top - track.top,
+            inset:
+              Number.parseFloat(getComputedStyle(list).borderTopLeftRadius) -
+              Number.parseFloat(getComputedStyle(tab).borderTopLeftRadius),
+          };
+        });
+        expect(geometry).toEqual({ x: 4, y: 4, inset: 4 });
+      }
+    }
+  }
+});
+
+test('tinted tabs share space and hide separators around selection', async ({ page }) => {
   for (const renderer of ['lit', 'react']) {
     const root = page.getByTestId(`${renderer}-tinted-horizontal`);
     const widths = await tabs(root).evaluateAll((nodes) =>
@@ -275,7 +310,7 @@ test('tinted equal widths, separators and the four-tab author exception', async 
   }
 });
 
-test('underlined edges mirror with RTL; icon-only Bottom uses 44px', async ({ page }) => {
+test('moving the underline preserves icon size and mirrors with RTL', async ({ page }) => {
   const root = page.getByTestId('lit-tabs');
   await root.evaluate((el) => {
     Object.assign(el, {
@@ -288,7 +323,7 @@ test('underlined edges mirror with RTL; icon-only Bottom uses 44px', async ({ pa
     icon.textContent = '◇';
     el.append(icon);
   });
-  expect((await tabs(root).first().boundingBox())?.height).toBe(44);
+  expect((await tabs(root).first().boundingBox())?.height).toBe(48);
   await expect(tabs(root).first()).toHaveAccessibleName('Account');
   await root.evaluate((el) => Object.assign(el, { edge: 'start' }));
   expect((await tabs(root).first().boundingBox())?.height).toBe(48);

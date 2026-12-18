@@ -7,7 +7,6 @@ import { discoverComponents } from './scripts/discover-components';
  *   - `ssr`    the `@lit-labs/ssr` shim — isolated so consumers that never
  *              server-render the Lit path don't pull the SSR engine into their
  *              client bundle.
- *   - `proof`  the `lab-proof` custom element (side-effectful: it self-registers).
  *   - every component under `src/components/<name>/lab-<name>.ts` — each its own
  *              side-effectful entry so a consumer pulls only the component it
  *              imports.
@@ -63,7 +62,6 @@ export default libraryPreset({
     'src/ssr/index.ts',
     'src/ssr/element.ts',
     'src/ssr/element-browser.ts',
-    'src/proof/lab-proof.ts',
     'src/components/dialog/shared.ts',
     'src/components/sheet/positions.ts',
     'src/components/sheet/measure.ts',

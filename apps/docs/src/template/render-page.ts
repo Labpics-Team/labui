@@ -9,7 +9,6 @@ import {
   renderLiveExample,
   renderMeaning,
   renderStatesMatrix,
-  renderStatusBadge,
 } from './render-sections.js';
 import { renderRootControls } from './root-controls.js';
 import { renderSidebar } from './sidebar.js';
@@ -30,10 +29,7 @@ export function renderComponentPage(
   if (!entry) throw new Error(`Documentation outside catalog: ${doc.slug}`);
 
   const header = el('header', { class: 'doc-header' }, [
-    el('div', { class: 'doc-title-row' }, [
-      el('h1', { id: 'doc-title' }, [el('code', {}, [doc.tag]), ` — ${doc.title}`]),
-      ...(entry.kind === 'internal' ? [renderStatusBadge(doc.status)] : []),
-    ]),
+    el('h1', { id: 'doc-title' }, [el('code', {}, [doc.tag]), ` — ${doc.title}`]),
     el('p', { class: 'doc-summary' }, [entry.summary]),
     renderCapabilities(entry),
     renderRootControls(),

@@ -23,7 +23,6 @@ export const segmentedControlDoc: ComponentDoc = {
   slug: 'segmented-control',
   tag: 'lab-segmented-control',
   title: 'Segmented Control',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       { name: 'Форма', attribute: 'shape', options: shapes },

@@ -20,7 +20,6 @@ export const chartsDoc: ComponentDoc = {
   slug: 'charts',
   tag: 'lab-charts',
   title: 'Графики',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

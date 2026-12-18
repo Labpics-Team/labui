@@ -22,16 +22,9 @@ Regular 16/24 трекинг −0.25 px, а у Medium 16/24 — 0.
 
 ## Обновление шрифтов
 
-Два исходных WOFF2 проверяются по [закреплённым ссылкам и хешам](../../packages/fonts/test/fonts.test.ts).
-Дополнение ⌘ и округлённые инициалы Avatar пересобираются штатными скриптами
-из корня репозитория в отдельном Python-окружении:
-
-```sh
-python -m pip install fonttools==4.68.0 brotli==1.2.1
-python packages/fonts/scripts/build-symbols.py --cache-dir /tmp/labui-font-sources
-python packages/fonts/scripts/build-avatar-font.py
-pnpm --filter @labpics/fonts test
-```
+Для обновления Geist или Geist Mono замените исходный WOFF2, обновите
+[ссылку и SHA-256 в тесте](../../packages/fonts/test/fonts.test.ts) и запустите
+`pnpm --filter @labpics/fonts test`.
 
 ## Проекции и потребители
 
@@ -78,11 +71,12 @@ linebox штатного `labFontFamily()`. `TextStyle` сохраняет за�
 clip потребителя. `maxLines`, `minLines`, `softWrap`, минимальная и максимальная
 высота сохраняют поведение native overflow.
 
-Skia получает отдельные производные файлы с теми же контурами и advances.
-Их hhea/typo-метрики сохраняют вертикальный центр исходника, убирают leading
-и занимают ровно один em. Android продолжает получать исходные метрики:
-поправка относится к Compose Skia 1.12.2 / Skiko 0.150.2.
-Шрифт не разбирается и не переписывается во время rendering.
+Compose использует одну семью Geist на всех платформах. В поставке у начертаний
+400, 500, 600 и 800 метрики `hhea` и `OS/2` занимают один em с сохранением
+вертикального центра (850, −150, интервал 0 при 1000 единицах на em).
+Так в Skia строка 16/24 сохраняет шаг 24. Знаки, которых нет в шрифте проекта,
+подбирает система.
+
 Конечные paint bounds учитывают marks и эффекты; Skia измеряет их записью без
 растеризации один раз на изменённый переполненный paragraph/style. Кеш не
 содержит native Picture. Пустое пространство вместо ink и «бесконечные» clip
@@ -94,17 +88,11 @@ fallback с более высокими метриками также сохра
 возвращает underlying `TextLayoutResult`: его `firstBaseline` нельзя
 использовать как переносимую точку рисования глифов.
 
-В исходном `components.json` ссылка `"$textStyle": "body"` заменяет четыре
-числовых текстовых поля. Общий `resolve-text-styles.mjs` используется web- и
-native-генераторами. Неизвестная роль или попытка переопределить её отдельную
-метрику завершают сборку ошибкой. Card Title/Description, Sheet Description
-и Choicebox label получают метрики через такие ссылки. Choicebox description
-использует общую `body` напрямую на обеих платформах.
-Choicebox label читает весь развёрнутый профиль, включая трекинг: смена его
-ссылки на другую роль одинаково меняет web и Compose.
-
-Экспортируемый `@labpics/ui-tokens/components.json` содержит развёрнутые
-числовые поля прежней формы: потребителю не нужен обработчик ссылок.
+В `components.json` поле `$textStyle` задаёт роль целиком. Общий модуль
+[components.ts](../../packages/tokens/src/components.ts) разворачивает её
+в кегль, интерлиньяж, насыщенность и трекинг для Web и Compose.
+В опубликованном `@labpics/ui-tokens/components.json` эти поля уже числовые.
+У Kbd они лежат в `sizes.s` и `sizes.l`.
 
 ## Плавная шкала
 

@@ -110,7 +110,6 @@ export function menuReference({ slug: kind }: { slug: Kind }): ComponentDoc {
     slug: kind,
     tag: `lab-${kind}`,
     title: names[kind],
-    status: { kind: 'stable' },
     statesMatrix: {
       axes: [
         {

@@ -26,10 +26,8 @@ function makeTextarea(attrs: Readonly<Record<string, string | boolean>>): HTMLEl
 
 export const textareaDoc: ComponentDoc = {
   slug: 'textarea',
-  order: 10,
   tag: 'lab-textarea',
   title: 'Textarea',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

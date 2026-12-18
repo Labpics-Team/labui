@@ -68,7 +68,6 @@
     "@zag-js/switch": "1.49.1",
     "@zag-js/tabs": "1.49.1",
     "@zag-js/tags-input": "1.49.1",
-    "@zag-js/toggle": "1.49.1",
     "@zag-js/tooltip": "1.49.1"
   },
   "peerDependencies": {

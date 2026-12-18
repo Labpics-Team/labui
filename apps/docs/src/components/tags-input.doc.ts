@@ -33,10 +33,8 @@ function makeTagsInput(attrs: Readonly<Record<string, string | boolean>>): HTMLE
 
 export const tagsInputDoc: ComponentDoc = {
   slug: 'tags-input',
-  order: 15,
   tag: 'lab-tags-input',
   title: 'Tags Input',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

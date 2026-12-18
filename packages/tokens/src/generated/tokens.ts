@@ -271,9 +271,6 @@ export const size = {
   'avatar-s': 'var(--lab-size-avatar-s)',
   'avatar-m': 'var(--lab-size-avatar-m)',
   'avatar-l': 'var(--lab-size-avatar-l)',
-  'avatar-dot-s': 'var(--lab-size-avatar-dot-s)',
-  'avatar-dot-m': 'var(--lab-size-avatar-dot-m)',
-  'avatar-dot-l': 'var(--lab-size-avatar-dot-l)',
   'control-h-s': 'var(--lab-size-control-h-s)',
   'control-h-m': 'var(--lab-size-control-h-m)',
   'control-h-l': 'var(--lab-size-control-h-l)',
@@ -311,7 +308,6 @@ export const radius = {
   card: 'var(--lab-radius-card)',
   pill: 'var(--lab-radius-pill)',
   circle: 'var(--lab-radius-circle)',
-  'concentric-min': 'var(--lab-radius-concentric-min)',
 } as const;
 
 export type RadiusToken = keyof typeof radius;

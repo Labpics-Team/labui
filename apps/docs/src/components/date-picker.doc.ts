@@ -5,7 +5,6 @@ export const datePickerDoc: ComponentDoc = {
   slug: 'date-picker',
   tag: 'lab-date-picker',
   title: 'Date Picker',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

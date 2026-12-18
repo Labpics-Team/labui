@@ -6,40 +6,6 @@ const catalog = JSON.parse(
   readFileSync(new URL('../../../catalog/registry.json', import.meta.url), 'utf8'),
 ) as CatalogRegistry;
 
-test('the example page shows the live internal example first without an install link', async ({
-  page,
-}) => {
-  await page.goto('/components.html?component=proof');
-  await expect(page.locator('#doc-title')).toContainText('lab-proof');
-  const badge = page.locator('.status-badge');
-  await expect(badge).toHaveAttribute('data-status', 'proof');
-  await expect(badge).toContainText('Proof');
-  await expect(
-    page.locator('main .doc-section').first().getByRole('heading', { level: 2 }),
-  ).toHaveText('Живой пример');
-  await expect(page.getByRole('link', { name: /Подключить/ })).toHaveCount(0);
-});
-
-test('disabling the live example leaves every button state available for comparison', async ({
-  page,
-}) => {
-  await page.goto('/components.html?component=proof');
-  const specimen = page.locator('.live-stage lab-proof');
-  const button = specimen.getByRole('button');
-  await expect(button).toBeEnabled();
-  await page.getByLabel('Disabled', { exact: true }).check();
-  await expect(specimen).toHaveAttribute('disabled', '');
-  await expect(button).toBeDisabled();
-
-  const cells = page.locator('.matrix-cell lab-proof');
-  await expect(cells).toHaveCount(4);
-  for (const disabled of [false, true]) {
-    for (const pressed of [false, true]) {
-      await expect(cells.getByRole('button', { disabled, pressed })).toBeVisible();
-    }
-  }
-});
-
 test('live control starts at the component value and changes its rendered spacing', async ({
   page,
 }) => {
@@ -50,19 +16,6 @@ test('live control starts at the component value and changes its rendered spacin
   await expect(card.locator('.lab-card-content')).toHaveCSS('padding', '24px');
   await spacing.selectOption('none');
   await expect(card.locator('.lab-card-content')).toHaveCSS('padding', '0px');
-});
-
-test('the theme switch changes the example border', async ({ page }) => {
-  await page.goto('/components.html?component=proof');
-
-  const button = page.locator('.live-stage lab-proof button');
-  const darkBorder = await button.evaluate((el) => getComputedStyle(el).borderTopColor);
-
-  await page.getByTestId('data-theme-select').selectOption('light');
-
-  await expect
-    .poll(() => button.evaluate((el) => getComputedStyle(el).borderTopColor))
-    .not.toBe(darkBorder);
 });
 
 test('the Calendar link opens its live example and Figma sources', async ({ page }) => {

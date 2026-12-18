@@ -7,13 +7,7 @@ const root =
   sourceArg < 0
     ? new URL('../../../', import.meta.url)
     : pathToFileURL(`${resolve(process.argv[sourceArg + 1])}/`);
-const profile = JSON.parse(
-  await readFile(new URL('packages/tokens/src/components.json', root), 'utf8'),
-);
-const { resolveTextStyles } = await import(
-  new URL('packages/tokens/src/resolve-text-styles.mjs', root)
-);
-const resolvedProfile = resolveTextStyles(profile);
+const { default: profile } = await import(new URL('packages/tokens/src/components.ts', root));
 const upper = (name) =>
   name
     .split('-')
@@ -74,7 +68,7 @@ const lines = [
   'package pics.lab.ui',
   '',
 ];
-for (const [component, definition] of Object.entries(resolvedProfile)) {
+for (const [component, definition] of Object.entries(profile)) {
   if (!definition.sizes) continue;
   const properties = Object.keys(Object.values(definition.sizes)[0]);
   lines.push(
@@ -170,7 +164,7 @@ function emitConstants(prefix, definition) {
     else if (value && typeof value === 'object') emitConstants(prefix + upper(name), value);
   }
 }
-for (const [component, definition] of Object.entries(resolvedProfile)) {
+for (const [component, definition] of Object.entries(profile)) {
   if (definition.sizes) {
     const properties = Object.keys(Object.values(definition.sizes)[0]);
     for (const [size, metrics] of Object.entries(definition.sizes)) {

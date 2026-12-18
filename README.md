@@ -13,6 +13,5 @@
 [Разработка](CONTRIBUTING.md) ·
 [Безопасность](SECURITY.md)
 
-Код и документация: [MIT](LICENSE). Шрифты: SIL OFL 1.1
-([Geist и Geist Mono](packages/fonts/OFL.txt), [Noto](packages/fonts/OFL-NotoSymbols.txt),
-[Sunghyun Sans](packages/fonts/OFL-SunghyunSans.txt)).
+Код и документация распространяются по [MIT](LICENSE).
+Лицензия Geist и Geist Mono — [SIL OFL 1.1](packages/fonts/OFL.txt).

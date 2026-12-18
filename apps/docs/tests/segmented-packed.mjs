@@ -357,6 +357,16 @@ try {
           form.parentElement.disabled = false;
         });
       }
+      const track = page.locator('[data-sample="regular-3"] [data-lab-segmented]');
+      const segment = track.locator('.lab-segment').first();
+      await expect(track).toHaveCSS('border-top-left-radius', '12px');
+      await expect(segment).toHaveCSS('border-top-left-radius', '10px');
+      if (await page.evaluate(() => CSS.supports('corner-shape', 'round'))) {
+        await track.evaluate((el) => el.style.setProperty('--lab-radius-corner-k', '2'));
+        for (const surface of [track, segment, segment.locator('.lab-segment-active')]) {
+          await expect(surface).toHaveCSS('corner-top-left-shape', 'round');
+        }
+      }
       for (const theme of ['light', 'dark']) {
         await page.evaluate((theme) => {
           document.documentElement.dataset.theme = theme;

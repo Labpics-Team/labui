@@ -31,10 +31,8 @@ function makePinInput(attrs: Readonly<Record<string, string | boolean>>): HTMLEl
 
 export const pinInputDoc: ComponentDoc = {
   slug: 'pin-input',
-  order: 14,
   tag: 'lab-pin-input',
   title: 'Pin Input',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

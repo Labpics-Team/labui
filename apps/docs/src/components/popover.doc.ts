@@ -27,10 +27,8 @@ function makePopover(attrs: Readonly<Record<string, string | boolean>>): HTMLEle
 
 export const popoverDoc: ComponentDoc = {
   slug: 'popover',
-  order: 10,
   tag: 'lab-popover',
   title: 'Popover',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

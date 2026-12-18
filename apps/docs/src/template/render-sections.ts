@@ -14,31 +14,11 @@ import type {
   AnatomyPart,
   ApiRow,
   ApiTable,
-  ComponentStatus,
   LiveExample,
   Meaning,
   StatesMatrix,
 } from './component-doc.js';
 import { el, scrollTable } from './dom.js';
-
-/* ── Status badge ─────────────────────────────────────────────────────────── */
-
-/** Honest status pill. A proof reads "Proof", never "Stable". */
-export function renderStatusBadge(status: ComponentStatus): HTMLElement {
-  const label: Record<ComponentStatus['kind'], string> = {
-    proof: 'Proof',
-    stable: 'Stable',
-    beta: 'Beta',
-    todo: 'TODO',
-  };
-  const badge = el('span', { class: 'status-badge', 'data-status': status.kind }, [
-    label[status.kind],
-  ]);
-  if (status.kind !== 'stable') {
-    badge.append(el('span', { class: 'status-note' }, [status.note]));
-  }
-  return badge;
-}
 
 /* ── Section 1: States matrix ─────────────────────────────────────────────── */
 
