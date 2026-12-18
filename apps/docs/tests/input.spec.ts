@@ -17,12 +17,6 @@ function reactControl(page: Page, testid: string): Locator {
   return reactField(page, testid).locator('input.lab-field-control');
 }
 
-const borderColor = (el: HTMLElement) => {
-  const border = el.closest('.lab-input-frame')?.querySelector('.lab-input-outline');
-  if (!border) throw new Error('Input outline is missing');
-  return getComputedStyle(border).borderTopColor;
-};
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/input.html');
 });
@@ -100,33 +94,16 @@ test('A blocked field keeps its server error until the app clears it', async ({ 
   });
 });
 
-test('visual parity: Lit and React resolve the same resting border colour', async ({ page }) => {
-  await expect(reactControl(page, 'react-neutral')).toBeVisible();
-  for (const variant of ['neutral', 'warning', 'success', 'invalid'] as const) {
-    const litBorder = await litControl(page, `lit-${variant}`).evaluate(borderColor);
-    const reactBorder = await reactControl(page, `react-${variant}`).evaluate(borderColor);
-    expect(reactBorder, `${variant}: border colour parity`).toBe(litBorder);
-  }
-});
-
-test('size parity: small and large resolve matching control font sizes', async ({ page }) => {
-  const fontSize = (el: HTMLElement) => getComputedStyle(el).fontSize;
-  for (const size of ['s', 'l'] as const) {
-    const litFont = await litControl(page, `lit-size-${size}`).evaluate(fontSize);
-    const reactFont = await reactControl(page, `react-size-${size}`).evaluate(fontSize);
-    expect(reactFont, `size ${size}: control font parity`).toBe(litFont);
-  }
-});
-
-test('авторские размеры и подпись в прозрачном разрыве рамки', async ({ page }) => {
-  for (const [suffix, height, radius] of [
-    ['size-s', 36, 16],
-    ['neutral', 48, 12],
-    ['size-l', 56, 12],
+test('Lit and React inputs keep their geometry and follow the selected theme', async ({ page }) => {
+  for (const [suffix, height, radius, font] of [
+    ['size-s', 36, 16, 14],
+    ['neutral', 48, 12, 16],
+    ['size-l', 56, 12, 16],
   ] as const) {
     for (const host of [litHost(page, `lit-${suffix}`), reactField(page, `react-${suffix}`)]) {
       const frame = host.locator('.lab-input-frame');
       await expect(frame).toBeVisible();
+      await expect(frame.getByRole('textbox')).toHaveCSS('font-size', `${font}px`);
       const geometry = await frame.evaluate((element) => {
         const box = element.getBoundingClientRect();
         const label = element.querySelector('label')?.getBoundingClientRect();
@@ -145,6 +122,44 @@ test('авторские размеры и подпись в прозрачно�
       });
     }
   }
+
+  const borders = [
+    ['neutral', 'base', 'rgb(1, 2, 3)'],
+    ['warning', 'warning-strong', 'rgb(4, 5, 6)'],
+    ['success', 'success-strong', 'rgb(7, 8, 9)'],
+    ['invalid', 'danger', 'rgb(10, 11, 12)'],
+  ] as const;
+  const outline = (id: string) => page.getByTestId(id).locator('.lab-input-outline');
+  const text = () => page.evaluate(() => getComputedStyle(document.body).color);
+  const controls = [litControl(page, 'lit-neutral'), reactControl(page, 'react-neutral')];
+  const dark = await text();
+  for (const control of controls) await expect(control).toHaveCSS('color', dark);
+  for (const [state] of borders) {
+    const color = await outline(`lit-${state}`).evaluate(
+      (el) => getComputedStyle(el).borderTopColor,
+    );
+    await expect(outline(`react-${state}`)).toHaveCSS('border-top-color', color);
+  }
+
+  // Distinct roles catch a shared wiring error even if Lit and React still agree.
+  const roles = borders.map(([, role, color]) => `--lab-border-${role}: ${color}`).join(';');
+  await page.addStyleTag({ content: `:root[data-theme] { ${roles} }` });
+  const checkRoleBindings = async () => {
+    for (const [state, , color] of borders) {
+      for (const renderer of ['lit', 'react']) {
+        await expect(outline(`${renderer}-${state}`)).toHaveCSS('border-top-color', color);
+      }
+    }
+  };
+  await checkRoleBindings();
+  const theme = page.getByRole('combobox', { name: 'Theme' });
+  await theme.selectOption('light');
+  const light = await text();
+  expect(light).not.toBe(dark);
+  for (const control of controls) await expect(control).toHaveCSS('color', light);
+  await checkRoleBindings();
+  await theme.selectOption('dark');
+  for (const control of controls) await expect(control).toHaveCSS('color', dark);
 });
 
 test('A reset input submits its value once both the field and fieldset are enabled', async ({
@@ -350,32 +365,6 @@ test('слоты и длинная подпись сохраняют досту�
       }),
     )
     .toBeCloseTo(unadornedInset, 2);
-});
-
-test('tokens: re-pointing --lab-border-danger re-skins BOTH invalid controls', async ({ page }) => {
-  const lit = litControl(page, 'lit-invalid');
-  const react = reactControl(page, 'react-invalid');
-  await expect(react).toBeVisible();
-
-  await page.evaluate(() => {
-    document.documentElement.style.setProperty('--lab-border-danger', 'rgb(1, 2, 3)');
-  });
-  await expect.poll(() => lit.evaluate(borderColor)).toBe('rgb(1, 2, 3)');
-  await expect.poll(() => react.evaluate(borderColor)).toBe('rgb(1, 2, 3)');
-});
-
-test('theme: flipping [data-theme] re-skins both renderers with zero edits', async ({ page }) => {
-  const lit = litControl(page, 'lit-neutral');
-  const react = reactControl(page, 'react-neutral');
-  await expect(react).toBeVisible();
-
-  const litDark = await lit.evaluate((el) => getComputedStyle(el).color);
-  const reactDark = await react.evaluate((el) => getComputedStyle(el).color);
-
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-
-  await expect.poll(() => lit.evaluate((el) => getComputedStyle(el).color)).not.toBe(litDark);
-  await expect.poll(() => react.evaluate((el) => getComputedStyle(el).color)).not.toBe(reactDark);
 });
 
 /**
