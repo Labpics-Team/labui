@@ -547,7 +547,10 @@
     "fill-accent-tinted": "@fill-brand-primary",
     "fill-danger-tinted": "@fill-danger-primary",
     "label-accent": "@label-brand-primary",
-    "label-danger": "@label-danger-primary",
+    "label-danger": {
+      "anchor": "danger",
+      "opacity": 1
+    },
     "label-on-accent": "@label-static-light-primary",
     "label-on-danger": "@label-static-light-primary",
     "border-accent": "@border-brand-strong",
