@@ -11,7 +11,7 @@ import { LabElement } from '../../lit/lab-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
 import type { LabPlacement } from '../../placement.js';
 import { type NativePopover, mountNativePopover } from '../dialog/native.js';
-import { selectBehavior } from './behavior.js';
+import { selectBehavior, syncSelectOptions } from './behavior.js';
 import { selectCss } from './styles.js';
 
 /** Control size — drives trigger height and listbox font band. */
@@ -164,6 +164,13 @@ export class LabSelect extends LabElement {
       defaultValue: this.defaultValue?.length ? this.defaultValue : undefined,
       positioning: { placement: this.placement, strategy: 'fixed' },
       onValueChange: (details: selectMachine.ValueChangeDetails<LabSelectItem>) => {
+        const hiddenSelect = this.renderRoot.querySelector<HTMLSelectElement>('select');
+        if (hiddenSelect)
+          this.syncNativeForm(
+            hiddenSelect,
+            this.value ?? details.value,
+            this.renderRoot.querySelector<HTMLElement>('.trigger') ?? undefined,
+          );
         this.dispatchEvent(
           new CustomEvent<selectMachine.ValueChangeDetails<LabSelectItem>>('value-change', {
             detail: details,
@@ -257,6 +264,22 @@ export class LabSelect extends LabElement {
     this.requestUpdate();
   }
 
+  private syncNativeForm(
+    hiddenSelect: HTMLSelectElement,
+    values: readonly string[],
+    trigger?: HTMLElement,
+  ): void {
+    syncSelectOptions(hiddenSelect, values);
+    const data = new FormData();
+    if (hiddenSelect.name && !hiddenSelect.disabled) {
+      for (const option of hiddenSelect.selectedOptions) {
+        if (!option.disabled) data.append(hiddenSelect.name, option.value);
+      }
+    }
+    this.internals?.setFormValue(hiddenSelect.disabled ? null : data, JSON.stringify(values));
+    this.internals?.setValidity(hiddenSelect.validity, hiddenSelect.validationMessage, trigger);
+  }
+
   override updated(): void {
     // Apply the machine's connect props onto the real shadow nodes: group-level
     // (trigger combobox, content listbox, positioner) and the per-item getters for
@@ -301,27 +324,7 @@ export class LabSelect extends LabElement {
       // that do not trigger the machine's value-change effect.
       const { value: _value, ...selectProps } = api.getHiddenSelectProps();
       this.machineCtl.spread(hiddenSelect, selectProps);
-      const selectedValues = new Set(api.value);
-      let hasSelection = false;
-      for (const option of hiddenSelect.options) {
-        const selected = selectedValues.has(option.value);
-        option.selected = selected;
-        hasSelection ||= selected;
-      }
-      // A single select auto-selects its first option when all are deselected.
-      if (!hasSelection) hiddenSelect.selectedIndex = -1;
-      const data = new FormData();
-      if (this.name && !hiddenSelect.disabled) {
-        for (const option of hiddenSelect.selectedOptions) {
-          if (!option.disabled) data.append(this.name, option.value);
-        }
-      }
-      this.internals?.setFormValue(hiddenSelect.disabled ? null : data, JSON.stringify(api.value));
-      this.internals?.setValidity(
-        hiddenSelect.validity,
-        hiddenSelect.validationMessage,
-        trigger ?? undefined,
-      );
+      this.syncNativeForm(hiddenSelect, api.value, trigger ?? undefined);
     }
 
     // Map each option's getters onto its node by the STABLE key `value`, never the
