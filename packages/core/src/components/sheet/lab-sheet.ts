@@ -289,8 +289,9 @@ export class LabSheet extends LabElement {
             <div class="lab-sheet-ghost lab-material-ghost--sheet" data-veil aria-hidden="true"></div>
             <div class="lab-sheet-content">
               <div class="lab-sheet-surface lab-material lab-material--sheet" part="surface">
-                <button class="lab-sheet-handle" type="button" aria-label="Изменить высоту панели"><span class="lab-sheet-indicator"></span></button>
-                <div class="lab-sheet-panel-body" part="scroll-area">
+                <button class="lab-sheet-handle" type="button" tabindex=${ifDefined(this.open ? undefined : -1)}
+                  aria-label="Изменить высоту панели"><span class="lab-sheet-indicator"></span></button>
+                <div class="lab-sheet-panel-body" part="scroll-area" ?inert=${!this.open}>
                   <div class="lab-sheet-panel-content">
                     ${
                       this.heading || this.description
@@ -303,7 +304,7 @@ export class LabSheet extends LabElement {
                     <div class="lab-sheet-body"><slot name="content"></slot></div>
                   </div>
                 </div>
-                ${this.closable ? html`<button class="lab-sheet-close" type="button" aria-label="Закрыть" @click=${() => this.changeOpen(false)}>×</button>` : null}
+                ${this.closable ? html`<button class="lab-sheet-close" type="button" ?inert=${!this.open} aria-label="Закрыть" @click=${() => this.changeOpen(false)}>×</button>` : null}
               </div>
             </div>
           </div>

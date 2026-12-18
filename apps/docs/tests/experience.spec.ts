@@ -236,6 +236,51 @@ test('ошибка записи оставляет ввод и действие;
   await expect(page.getByText('team@example.com', { exact: true })).toBeVisible();
 });
 
+test('Closing after a save error cannot activate the outgoing form', async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/experience.html');
+  const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
+  const panel = page.getByRole('dialog', { name: 'Настройки пространства' });
+  const name = panel.getByRole('textbox', { name: 'Название пространства' });
+  const save = panel.getByRole('button', { name: 'Сохранить', exact: true });
+  await trigger.click();
+  await name.fill('Не сохранять после отмены');
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => {
+      IDBObjectStore.prototype.put = put;
+      throw new DOMException('Injected browser quota failure', 'QuotaExceededError');
+    };
+  });
+  await save.click();
+  await expect(panel.getByRole('alert')).toHaveText(
+    'Не удалось сохранить изменения. Попробуйте ещё раз.',
+  );
+  await expect(save).toBeFocused();
+
+  // Exercise the exit while it still paints, not after a slow input round trip.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+  try {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+  } finally {
+    await page.clock.resume();
+  }
+  await expect(panel).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(name).toHaveValue('Labpics');
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+
+  await name.fill('Явно сохранённая студия');
+  await save.click();
+  await expect(panel).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Явно сохранённая студия' })).toBeVisible();
+});
+
 test('отмена не затирает более новое сохранение из другой вкладки', async ({ page, context }) => {
   await page.goto('/experience.html');
   await page.getByRole('button', { name: 'Изменить настройки' }).click();

@@ -280,11 +280,12 @@ export function Sheet({
                 ref={handle}
                 className="lab-sheet-handle"
                 type="button"
+                tabIndex={effectiveOpen ? undefined : -1}
                 aria-label="Изменить высоту панели"
               >
                 <span className="lab-sheet-indicator" />
               </button>
-              <div className="lab-sheet-panel-body">
+              <div className="lab-sheet-panel-body" {...(!effectiveOpen ? { inert: '' } : {})}>
                 <div ref={panelContent} className="lab-sheet-panel-content">
                   {(hasHeading || hasDescription) && (
                     <div className="lab-sheet-panel-heading">
@@ -308,6 +309,7 @@ export function Sheet({
                   {...api.getCloseTriggerProps()}
                   type="button"
                   className="lab-sheet-close"
+                  {...(!effectiveOpen ? { inert: '' } : {})}
                   aria-label="Закрыть"
                 >
                   ×
