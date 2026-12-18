@@ -608,7 +608,10 @@ test('tokens: re-pointing --lab-fill-accent re-skins BOTH renderers', async ({ p
 test('The white Save label stays legible on the accent gradient in both themes', async ({
   page,
 }) => {
-  const controls = [litButton(page, 'lit-accent-fill'), reactButton(page, 'react-accent-fill')];
+  const controls = [
+    litButton(page, 'lit-accent-fill'),
+    reactButton(page, 'react-accent-fill'),
+  ] as const;
   await expect(controls[1]).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const theme of ['light', 'dark']) {
@@ -626,12 +629,20 @@ test('The white Save label stays legible on the accent gradient in both themes',
       );
       const white = { r: 255, g: 255, b: 255, a: 1 };
       expect([paint.width, paint.height]).toEqual([ink.width, ink.height]);
+      const painted = new DataView(paint.rgb.buffer, paint.rgb.byteOffset, paint.rgb.byteLength);
+      const labelled = new DataView(ink.rgb.buffer, ink.rgb.byteOffset, ink.rgb.byteLength);
       let minimumContrast = Number.POSITIVE_INFINITY;
       let glyphPixels = 0;
-      for (let i = 0; i < ink.rgb.length; i += 3) {
-        const [r, g, b] = [paint.rgb[i], paint.rgb[i + 1], paint.rgb[i + 2]];
+      for (let i = 0; i < labelled.byteLength; i += 3) {
+        const r = painted.getUint8(i);
+        const g = painted.getUint8(i + 1);
+        const b = painted.getUint8(i + 2);
         // Compare with the background actually under the ink, not antialiased edge colours.
-        if (ink.rgb[i] + ink.rgb[i + 1] + ink.rgb[i + 2] - r - g - b < 18) continue;
+        if (
+          labelled.getUint8(i) + labelled.getUint8(i + 1) + labelled.getUint8(i + 2) - r - g - b <
+          18
+        )
+          continue;
         ++glyphPixels;
         minimumContrast = Math.min(minimumContrast, contrastRatio(white, { r, g, b, a: 1 }));
       }
