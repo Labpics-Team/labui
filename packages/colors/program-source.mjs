@@ -33,11 +33,13 @@ function buildGraph(theme, contrast, source) {
   const outputs = {};
   const anchors = {};
   const chat = components.chatBubble;
+  const mutedBadge = components.badge.disabled;
+  const dangerText = 'label-danger';
   const bubbleRoles = [chat.roles.incoming, chat.roles.outgoing].map((name) =>
     profile.roleName(name),
   );
   for (const [name, color] of Object.entries(profile.roles)) {
-    if (!Array.isArray(color)) continue;
+    if (!Array.isArray(color) || name === mutedBadge.labelRole || name === dangerText) continue;
     const rgb = color.slice(0, 3);
     if (name === 'label-primary' && contrast === 'more') {
       const opposite = themeProfile(theme === 'light' ? 'dark' : 'light', 'normal', source)
@@ -58,6 +60,28 @@ function buildGraph(theme, contrast, source) {
   const paint = (name) => outputs[profile.roleName(name)];
   const bubbles = [chat.roles.incoming, chat.roles.outgoing].map(paint);
   const text = { contrast: contrast === 'more' ? 'wcag22-enhanced-text' : 'wcag22-text' };
+  // Corrective copy uses the raised field surface, not the raw red used for borders.
+  outputs[dangerText] = system
+    .role(dangerText, profile.resolve(dangerText).slice(0, 3), { prefer: 'hue-and-chroma' })
+    .on(paint('bg-secondary'), text);
+
+  // A muted badge is still read as status. Use its authored visible gray as the
+  // starting point and move only the ink, not the subdued translucent surface.
+  const background = theme === 'light' ? 'bg-secondary' : 'bg-tertiary';
+  const over = (rgba, bg, quantize = Math.round) =>
+    bg.map((v, i) => quantize(v + (rgba[i] - v) * rgba[3]));
+  // Use the authored material as reference; a custom surface may not admit
+  // enhanced text contrast and must not invalidate an otherwise good palette.
+  const badgeGround = over(
+    authored.resolve(mutedBadge.fillRole),
+    authored.resolve(background).slice(0, 3),
+    // Use the less favorable 8-bit rounding of the rendered translucent ground.
+    theme === 'light' ? Math.floor : Math.ceil,
+  );
+  const badgeInk = over(profile.resolve(mutedBadge.labelRole), badgeGround);
+  outputs[mutedBadge.labelRole] = system
+    .role(mutedBadge.labelRole, badgeInk, { prefer: 'hue-and-chroma' })
+    .on(system.fixed('muted-badge-reference', badgeGround).on(canvas), text);
   const select = components.select.roles;
   const list = paint(select.list);
   const activeItem = system.reapply(paint(select.hover), list);

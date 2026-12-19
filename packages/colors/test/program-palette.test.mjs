@@ -106,6 +106,55 @@ it.each([
   expect(source.roles).toEqual(standard.roles);
 });
 
+it.each(['light', 'dark'])('keeps settings status and corrective copy legible in %s', (theme) => {
+  const { fillRole, labelRole } = components.badge.disabled;
+  const hex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  for (const contrast of ['normal', 'more']) {
+    const usage = contrast === 'more' ? 'sc-1.4.6-text-default' : 'sc-1.4.3-text-default';
+    for (const palette of [undefined, { danger: [246, 142, 58] }]) {
+      const { state, paints, opacities } = resolve(prepareThemeProgram(theme, contrast, palette));
+      expect(state).toBe('ready');
+      const over = (name, background, quantize = Math.round) =>
+        paints[name].map((v, i) =>
+          quantize(v * opacities[name] + background[i] * (1 - opacities[name])),
+        );
+      const readable = (name, background, surface) => {
+        expect(
+          evaluateWcag22(hex(over(name, background)), hex(background), usage).decision,
+          `${name} on ${surface} in ${contrast}`,
+        ).toBe('pass');
+      };
+      const badgeRounding = theme === 'light' ? Math.floor : Math.ceil;
+      for (const surface of ['bg-primary', 'bg-secondary', 'bg-tertiary']) {
+        readable(labelRole, over(fillRole, paints[surface], badgeRounding), surface);
+      }
+      for (const surface of ['bg-primary', 'bg-secondary']) {
+        readable('label-danger', paints[surface], surface);
+      }
+      if (palette) {
+        expect(paints['border-danger-strong']).toEqual(palette.danger);
+        const [r, g, b] = paints['label-danger'];
+        expect(r).toBeGreaterThan(g);
+        expect(g).toBeGreaterThan(b);
+      } else if (theme === 'dark' && contrast === 'normal') {
+        expect(paints['label-danger']).toEqual(paints['label-danger-primary']);
+      }
+    }
+  }
+});
+
+it('does not let a muted badge veto a custom dark panel', () => {
+  const panel = [128, 128, 128];
+  const baseline = resolve(prepareThemeProgram('dark', 'more')).paints;
+  const { state, paints } = resolve(
+    prepareThemeProgram('dark', 'more', { 'surface-dark-tertiary': panel }),
+  );
+  expect(state).toBe('ready');
+  expect(paints['bg-tertiary']).toEqual(panel);
+  const mutedInk = components.badge.disabled.labelRole;
+  expect(paints[mutedInk]).toEqual(baseline[mutedInk]);
+});
+
 it('recomputes the authored Badge foreground branch when the pigment crosses it', () => {
   const source = prepareThemeProgram('light', 'more', { mint: [250, 245, 30] });
   const { state, paints } = resolve(source);

@@ -168,7 +168,6 @@
   --lab-badge-base-secondary: rgb(60 60 67 / 0.72);
   --lab-badge-base-tint: rgb(120 120 128 / 0.12);
   --lab-badge-base-disabled-fill: rgb(120 120 128 / 0.08);
-  --lab-badge-base-disabled-label: rgb(60 60 67 / 0.32);
   --lab-badge-fill-blue: rgb(31 109 237);
   --lab-badge-tint-blue: rgb(31 109 237 / 0.11999999731779099);
   --lab-badge-label-on-blue: rgb(255 255 255);
@@ -253,6 +252,8 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-danger: rgb(226 12 14);
+  --lab-badge-base-disabled-label: rgb(107 107 112);
   --lab-label-brand-readable: rgb(0 102 215);
   --lab-chat-label-orange: rgb(168 76 0);
   --lab-chat-label-blue: rgb(10 93 220);
@@ -272,7 +273,6 @@
   --lab-fill-accent-tinted: var(--lab-fill-brand-primary);
   --lab-fill-danger-tinted: var(--lab-fill-danger-primary);
   --lab-label-accent: var(--lab-label-brand-primary);
-  --lab-label-danger: var(--lab-label-danger-primary);
   --lab-label-on-accent: var(--lab-label-static-light-primary);
   --lab-label-on-danger: var(--lab-label-static-light-primary);
   --lab-border-accent: var(--lab-border-brand-strong);
@@ -499,7 +499,6 @@
   --lab-badge-base-secondary: rgb(176 176 185 / 0.72);
   --lab-badge-base-tint: rgb(120 120 128 / 0.12);
   --lab-badge-base-disabled-fill: rgb(120 120 128 / 0.16);
-  --lab-badge-base-disabled-label: rgb(176 176 185 / 0.32);
   --lab-badge-fill-blue: rgb(38 120 255);
   --lab-badge-tint-blue: rgb(38 120 255 / 0.11999999731779099);
   --lab-badge-label-on-blue: rgb(255 255 255);
@@ -584,6 +583,8 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-danger: rgb(255 58 58);
+  --lab-badge-base-disabled-label: rgb(153 153 159);
   --lab-label-brand-readable: rgb(82 148 255);
   --lab-chat-label-orange: rgb(242 121 0);
   --lab-chat-label-blue: rgb(75 142 255);
@@ -603,7 +604,6 @@
   --lab-fill-accent-tinted: var(--lab-fill-brand-primary);
   --lab-fill-danger-tinted: var(--lab-fill-danger-primary);
   --lab-label-accent: var(--lab-label-brand-primary);
-  --lab-label-danger: var(--lab-label-danger-primary);
   --lab-label-on-accent: var(--lab-label-static-light-primary);
   --lab-label-on-danger: var(--lab-label-static-light-primary);
   --lab-border-accent: var(--lab-border-brand-strong);
@@ -831,7 +831,6 @@
   --lab-badge-base-secondary: rgb(176 176 185 / 0.72);
   --lab-badge-base-tint: rgb(120 120 128 / 0.12);
   --lab-badge-base-disabled-fill: rgb(120 120 128 / 0.16);
-  --lab-badge-base-disabled-label: rgb(176 176 185 / 0.32);
   --lab-badge-fill-blue: rgb(38 120 255);
   --lab-badge-tint-blue: rgb(38 120 255 / 0.11999999731779099);
   --lab-badge-label-on-blue: rgb(255 255 255);
@@ -916,6 +915,8 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.6);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-danger: rgb(255 58 58);
+  --lab-badge-base-disabled-label: rgb(153 153 159);
   --lab-label-brand-readable: rgb(82 148 255);
   --lab-chat-label-orange: rgb(242 121 0);
   --lab-chat-label-blue: rgb(75 142 255);
@@ -935,7 +936,6 @@
   --lab-fill-accent-tinted: var(--lab-fill-brand-primary);
   --lab-fill-danger-tinted: var(--lab-fill-danger-primary);
   --lab-label-accent: var(--lab-label-brand-primary);
-  --lab-label-danger: var(--lab-label-danger-primary);
   --lab-label-on-accent: var(--lab-label-static-light-primary);
   --lab-label-on-danger: var(--lab-label-static-light-primary);
   --lab-border-accent: var(--lab-border-brand-strong);
@@ -1160,7 +1160,6 @@
   --lab-badge-base-secondary: rgb(53 53 60);
   --lab-badge-base-tint: rgb(114 114 122 / 0.12);
   --lab-badge-base-disabled-fill: rgb(114 114 122 / 0.16);
-  --lab-badge-base-disabled-label: rgb(53 53 60 / 0.32);
   --lab-badge-fill-blue: rgb(0 80 207);
   --lab-badge-tint-blue: rgb(0 80 207 / 0.11999999731779099);
   --lab-badge-label-on-blue: rgb(255 255 255);
@@ -1245,6 +1244,8 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-danger: rgb(173 0 15);
+  --lab-badge-base-disabled-label: rgb(72 72 76);
   --lab-label-brand-readable: rgb(0 59 205);
   --lab-chat-label-orange: rgb(137 32 0);
   --lab-chat-label-blue: rgb(0 63 167);
@@ -1264,7 +1265,6 @@
   --lab-fill-accent-tinted: var(--lab-fill-brand-primary);
   --lab-fill-danger-tinted: var(--lab-fill-danger-primary);
   --lab-label-accent: var(--lab-label-brand-primary);
-  --lab-label-danger: var(--lab-label-danger-primary);
   --lab-label-on-accent: var(--lab-label-static-light-primary);
   --lab-label-on-danger: var(--lab-label-static-light-primary);
   --lab-border-accent: var(--lab-border-brand-strong);
@@ -1491,7 +1491,6 @@
   --lab-badge-base-secondary: rgb(196 197 205);
   --lab-badge-base-tint: rgb(114 114 122 / 0.12);
   --lab-badge-base-disabled-fill: rgb(114 114 122 / 0.24);
-  --lab-badge-base-disabled-label: rgb(196 197 205 / 0.52);
   --lab-badge-fill-blue: rgb(149 192 255);
   --lab-badge-tint-blue: rgb(149 192 255 / 0.11999999731779099);
   --lab-badge-label-on-blue: rgb(18 23 31);
@@ -1576,6 +1575,8 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-danger: rgb(255 129 125);
+  --lab-badge-base-disabled-label: rgb(198 199 206);
   --lab-label-brand-readable: rgb(137 191 255);
   --lab-chat-label-orange: rgb(255 174 78);
   --lab-chat-label-blue: rgb(155 196 255);
@@ -1595,7 +1596,6 @@
   --lab-fill-accent-tinted: var(--lab-fill-brand-primary);
   --lab-fill-danger-tinted: var(--lab-fill-danger-primary);
   --lab-label-accent: var(--lab-label-brand-primary);
-  --lab-label-danger: var(--lab-label-danger-primary);
   --lab-label-on-accent: var(--lab-label-static-light-primary);
   --lab-label-on-danger: var(--lab-label-static-light-primary);
   --lab-border-accent: var(--lab-border-brand-strong);
@@ -1823,7 +1823,6 @@
   --lab-badge-base-secondary: rgb(196 197 205);
   --lab-badge-base-tint: rgb(114 114 122 / 0.12);
   --lab-badge-base-disabled-fill: rgb(114 114 122 / 0.24);
-  --lab-badge-base-disabled-label: rgb(196 197 205 / 0.52);
   --lab-badge-fill-blue: rgb(149 192 255);
   --lab-badge-tint-blue: rgb(149 192 255 / 0.11999999731779099);
   --lab-badge-label-on-blue: rgb(18 23 31);
@@ -1908,6 +1907,8 @@
   --lab-chat-status-overlay-fill: rgb(16 16 18 / 0.7);
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
+  --lab-label-danger: rgb(255 129 125);
+  --lab-badge-base-disabled-label: rgb(198 199 206);
   --lab-label-brand-readable: rgb(137 191 255);
   --lab-chat-label-orange: rgb(255 174 78);
   --lab-chat-label-blue: rgb(155 196 255);
@@ -1927,7 +1928,6 @@
   --lab-fill-accent-tinted: var(--lab-fill-brand-primary);
   --lab-fill-danger-tinted: var(--lab-fill-danger-primary);
   --lab-label-accent: var(--lab-label-brand-primary);
-  --lab-label-danger: var(--lab-label-danger-primary);
   --lab-label-on-accent: var(--lab-label-static-light-primary);
   --lab-label-on-danger: var(--lab-label-static-light-primary);
   --lab-border-accent: var(--lab-border-brand-strong);
