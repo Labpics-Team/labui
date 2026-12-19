@@ -80,7 +80,21 @@ export class LabSwitch extends LabElement {
     unsafeCSS(switchCss),
     css`
     :host { display: inline-flex; max-inline-size: 100%; min-inline-size: 0; vertical-align: middle; }
-    .lab-switch-label-start { display: contents; }
+    /* Keep a named caption measurable by the browser without giving hidden text an empty gutter. */
+    :host [data-lab-switch] { column-gap: 0; }
+    [data-lab-switch] .lab-switch-label[data-caption] {
+      display: inline-flex;
+      flex-wrap: inherit;
+      align-items: inherit;
+      column-gap: var(--_switch-label-gap);
+    }
+    [data-caption].lab-switch-label-start::after,
+    [data-caption]:not(.lab-switch-label-start)::before {
+      content: '';
+      flex: none;
+      inline-size: 0;
+      block-size: 0;
+    }
     ::slotted([slot='label-start']) { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
     ::slotted(svg), ::slotted(img), ::slotted(lab-icon) { inline-size: 100%; block-size: 100%; }
   `,
@@ -216,14 +230,15 @@ export class LabSwitch extends LabElement {
       .join(' ')
       .trim();
     const accessibleName = this.ariaLabel || externalName;
-    const labels =
-      this.hasStart || this.hasEnd || !accessibleName ? `${this.uid}-start ${this.uid}-label` : '';
+    const labels = [this.hasStart && `${this.uid}-start`, this.hasEnd && `${this.uid}-label`]
+      .filter(Boolean)
+      .join(' ');
     return html`
       <label data-lab-switch data-type=${this.type} data-size=${this.size}
         data-appearance=${switchAppearance(this.type, checked)}
         ?data-checked=${checked} ?data-disabled=${disabled} ?data-icon=${this.icon}
         ?data-custom-on=${this.hasIconOn} ?data-custom-off=${this.hasIconOff}>
-        <span class="lab-switch-label lab-switch-label-start" id=${`${this.uid}-start`}><slot name="label-start" @slotchange=${this.onSlotChange}></slot></span>
+        <span class="lab-switch-label lab-switch-label-start" ?data-caption=${this.hasStart} id=${`${this.uid}-start`}><slot name="label-start" @slotchange=${this.onSlotChange}></slot></span>
         <span class="lab-switch-control" part="control" aria-hidden="true">
           <span class="lab-switch-thumb" part="thumb">
             <span class="lab-switch-icon lab-switch-icon-on"><slot name="icon-on" @slotchange=${this.onSlotChange}></slot></span>
@@ -232,9 +247,9 @@ export class LabSwitch extends LabElement {
         </span>
         <input id=${`${this.uid}-input`} type="checkbox" role="switch" ?checked=${checked}
           ?disabled=${disabled} ?required=${this.required} name=${this.name || nothing} value=${this.value}
-          aria-labelledby=${labels || nothing} aria-label=${labels ? nothing : accessibleName || nothing}
+          aria-labelledby=${labels || nothing} aria-label=${accessibleName || nothing}
           @change=${this.onChange} />
-        <span class="lab-switch-label" part="label" id=${`${this.uid}-label`}><slot @slotchange=${this.onSlotChange}></slot></span>
+        <span class="lab-switch-label" part="label" ?data-caption=${this.hasEnd} id=${`${this.uid}-label`}><slot @slotchange=${this.onSlotChange}></slot></span>
       </label>`;
   }
 }

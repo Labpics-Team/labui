@@ -25,7 +25,8 @@ const sizes = Object.entries(p.sizes)
   --_switch-width: var(--lab-size-switch-track-${size}, ${rem(m.trackWidth)});
   --_switch-height: var(--lab-size-switch-track-h-${size}, ${rem(m.trackHeight)});
   min-block-size: ${rem(m.controlHeight)};
-  gap: ${rem(m.labelGap)};
+  --_switch-label-gap: ${rem(m.labelGap)};
+  gap: var(--_switch-label-gap);
   font-size: ${rem(m.fontSize)};
   line-height: ${m.lineHeight / m.fontSize};
   font-weight: ${m.fontWeight};
