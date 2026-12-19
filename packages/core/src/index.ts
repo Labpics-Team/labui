@@ -1,6 +1,7 @@
 export { rendererOwnedForm } from './behaviors/native-form.js';
 export { numberInputForm } from './components/number-input/form.js';
 export { numberInputValidationMessage } from './components/number-input/validation.js';
+export { wholePinPaste } from './components/pin-input/whole-paste.js';
 export type {
   Machine,
   MachineBaseProps,
