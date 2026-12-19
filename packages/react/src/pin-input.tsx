@@ -37,6 +37,7 @@ import {
   fieldControlAria,
   fieldErrorIsActive,
   fieldPartIds,
+  wholePinPaste,
 } from '@labpics/ui-core';
 import type { LabPinInputValueType } from '@labpics/ui-core/pin-input';
 import * as pinInputMachine from '@zag-js/pin-input';
@@ -52,6 +53,7 @@ type PinInputApi = pinInputMachine.Api & { connectFocus(index: number): void };
 
 const pinInputModule: MachineModule<PinInputSchema, PinInputApi> = {
   ...pinInputMachine,
+  machine: wholePinPaste(pinInputMachine.machine),
   connect(service, normalize) {
     return {
       ...pinInputMachine.connect(service, normalize),
