@@ -26,7 +26,15 @@ import {
 import { type CalendarPopup, mountCalendarPopup } from '@labpics/ui-core/calendar/runtime';
 import { mountMaterialRuntime } from '@labpics/ui-materials';
 import * as datePicker from '@zag-js/date-picker';
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useClientLayoutEffect, useNativeForm } from '../use-native-form.js';
 import { useZag } from '../use-zag.js';
 import '@labpics/ui-core/calendar.css';
@@ -152,6 +160,24 @@ export function DateControl({
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const calendar = useRef<HTMLFieldSetElement>(null);
+  const displacedDay = useRef<{ from: HTMLButtonElement; date: string }>();
+  const restoreDayFocus = useCallback((day: HTMLButtonElement | null) => {
+    const focus = displacedDay.current;
+    if (!day || !focus || day.dataset.value !== focus.date) return;
+    // An unavailable roving day also consumes the request for this commit.
+    displacedDay.current = undefined;
+    const owner = dialog.current;
+    // The roving day may mount in a later commit than the focused date changes.
+    if (
+      owner?.open &&
+      !day.disabled &&
+      day.getAttribute('aria-disabled') !== 'true' &&
+      !focus.from.isConnected &&
+      owner.ownerDocument.activeElement === owner.ownerDocument.body
+    ) {
+      day.focus({ preventScroll: true });
+    }
+  }, []);
   const surface = useRef<HTMLSpanElement>(null);
   const popup = useRef<CalendarPopup>();
   const titleId = `${machineId}:title`;
@@ -199,7 +225,14 @@ export function DateControl({
     parse: (date) => (isCalendarDate(date) ? datePicker.parse(date) : undefined),
     positioning: { placement: 'bottom-start', strategy: 'fixed', gutter: 8 },
     onValueChange: (detail) => accept(detail.value.map((date) => date.toString())),
-    onFocusChange: (detail) => onFocusChange?.(detail.focusedValue.toString()),
+    onFocusChange: (detail) => {
+      const date = detail.focusedValue.toString();
+      const from = dialog.current?.open
+        ? calendar.current?.querySelector<HTMLButtonElement>('.lab-calendar-day:focus')
+        : undefined;
+      displacedDay.current = from && from.dataset.value !== date ? { from, date } : undefined;
+      onFocusChange?.(date);
+    },
     onOpenChange: (detail) => {
       if (!inline) onOpenChange?.(detail.open);
     },
@@ -238,6 +271,7 @@ export function DateControl({
         () => apiRef.current.setOpen(false),
       );
       popup.current.update(api.open);
+      if (!api.open) displacedDay.current = undefined;
     }
   });
   useEffect(
@@ -321,6 +355,7 @@ export function DateControl({
                         {...api.getDayTableCellTriggerProps(options)}
                         className="lab-calendar-day"
                         type="button"
+                        ref={api.open && state.focused ? restoreDayFocus : undefined}
                         disabled={effectiveDisabled}
                         tabIndex={effectiveDisabled ? -1 : state.focused ? 0 : -1}
                         aria-label={calendarDayLabel(state.valueText, count, text)}
