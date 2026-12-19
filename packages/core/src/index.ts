@@ -148,7 +148,11 @@ export type {
   LabComboboxSize,
   LabComboboxType,
 } from './components/combobox/lab-combobox.js';
-export { filterComboboxItems, comboboxValueText } from './components/combobox/lab-combobox.js';
+export {
+  comboboxCollection,
+  filterComboboxItems,
+  comboboxValueText,
+} from './components/combobox/lab-combobox.js';
 
 // Advanced form inputs — both machine-driven, both REUSE the SHARED `field-a11y` helper
 // for the label / helper / error association (not a second implementation):

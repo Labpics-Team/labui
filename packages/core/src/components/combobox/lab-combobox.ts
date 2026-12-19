@@ -138,6 +138,27 @@ export function filterComboboxItems(
   return items.filter((item) => item.label.toLowerCase().includes(q));
 }
 
+/** Navigation sees suggestions only; accepted values may be outside the current search. */
+export function comboboxCollection(
+  items: readonly LabComboboxItem[],
+  visible: LabComboboxItem[],
+): ReturnType<typeof comboboxMachine.collection<LabComboboxItem>> {
+  const collection = comboboxMachine.collection({
+    items: visible,
+    itemToValue: (item) => item.value,
+    itemToString: (item) => item.label,
+    isItemDisabled: (item) => item.disabled ?? false,
+  });
+  collection.stringifyMany = (values, separator) =>
+    collection.stringifyItems(
+      values
+        .map((value) => items.find((item) => item.value === value))
+        .filter((item) => item !== undefined),
+      separator,
+    );
+  return collection;
+}
+
 /** The closed single-value label resolves against all items, not the current search. */
 export function comboboxValueText(
   items: readonly LabComboboxItem[],
@@ -228,12 +249,9 @@ export class LabCombobox extends LabFormElement {
   /** Stable machine id — keeps the input/content/option element ids deterministic, and
    * is the base for the field part ids so label/helper/error never collide. */
   private machineId = `lab-combobox-${++comboboxInstanceSeq}`;
-  /** The VISIBLE subset of `items` for the current query — what the listbox renders and
-   * what the collection resolves. The machine owns highlight/selection over THIS set. */
+  /** Suggestions for the current query, also used for keyboard navigation. */
   private filteredItems: LabComboboxItem[] = [];
-  /** The collection rebuilt whenever `items` or the query changes — the machine's value
-   * resolver. Built from `filteredItems` so the machine only ever knows visible options. */
-  private collection = comboboxMachine.collection<LabComboboxItem>({ items: [] });
+  private collection = comboboxCollection([], []);
 
   private initialValue?: string[];
   private resumeValue?: string[];
@@ -344,13 +362,9 @@ export class LabCombobox extends LabFormElement {
 
   /** Narrow `items` by the query and rebuild the collection from the visible subset. */
   private applyFilter(query: string): void {
-    this.filteredItems = filterComboboxItems(this.items ?? [], query);
-    this.collection = comboboxMachine.collection<LabComboboxItem>({
-      items: this.filteredItems,
-      itemToValue: (item) => item.value,
-      itemToString: (item) => item.label,
-      isItemDisabled: (item) => item.disabled ?? false,
-    });
+    const items = this.items ?? [];
+    this.filteredItems = filterComboboxItems(items, query);
+    this.collection = comboboxCollection(items, this.filteredItems);
   }
 
   override connectedCallback(): void {

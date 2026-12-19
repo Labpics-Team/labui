@@ -232,6 +232,66 @@ test('selection (single): clicking a filtered option selects it and closes on bo
  * option are re-spread separately, so wait until activedescendant equals the highlighted
  * option id rather than read mid-update (the round-1 one-step desync).
  */
+test('the form shows the accepted choice even if the previous search excludes it', async ({
+  page,
+}) => {
+  await litHost(page, 'lit-combobox').evaluate((host) => {
+    const field = host as HTMLElement & { value: string[]; name: string };
+    const form = document.createElement('form');
+    form.dataset.testid = 'lit-combobox-form';
+    field.name = 'fruit';
+    form.addEventListener('load-fruit', (event) => {
+      field.value = (event as CustomEvent<string[]>).detail;
+    });
+    host.before(form);
+    form.append(host);
+  });
+
+  for (const [form, input, list] of [
+    [
+      page.getByTestId('lit-combobox-form'),
+      litInput(page, 'lit-combobox'),
+      litContent(page, 'lit-combobox'),
+    ],
+    [
+      reactWrap(page, 'react-combobox-event'),
+      reactInput(page, 'react-combobox-event'),
+      reactOpenContent(page),
+    ],
+  ] as const) {
+    const loadFruit = (value: string) =>
+      form.evaluate((node, id) => {
+        node.dispatchEvent(new CustomEvent('load-fruit', { detail: [id] }));
+      }, value);
+    await expect(input).toBeVisible();
+    await loadFruit('apple');
+    await expect(input).toHaveValue('Apple');
+    await input.fill('Ban');
+    await expect(list.getByRole('option')).toHaveCount(1);
+    await expect(list.getByRole('option', { name: 'Banana', exact: true })).toBeVisible();
+
+    await loadFruit('cherry');
+    await expect(input).toHaveValue('Cherry');
+    await expect(input).toBeFocused();
+    const saved = await form.evaluate((node) => {
+      const current = node as HTMLFormElement;
+      let sent: FormDataEntryValue[] = [];
+      current.addEventListener(
+        'submit',
+        (event) => {
+          event.preventDefault();
+          sent = new FormData(current).getAll('fruit');
+        },
+        { once: true },
+      );
+      current.requestSubmit();
+      return sent;
+    });
+    expect(saved).toEqual(['cherry']);
+    await input.press('Escape');
+  }
+});
+
 test('keyboard: ArrowDown highlights an option and aria-activedescendant follows it', async ({
   page,
 }) => {
