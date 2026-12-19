@@ -129,8 +129,7 @@ export class LabCheckbox extends LabElement {
   }
   private readonly onChange = (event: Event): void => {
     const checked = (event.target as HTMLInputElement).checked;
-    const controlled = this.controlled;
-    if (!controlled) {
+    if (!this.controlled) {
       this.setState(checked);
       // The callback can submit the form before Lit renders again.
       this.syncForm();
@@ -142,7 +141,8 @@ export class LabCheckbox extends LabElement {
         composed: true,
       }),
     );
-    if (controlled) this.syncForm();
+    // The listener may have changed the value that an enclosing action will submit.
+    this.syncForm();
     this.requestUpdate();
   };
   private readonly onSlotChange = (event: Event): void => {

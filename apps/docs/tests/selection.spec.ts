@@ -1,3 +1,4 @@
+import type { LabCheckbox } from '@labpics/ui-core/checkbox';
 import type { LabRadioGroup } from '@labpics/ui-core/radio-group';
 import { type Locator, expect, test } from '@playwright/test';
 import components from '../../../packages/tokens/src/components.js';
@@ -104,14 +105,16 @@ test('terms autosave sends only the accepted checkbox and delivery choices', asy
     ['react', 'yes', []],
     ['managed', 'yes', ['regular']],
     ['managed', 'yes', ['regular']],
+    ['updated', 'yes-current', []],
   ];
   const expectPosts = (count: number) => expect.poll(() => posts).toEqual(expected.slice(0, count));
   const lit = page.getByTestId('lit-form');
   await lit.evaluate((node) => {
     const terms = node as HTMLFormElement;
-    terms
-      .querySelector('lab-checkbox[name="check"]')
-      ?.addEventListener('checked-change', () => terms.requestSubmit());
+    terms.dataset.autosave = 'true';
+    terms.querySelector('lab-checkbox[name="check"]')?.addEventListener('checked-change', () => {
+      if (terms.dataset.autosave) terms.requestSubmit();
+    });
   });
 
   for (const [renderer, count] of [
@@ -146,6 +149,29 @@ test('terms autosave sends only the accepted checkbox and delivery choices', asy
   await expect(managed).toHaveAttribute('data-proposal', 'regular,weekend');
   await expectPosts(4);
   await expect(managed).toHaveAttribute('data-submits', '2');
+
+  const litTerms = lit.getByRole('checkbox', { name: 'Условия', exact: true });
+  await litTerms.press('Space');
+  await lit.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(litTerms).toBeChecked();
+  await expect(lit).toHaveAttribute('data-submits', '1');
+
+  await litTerms.press('Space');
+  await lit.evaluate((node) => {
+    const form = node as HTMLFormElement;
+    const field = form.querySelector<LabCheckbox>('lab-checkbox[name="check"]');
+    if (!field) throw new Error('Missing checkbox');
+    form.action = '/save-terms?case=updated';
+    delete form.dataset.autosave;
+    field.addEventListener('checked-change', () => {
+      field.value = 'yes-current';
+    });
+    field.click();
+    form.requestSubmit();
+  });
+  await expect(litTerms).toBeChecked();
+  await expectPosts(5);
+  await expect(lit).toHaveAttribute('data-submits', '2');
 });
 
 for (const renderer of ['lit', 'react'])
