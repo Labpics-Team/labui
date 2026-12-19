@@ -164,11 +164,14 @@ export function DateControl({
   const restoreDayFocus = useCallback((day: HTMLButtonElement | null) => {
     const focus = displacedDay.current;
     if (!day || !focus || day.dataset.value !== focus.date) return;
+    // An unavailable roving day also consumes the request for this commit.
     displacedDay.current = undefined;
     const owner = dialog.current;
     // The roving day may mount in a later commit than the focused date changes.
     if (
       owner?.open &&
+      !day.disabled &&
+      day.getAttribute('aria-disabled') !== 'true' &&
       !focus.from.isConnected &&
       owner.ownerDocument.activeElement === owner.ownerDocument.body
     ) {
@@ -352,11 +355,7 @@ export function DateControl({
                         {...api.getDayTableCellTriggerProps(options)}
                         className="lab-calendar-day"
                         type="button"
-                        ref={
-                          api.open && state.focused && state.selectable
-                            ? restoreDayFocus
-                            : undefined
-                        }
+                        ref={api.open && state.focused ? restoreDayFocus : undefined}
                         disabled={effectiveDisabled}
                         tabIndex={effectiveDisabled ? -1 : state.focused ? 0 : -1}
                         aria-label={calendarDayLabel(state.valueText, count, text)}

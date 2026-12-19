@@ -122,7 +122,7 @@ for (const renderer of ['lit', 'react'] as const) {
       ).toEqual([]);
       expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
     });
-    test('Keyboard selection follows the available date after an open month is removed', async ({
+    test('Keyboard selection keeps focus when leaving a newly unavailable month', async ({
       page,
     }) => {
       const form = page.getByTestId(`${renderer}-picker`);
@@ -140,6 +140,7 @@ for (const renderer of ['lit', 'react'] as const) {
         ),
       );
       await expect(form).toHaveAttribute('data-available-max', '2025-05-16');
+      await expect(calendar.locator('.lab-calendar-day[data-value="2025-06-15"]')).toBeFocused();
       await page.keyboard.press('ArrowLeft');
       await expect(calendar.locator('.lab-calendar-day[data-value="2025-05-16"]')).toBeFocused();
       await page.keyboard.press('Enter');
@@ -148,6 +149,42 @@ for (const renderer of ['lit', 'react'] as const) {
       await form.getByRole('button', { name: 'Save appointment' }).press('Enter');
       await expect(form).toHaveAttribute('data-submissions', '[["2025-05-16"]]');
     });
+    if (renderer === 'react') {
+      test('Availability does not revive an abandoned date focus', async ({ page }) => {
+        const form = page.getByTestId('react-picker');
+        const calendar = form.locator('dialog');
+        const day = (date: string) => calendar.locator(`.lab-calendar-day[data-value="${date}"]`);
+        const update = (detail: { max?: string; open?: boolean; unavailableDates?: string[] }) =>
+          form.evaluate((node, data) => {
+            node.dispatchEvent(new CustomEvent('appointment-update', { detail: data }));
+          }, detail);
+        await update({ open: true });
+        await expect(day('2025-05-15')).toBeFocused();
+        await page.keyboard.press('PageDown');
+        await expect(day('2025-06-15')).toBeFocused();
+        await update({ max: '2025-05-16', unavailableDates: ['2025-05-16'] });
+        await expect(form).toHaveAttribute('data-available-max', '2025-05-16');
+        await page.keyboard.press('ArrowLeft');
+        const blocked = day('2025-05-16');
+        await expect(blocked).toHaveAttribute('aria-disabled', 'true');
+
+        await page.evaluate(() => {
+          const notes = document.createElement('input');
+          notes.setAttribute('aria-label', 'Appointment notes');
+          document.body.prepend(notes);
+        });
+        const notes = page.getByRole('textbox', { name: 'Appointment notes', exact: true });
+        await notes.click();
+        await expect(notes).toBeFocused();
+        await expect(calendar).toHaveAttribute('open', '');
+        await notes.evaluate((node) => node.remove());
+        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+
+        await update({ unavailableDates: [] });
+        await expect(blocked).not.toHaveAttribute('aria-disabled', 'true');
+        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+      });
+    }
     test('A save shortcut validates and submits the date still being edited', async ({ page }) => {
       const form = page.getByTestId(`${renderer}-picker`);
       const input = form.getByRole('textbox', { name: 'Appointment date' });

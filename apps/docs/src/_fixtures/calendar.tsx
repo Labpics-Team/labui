@@ -15,7 +15,12 @@ const bounds = {
 };
 const controlledPicker = new URLSearchParams(location.search).has('controlled-picker');
 const initialDate = ['2025-05-15'];
-type AppointmentUpdate = { max?: string; value?: string[] };
+type AppointmentUpdate = {
+  max?: string;
+  open?: boolean;
+  unavailableDates?: string[];
+  value?: string[];
+};
 const root = requiredElement('#lit-root');
 root.innerHTML =
   '<h2>Core</h2><div class="case" data-testid="lit-calendar"></div><div class="case" data-testid="lit-range"></div><form class="case" data-testid="lit-picker"><fieldset><legend>Appointment</legend></fieldset><button type="submit">Save appointment</button><button type="reset">Reset form</button></form>';
