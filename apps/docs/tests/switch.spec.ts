@@ -252,6 +252,12 @@ test('Switch stays named and usable when its caption hides', async ({ page }) =>
   await expect.poll(names).toEqual([visible, visible]);
   await page.setViewportSize({ width: 375, height: 900 });
   await expect.poll(names).toEqual([fallback, fallback]);
+  const compact = page.getByTestId('lit-form').locator('lab-switch[name="alerts"]');
+  const [whole, track] = await Promise.all([
+    compact.boundingBox(),
+    compact.locator('[part="control"]').boundingBox(),
+  ]);
+  expect(whole?.width).toBeCloseTo(track?.width ?? Number.NaN, 0);
 
   for (const renderer of ['lit', 'react']) {
     const form = page.getByTestId(`${renderer}-form`);
