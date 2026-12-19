@@ -22,6 +22,7 @@ import {
   fileLimitsValid,
   fileUploadKey,
   fileUploadMessages,
+  refuseFileDrop,
   syncFileInput,
 } from './contract.js';
 import { fileUploadCss } from './styles.js';
@@ -257,12 +258,20 @@ export class LabFileUpload extends LabFormElement {
       onFocus: () => this.renderRoot.querySelector<HTMLElement>('[data-file-trigger]')?.focus(),
     });
     const dropProps = api.getDropzoneProps({ disableClick: true });
+    const canDrop = () => this.allowDrop && !this.effectiveDisabled && !this.readonly;
     this.controller.spread(zone, {
       ...dropProps,
       role: 'group',
       'aria-label': undefined,
+      onDragOver: (event: DragEvent) => {
+        if (canDrop()) dropProps.onDragOver?.(event);
+        else refuseFileDrop(event);
+      },
       onDrop: (event: DragEvent) => {
-        if (!this.allowDrop || this.effectiveDisabled || this.readonly) return;
+        if (!canDrop()) {
+          refuseFileDrop(event);
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         // Flat files use DataTransfer directly; no nonstandard directory-entry dependency.
