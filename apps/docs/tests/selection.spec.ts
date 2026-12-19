@@ -76,6 +76,78 @@ test('delivery autosave submits the accepted radio selection exactly once', asyn
   await expectPosts(4);
 });
 
+test('terms autosave sends only the accepted checkbox and delivery choices', async ({ page }) => {
+  const posts: [string | null, string | null, string[]][] = [];
+  await page.route('**/save-terms?case=*', async (route) => {
+    const incoming = route.request();
+    expect(incoming.method()).toBe('POST');
+    const data = new URLSearchParams(incoming.postData() ?? '');
+    posts.push([
+      new URL(incoming.url()).searchParams.get('case'),
+      data.get('check'),
+      data.getAll('delivery'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  const enableAutosave = (form: Locator, name: string) =>
+    form.evaluate((node, name) => {
+      const terms = node as HTMLFormElement;
+      terms.action = `/save-terms?case=${name}`;
+      terms.method = 'post';
+      terms.dataset.submits = '0';
+      terms.addEventListener('submit', () => {
+        terms.dataset.submits = String(Number(terms.dataset.submits) + 1);
+      });
+    }, name);
+  const expected: typeof posts = [
+    ['lit', 'yes', []],
+    ['react', 'yes', []],
+    ['managed', 'yes', ['regular']],
+    ['managed', 'yes', ['regular']],
+  ];
+  const expectPosts = (count: number) => expect.poll(() => posts).toEqual(expected.slice(0, count));
+  const lit = page.getByTestId('lit-form');
+  await lit.evaluate((node) => {
+    const terms = node as HTMLFormElement;
+    terms
+      .querySelector('lab-checkbox[name="check"]')
+      ?.addEventListener('checked-change', () => terms.requestSubmit());
+  });
+
+  for (const [renderer, count] of [
+    ['lit', 1],
+    ['react', 2],
+  ] as const) {
+    const form = page.getByTestId(`${renderer}-form`);
+    await enableAutosave(form, renderer);
+    const field = form.getByRole('checkbox', { name: 'Условия', exact: true });
+    await field.press('Space');
+    await expect(field).not.toBeChecked();
+    await expect(form).toHaveAttribute('data-submits', '0');
+    await field.press('Space');
+    await expect(field).toBeChecked();
+    await expectPosts(count);
+  }
+
+  const managed = page.getByTestId('react-managed-terms');
+  await enableAutosave(managed, 'managed');
+  const terms = managed.getByRole('checkbox', { name: 'Принять условия' });
+  await terms.press('Space');
+  await expect(terms).not.toBeChecked();
+  await expect(managed).toHaveAttribute('data-submits', '0');
+  await managed.getByRole('button', { name: 'Разрешить изменение' }).click();
+  await terms.press('Space');
+  await expect(terms).toBeChecked();
+  await expectPosts(3);
+
+  const weekend = managed.getByRole('checkbox', { name: 'В выходные' });
+  await weekend.press('Space');
+  await expect(weekend).not.toBeChecked();
+  await expect(managed).toHaveAttribute('data-proposal', 'regular,weekend');
+  await expectPosts(4);
+  await expect(managed).toHaveAttribute('data-submits', '2');
+});
+
 for (const renderer of ['lit', 'react'])
   for (const scale of [1, 2]) {
     test(`${renderer}: authored description preserves whole-string metrics at ${scale * 100}%`, async ({

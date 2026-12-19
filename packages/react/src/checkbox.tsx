@@ -145,13 +145,14 @@ export function Checkbox({
         onInput={(event) => {
           const native = event.currentTarget;
           const next = native.checked;
-          if (checked === undefined) setLocalChecked(next);
-          onCheckedChange?.(next);
           const committed = current.current.checked;
-          if (input.current === native && committed !== undefined) {
+          if (committed === undefined) setLocalChecked(next);
+          else if (input.current === native) {
+            // The native click is a proposal; a callback may submit the accepted state.
             native.checked = committed === true;
             native.indeterminate = committed === 'indeterminate';
           }
+          onCheckedChange?.(next);
         }}
       />
       {(hasEnd || description != null) && (
