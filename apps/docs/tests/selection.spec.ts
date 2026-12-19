@@ -1,3 +1,4 @@
+import type { LabCheckbox } from '@labpics/ui-core/checkbox';
 import type { LabRadioGroup } from '@labpics/ui-core/radio-group';
 import { type Locator, expect, test } from '@playwright/test';
 import components from '../../../packages/tokens/src/components.js';
@@ -74,6 +75,103 @@ test('delivery autosave submits the accepted radio selection exactly once', asyn
   await expect(rejected).toBeFocused();
   await expect(accepted).toBeChecked();
   await expectPosts(4);
+});
+
+test('terms autosave sends only the accepted checkbox and delivery choices', async ({ page }) => {
+  const posts: [string | null, string | null, string[]][] = [];
+  await page.route('**/save-terms?case=*', async (route) => {
+    const incoming = route.request();
+    expect(incoming.method()).toBe('POST');
+    const data = new URLSearchParams(incoming.postData() ?? '');
+    posts.push([
+      new URL(incoming.url()).searchParams.get('case'),
+      data.get('check'),
+      data.getAll('delivery'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  const enableAutosave = (form: Locator, name: string) =>
+    form.evaluate((node, name) => {
+      const terms = node as HTMLFormElement;
+      terms.action = `/save-terms?case=${name}`;
+      terms.method = 'post';
+      terms.dataset.submits = '0';
+      terms.addEventListener('submit', () => {
+        terms.dataset.submits = String(Number(terms.dataset.submits) + 1);
+      });
+    }, name);
+  const expected: typeof posts = [
+    ['lit', 'yes', []],
+    ['react', 'yes', []],
+    ['managed', 'yes', ['regular']],
+    ['managed', 'yes', ['regular']],
+    ['updated', 'yes-current', []],
+  ];
+  const expectPosts = (count: number) => expect.poll(() => posts).toEqual(expected.slice(0, count));
+  const lit = page.getByTestId('lit-form');
+  await lit.evaluate((node) => {
+    const terms = node as HTMLFormElement;
+    terms.dataset.autosave = 'true';
+    terms.querySelector('lab-checkbox[name="check"]')?.addEventListener('checked-change', () => {
+      if (terms.dataset.autosave) terms.requestSubmit();
+    });
+  });
+
+  for (const [renderer, count] of [
+    ['lit', 1],
+    ['react', 2],
+  ] as const) {
+    const form = page.getByTestId(`${renderer}-form`);
+    await enableAutosave(form, renderer);
+    const field = form.getByRole('checkbox', { name: 'Условия', exact: true });
+    await field.press('Space');
+    await expect(field).not.toBeChecked();
+    await expect(form).toHaveAttribute('data-submits', '0');
+    await field.press('Space');
+    await expect(field).toBeChecked();
+    await expectPosts(count);
+  }
+
+  const managed = page.getByTestId('react-managed-terms');
+  await enableAutosave(managed, 'managed');
+  const terms = managed.getByRole('checkbox', { name: 'Принять условия' });
+  await terms.press('Space');
+  await expect(terms).not.toBeChecked();
+  await expect(managed).toHaveAttribute('data-submits', '0');
+  await managed.getByRole('button', { name: 'Разрешить изменение' }).click();
+  await terms.press('Space');
+  await expect(terms).toBeChecked();
+  await expectPosts(3);
+
+  const weekend = managed.getByRole('checkbox', { name: 'В выходные' });
+  await weekend.press('Space');
+  await expect(weekend).not.toBeChecked();
+  await expect(managed).toHaveAttribute('data-proposal', 'regular,weekend');
+  await expectPosts(4);
+  await expect(managed).toHaveAttribute('data-submits', '2');
+
+  const litTerms = lit.getByRole('checkbox', { name: 'Условия', exact: true });
+  await litTerms.press('Space');
+  await lit.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(litTerms).toBeChecked();
+  await expect(lit).toHaveAttribute('data-submits', '1');
+
+  await litTerms.press('Space');
+  await lit.evaluate((node) => {
+    const form = node as HTMLFormElement;
+    const field = form.querySelector<LabCheckbox>('lab-checkbox[name="check"]');
+    if (!field) throw new Error('Missing checkbox');
+    form.action = '/save-terms?case=updated';
+    delete form.dataset.autosave;
+    field.addEventListener('checked-change', () => {
+      field.value = 'yes-current';
+    });
+    field.click();
+    form.requestSubmit();
+  });
+  await expect(litTerms).toBeChecked();
+  await expectPosts(5);
+  await expect(lit).toHaveAttribute('data-submits', '2');
 });
 
 for (const renderer of ['lit', 'react'])

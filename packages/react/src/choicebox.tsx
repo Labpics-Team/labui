@@ -94,9 +94,20 @@ export function Choicebox({
     if (value === undefined) setLocalValue(next);
     onValueChange?.(next);
     const committed = current.current.value;
-    if (committed !== undefined)
+    if (!multiple && committed !== undefined)
       for (const input of root.current?.querySelectorAll<HTMLInputElement>('input') ?? [])
         input.checked = committed.includes(input.value);
+  };
+  const proposeCheckbox = (key: string, checked: boolean): void => {
+    const accepted = current.current.value;
+    // A controlled Checkbox has already restored its native checked state.
+    change(
+      accepted === undefined
+        ? nativeSelection()
+        : items
+            .filter((item) => (item.value === key ? checked : accepted.includes(item.value)))
+            .map((item) => item.value),
+    );
   };
   if (!multiple)
     return (
@@ -152,7 +163,7 @@ export function Choicebox({
             form={name ? form : ''}
             icon={item.icon}
             description={item.description}
-            onCheckedChange={() => change(nativeSelection())}
+            onCheckedChange={(next) => proposeCheckbox(item.value, next === true)}
           >
             {item.label}
           </Checkbox>

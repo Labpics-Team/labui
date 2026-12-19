@@ -10,7 +10,8 @@ import '../theme-switch.js';
 import { Checkbox } from '@labpics/ui-react/checkbox';
 import { Choicebox } from '@labpics/ui-react/choicebox';
 import { Radio, RadioGroup } from '@labpics/ui-react/radio-group';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import '@labpics/ui-colors/contract.css';
 
@@ -19,12 +20,59 @@ function saveSelection(name: string): void {
   if (form?.hasAttribute('action')) form.requestSubmit();
 }
 
+function ManagedTerms() {
+  const name = 'managed-terms';
+  const [accepted, setAccepted] = useState(false);
+  const [approval, setApproval] = useState(false);
+  return (
+    <form name={name} data-testid="react-managed-terms">
+      <Checkbox
+        name="check"
+        value="yes"
+        required
+        checked={accepted}
+        onCheckedChange={(next) => {
+          if (approval) flushSync(() => setAccepted(next === true));
+          saveSelection(name);
+        }}
+      >
+        Принять условия
+      </Checkbox>
+      <button type="button" onClick={() => setApproval(true)}>
+        Разрешить изменение
+      </button>
+      <Choicebox
+        label="Доставка"
+        name="delivery"
+        multiple
+        required
+        value={['regular']}
+        items={[
+          { value: 'regular', label: 'По будням' },
+          { value: 'weekend', label: 'В выходные' },
+        ]}
+        onValueChange={(proposal) => {
+          const form = document.forms.namedItem(name);
+          if (form) form.dataset.proposal = proposal.join(',');
+          saveSelection(name);
+        }}
+      />
+    </form>
+  );
+}
+
 const node = document.getElementById('react');
 if (!node) throw new Error('Missing React fixture');
 createRoot(node).render(
   <StrictMode>
-    <form data-testid="react-form">
-      <Checkbox name="check" value="yes" required defaultChecked>
+    <form name="react-selection" data-testid="react-form">
+      <Checkbox
+        name="check"
+        value="yes"
+        required
+        defaultChecked
+        onCheckedChange={() => saveSelection('react-selection')}
+      >
         Условия
       </Checkbox>
       <Checkbox name="mixed" defaultChecked="indeterminate">
@@ -99,6 +147,7 @@ createRoot(node).render(
         <Radio value="b">Второй</Radio>
       </RadioGroup>
     </form>
+    <ManagedTerms />
     <div className="long" data-testid="react-long">
       <Checkbox size="l" labelStart="Включить">
         Отправлять уведомления о завершении обработки фотографий автоматически
