@@ -253,7 +253,7 @@
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-label-danger: rgb(226 12 14);
-  --lab-badge-base-disabled-label: rgb(108 108 112);
+  --lab-badge-base-disabled-label: rgb(107 107 112);
   --lab-label-brand-readable: rgb(0 102 215);
   --lab-chat-label-orange: rgb(168 76 0);
   --lab-chat-label-blue: rgb(10 93 220);
@@ -584,7 +584,7 @@
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-label-danger: rgb(255 58 58);
-  --lab-badge-base-disabled-label: rgb(152 152 158);
+  --lab-badge-base-disabled-label: rgb(153 153 159);
   --lab-label-brand-readable: rgb(82 148 255);
   --lab-chat-label-orange: rgb(242 121 0);
   --lab-chat-label-blue: rgb(75 142 255);
@@ -916,7 +916,7 @@
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-label-danger: rgb(255 58 58);
-  --lab-badge-base-disabled-label: rgb(152 152 158);
+  --lab-badge-base-disabled-label: rgb(153 153 159);
   --lab-label-brand-readable: rgb(82 148 255);
   --lab-chat-label-orange: rgb(242 121 0);
   --lab-chat-label-blue: rgb(75 142 255);
@@ -1576,7 +1576,7 @@
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-label-danger: rgb(255 129 125);
-  --lab-badge-base-disabled-label: rgb(199 201 206);
+  --lab-badge-base-disabled-label: rgb(198 199 206);
   --lab-label-brand-readable: rgb(137 191 255);
   --lab-chat-label-orange: rgb(255 174 78);
   --lab-chat-label-blue: rgb(155 196 255);
@@ -1908,7 +1908,7 @@
   --lab-chat-status-overlay-label: rgb(255 255 255);
   --lab-chat-status-overlay-sent: rgb(255 255 255 / 0.72);
   --lab-label-danger: rgb(255 129 125);
-  --lab-badge-base-disabled-label: rgb(199 201 206);
+  --lab-badge-base-disabled-label: rgb(198 199 206);
   --lab-label-brand-readable: rgb(137 191 255);
   --lab-chat-label-orange: rgb(255 174 78);
   --lab-chat-label-blue: rgb(155 196 255);

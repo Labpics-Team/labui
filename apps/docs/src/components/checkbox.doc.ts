@@ -12,10 +12,8 @@ function make(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
 }
 export const checkboxDoc: ComponentDoc = {
   slug: 'checkbox',
-  order: 7,
   tag: 'lab-checkbox',
   title: 'Флажок',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       { name: 'Размер', attribute: 'size', options: sizes },

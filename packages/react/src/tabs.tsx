@@ -173,7 +173,6 @@ export function Tabs({
         data-size={size}
         data-variant={variant}
         data-edge={edge}
-        data-count={triggers.length}
       >
         <div {...api.getListProps()} className="lab-tabs-list">
           {triggers}

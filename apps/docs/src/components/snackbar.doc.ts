@@ -44,7 +44,6 @@ export const snackbarDoc: ComponentDoc = {
   slug: 'snackbar',
   tag: 'lab-snackbar',
   title: 'Snackbar',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

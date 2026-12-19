@@ -27,10 +27,8 @@ function makeDialog(attrs: Readonly<Record<string, string | boolean>>): HTMLElem
 
 export const dialogDoc: ComponentDoc = {
   slug: 'dialog',
-  order: 11,
   tag: 'lab-dialog',
   title: 'Dialog',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

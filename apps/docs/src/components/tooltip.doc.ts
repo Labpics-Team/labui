@@ -21,10 +21,8 @@ function makeTooltip(attrs: Readonly<Record<string, string | boolean>>): HTMLEle
 
 export const tooltipDoc: ComponentDoc = {
   slug: 'tooltip',
-  order: 9,
   tag: 'lab-tooltip',
   title: 'Tooltip',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

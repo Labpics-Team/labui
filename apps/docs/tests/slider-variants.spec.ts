@@ -155,6 +155,61 @@ for (const renderer of ['lit', 'react']) {
     await expect(thumb(rtl)).toHaveAttribute('aria-valuenow', '100');
   });
 
+  test(`${renderer}: applies the form once after a pointer gesture`, async ({ page }) => {
+    const form = page.getByTestId(renderer).locator('form');
+    const requests: Record<string, string>[] = [];
+    await page.route('**/apply-slider', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      requests.push(Object.fromEntries(new URLSearchParams(route.request().postData() ?? '')));
+      await route.fulfill({ status: 204 });
+    });
+    await form.evaluate((node: HTMLFormElement) => {
+      const target = document.createElement('iframe');
+      target.hidden = true;
+      target.name = 'slider-results';
+      document.body.append(target);
+      node.target = target.name;
+      node.method = 'post';
+      node.action = '/apply-slider';
+      node.dataset.submitCount = '0';
+      node.addEventListener('submit', () => {
+        node.dataset.submitCount = String(Number(node.dataset.submitCount) + 1);
+      });
+    });
+
+    const level = item(page, renderer, 'form-large');
+    const handle = thumb(level);
+    await expect(handle).toHaveAttribute('aria-valuenow', '50');
+    await handle.scrollIntoViewIfNeeded();
+    const track = await level.locator('.lab-slider-track').boundingBox();
+    if (!track) throw new Error('Missing Level track');
+    const y = track.y + track.height / 2;
+    await page.mouse.move(track.x + track.width * 0.6, y);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.width * 0.72, y);
+    await expect
+      .poll(async () => Number(await handle.getAttribute('aria-valuenow')))
+      .toBeGreaterThan(65);
+    await page.mouse.move(track.x + track.width * 0.85, y);
+    await expect
+      .poll(async () => Number(await handle.getAttribute('aria-valuenow')))
+      .toBeGreaterThan(80);
+    await expect(form).toHaveAttribute('data-submit-count', '0');
+    const released = await handle.getAttribute('aria-valuenow');
+    await page.mouse.up();
+    await expect.poll(() => requests).toEqual([{ level: released, angle: '25' }]);
+    await expect(form).toHaveAttribute('data-submit-count', '1');
+
+    await handle.press('Home');
+    await expect
+      .poll(() => requests)
+      .toEqual([
+        { level: released, angle: '25' },
+        { level: '0', angle: '25' },
+      ]);
+    await expect(form).toHaveAttribute('data-submit-count', '2');
+  });
+
   test(`${renderer}: both authored forms retain native reset and disabled fieldset`, async ({
     page,
   }) => {

@@ -188,6 +188,7 @@ export function mountNativeDialog(
   let currentModal = true;
   let requestedOpen = false;
   let closingEvents = 0;
+  let closingVersion = 0;
   let unlock: (() => void) | undefined;
   let outsidePointer: number | undefined;
   let externalFocus: HTMLElement | null = null;
@@ -321,23 +322,20 @@ export function mountNativeDialog(
     (event) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;
+      const isSlottedForm = () =>
+        !form.closest('dialog') &&
+        composedAncestors(form).find((element) => element.matches('dialog')) === dialog;
+      if (!dialog.open || !isSlottedForm()) return;
       const submitter = (event as SubmitEvent).submitter;
-      const method = submitter?.getAttribute('formmethod') ?? form.method;
-      if (
-        method.toLowerCase() !== 'dialog' ||
-        form.closest('dialog') ||
-        composedAncestors(form).find((element) => element.matches('dialog')) !== dialog
-      )
-        return;
-      // Native form submission searches DOM ancestors, while a slotted form is a
-      // composed descendant. Complete that one missing native association after
-      // every submit listener has had its chance to cancel the default action.
-      queueMicrotask(() => {
+      const version = closingVersion;
+      const finish = () => {
         if (
           disposed ||
           event.defaultPrevented ||
           !dialog.open ||
-          !composedAncestors(form).includes(dialog)
+          closingVersion !== version ||
+          (submitter?.getAttribute('formmethod') ?? form.method).toLowerCase() !== 'dialog' ||
+          !isSlottedForm()
         )
           return;
         const value =
@@ -345,14 +343,22 @@ export function mountNativeDialog(
             ? submitter.value
             : '';
         dialog.close(value);
+      };
+      // A slotted form has no DOM ancestor dialog. Complete the missing default
+      // only after dispatch; a trusted activation can run microtasks between listeners.
+      queueMicrotask(() => {
+        if (event.eventPhase === Event.NONE) finish();
+        else setTimeout(finish, 0);
       });
     },
-    eventOptions,
+    // Stopping propagation without preventing default does not veto submission.
+    { ...eventOptions, capture: true },
   );
   dialog.addEventListener(
     'beforetoggle',
     (event) => {
       if ((event as ToggleEvent).newState !== 'closed') return;
+      closingVersion++;
       // Autofocus can close the dialog before showModal()/show() returns. It
       // still owns one native close, unlike a cancelled opening.
       boundary.order ||= ++scope.nextOrder;

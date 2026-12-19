@@ -278,13 +278,6 @@ code {
   margin-bottom: var(--lab-space-8, 2rem);
 }
 
-.doc-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lab-space-3, 0.75rem);
-}
-
 .doc-header h1 {
   margin: 0;
   font-size: var(--lab-font-size-3xl, 2.25rem);
@@ -295,28 +288,6 @@ code {
   margin: var(--lab-space-3, 0.75rem) 0 var(--lab-space-5, 1.25rem);
   color: var(--lab-label-secondary);
   max-width: 60ch;
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lab-space-2, 0.5rem);
-  padding: var(--lab-space-1, 0.25rem) var(--lab-space-3, 0.75rem);
-  border-radius: var(--lab-radius-full, 9999px);
-  border: var(--lab-stroke-hairline) solid var(--lab-border-base);
-  font-size: var(--lab-text-caption-s-font-size, 0.875rem);
-  font-weight: var(--lab-font-weight-semibold, 600);
-}
-
-.status-badge[data-status="proof"],
-.status-badge[data-status="todo"] {
-  border-color: var(--lab-border-accent);
-  color: var(--lab-label-primary);
-}
-
-.status-note {
-  font-weight: 400;
-  color: var(--lab-label-secondary);
 }
 
 /* ── Root controls (theme + material) ─────────────────────────────────────── */

@@ -23,10 +23,8 @@ const orientations = [
 
 export const sliderDoc: ComponentDoc = {
   slug: 'slider',
-  order: 9,
   tag: 'lab-slider',
   title: 'Slider',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       { name: 'Variant', attribute: 'variant', options: variants },

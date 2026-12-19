@@ -32,10 +32,8 @@ const paddings = [
 
 export const cardDoc: ComponentDoc = {
   slug: 'card',
-  order: 13,
   tag: 'lab-card',
   title: 'Card',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [{ name: 'Поверхность', attribute: 'variant', options: variants }],
     make: makeCard,

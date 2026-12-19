@@ -5,7 +5,6 @@ export const calendarDoc: ComponentDoc = {
   slug: 'calendar',
   tag: 'lab-calendar',
   title: 'Calendar',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

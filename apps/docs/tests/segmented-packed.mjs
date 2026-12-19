@@ -68,7 +68,10 @@ try {
     import {SegmentedControl} from '@labpics/ui-react/segmented-control';
     export const items=[{value:'day',label:'Day'},{value:'week',label:'Week',disabled:true},{value:'month',label:'Month'}];
     function Dynamic(){const [props,setProps]=useState({items});if(typeof window!=='undefined')window.updateSegmentedProps=setProps;return h('form',{'data-dynamic':'react'},h(SegmentedControl,{name:'period',label:'Dynamic period',defaultValue:'day',...props}))}
-    export const tree=()=>h('div',null,h(Dynamic),h(SegmentedControl,{items:[{value:'list',label:'List view',iconOnly:true,icon:h('svg',{'aria-hidden':true})},{value:'grid',label:'Grid view',iconOnly:true,icon:h('svg',{'aria-hidden':true})}],defaultValue:'list',label:'View','data-icon-sample':'react'}),...['normal','empty','controlled','unnamed'].map(kind=>h('form',{'data-kind':kind,key:kind},
+    const report=()=>h('form',{'data-report':'',action:'/report'},
+      h(SegmentedControl,{items:items.map(item=>({...item,disabled:false})),name:'interval',label:'Report interval',defaultValue:'day',required:true}),
+      h('button',{type:'submit'},'Generate report'));
+    export const tree=()=>h('div',null,h(Dynamic),report(),h(SegmentedControl,{items:[{value:'list',label:'List view',iconOnly:true,icon:h('svg',{'aria-hidden':true})},{value:'grid',label:'Grid view',iconOnly:true,icon:h('svg',{'aria-hidden':true})}],defaultValue:'list',label:'View','data-icon-sample':'react'}),...['normal','empty','controlled','unnamed'].map(kind=>h('form',{'data-kind':kind,key:kind},
       h(SegmentedControl,{items,name:kind==='unnamed'?undefined:'period',label:'Period',required:true,defaultValue:'day',...(kind==='empty'?{value:null}:kind==='controlled'?{value:'day'}:{})}),
       h('button',{type:'reset'},'Reset'))));
   `,
@@ -146,6 +149,10 @@ try {
   execFileSync(process.execPath, ['build.mjs'], { cwd: consumer, stdio: 'pipe' });
   await writeFile(join(consumer, 'web/index.html'), await readFile(join(consumer, 'index.html')));
   server = createServer(async (request, response) => {
+    if (new URL(request.url, 'http://127.0.0.1').pathname === '/report') {
+      response.writeHead(204).end();
+      return;
+    }
     const file = resolve(consumer, 'web', `.${request.url === '/' ? '/index.html' : request.url}`);
     if (
       !file.startsWith(`${join(consumer, 'web')}/`) &&
@@ -173,6 +180,26 @@ try {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${server.address().port}`;
+  async function submitReport(page) {
+    const report = page.locator('[data-report]');
+    const generate = report.getByRole('button', { name: 'Generate report' });
+    await expect(report.getByRole('radio', { name: 'Day', exact: true })).toBeChecked();
+    await generate.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(report.getByRole('radio', { name: 'Day', exact: true })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(report.getByRole('radio', { name: 'Week', exact: true })).toBeChecked();
+    await page.keyboard.press('Tab');
+    await expect(generate).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Space');
+    const sent = page.waitForResponse((response) => new URL(response.url()).pathname === '/report');
+    await generate.press('Enter');
+    const response = await sent;
+    assert.equal(response.status(), 204);
+    assert.equal(response.request().method(), 'GET');
+    return new URL(response.url()).searchParams.get('interval');
+  }
   for (const [engine, kind] of Object.entries({ chromium, webkit })) {
     const browser = await kind.launch({ headless: true });
     try {
@@ -186,7 +213,24 @@ try {
         );
         await expect(form.getByRole('radio', { name: 'Day', exact: true })).toBeChecked();
         await expect(form.getByRole('radio', { name: 'Week', exact: true })).toBeDisabled();
-        await expect(form.locator('input[tabindex="0"]')).toHaveCount(1);
+        const reset = form.getByRole('button', { name: 'Reset' });
+        const month = form.getByRole('radio', { name: 'Month', exact: true });
+        await reset.focus();
+        await nojs.keyboard.press('Shift+Tab');
+        await expect(form.getByRole('radio', { name: 'Day', exact: true })).toBeFocused();
+        await nojs.keyboard.press('ArrowRight');
+        await expect(month).toBeChecked();
+        await nojs.keyboard.press('Tab');
+        await expect(reset).toBeFocused();
+        await nojs.keyboard.press('Shift+Tab');
+        await expect(month).toBeFocused();
+      }
+      if (engine === 'chromium') {
+        // Restore only the old server Tab order. The same keyboard action submits Day.
+        await nojs.locator('[data-report] input').evaluateAll((radios) => {
+          for (const radio of radios) radio.tabIndex = radio.defaultChecked ? 0 : -1;
+        });
+        assert.equal(await submitReport(nojs), 'day');
       }
       await nojs.close();
       const page = await browser.newPage({
@@ -210,8 +254,17 @@ try {
         );
         await form.getByRole('radio', { name: 'Month', exact: true }).click();
       }
+      assert.equal(await submitReport(page), 'week');
+      const report = page.locator('[data-report]');
+      const week = report.getByRole('radio', { name: 'Week', exact: true });
+      await page.keyboard.press('Shift+Tab');
+      await expect(week).toBeFocused();
       await page.evaluate(() => window.hydrateSegmented());
       await page.waitForFunction(() => window.hydrated);
+      await expect(report.locator('input[tabindex="0"]')).toHaveValue('week');
+      await expect(week).toBeChecked();
+      await expect(week).toBeFocused();
+      assert.equal(await week.evaluate((node) => node.__original), true);
       const iconSample = page.locator('[data-icon-sample="react"]');
       await expect(iconSample.getByRole('radio', { name: 'List view', exact: true })).toBeChecked();
       await iconSample.getByRole('radio', { name: 'Grid view', exact: true }).click();
@@ -356,6 +409,16 @@ try {
         await normal.evaluate((form) => {
           form.parentElement.disabled = false;
         });
+      }
+      const track = page.locator('[data-sample="regular-3"] [data-lab-segmented]');
+      const segment = track.locator('.lab-segment').first();
+      await expect(track).toHaveCSS('border-top-left-radius', '12px');
+      await expect(segment).toHaveCSS('border-top-left-radius', '10px');
+      if (await page.evaluate(() => CSS.supports('corner-shape', 'round'))) {
+        await track.evaluate((el) => el.style.setProperty('--lab-radius-corner-k', '2'));
+        for (const surface of [track, segment, segment.locator('.lab-segment-active')]) {
+          await expect(surface).toHaveCSS('corner-top-left-shape', 'round');
+        }
       }
       for (const theme of ['light', 'dark']) {
         await page.evaluate((theme) => {

@@ -1,11 +1,10 @@
 import { sliderProfile } from '@labpics/ui-tokens';
 /** Author Slider family. Zag owns values, bounds, keyboard, ARIA and native forms. */
-import * as sliderMachine from '@zag-js/slider';
+import type * as sliderMachine from '@zag-js/slider';
 import { normalizeProps } from '@zag-js/vanilla';
 import { type PropertyValues, type TemplateResult, css, html, nothing, svg, unsafeCSS } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { rendererOwnedForm } from '../../behaviors/native-form.js';
-import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
+import type { SchemaOf } from '../../behaviors/types.js';
 import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
 import {
@@ -23,20 +22,13 @@ import {
   sliderPercent,
   sliderThumbStyle,
 } from './contract.js';
-import { bindSliderPointer } from './runtime.js';
+import { bindSliderPointer, sliderBehavior } from './runtime.js';
 import { sliderCss } from './styles.js';
 
 export type { LabSliderSize, LabSliderOrientation, LabSliderVariant } from './contract.js';
 
 type SliderSchema = SchemaOf<sliderMachine.Service>;
 type SliderApi = sliderMachine.Api;
-
-/**
- * The `@zag-js/slider` package seen through the renderer-agnostic seam — the SAME
- * `MachineModule` shape the Lit base binds for every machine-driven component, no
- * casts. The namespace already matches `MachineModule` structurally.
- */
-const sliderModule: MachineModule<SliderSchema, SliderApi> = rendererOwnedForm(sliderMachine);
 
 /** Per-instance machine id source — keeps the root/thumb/label ids deterministic
  * and the derived helper/error ids collision-free. */
@@ -151,7 +143,7 @@ export class LabSlider extends LabFormElement {
     // (uncontrolled) — the same honest two-mode contract as the other controls. The
     // machine owns the slider role, value ARIA, keyboard, drag, collision and the
     // hidden inputs; the element only paints.
-    this.machineCtl = this.runMachine(sliderModule, () => ({
+    this.machineCtl = this.runMachine(sliderBehavior, () => ({
       id: this.fieldId,
       ids: { label: fieldPartIds(this.fieldId).label },
       value: this.value ?? undefined,

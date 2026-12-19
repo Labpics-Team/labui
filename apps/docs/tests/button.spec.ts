@@ -1,5 +1,7 @@
 import type { LabButton } from '@labpics/ui-core/button';
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { decodePng } from '../../../packages/colors/test/fx-render/fx-render.mjs';
+import { contrastRatio, normalizeCssColor } from './support/color.js';
 
 /**
  * Button suite — the first PRODUCTION component, verified on BOTH renderers.
@@ -591,8 +593,63 @@ test('tokens: re-pointing --lab-fill-accent re-skins BOTH renderers', async ({ p
     document.documentElement.style.setProperty('--lab-fill-accent', value);
   }, sentinel);
 
-  await expect.poll(() => lit.evaluate(bg)).toBe('rgb(1, 2, 3)');
-  await expect.poll(() => react.evaluate(bg)).toBe('rgb(1, 2, 3)');
+  for (const button of [lit, react]) {
+    await expect
+      .poll(async () => normalizeCssColor(page, await button.evaluate(bg)))
+      .toEqual({
+        r: 1,
+        g: 2,
+        b: 3,
+        a: 1,
+      });
+  }
+});
+
+test('The white Save label stays legible on the accent gradient in both themes', async ({
+  page,
+}) => {
+  const controls = [
+    litButton(page, 'lit-accent-fill'),
+    reactButton(page, 'react-accent-fill'),
+  ] as const;
+  await expect(controls[1]).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const theme of ['light', 'dark']) {
+    await page.getByTestId('theme-select').selectOption(theme);
+    for (const button of controls) {
+      await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await button.hover(); // The strongest highlight is the least forgiving background.
+      const ink = decodePng(await button.screenshot({ scale: 'css' }));
+      const paint = decodePng(
+        await button.screenshot({
+          scale: 'css',
+          style:
+            '[data-testid$="-accent-fill"] { -webkit-text-fill-color: transparent !important; }',
+        }),
+      );
+      const white = { r: 255, g: 255, b: 255, a: 1 };
+      expect([paint.width, paint.height]).toEqual([ink.width, ink.height]);
+      const painted = new DataView(paint.rgb.buffer, paint.rgb.byteOffset, paint.rgb.byteLength);
+      const labelled = new DataView(ink.rgb.buffer, ink.rgb.byteOffset, ink.rgb.byteLength);
+      let minimumContrast = Number.POSITIVE_INFINITY;
+      let glyphPixels = 0;
+      for (let i = 0; i < labelled.byteLength; i += 3) {
+        const r = painted.getUint8(i);
+        const g = painted.getUint8(i + 1);
+        const b = painted.getUint8(i + 2);
+        // Compare with the background actually under the ink, not antialiased edge colours.
+        if (
+          labelled.getUint8(i) + labelled.getUint8(i + 1) + labelled.getUint8(i + 2) - r - g - b <
+          18
+        )
+          continue;
+        ++glyphPixels;
+        minimumContrast = Math.min(minimumContrast, contrastRatio(white, { r, g, b, a: 1 }));
+      }
+      expect(glyphPixels, `${theme}: the label was in the frame`).toBeGreaterThan(0);
+      expect(minimumContrast, `${theme}: brightest paint behind Save`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
 });
 
 test('theme: flipping [data-theme] re-skins both renderers with zero edits', async ({ page }) => {

@@ -114,9 +114,9 @@ it.each(['light', 'dark'])('keeps settings status and corrective copy legible in
     for (const palette of [undefined, { danger: [246, 142, 58] }]) {
       const { state, paints, opacities } = resolve(prepareThemeProgram(theme, contrast, palette));
       expect(state).toBe('ready');
-      const over = (name, background) =>
+      const over = (name, background, quantize = Math.round) =>
         paints[name].map((v, i) =>
-          Math.round(v * opacities[name] + background[i] * (1 - opacities[name])),
+          quantize(v * opacities[name] + background[i] * (1 - opacities[name])),
         );
       const readable = (name, background, surface) => {
         expect(
@@ -124,8 +124,9 @@ it.each(['light', 'dark'])('keeps settings status and corrective copy legible in
           `${name} on ${surface} in ${contrast}`,
         ).toBe('pass');
       };
+      const badgeRounding = theme === 'light' ? Math.floor : Math.ceil;
       for (const surface of ['bg-primary', 'bg-secondary', 'bg-tertiary']) {
-        readable(labelRole, over(fillRole, paints[surface]), surface);
+        readable(labelRole, over(fillRole, paints[surface], badgeRounding), surface);
       }
       for (const surface of ['bg-primary', 'bg-secondary']) {
         readable('label-danger', paints[surface], surface);

@@ -6,7 +6,7 @@ describe('Kbd first server frame', () => {
   it('delivers a single key from the default slot with authored typography', () => {
     const output = renderToString(html`<lab-kbd>Esc</lab-kbd>`);
     expect(output).toContain('data-size="s"');
-    expect(output).toContain('font-weight: 500');
+    expect(output).toContain('font-weight: var(--lab-text-caption-xs-font-weight)');
     expect(output).toContain('<slot>');
     expect(output).not.toMatch(/font-family-mono|box-shadow:|role="button"|tabindex=|<button/);
   });

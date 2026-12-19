@@ -78,6 +78,11 @@ export async function publicEntryPlan() {
             target: substitute(target, component.subpath),
           });
       } else if (subpath === './*.astro') {
+        // Copied wrappers resolve their client script from the umbrella package.
+        const hydration = '@lit-labs/ssr-client';
+        const version = pkg.manifest.dependencies?.[hydration];
+        assert(version, `${name}: missing ${hydration} dependency for copied Astro wrappers`);
+        dependencies[hydration] = version;
         for (const component of components)
           entries.push({
             pkg,

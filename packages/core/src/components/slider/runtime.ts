@@ -1,5 +1,7 @@
 import { sliderProfile as p } from '@labpics/ui-tokens';
-import type { Api } from '@zag-js/slider';
+import * as slider from '@zag-js/slider';
+import { rendererOwnedForm } from '../../behaviors/native-form.js';
+import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import {
   type LabSliderOrientation,
   type LabSliderSize,
@@ -9,8 +11,29 @@ import {
   sliderDensity,
 } from './contract.js';
 
+const formMachine = rendererOwnedForm(slider).machine;
+const actions = formMachine.implementations?.actions;
+
+/** A setter supplies a value, not the end of a gesture. The pointer adapter
+ * owns release/cancel; Zag still commits keyboard gestures. */
+export const sliderBehavior: MachineModule<SchemaOf<slider.Service>, slider.Api> = {
+  connect: slider.connect,
+  machine: {
+    ...formMachine,
+    implementations: {
+      ...formMachine.implementations,
+      actions: {
+        ...actions,
+        invokeOnChangeEnd(params) {
+          if (params.event.type !== 'SET_VALUE') actions?.invokeOnChangeEnd?.(params);
+        },
+      },
+    },
+  },
+};
+
 interface SliderPointerOptions {
-  api: Api;
+  api: slider.Api;
   variant: LabSliderVariant;
   orientation: LabSliderOrientation;
   size: LabSliderSize;

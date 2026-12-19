@@ -32,21 +32,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.imageResource
-import pics.lab.ui.resources.Res
-import pics.lab.ui.resources.avatar_rounded_extrabold
 
 public enum class LabAvatarFallback { Initials, Texture }
-
-@Composable
-internal fun labAvatarFontFamily(): FontFamily = FontFamily(Font(Res.font.avatar_rounded_extrabold, FontWeight.ExtraBold))
 
 internal expect fun avatarFirstGraphemes(text: String, limit: Int): String
 
@@ -80,31 +72,44 @@ public fun LabAvatar(
         LabControlSize.Large -> LabComponents.AvatarL
     }
     val text = remember(name, initials, fallback) { if (fallback == LabAvatarFallback.Texture) "" else labAvatarInitials(name, initials) }
-    val textScale = if (text.isEmpty()) 1f else maxOf(1f, LocalDensity.current.fontScale)
     val presence = if (status == LabAvatarStatus.None) "" else statusLabel.ifBlank { status.label }
     val accessibleName = name.ifBlank { "Аватар" } + if (presence.isBlank()) "" else ", $presence"
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val statusColor = status.role?.let { colors[it] }
     val highlight = colors[LabComponents.AvatarHighlightRole].copy(alpha = LabComponents.AvatarHighlightAlpha)
-    val font = labAvatarFontFamily()
     var ready by remember(src) { mutableStateOf(false) }
-    Box(modifier.size((metrics.diameter * textScale).dp).clearAndSetSemantics {
+    Box(modifier.size(metrics.diameter.dp).clearAndSetSemantics {
         if (!decorative) { role = Role.Image; contentDescription = accessibleName }
     }) {
         Box(Modifier.matchParentSize().drawWithCache {
             val disc = Path().apply { addOval(Rect(Offset.Zero, this@drawWithCache.size)) }
-            val dotRadius = (metrics.statusSize * textScale).dp.toPx() / 2
+            val dotRadius = metrics.statusSize.dp.toPx() / 2
             val dotCenter = Offset(if (rtl) dotRadius else this.size.width - dotRadius, this.size.height - dotRadius)
-            val cutRadius = dotRadius + (metrics.statusGap * textScale).dp.toPx()
+            val cutRadius = dotRadius + metrics.statusGap.dp.toPx()
             val cut = Path().apply { addOval(Rect(dotCenter - Offset(cutRadius, cutRadius), dotCenter + Offset(cutRadius, cutRadius))) }
             val shape = if (statusColor == null) disc else Path.combine(PathOperation.Difference, disc, cut)
             onDrawWithContent { clipPath(shape) { this@onDrawWithContent.drawContent() } }
         }, contentAlignment = Alignment.Center) {
             if (!ready && text.isNotEmpty()) {
                 Box(Modifier.matchParentSize().background(fill).background(Brush.verticalGradient(listOf(highlight, Color.Transparent))))
-                BasicText(text, modifier = Modifier.offset(y = (metrics.diameter * (LabComponents.AvatarLetterBoxHeightRatio - 1) / 2 * textScale).dp), style = TextStyle(fontFamily = font, fontWeight = FontWeight(LabComponents.AvatarFontWeight.toInt()),
-                    fontSize = metrics.fontSize.sp, lineHeight = metrics.lineHeight.sp,
-                    letterSpacing = LabComponents.AvatarLetterSpacing.sp, color = colors[LabComponents.AvatarLetterRole]))
+                // Initials belong to the portrait. Its accessible name carries the full text.
+                val offset = metrics.diameter * (LabComponents.AvatarLetterBoxHeightRatio - 1) / 2
+                BasicText(
+                    text,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.offset(y = offset.dp),
+                    style = with(LocalDensity.current) {
+                        TextStyle(
+                            fontFamily = LocalLabFont.current,
+                            fontWeight = FontWeight(LabComponents.AvatarFontWeight.toInt()),
+                            fontSize = metrics.fontSize.dp.toSp(),
+                            lineHeight = metrics.lineHeight.dp.toSp(),
+                            letterSpacing = LabComponents.AvatarLetterSpacing.dp.toSp(),
+                            color = colors[LabComponents.AvatarLetterRole],
+                        )
+                    },
+                )
             } else if (!ready) Image(
                 imageResource(avatarTextureResource(color, LocalLabTheme.current.preferences)),
                 contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
@@ -117,7 +122,7 @@ public fun LabAvatar(
             }
         }
         if (statusColor != null) Box(Modifier.matchParentSize().drawWithCache {
-            val radius = (metrics.statusSize * textScale).dp.toPx() / 2
+            val radius = metrics.statusSize.dp.toPx() / 2
             val center = Offset(if (rtl) radius else this.size.width - radius, this.size.height - radius)
             onDrawBehind { drawCircle(statusColor, radius, center) }
         })

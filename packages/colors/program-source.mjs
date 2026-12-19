@@ -68,12 +68,15 @@ function buildGraph(theme, contrast, source) {
   // A muted badge is still read as status. Use its authored visible gray as the
   // starting point and move only the ink, not the subdued translucent surface.
   const background = theme === 'light' ? 'bg-secondary' : 'bg-tertiary';
-  const over = (rgba, bg) => bg.map((v, i) => Math.round(v + (rgba[i] - v) * rgba[3]));
+  const over = (rgba, bg, quantize = Math.round) =>
+    bg.map((v, i) => quantize(v + (rgba[i] - v) * rgba[3]));
   // Use the authored material as reference; a custom surface may not admit
   // enhanced text contrast and must not invalidate an otherwise good palette.
   const badgeGround = over(
     authored.resolve(mutedBadge.fillRole),
     authored.resolve(background).slice(0, 3),
+    // Use the less favorable 8-bit rounding of the rendered translucent ground.
+    theme === 'light' ? Math.floor : Math.ceil,
   );
   const badgeInk = over(profile.resolve(mutedBadge.labelRole), badgeGround);
   outputs[mutedBadge.labelRole] = system

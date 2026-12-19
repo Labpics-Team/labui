@@ -1,12 +1,12 @@
 # Tabs
 
-`lab-tabs`, React `Tabs / Tab / TabPanel` and Compose `LabTabs` switch related views while retaining their panels. The shared `tabs` profile in `packages/tokens/src/components.json` records the unchanged LabUI author geometry. Web interaction uses one Zag group per Tabs; native uses the same controlled selection contract and logical navigation.
+`lab-tabs`, React `Tabs / Tab / TabPanel` and Compose `LabTabs` switch related views while retaining their panels. Web and Compose share tab geometry, controlled selection and logical navigation.
 
 ## Appearance
 
-`variant` is `tinted` or `underlined`. Medium is authored: 12px control padding, 8px gap, Geist Medium 16/24 with the alphabetic baseline at 18px within the line, 20px adjacent icons and 24px icon-only controls. The authored exception is a 20px icon in horizontal Underlined with the bottom edge, making that control 44px tall. Other medium controls are 48px. Small and large are density extensions.
+`variant` is `tinted` or `underlined`. Medium tabs are at least 48px high, with 12px padding, an 8px gap and 16/24 Medium text. Icons measure 20px beside text and 24px alone, regardless of indicator position.
 
-Tinted has a 16px track radius and 4px padding; the four-tab horizontal source uses 2px padding. Selected tabs use `control-bg` and Shadow/XS. Separators exist only between adjacent unselected tabs. Underlined uses a 1px `border-base` line, promoted to `border-strong` with Shadow/XS when selected. Group scrolling clips the shadow at its bounds, as the source group does. Focus is drawn inside the scrolling tablist to remain visible.
+Tinted keeps a 4px inset at every tab count. The selected corner follows the track radius minus that inset, 12px on the default 16px track. Selected tabs use `control-bg` and Shadow/XS. Separators exist only between adjacent unselected tabs. Underlined uses a 1px `border-base` line, promoted to `border-strong` with Shadow/XS when selected. Group scrolling clips the shadow at its bounds, as the source group does. Focus is drawn inside the scrolling tablist to remain visible.
 
 `orientation` controls the list axis. `edge` chooses the indicator's cross-axis edge: horizontal `start/end` means top/bottom; vertical `start/end` follows logical text direction and mirrors in RTL. It does not change Tinted. Horizontal tabs share available width equally while their labels fit, then scroll at natural minimum widths. Vertical panels wrap below the list when insufficient width remains. Panel identity survives that reflow.
 

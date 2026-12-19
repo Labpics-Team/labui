@@ -212,7 +212,7 @@ class TabsRenderTest {
         }
     }
 
-    @Test fun iconOnlyNamesAndAuthorBottomExceptionRemainConsistent() {
+    @Test fun iconOnlyNameAndSizeSurviveIndicatorChanges() {
         for (variant in LabTabsVariant.entries) for (orientation in LabTabsOrientation.entries) for (edge in LabTabsEdge.entries) {
             val scene = ImageComposeScene(300, 200) { LabTheme(theme()) {
                 LabTabs("a", {}, listOf(LabTabItem("a", "Settings", iconOnly = true,
@@ -223,8 +223,7 @@ class TabsRenderTest {
                 val tab = tabs(scene).single()
                 assertEquals("Settings", name(tab))
                 assertTrue(tab.config.getOrNull(SemanticsProperties.Text).isNullOrEmpty())
-                assertEquals(if (variant == LabTabsVariant.Underlined && orientation == LabTabsOrientation.Horizontal && edge == LabTabsEdge.End) 44 else 48,
-                    tab.size.height)
+                assertEquals(48, tab.size.height)
             } finally { scene.close() }
         }
     }
@@ -397,8 +396,8 @@ class TabsRenderTest {
         }
     }
 
-    @Test fun densitySizesAndFourSegmentInsetComeFromTheSharedProfile() {
-        for (size in LabControlSize.entries) for (fontScale in listOf(1f, 2f)) for (count in listOf(2, 4, 5)) {
+    @Test fun tabCountPreservesDensityAndInset() {
+        for (size in LabControlSize.entries) for (fontScale in listOf(1f, 2f)) for (count in 2..5) {
             val scene = ImageComposeScene(640, 180, Density(1f, fontScale)) { LabTheme(theme()) {
                 LabTabs("0", {}, List(count) { LabTabItem("$it", "Tab") }, variant = LabTabsVariant.Tinted, size = size) {}
             } }
@@ -408,8 +407,7 @@ class TabsRenderTest {
                 val controls = tabs(scene)
                 assertEquals((metrics.lineHeight * fontScale + metrics.padding * 2).toInt(), controls.first().size.height)
                 assertTrue(controls.map { it.size.width }.distinct().size <= 2)
-                assertEquals(if (count == 4) LabComponents.TabsListFourHorizontalPadding else LabComponents.TabsListPadding,
-                    controls.first().positionInRoot.x)
+                assertEquals(4f, controls.first().positionInRoot.x)
             } finally { scene.close() }
         }
     }

@@ -10,6 +10,7 @@
  * It registers the Lit element (side-effect import) and wires the theme switcher,
  * so the page carries both renderers under one [data-theme].
  */
+import '@labpics/ui-core/input';
 import '@labpics/ui-core/textarea';
 import { Textarea } from '@labpics/ui-react/textarea';
 import { StrictMode, useState } from 'react';

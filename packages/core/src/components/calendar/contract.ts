@@ -43,7 +43,7 @@ const english: LabCalendarMessages = {
   invalid: 'Choose an available date within the allowed range.',
   required: 'Choose a date.',
   incomplete: 'Choose the end date.',
-  confirm: 'Press Enter to confirm the date before submitting.',
+  confirm: 'This date change has not been accepted.',
   format: 'Date format: YYYY-MM-DD',
   events: 'Events',
 };
@@ -58,7 +58,7 @@ const russian: LabCalendarMessages = {
   invalid: 'Выберите доступную дату в разрешённом диапазоне.',
   required: 'Выберите дату.',
   incomplete: 'Выберите конечную дату.',
-  confirm: 'Нажмите Enter, чтобы подтвердить дату перед отправкой.',
+  confirm: 'Изменение даты ещё не принято.',
   format: 'Формат даты: ГГГГ-ММ-ДД',
   events: 'События',
 };
@@ -128,6 +128,10 @@ export function calendarSelection(
   }
   return selected;
 }
+/** Compare the canonical date selections, including a partial range. */
+export function dateSelectionsEqual(a: LabDateValue, b: LabDateValue): boolean {
+  return a.length === b.length && a.every((date, index) => date === b[index]);
+}
 export function dateSelectionComplete(value: LabDateValue, mode: LabDateSelectionMode): boolean {
   return value.length === (mode === 'range' ? 2 : 1);
 }
@@ -172,11 +176,7 @@ export function calendarFormSelection({
   const value = edited?.value ?? selected;
   if (edited?.issue) return { value: [], error: messages[edited.issue] };
   if (!readOnly && required && !value.length) return { value: [], error: messages.required };
-  if (
-    controlled &&
-    edited &&
-    (value.length !== selected.length || value.some((date, index) => date !== selected[index]))
-  )
+  if (controlled && edited && !dateSelectionsEqual(value, selected))
     return { value: [], error: messages.confirm || messages.choose };
   if (dateSelectionComplete(value, mode)) return { value: [...value], error: '' };
   return { value: [], error: !readOnly && value.length ? messages.incomplete : '' };

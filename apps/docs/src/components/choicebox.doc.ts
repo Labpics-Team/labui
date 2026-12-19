@@ -14,10 +14,8 @@ function make(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
 }
 export const choiceboxDoc: ComponentDoc = {
   slug: 'choicebox',
-  order: 16,
   tag: 'lab-choicebox',
   title: 'Карточки выбора',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

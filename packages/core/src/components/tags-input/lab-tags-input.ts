@@ -77,8 +77,16 @@ type TagsInputApi = tagsInputMachine.Api;
  */
 const tagsInputForm = rendererOwnedForm(tagsInputMachine);
 
-export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> = {
+/** The committed native form format, also used before a renderer's next render. */
+function formValue(tags: readonly string[]): string {
+  return tags.join(', ');
+}
+
+export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
+  formValue: typeof formValue;
+} = {
   ...tagsInputForm,
+  formValue,
   machine: {
     ...tagsInputForm.machine,
     implementations: {
@@ -251,9 +259,9 @@ export class LabTagsInput extends LabFormElement {
       translations: tagsInputTranslations as tagsInputMachine.IntlTranslations,
       onValueChange: (details: tagsInputMachine.ValueChangeDetails) => {
         if (this.restoringForm) return;
-        this.requestUpdate();
-        // The chip set changed → repaint so the rendered chips match the machine value
-        // before the next spread maps the per-chip getters onto them.
+        // A consumer may submit immediately in the listener. Only local changes are
+        // accepted here; controlled details are a proposal until the owner updates.
+        if (this.value === null) this.syncAcceptedForm(details.value);
         this.requestUpdate();
         this.dispatchEvent(
           new CustomEvent<tagsInputMachine.ValueChangeDetails>('value-change', {
@@ -376,6 +384,9 @@ export class LabTagsInput extends LabFormElement {
       }
       :host(:is([disabled], :disabled)) .control {
         cursor: not-allowed;
+      }
+
+      .input:disabled {
         opacity: 0.5;
       }
       /* Focus ring: the control surface lights when the inner input is focus-visible (the
@@ -425,10 +436,6 @@ export class LabTagsInput extends LabFormElement {
         background-color: ${litVar('--lab-fill-neutral')};
         color: ${litVar('--lab-label-on-neutral')};
       }
-      .item[data-disabled] {
-        opacity: 0.5;
-      }
-
       .item-preview:not([hidden]) {
         display: inline-flex;
         align-items: center;
@@ -540,20 +547,8 @@ export class LabTagsInput extends LabFormElement {
     const controlEl = root.querySelector<HTMLElement>('.control');
     const inputEl = root.querySelector<HTMLInputElement>('.input');
     const hiddenEl = root.querySelector<HTMLInputElement>('.hidden-input');
-    if (hiddenEl) {
-      this.machineCtl.spread(hiddenEl, api.getHiddenInputProps());
-      hiddenEl.value = api.valueAsString;
-      this.internals?.setFormValue(
-        hiddenEl.disabled ? null : api.valueAsString,
-        JSON.stringify(api.value),
-      );
-      if (inputEl)
-        this.syncNativeValidity(
-          hiddenEl,
-          this.invalid ? this.error || 'Invalid value.' : '',
-          inputEl,
-        );
-    }
+    if (hiddenEl) this.machineCtl.spread(hiddenEl, api.getHiddenInputProps());
+    this.syncAcceptedForm(api.value, hiddenEl, inputEl);
     if (rootEl) this.machineCtl.spread(rootEl, api.getRootProps());
     if (labelEl) this.machineCtl.spread(labelEl, api.getLabelProps());
     if (controlEl) this.machineCtl.spread(controlEl, api.getControlProps());
@@ -593,6 +588,19 @@ export class LabTagsInput extends LabFormElement {
       const deleteEl = itemEl.querySelector<HTMLButtonElement>('.item-delete');
       if (deleteEl) this.machineCtl.spread(deleteEl, api.getItemDeleteTriggerProps(props));
     });
+  }
+
+  private syncAcceptedForm(
+    accepted: string[],
+    hidden = this.renderRoot.querySelector<HTMLInputElement>('.hidden-input'),
+    anchor = this.renderRoot.querySelector<HTMLInputElement>('.input'),
+  ): void {
+    if (!hidden) return;
+    const value = tagsInputModule.formValue(accepted);
+    hidden.value = value;
+    this.internals?.setFormValue(hidden.disabled ? null : value, JSON.stringify(accepted));
+    if (anchor)
+      this.syncNativeValidity(hidden, this.invalid ? this.error || 'Invalid value.' : '', anchor);
   }
 
   override render(): TemplateResult {

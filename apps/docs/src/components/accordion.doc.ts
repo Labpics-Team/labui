@@ -26,10 +26,8 @@ function makeAccordion(attrs: Readonly<Record<string, string | boolean>>): HTMLE
 
 export const accordionDoc: ComponentDoc = {
   slug: 'accordion',
-  order: 12,
   tag: 'lab-accordion',
   title: 'Accordion',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

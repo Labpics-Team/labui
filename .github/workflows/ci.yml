@@ -101,7 +101,7 @@ jobs:
           node-version: 22
 
       - name: Test package publication and promotion offline
-        run: node --test scripts/release/publish.test.mjs
+        run: node --test scripts/release/publish.test.mjs scripts/release/reuse-ci.test.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -133,9 +133,27 @@ jobs:
       - name: Check that generated materials are current
         run: pnpm --filter @labpics/ui-materials check-generated
 
+      # The queue produces the SDK once, with the same Node major as the release.
+      - name: Use release Node for the queued build
+        if: github.event_name == 'merge_group'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
       # Playwright builds and serves the docs site in the browser job.
       - name: Build workspace packages
         run: pnpm -r --filter '!@labpics/ui-docs' build
+
+      - name: Pack the SDK
+        run: pnpm release:pack --dir "$RUNNER_TEMP/labui-release"
+
+      - name: Restore Node 22 for consumers
+        if: github.event_name == 'merge_group'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
 
       - name: Check Compose styles and resources against shared profiles
         run: |
@@ -148,12 +166,22 @@ jobs:
           done
 
       - name: Test package installation outside the workspace
-        run: |
-          pnpm release:pack --dir "$RUNNER_TEMP/labui-release"
-          pnpm release:verify --dir "$RUNNER_TEMP/labui-release"
+        run: pnpm release:verify --dir "$RUNNER_TEMP/labui-release"
 
       - name: Package behavior and adapter compatibility
         run: pnpm test
+
+      # Missing or expired transport falls back to the ordinary release build.
+      - name: Preserve the tested SDK for release
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-sdk-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/labui-release
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
 
   e2e:
     name: Web rendering and interactions

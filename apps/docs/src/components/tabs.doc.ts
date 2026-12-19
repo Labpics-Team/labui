@@ -45,10 +45,8 @@ const edge = {
 
 export const tabsDoc: ComponentDoc = {
   slug: 'tabs',
-  order: 9,
   tag: 'lab-tabs',
   title: 'Tabs',
-  status: { kind: 'stable' },
   statesMatrix: { axes: [variant, orientation, edge], make: makeTabs },
   anatomy: [
     {

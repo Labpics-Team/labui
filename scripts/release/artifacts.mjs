@@ -134,3 +134,18 @@ export async function loadRelease(directory) {
   }
   return release;
 }
+
+export async function loadVerifiedRelease(directory) {
+  const release = await loadRelease(directory);
+  const verified = JSON.parse(await readFile(join(directory, 'verified.json'), 'utf8'));
+  assert.equal(
+    verified.releaseIntegrity,
+    await integrity(join(directory, 'release.json')),
+    'Run release:verify for this archive set',
+  );
+  assert.deepEqual(
+    verified.packages,
+    release.packages.map(({ name, version, integrity }) => ({ name, version, integrity })),
+  );
+  return release;
+}

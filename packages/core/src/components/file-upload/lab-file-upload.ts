@@ -14,6 +14,8 @@ import {
   type LabFileUploadSize,
   type LabFileUploadVariant,
   acceptedFileValue,
+  applyFileRemovalFocus,
+  captureFileRemovalFocus,
   fileArtworkSvg,
   fileChangeHandlers,
   fileDropBorderSvg,
@@ -22,6 +24,7 @@ import {
   fileLimitsValid,
   fileUploadKey,
   fileUploadMessages,
+  refuseFileDrop,
   syncFileInput,
 } from './contract.js';
 import { fileUploadCss } from './styles.js';
@@ -77,6 +80,7 @@ export class LabFileUpload extends LabFormElement {
   private declare localValue: readonly File[] | undefined;
   private declare rejections: LabFileRejection[];
   private initialValue?: readonly File[];
+  private removalFocus: ReturnType<typeof captureFileRemovalFocus> = null;
   private readonly controller: ZagController<Schema, fileUpload.Api>;
   private readonly changes = fileChangeHandlers(
     () => this.currentValue,
@@ -176,6 +180,10 @@ export class LabFileUpload extends LabFormElement {
   }
   protected override willUpdate(): void {
     this.initialValue ??= [...this.defaultValue];
+    if (!isServer)
+      this.removalFocus = captureFileRemovalFocus(
+        this.renderRoot.querySelector<HTMLElement>('[data-lab-file-upload]'),
+      );
   }
   protected override restoreFormState(): void {
     if (this.value === null) this.localValue = this.initialValue ?? this.defaultValue;
@@ -207,7 +215,7 @@ export class LabFileUpload extends LabFormElement {
         accept=${this.accept} ?multiple=${this.maxFiles > 1} ?disabled=${disabled} ?required=${this.required && !this.readonly}>
       <span class="lab-file-a11y" id="lab-file-label">${this.label}${this.required ? ' *' : ''}</span>
       <p class=${this.description ? 'lab-file-description' : 'lab-file-a11y'} id="lab-file-description">${this.description || text.drop}</p>
-      <div class="lab-file-zone" role="group" aria-labelledby="lab-file-label" aria-describedby="lab-file-description" ?data-invalid=${this.invalid}
+      <div class="lab-file-zone" data-file-focus-fallback tabindex="-1" role="group" aria-labelledby="lab-file-label" aria-describedby="lab-file-description" ?data-invalid=${this.invalid}
         ?data-has-files=${files.length > 0} ?data-disabled=${disabled} aria-disabled=${disabled || this.readonly ? 'true' : nothing}>
         ${unsafeHTML(dropBorder)}
         ${
@@ -231,11 +239,11 @@ export class LabFileUpload extends LabFormElement {
         fileUploadKey,
         (file) => html`<li class="lab-file-item">
         <div class="lab-file-info"><span class="lab-file-name">${file.name}</span><span class="lab-file-size">${api.getFileSize(file)}</span></div>
-        <lab-button type="neutral" kind="ghost" size="s" aria-label=${`${text.remove} ${file.name}`} ?disabled=${disabled || this.readonly}
+        <lab-button data-file-remove type="neutral" kind="ghost" size="s" aria-label=${`${text.remove} ${file.name}`} ?disabled=${disabled || this.readonly}
           @click=${() => api.deleteFile(file)}>${text.remove}</lab-button>
       </li>`,
       )}</ul>
-      ${files.length ? html`<lab-button type="neutral" kind="ghost" size="s" ?disabled=${disabled || this.readonly} @click=${() => this.clear()}>${text.clear}</lab-button>` : nothing}
+      ${files.length ? html`<lab-button data-file-clear type="neutral" kind="ghost" size="s" ?disabled=${disabled || this.readonly} @click=${() => this.clear()}>${text.clear}</lab-button>` : nothing}
       <output class="lab-file-errors">${this.rejections.map((rejection) => html`<span class="lab-file-rejection">${rejection.file.name}: ${rejection.errors.map((error) => fileErrorText(error, text)).join(' ')}</span>`)}</output>
       ${this.invalid ? html`<p class="lab-file-errors" role="alert">${this.error || text.invalid}</p>` : nothing}
     </div>`;
@@ -257,12 +265,20 @@ export class LabFileUpload extends LabFormElement {
       onFocus: () => this.renderRoot.querySelector<HTMLElement>('[data-file-trigger]')?.focus(),
     });
     const dropProps = api.getDropzoneProps({ disableClick: true });
+    const canDrop = () => this.allowDrop && !this.effectiveDisabled && !this.readonly;
     this.controller.spread(zone, {
       ...dropProps,
       role: 'group',
       'aria-label': undefined,
+      onDragOver: (event: DragEvent) => {
+        if (canDrop()) dropProps.onDragOver?.(event);
+        else refuseFileDrop(event);
+      },
       onDrop: (event: DragEvent) => {
-        if (!this.allowDrop || this.effectiveDisabled || this.readonly) return;
+        if (!canDrop()) {
+          refuseFileDrop(event);
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         // Flat files use DataTransfer directly; no nonstandard directory-entry dependency.
@@ -271,8 +287,13 @@ export class LabFileUpload extends LabFormElement {
       },
       'aria-labelledby': 'lab-file-label',
       'aria-describedby': 'lab-file-description',
+      tabIndex: -1,
     });
     this.syncAcceptedForm(input);
+    const focus = this.removalFocus;
+    this.removalFocus = null;
+    // The empty dropzone can have just mounted a new LabButton.
+    if (focus && !focus.control.isConnected) queueMicrotask(() => applyFileRemovalFocus(focus));
   }
   private syncAcceptedForm(input: HTMLInputElement): void {
     const files = this.currentValue;

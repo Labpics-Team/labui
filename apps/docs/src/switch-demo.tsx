@@ -89,8 +89,8 @@ createRoot(mount).render(
       </Switch>
     </span>
     <form data-testid="react-form">
-      <Switch name="alerts" value="yes" required defaultChecked>
-        Уведомления
+      <Switch name="alerts" value="yes" aria-label="Уведомления" required defaultChecked>
+        <span className="switch-caption">Включить уведомления</span>
       </Switch>
       <button className="demo-action" type="reset">
         Сбросить

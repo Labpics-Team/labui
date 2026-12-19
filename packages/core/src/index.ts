@@ -1,27 +1,7 @@
-/**
- * @labpics/ui-core — the cross-stack component core (ADR-0001, A-prime).
- *
- * This barrel is the renderer-agnostic + Lit surface every LabUI component
- * builds on. It exports:
- *   - the Behaviors seam (`MachineModule`) — the one abstraction both the Lit
- *     and React renderers depend on (DIP);
- *   - the Lit base (`LabElement`) and its Zag bridge (`ZagController`);
- *   - the theming contract (selector convention) and token-consumption helper.
- *
- * Two things live behind their own entries, intentionally NOT here, so they
- * never leak into a client bundle that doesn't need them:
- *   - the Lit SSR shim → `@labpics/ui-core/ssr`;
- *   - the `<lab-proof>` element (self-registering) → `@labpics/ui-core/proof`.
- *
- * CSS surfaces (`theme.css`, the re-exported `shadow.css`) ship as side-effect
- * stylesheet exports. The material axis lives in `@labpics/ui-materials`
- * (material.css) — the temporary core material was torn down in #41.
- */
-
-// Behaviors seam — the cross-renderer contract.
 export { rendererOwnedForm } from './behaviors/native-form.js';
 export { numberInputForm } from './components/number-input/form.js';
 export { numberInputValidationMessage } from './components/number-input/validation.js';
+export { wholePinPaste } from './components/pin-input/whole-paste.js';
 export type {
   Machine,
   MachineBaseProps,
@@ -169,7 +149,11 @@ export type {
   LabComboboxSize,
   LabComboboxType,
 } from './components/combobox/lab-combobox.js';
-export { filterComboboxItems, comboboxValueText } from './components/combobox/lab-combobox.js';
+export {
+  comboboxCollection,
+  filterComboboxItems,
+  comboboxValueText,
+} from './components/combobox/lab-combobox.js';
 
 // Advanced form inputs — both machine-driven, both REUSE the SHARED `field-a11y` helper
 // for the label / helper / error association (not a second implementation):

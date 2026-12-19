@@ -15,6 +15,11 @@ const palettes = ['packages/colors/contract.min.css', 'packages/colors/figma-ref
 // @supports is a feature probe. The state overlay darkens a role by a token fraction.
 const SUPPORTS_PRELUDE_RE = /@supports[^{]*/g;
 const LAB_REF = String.raw`(?:var\(\s*--lab-[a-z0-9-]+\s*\)|\$\{litVar\(\s*'--lab-[a-z0-9-]+'\s*\)\})`;
+// A lightness cap leaves the semantic role in charge of all channels.
+const ROLE_TONE_RE = new RegExp(
+  String.raw`\boklch\(\s*from\s+${LAB_REF}\s+min\(\s*l\s*,\s*(?:0?\.\d+|0|1)\s*\)\s+c\s+h\s*\)`,
+  'gi',
+);
 const STATE_FRACTION_REF = String.raw`(?:var\(\s*--lab-state-(?:hover|pressed)\s*(?:,\s*[\d.]+%\s*)?\)|\$\{litVar\(\s*'--lab-state-(?:hover|pressed)'\s*(?:,\s*'[\d.]+%'\s*)?\)\})`;
 const RECIPE_D_RE = new RegExp(
   String.raw`color-mix\(\s*in oklab\s*,\s*${LAB_REF}\s*,\s*black\s+${STATE_FRACTION_REF}\s*\)`,
@@ -22,7 +27,10 @@ const RECIPE_D_RE = new RegExp(
 );
 function blankLicensedSpans(text: string, relPath: string): string {
   const blank = (m: string): string => m.replace(/[^\n]/g, ' ');
-  let licensed = text.replace(SUPPORTS_PRELUDE_RE, blank).replace(RECIPE_D_RE, blank);
+  let licensed = text
+    .replace(SUPPORTS_PRELUDE_RE, blank)
+    .replace(ROLE_TONE_RE, blank)
+    .replace(RECIPE_D_RE, blank);
   if (relPath === 'packages/materials/src/engine/contour-surface.ts') {
     // Exact coverage sources, not a file-wide exemption: white is the rim's
     // luminance mask and black supplies SourceAlpha to role-coloured shadows.

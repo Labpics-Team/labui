@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { type Locator, expect, test } from '@playwright/test';
@@ -219,6 +219,72 @@ for (const renderer of ['lit', 'react'])
       await expect(form.getByRole('button', { name: 'Choose files', exact: true })).toBeDisabled();
       expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(true);
     });
+    test('an unavailable upload refuses a dragged file without taking over other drags', async ({
+      page,
+      browserName,
+    }, testInfo) => {
+      const form = page.getByTestId(`${renderer}-upload`);
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      const section = form.getByRole('group', { name: 'Documents', exact: true });
+      await section.evaluate((node: HTMLFieldSetElement) => {
+        node.disabled = true;
+      });
+      await expect(form.getByRole('button', { name: 'Choose files', exact: true })).toBeDisabled();
+      const zone = form.locator('.lab-file-zone');
+      const refused = await zone.evaluate((element) => {
+        const files = new DataTransfer();
+        files.items.add(new File(['file'], 'report.txt', { type: 'text/plain' }));
+        const text = new DataTransfer();
+        text.setData('text/plain', 'Text belongs to the surrounding editor');
+        const send = (type: string, dataTransfer: DataTransfer) =>
+          !element.dispatchEvent(
+            new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }),
+          );
+        return {
+          fileDrag: send('dragover', files),
+          fileDrop: send('drop', files),
+          textDrag: send('dragover', text),
+          textDrop: send('drop', text),
+        };
+      });
+      expect(refused).toEqual({ fileDrag: true, fileDrop: true, textDrag: false, textDrop: false });
+      await expect(form.locator('.lab-file-item')).toHaveCount(0);
+
+      if (renderer !== 'react' || browserName !== 'chromium') return;
+      // A native form listener can claim the drag before React delegates it to the child.
+      await form.evaluate((node: HTMLFormElement) => {
+        node.addEventListener('dragover', (event) => {
+          if (!event.dataTransfer) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+        });
+        node.addEventListener('drop', (event) => {
+          event.preventDefault();
+          node.setAttribute('data-received-file', event.dataTransfer?.files[0]?.name ?? '');
+        });
+      });
+      mkdirSync(testInfo.outputDir, { recursive: true });
+      const path = testInfo.outputPath('report.txt');
+      writeFileSync(path, 'file');
+      await zone.scrollIntoViewIfNeeded();
+      const box = await zone.boundingBox();
+      if (!box) throw new Error('Missing document dropzone');
+      const cdp = await page.context().newCDPSession(page);
+      try {
+        for (const type of ['dragEnter', 'dragOver', 'drop'] as const) {
+          await cdp.send('Input.dispatchDragEvent', {
+            type,
+            x: box.x + 24,
+            y: box.y + 24,
+            data: { items: [], files: [path], dragOperationsMask: 1 },
+          });
+        }
+      } finally {
+        await cdp.detach();
+      }
+      await expect(form).toHaveAttribute('data-received-file', 'report.txt');
+      await expect(form.locator('.lab-file-item')).toHaveCount(0);
+    });
     test('native chooser, drag and drop, and accessible structure work on the public path', async ({
       page,
     }) => {
@@ -243,6 +309,37 @@ for (const renderer of ['lit', 'react'])
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
         .analyze();
       expect(report.violations).toEqual([]);
+    });
+    test('keyboard removal leaves a practical next action in FileUpload', async ({ page }) => {
+      const form = page.getByTestId(`${renderer}-upload`);
+      const accept = form.getByRole('checkbox', { name: 'Accept changes' });
+      const choose = form.getByRole('button', { name: 'Choose files', exact: true });
+      const first = form.getByRole('button', { name: 'Remove one.txt', exact: true });
+      const next = form.getByRole('button', { name: 'Remove two.txt', exact: true });
+
+      await accept.check();
+      await form.locator('input[type=file]').setInputFiles([file('one.txt'), file('two.txt')]);
+      await expect(next).toBeVisible();
+      await accept.uncheck();
+      await first.press('Enter');
+      await expect(form.locator('[data-request]')).toHaveText('["two.txt"]');
+      await expect(first).toBeFocused();
+
+      await accept.check();
+      await first.press('Enter');
+      await expect(first).toHaveCount(0);
+      await expect(next).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(choose).toBeFocused();
+
+      const chooser = page.waitForEvent('filechooser');
+      await page.keyboard.press('Enter');
+      await (await chooser).setFiles(file('replacement.txt', 'new'));
+      await expect(form.locator('.lab-file-name')).toHaveText('replacement.txt');
+      await trackAutoSave(form);
+      await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
+      await expect(form).toHaveAttribute('data-submissions', '1');
+      await expect(form).toHaveAttribute('data-sent', JSON.stringify([['replacement.txt', 'new']]));
     });
   });
 

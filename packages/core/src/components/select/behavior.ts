@@ -6,6 +6,25 @@ import type { LabSelectItem } from './lab-select.js';
 type Schema = SchemaOf<select.Service<LabSelectItem>>;
 type Api = select.Api<PropTypes, LabSelectItem>;
 
+/** Project accepted values into the existing form control. Empty is not the
+ * selected empty-string option; changing selection does not emit a DOM event.
+ */
+export function syncSelectOptions(
+  native: HTMLSelectElement,
+  values: readonly string[],
+  resetValue = false,
+): void {
+  const accepted = new Set(values);
+  let selected = false;
+  for (const option of native.options) {
+    const match = accepted.has(option.value);
+    option.selected = match;
+    if (resetValue) option.defaultSelected = match;
+    selected ||= match;
+  }
+  if (!selected) native.selectedIndex = -1;
+}
+
 /** Native HTML form semantics at the Select boundary. Navigation, positioning and
  * selection still use Zag. These replace the upstream form effect and input reader:
  * a real empty-string option is selected, reset is cancellable, and every disabled
@@ -59,13 +78,7 @@ export const selectBehavior: MachineModule<Schema, Api> = {
               )
                 return;
               if (prop('value') === undefined) context.set('value', context.initial('value'));
-              const accepted = new Set(context.get('value'));
-              let selected = false;
-              for (const option of native.options) {
-                option.selected = accepted.has(option.value);
-                selected ||= option.selected;
-              }
-              if (!selected) native.selectedIndex = -1;
+              syncSelectOptions(native, context.get('value'));
             });
           };
           // The explicit form attribute may change without remounting the Select.

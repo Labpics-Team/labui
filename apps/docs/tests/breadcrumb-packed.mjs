@@ -162,7 +162,16 @@ try {
         await expect(host.getByRole('link')).toHaveCount(2);
         await expect(host.locator('[aria-current="page"]')).toHaveText('Design');
         await expect(host.locator('[aria-current="page"]')).not.toHaveAttribute('href');
-        await expect(host.getByRole('button', { name: props.expandLabel })).toBeVisible();
+        const expand = host
+          .locator('summary')
+          .and(host.getByLabel(props.expandLabel, { exact: true }));
+        await expand.press('Enter');
+        await firstPaint.keyboard.press('Tab');
+        await expect(host.getByRole('link', { name: 'Projects', exact: true })).toBeFocused();
+        await firstPaint.keyboard.press('Enter');
+        await expect(firstPaint).toHaveURL(/#projects$/);
+        await host.getByRole('link', { name: 'Home', exact: true }).click();
+        await expect(firstPaint).toHaveURL(/#home$/);
       }
       await firstPaint.close();
       const page = await browser.newPage();
@@ -186,11 +195,30 @@ try {
         await expect(current).toHaveCSS('font-size', '14px');
         await expect(current).toHaveCSS('font-weight', '500');
       }
+      const early = page.locator('[data-renderer="react"]');
+      const earlyExpand = early
+        .locator('summary')
+        .and(early.getByLabel(props.expandLabel, { exact: true }));
+      const earlyProject = early.getByRole('link', { name: 'Projects', exact: true });
+      await earlyExpand.press('Enter');
+      await earlyProject.focus();
+      await earlyProject.evaluate((element) => {
+        element.__sameNode = true;
+      });
       await page.evaluate(() => window.hydrateTrail());
       await page.waitForFunction(() => window.hydrated);
+      await expect(earlyProject).toBeFocused();
+      assert.equal(await earlyProject.evaluate((element) => element.__sameNode), true);
+      await earlyProject.press('Enter');
+      await expect(page).toHaveURL(/#projects$/);
+      await earlyExpand.press('Enter');
+      await expect(earlyProject).toBeHidden();
+      await early.getByRole('link', { name: 'Home', exact: true }).click();
       for (const renderer of renderers) {
         const host = page.locator(`[data-renderer="${renderer}"]`);
-        const expand = host.getByRole('button', { name: props.expandLabel });
+        const expand = host
+          .locator('summary')
+          .and(host.getByLabel(props.expandLabel, { exact: true }));
         await expect(expand).toBeVisible();
         assert.equal(
           await host.locator('[aria-current="page"]').evaluate((element) => element.__sameNode),
@@ -215,6 +243,7 @@ try {
         groupingLabelFocus: true,
         escapedLabels: true,
         realNavigation: true,
+        nativeNavigationBeforeHydration: true,
         currentNonLink: true,
         errors,
       });

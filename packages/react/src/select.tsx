@@ -2,11 +2,12 @@
 'use client';
 
 import type { LabSelectItem, LabSelectPlacement, LabSelectSize } from '@labpics/ui-core/select';
-import { selectBehavior } from '@labpics/ui-core/select/behavior';
+import { selectBehavior, syncSelectOptions } from '@labpics/ui-core/select/behavior';
 import * as selectMachine from '@zag-js/select';
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { Chip } from './chip.js';
 import { useNativePopover } from './components/native-overlay.js';
+import { useClientLayoutEffect } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/control-geometry.css';
 import '@labpics/ui-core/select.css';
@@ -81,6 +82,7 @@ export function Select({
   );
 
   const hiddenSelect = useRef<HTMLSelectElement>(null);
+  const committed = useRef({ value, onValueChange });
   const [, refresh] = useState(0);
   const id = useId();
   const api = useZag(selectBehavior, {
@@ -97,7 +99,10 @@ export function Select({
     defaultValue,
     positioning: { placement, strategy: 'fixed' },
     onValueChange: (details) => {
-      onValueChange?.(details.value);
+      const current = committed.current;
+      if (hiddenSelect.current)
+        syncSelectOptions(hiddenSelect.current, current.value ?? details.value);
+      current.onValueChange?.(details.value);
       // Rejected native/autofill requests must restore the accepted DOM selection.
       refresh((revision) => revision + 1);
     },
@@ -113,17 +118,10 @@ export function Select({
 
   // The collection may change without a value-change effect. Always project the
   // accepted array, including [] and [''], instead of assigning it to scalar value.
-  useEffect(() => {
-    const select = hiddenSelect.current;
-    if (!select) return;
-    const selected = new Set(api.value);
-    let hasSelection = false;
-    for (const option of select.options) {
-      option.selected = selected.has(option.value);
-      if (value !== undefined) option.defaultSelected = option.selected;
-      hasSelection ||= option.selected;
-    }
-    if (!hasSelection) select.selectedIndex = -1;
+  useClientLayoutEffect(() => {
+    committed.current = { value, onValueChange };
+    if (hiddenSelect.current)
+      syncSelectOptions(hiddenSelect.current, api.value, value !== undefined);
   });
 
   const listbox = (

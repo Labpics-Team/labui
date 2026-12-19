@@ -25,19 +25,19 @@ test.beforeAll(() => {
   helper = helperPath;
   stylesheet = cssPath;
   entrySource = readFileSync(new URL(entry, dist), 'utf8');
-  const docPath = entrySource.match(/["'](?:\.\/)?(proof\.doc-[^"']+\.js)["']/)?.[1];
+  const docPath = entrySource.match(/["'](?:\.\/)?(switch\.doc-[^"']+\.js)["']/)?.[1];
   if (!docPath) throw new Error('Missing production lazy documentation import');
   doc = docPath;
 });
 
-const address = '/components.html?component=proof&source=a%2Fb&filter=one&filter=two#states';
+const address = '/components.html?component=switch&source=a%2Fb&filter=one&filter=two#states';
 const obsoleteEntry = 'components-obsolete.js';
 const missing = {
   entry: obsoleteEntry,
   dependency: 'preload-helper-obsolete.js',
   modulepreload: 'preload-hint-obsolete.js',
   css: 'components-obsolete.css',
-  lazy: 'proof.doc-obsolete.js',
+  lazy: 'switch.doc-obsolete.js',
 };
 
 async function serveSkew(
@@ -94,11 +94,11 @@ async function serveSkew(
 }
 
 async function useRecoveredToggle(page: Page) {
-  await expect(page.locator('#doc-title')).toContainText('lab-proof');
-  const toggle = page.locator('.live-stage lab-proof').getByRole('button');
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#doc-title')).toContainText('lab-switch');
+  const toggle = page.locator('.live-stage').getByRole('switch', { name: 'Уведомления' });
+  await expect(toggle).toBeChecked();
+  await toggle.press('Space');
+  await expect(toggle).not.toBeChecked();
   await expect(page.locator('#document-recovery')).toBeHidden();
   await expect(page).toHaveURL(address);
 }
@@ -202,7 +202,10 @@ test('manual retry works while an unrelated module still blocks DOMContentLoaded
     expect(skew.documents).toBe(2);
     expect(await page.evaluate(() => document.readyState)).toBe('interactive');
     skew.useCurrent();
-    await retry.click();
+    // WebKit can pause animation frames while the module is pending. Hit-test the button directly.
+    const box = await retry.boundingBox();
+    if (!box) throw new Error('Retry button has no layout box');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await useRecoveredToggle(page);
     expect(skew.documents).toBe(3);
   } finally {

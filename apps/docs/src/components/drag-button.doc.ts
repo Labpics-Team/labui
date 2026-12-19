@@ -12,7 +12,6 @@ export const dragButtonDoc: ComponentDoc = {
   slug: 'drag-button',
   tag: 'lab-drag-button',
   title: 'Подтверждение перетаскиванием',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

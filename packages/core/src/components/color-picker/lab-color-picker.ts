@@ -399,7 +399,7 @@ export class LabColorPicker extends LabFormElement {
         ${
           format === 'hex' || format === 'lch'
             ? html`<input class="lab-color-field lab-color-css" aria-label=${format.toUpperCase()} .value=${live(this.cssDraft ?? colorEditorText(state, format))}
-          ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly} aria-invalid=${this.error ? 'true' : nothing}
+          ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly} aria-invalid=${this.error ? 'true' : nothing} aria-describedby=${this.error ? 'color-error' : nothing}
           @input=${(event: Event) => {
             this.cssDraft = (event.target as HTMLInputElement).value;
           }}
@@ -433,7 +433,7 @@ export class LabColorPicker extends LabFormElement {
       }
       ${!colorInGamut(state) ? html`<p class="lab-color-message" role="status">${text.outsideSrgb}</p>` : nothing}
       ${this.notice ? html`<p class="lab-color-message" role="status">${this.notice}</p>` : nothing}
-      ${this.error || this.invalid || (this.currentValue && !readColor(this.currentValue)) ? html`<p class="lab-color-message lab-color-error" role="alert">${this.error || text.invalid}</p>` : nothing}
+      ${this.error || this.invalid || (this.currentValue && !readColor(this.currentValue)) ? html`<p id="color-error" class="lab-color-message lab-color-error" role="alert">${this.error || text.invalid}</p>` : nothing}
     </section>`;
   }
   override updated(): void {
@@ -472,7 +472,7 @@ export class LabColorPicker extends LabFormElement {
     this.internals?.setValidity(
       !this.effectiveDisabled && !this.readonly && error ? { customError: true } : {},
       error,
-      this.renderRoot.querySelector<HTMLElement>('.lab-color-field') ?? undefined,
+      this.renderRoot.querySelector<HTMLElement>('.lab-color-fields .lab-color-field') ?? undefined,
     );
   }
 }

@@ -48,7 +48,6 @@ export const sheetDoc: ComponentDoc = {
   slug: 'sheet',
   tag: 'lab-sheet',
   title: 'Sheet',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [{ name: 'Положение', attribute: 'position', options: positions }],
     make: (attrs) => makeSheet(attrs, 'Открыть'),

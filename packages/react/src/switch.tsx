@@ -129,7 +129,7 @@ export function Switch({
         value={value}
         form={form}
         aria-labelledby={labels || undefined}
-        aria-label={labels ? undefined : ariaLabel}
+        aria-label={ariaLabel}
         onChange={(event) => {
           const next = event.currentTarget.checked;
           if (checked !== undefined) {

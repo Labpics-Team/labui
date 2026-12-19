@@ -1171,72 +1171,36 @@
     "avatar-s": {
       "$type": "dimension",
       "$value": {
-        "value": 28,
+        "value": 24,
         "unit": "px"
       },
       "$extensions": {
         "com.labpics.ui-tokens": {
-          "css": "1.75rem"
+          "css": "1.5rem"
         }
       }
     },
     "avatar-m": {
       "$type": "dimension",
       "$value": {
-        "value": 40,
+        "value": 32,
         "unit": "px"
       },
       "$extensions": {
         "com.labpics.ui-tokens": {
-          "css": "2.5rem"
+          "css": "2rem"
         }
       }
     },
     "avatar-l": {
       "$type": "dimension",
       "$value": {
-        "value": 56,
+        "value": 48,
         "unit": "px"
       },
       "$extensions": {
         "com.labpics.ui-tokens": {
-          "css": "3.5rem"
-        }
-      }
-    },
-    "avatar-dot-s": {
-      "$type": "dimension",
-      "$value": {
-        "value": 10,
-        "unit": "px"
-      },
-      "$extensions": {
-        "com.labpics.ui-tokens": {
-          "css": "0.625rem"
-        }
-      }
-    },
-    "avatar-dot-m": {
-      "$type": "dimension",
-      "$value": {
-        "value": 12,
-        "unit": "px"
-      },
-      "$extensions": {
-        "com.labpics.ui-tokens": {
-          "css": "0.75rem"
-        }
-      }
-    },
-    "avatar-dot-l": {
-      "$type": "dimension",
-      "$value": {
-        "value": 16,
-        "unit": "px"
-      },
-      "$extensions": {
-        "com.labpics.ui-tokens": {
-          "css": "1rem"
+          "css": "3rem"
         }
       }
     },
