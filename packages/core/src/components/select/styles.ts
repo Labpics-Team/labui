@@ -48,7 +48,7 @@ export const selectCss = `
 }
 ${chipCss}
 ${sizes}
-[data-lab-select] { display: inline-flex; flex-direction: column; min-inline-size: 0; max-inline-size: 100%; gap: .25rem; font-family: var(--lab-font-family); color: var(--lab-${p.roles.label}); }
+[data-lab-select] { position: relative; display: inline-flex; flex-direction: column; min-inline-size: 0; max-inline-size: 100%; gap: .25rem; font-family: var(--lab-font-family); color: var(--lab-${p.roles.label}); }
 [data-lab-select] .lab-select-label { font-size: .75rem; font-weight: 500; line-height: 1; color: var(--lab-${p.roles.caption}); }
 [data-lab-select] .lab-select-control { position: relative; min-inline-size: 0; border-radius: var(--_select-radius); }
 [data-lab-select] .lab-select-trigger { position: relative; box-sizing: border-box; appearance: none; display: flex; align-items: center; justify-content: space-between; gap: var(--_select-gap); inline-size: 100%; min-inline-size: 0; min-block-size: var(--_select-height); margin: 0; padding: var(--_select-y) var(--_select-end) var(--_select-y) var(--_select-start); border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; font-size: var(--_select-font); line-height: var(--_select-line); font-weight: var(--_select-weight); letter-spacing: var(--_select-tracking); text-align: start; cursor: pointer; }
@@ -86,7 +86,11 @@ ${sizes}
 [data-lab-select][data-multiple] .lab-select-control:focus-within .lab-select-label,
 [data-lab-select][data-multiple] .lab-select-control:has([data-state="open"]) .lab-select-label { color: var(--lab-${p.roles.label}); }
 [data-lab-select] .lab-select-label-hidden, [data-lab-select] .lab-select-hidden { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-.lab-select-content { box-sizing: border-box; min-inline-size: var(--reference-width, 12rem); max-block-size: 16rem; overflow-y: auto; margin: 0; padding: .25rem; list-style: none; border-radius: .75rem; background: var(--lab-${p.roles.list}); color: var(--lab-label-primary); border: 1px solid var(--lab-border-soft); box-shadow: var(--lab-elevation-overlay); font-family: var(--lab-font-family); font-size: 1rem; line-height: 1.5; letter-spacing: -.015625em; z-index: var(--lab-z-dropdown, 900); }
+.lab-select-content {
+  --_select-list-limit: var(--available-width, 100vw);
+  box-sizing: border-box; min-inline-size: min(var(--reference-width, 12rem), var(--_select-list-limit));
+  max-inline-size: var(--_select-list-limit); max-block-size: min(16rem, var(--available-height, 100vh)); overflow-y: auto; margin: 0; padding: .25rem; list-style: none; border-radius: .75rem; background: var(--lab-${p.roles.list}); color: var(--lab-label-primary); border: 1px solid var(--lab-border-soft); box-shadow: var(--lab-elevation-overlay); font-family: var(--lab-font-family); font-size: 1rem; line-height: 1.5; letter-spacing: -.015625em; z-index: var(--lab-z-dropdown, 900);
+}
 .lab-select-content[hidden] { display: none; }
 .lab-select-content:focus-visible { outline: none; }
 .lab-select-item { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .25rem .5rem; border-radius: .25rem; cursor: pointer; user-select: none; }
