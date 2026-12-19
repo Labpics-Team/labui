@@ -79,11 +79,11 @@ importers:
         specifier: 3.3.3
         version: 3.3.3
       react:
-        specifier: 18.3.1
-        version: 18.3.1
+        specifier: 19.3.1
+        version: 19.3.1
       react-dom:
         specifier: 18.3.1
-        version: 18.3.1(react@18.3.1)
+        version: 18.3.1(react@19.3.1)
       vue:
         specifier: 3.5.47
         version: 3.5.47(typescript@5.8.3)
@@ -98,11 +98,11 @@ importers:
         specifier: 'catalog:'
         version: 22.20.8
       '@types/react':
-        specifier: 18.3.18
-        version: 18.3.18
+        specifier: 19.3.4
+        version: 19.3.4
       '@types/react-dom':
         specifier: 18.3.5
-        version: 18.3.5(@types/react@18.3.18)
+        version: 18.3.5(@types/react@19.3.4)
       typescript:
         specifier: 5.8.3
         version: 5.8.3
@@ -197,7 +197,7 @@ importers:
         version: 3.12.4
       '@labpics/motion':
         specifier: 0.6.0
-        version: 0.6.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.61.1)(vue@3.5.47(typescript@5.8.3))
+        version: 0.6.0(lit@3.3.3)(react@19.3.1)(solid-js@1.9.4)(svelte@5.61.1)(vue@3.5.47(typescript@5.8.3))
       '@labpics/ui-materials':
         specifier: workspace:*
         version: link:../materials
@@ -372,7 +372,7 @@ importers:
         version: 1.49.3
       '@zag-js/react':
         specifier: 1.49.3
-        version: 1.49.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 1.49.3(react-dom@18.3.1(react@19.3.1))(react@19.3.1)
       '@zag-js/select':
         specifier: 1.49.3
         version: 1.49.3
@@ -393,17 +393,17 @@ importers:
         version: 1.49.3
     devDependencies:
       '@types/react':
-        specifier: 18.3.18
-        version: 18.3.18
+        specifier: 19.3.4
+        version: 19.3.4
       '@types/react-dom':
         specifier: 18.3.5
-        version: 18.3.5(@types/react@18.3.18)
+        version: 18.3.5(@types/react@19.3.4)
       react:
-        specifier: 18.3.1
-        version: 18.3.1
+        specifier: 19.3.1
+        version: 19.3.1
       react-dom:
         specifier: 18.3.1
-        version: 18.3.1(react@18.3.1)
+        version: 18.3.1(react@19.3.1)
       tsup:
         specifier: 8.3.6
         version: 8.3.6(postcss@8.5.18)(tsx@4.23.16)(typescript@5.8.3)(yaml@2.9.1)
@@ -492,7 +492,7 @@ importers:
     devDependencies:
       '@labpics/motion':
         specifier: 0.6.0
-        version: 0.6.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.61.1)(vue@3.5.47(typescript@5.8.3))
+        version: 0.6.0(lit@3.3.3)(react@19.3.1)(solid-js@1.9.4)(svelte@5.61.1)(vue@3.5.47(typescript@5.8.3))
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.8
@@ -1962,16 +1962,13 @@ packages:
   '@types/node@22.20.8':
     resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
 
-  '@types/prop-types@15.7.15':
-    resolution: {integrity: sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==}
-
   '@types/react-dom@18.3.5':
     resolution: {integrity: sha512-P4t6saawp+b/dFrUr2cvkVsfvPguwsxtH6dNIYRllMsefqFzkZk5UIjzyDOv5g1dXIPdG4Sp1yCR4Z6RCUsG/Q==}
     peerDependencies:
       '@types/react': ^18.0.0
 
-  '@types/react@18.3.18':
-    resolution: {integrity: sha512-t4yC+vtgnkYjNSKlFx1jkAhH8LgTo2N/7Qvi83kdEaUtMDiwpbLAktKDaAMlRcJ5eSxZkH74eEGt1ky31d7kfQ==}
+  '@types/react@19.3.4':
+    resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
 
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
@@ -3078,8 +3075,8 @@ packages:
     peerDependencies:
       react: ^18.3.1
 
-  react@18.3.1:
-    resolution: {integrity: sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ==}
+  react@19.3.1:
+    resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
 
   read-yaml-file@1.1.0:
@@ -4409,10 +4406,10 @@ snapshots:
 
   '@labpics/colors@1.39.0': {}
 
-  '@labpics/motion@0.6.0(lit@3.3.3)(react@18.3.1)(solid-js@1.9.4)(svelte@5.61.1)(vue@3.5.47(typescript@5.8.3))':
+  '@labpics/motion@0.6.0(lit@3.3.3)(react@19.3.1)(solid-js@1.9.4)(svelte@5.61.1)(vue@3.5.47(typescript@5.8.3))':
     optionalDependencies:
       lit: 3.3.3
-      react: 18.3.1
+      react: 19.3.1
       solid-js: 1.9.4
       svelte: 5.61.1
       vue: 3.5.47(typescript@5.8.3)
@@ -4804,16 +4801,13 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
-  '@types/prop-types@15.7.15': {}
-
-  '@types/react-dom@18.3.5(@types/react@18.3.18)':
+  '@types/react-dom@18.3.5(@types/react@19.3.4)':
     dependencies:
-      '@types/react': 18.3.18
+      '@types/react': 19.3.4
 
-  '@types/react@18.3.18':
+  '@types/react@19.3.4':
     dependencies:
-      '@types/prop-types': 15.7.15
-      csstype: 3.2.3
+      csstype: 3.2.4
 
   '@types/trusted-types@2.0.7': {}
 
@@ -5113,14 +5107,14 @@ snapshots:
       '@zag-js/dom-query': 1.49.3
       '@zag-js/utils': 1.49.3
 
-  '@zag-js/react@1.49.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@zag-js/react@1.49.3(react-dom@18.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@zag-js/core': 1.49.3
       '@zag-js/store': 1.49.3
       '@zag-js/types': 1.49.3
       '@zag-js/utils': 1.49.3
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 18.3.1(react@19.3.1)
 
   '@zag-js/rect-utils@1.49.3': {}
 
@@ -6090,15 +6084,13 @@ snapshots:
 
   radix3@1.1.2: {}
 
-  react-dom@18.3.1(react@18.3.1):
+  react-dom@18.3.1(react@19.3.1):
     dependencies:
       loose-envify: 1.4.0
-      react: 18.3.1
+      react: 19.3.1
       scheduler: 0.23.2
 
-  react@18.3.1:
-    dependencies:
-      loose-envify: 1.4.0
+  react@19.3.1: {}
 
   read-yaml-file@1.1.0:
     dependencies:
