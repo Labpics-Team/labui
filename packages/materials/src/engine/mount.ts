@@ -171,7 +171,7 @@ export interface EngineBinding {
 
 /** Смонтированный движок: одна sync-функция + утилизатор. */
 export interface MountedEngine {
-  sync(candidates?: Iterable<HTMLElement>): void;
+  sync(candidates: Iterable<HTMLElement>): void;
   dispose(): void;
   readonly mediaQueries: readonly string[];
 }
@@ -191,7 +191,10 @@ const instances = new WeakMap<EngineBinding, WeakMap<HTMLElement, SharedInstance
  * дословных блока runtime.ts. `sync` идемпотентна: держит ровно те поверхности,
  * что проходят `wants` (и не под `blocked`), отцепляя ушедшие.
  */
-export function mountEngine(binding: EngineBinding, scope: MaterialRoot): MountedEngine {
+export function mountEngine(
+  binding: EngineBinding,
+  owns: (el: HTMLElement) => boolean,
+): MountedEngine {
   const held = new Map<HTMLElement, SharedInstance>();
   let shared = instances.get(binding);
   if (!shared) {
@@ -211,18 +214,9 @@ export function mountEngine(binding: EngineBinding, scope: MaterialRoot): Mounte
     held.delete(el);
   };
 
-  const sync = (candidates?: Iterable<HTMLElement>): void => {
-    // Full discovery occurs only at mount. Later calls supply affected surfaces;
-    // media changes revisit the registered set without querying the document.
-    const changes =
-      candidates ??
-      new Set([
-        ...held.keys(),
-        ...(isHtmlElement(scope) ? [scope] : []),
-        ...Array.from(scope.querySelectorAll<HTMLElement>(binding.selector)),
-      ]);
+  const sync = (candidates: Iterable<HTMLElement>): void => {
     const blocked = binding.blocked?.() ?? false;
-    for (const el of changes) {
+    for (const el of candidates) {
       let instance = shared.get(el);
       const valid = !blocked && el.isConnected && el.matches(binding.selector) && binding.wants(el);
       // A mode/tree change invalidates the actual effect immediately, even if
@@ -233,8 +227,9 @@ export function mountEngine(binding: EngineBinding, scope: MaterialRoot): Mounte
         instance = undefined;
       }
       const previous = held.get(el);
-      if (previous && (previous.retired || !scope.contains(el) || !valid)) release(el);
-      if (!valid || !scope.contains(el)) continue;
+      const inScope = owns(el);
+      if (previous && (previous.retired || !inScope || !valid)) release(el);
+      if (!valid || !inScope) continue;
       if (held.has(el)) {
         if (binding.refreshHeld) instance?.handle.refresh?.();
       } else {

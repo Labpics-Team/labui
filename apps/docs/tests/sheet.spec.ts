@@ -106,6 +106,38 @@ test('Lit Sheet сохраняет slots, тему, ввод и focus после
   expect(errors).toEqual([]);
 });
 
+test('a Sheet renders its slotted preview material and releases it when moved out', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 646 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const trigger = page.getByRole('button', { name: 'Изменить настройки' });
+  await trigger.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Настройки пространства' });
+  await expect(dialog).toBeVisible();
+
+  await page.locator('#sheet-form').evaluate((form) => {
+    const preview = document.createElement('div');
+    preview.id = 'workspace-cover';
+    preview.style.cssText = 'height:48px;position:relative';
+    preview.innerHTML =
+      '<div data-overlay="ghost" data-veil="bottom" aria-hidden="true" style="position:absolute;inset:0"></div>';
+    form.append(preview);
+  });
+  const preview = page.locator('#workspace-cover');
+  const blur = preview.locator('.lab-veil__strip');
+  await expect(blur.first()).toHaveCSS('backdrop-filter', /^blur\(/);
+
+  await preview.evaluate((cover) => document.querySelector('#sheet-scope')?.append(cover));
+  await expect(blur).toHaveCount(0);
+  await preview.evaluate((cover) => document.querySelector('#sheet-form')?.append(cover));
+  await expect(blur.first()).toHaveCSS('backdrop-filter', /^blur\(/);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test('пять положений, outside close и reconnect не теряют содержимое', async ({ page }) => {
   const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
   await trigger.click();
