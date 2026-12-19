@@ -17,7 +17,9 @@ import '@labpics/ui-colors/contract.css';
 
 function saveSelection(name: string): void {
   const form = document.forms.namedItem(name);
-  if (form?.hasAttribute('action')) form.requestSubmit();
+  if (!form?.hasAttribute('action')) return;
+  if (form.hasAttribute('data-reset-selection')) form.reset();
+  form.requestSubmit();
 }
 
 function ManagedTerms() {
@@ -101,6 +103,7 @@ createRoot(node).render(
         required
         multiple
         defaultValue={['a']}
+        onValueChange={() => saveSelection('react-selection')}
         items={[
           { value: 'a', label: 'История' },
           { value: 'b', label: 'Архив' },

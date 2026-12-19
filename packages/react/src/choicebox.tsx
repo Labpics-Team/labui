@@ -1,11 +1,68 @@
 'use client';
 import type { LabChoiceboxLayout } from '@labpics/ui-core/choicebox';
 import { listenSelectionReset } from '@labpics/ui-core/selection/runtime';
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  createElement,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Checkbox } from './checkbox.js';
 import { Radio, RadioGroup } from './radio-group.js';
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+const multipleFields = 'lab-choicebox-fields';
+const missingChoice = 'Выберите вариант.';
+type ChoiceboxFields = HTMLElement & { refreshValidity?(): void };
+
+// One constraint for the group, with no form value of its own. Individual
+// checkboxes remain the native fields and keep their HTML reset behavior.
+if (
+  typeof customElements !== 'undefined' &&
+  typeof ElementInternals !== 'undefined' &&
+  !customElements.get(multipleFields)
+)
+  customElements.define(
+    multipleFields,
+    class extends HTMLElement {
+      static formAssociated = true;
+      readonly #internals = this.attachInternals();
+
+      constructor() {
+        super();
+        this.addEventListener('change', () => this.refreshValidity());
+      }
+      formAssociatedCallback(): void {
+        this.refreshValidity();
+      }
+      formDisabledCallback(): void {
+        this.refreshValidity();
+      }
+      formResetCallback(): void {
+        this.refreshValidity();
+      }
+      refreshValidity(): void {
+        const form = this.#internals.form;
+        if (!form || !this.hasAttribute('data-required')) {
+          this.#internals.setValidity({});
+          return;
+        }
+        const inputs = Array.from(
+          this.querySelectorAll<HTMLInputElement>(
+            ':scope > fieldset > [data-lab-checkbox] > input[type="checkbox"]',
+          ),
+        ).filter((input) => input.form === form && !input.matches(':disabled'));
+        if (inputs.length && !inputs.some((input) => input.checked))
+          this.#internals.setValidity({ valueMissing: true }, missingChoice, inputs[0]);
+        else this.#internals.setValidity({});
+      }
+    },
+  );
 
 export interface ChoiceboxItem {
   value: string;
@@ -44,7 +101,10 @@ export function Choicebox({
   'aria-label': ariaLabel,
 }: ChoiceboxProps): ReactNode {
   const id = useId();
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<ChoiceboxFields | null>(null);
+  const bindRoot = useCallback((element: ChoiceboxFields | null) => {
+    root.current = element;
+  }, []);
   const mounted = useRef(false);
   const [localValue, setLocalValue] = useState<readonly string[]>(defaultValue);
   const selected = value ?? localValue;
@@ -66,6 +126,7 @@ export function Choicebox({
         setLocalValue(accepted);
     }
     mounted.current = true;
+    root.current?.refreshValidity?.();
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: rebind when the renderer or form changes.
   useEffect(() => {
@@ -83,12 +144,12 @@ export function Choicebox({
     );
   }, [multiple, form, name, items]);
   useEffect(() => {
-    if (!multiple) return;
+    if (!multiple || root.current?.refreshValidity) return;
     const inputs = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input') ?? []);
     const missing =
       required && !inputs.some((input) => input.checked && !input.matches(':disabled'));
     for (const input of inputs)
-      input.setCustomValidity(missing && !input.matches(':disabled') ? 'Выберите вариант.' : '');
+      input.setCustomValidity(missing && !input.matches(':disabled') ? missingChoice : '');
   });
   const change = (next: string[]): void => {
     if (value === undefined) setLocalValue(next);
@@ -101,6 +162,7 @@ export function Choicebox({
   const proposeCheckbox = (key: string, checked: boolean): void => {
     const accepted = current.current.value;
     // A controlled Checkbox has already restored its native checked state.
+    root.current?.refreshValidity?.();
     change(
       accepted === undefined
         ? nativeSelection()
@@ -111,7 +173,7 @@ export function Choicebox({
   };
   if (!multiple)
     return (
-      <div ref={root}>
+      <div ref={bindRoot}>
         <RadioGroup
           variant={layout}
           value={value === undefined ? undefined : (selected[0] ?? null)}
@@ -138,37 +200,42 @@ export function Choicebox({
         </RadioGroup>
       </div>
     );
-  return (
-    <div ref={root}>
-      <fieldset
-        data-lab-radio-group=""
-        disabled={disabled}
-        aria-labelledby={label != null ? `${id}-label` : undefined}
-        aria-label={label == null ? ariaLabel : undefined}
-      >
-        {label != null && (
-          <legend className="lab-selection-group-label" id={`${id}-label`}>
-            {label}
-          </legend>
-        )}
-        {items.map((item) => (
-          <Checkbox
-            key={item.value}
-            variant={layout}
-            checked={value === undefined ? undefined : selected.includes(item.value)}
-            defaultChecked={defaultValue.includes(item.value)}
-            disabled={disabled || item.disabled}
-            name={name}
-            value={item.value}
-            form={name ? form : ''}
-            icon={item.icon}
-            description={item.description}
-            onCheckedChange={(next) => proposeCheckbox(item.value, next === true)}
-          >
-            {item.label}
-          </Checkbox>
-        ))}
-      </fieldset>
-    </div>
+  return createElement(
+    multipleFields,
+    {
+      ref: bindRoot,
+      form: name ? form : '',
+      'data-required': required ? '' : undefined,
+      style: { display: 'block' },
+    },
+    <fieldset
+      data-lab-radio-group=""
+      disabled={disabled}
+      aria-labelledby={label != null ? `${id}-label` : undefined}
+      aria-label={label == null ? ariaLabel : undefined}
+    >
+      {label != null && (
+        <legend className="lab-selection-group-label" id={`${id}-label`}>
+          {label}
+        </legend>
+      )}
+      {items.map((item) => (
+        <Checkbox
+          key={item.value}
+          variant={layout}
+          checked={value === undefined ? undefined : selected.includes(item.value)}
+          defaultChecked={defaultValue.includes(item.value)}
+          disabled={disabled || item.disabled}
+          name={name}
+          value={item.value}
+          form={name ? form : ''}
+          icon={item.icon}
+          description={item.description}
+          onCheckedChange={(next) => proposeCheckbox(item.value, next === true)}
+        >
+          {item.label}
+        </Checkbox>
+      ))}
+    </fieldset>,
   );
 }
