@@ -122,6 +122,32 @@ for (const renderer of ['lit', 'react'] as const) {
       ).toEqual([]);
       expect(await form.evaluate((node) => (node as HTMLFormElement).checkValidity())).toBe(false);
     });
+    test('Keyboard selection follows the available date after an open month is removed', async ({
+      page,
+    }) => {
+      const form = page.getByTestId(`${renderer}-picker`);
+      const field = form.getByRole('textbox', { name: 'Appointment date' });
+      const calendar = form.locator('dialog');
+      await observeDateSubmissions(form);
+      await field.press('Alt+ArrowDown');
+      await expect(calendar.locator('.lab-calendar-day[data-value="2025-05-15"]')).toBeFocused();
+      await page.keyboard.press('PageDown');
+      await expect(calendar.locator('.lab-calendar-day[data-value="2025-06-15"]')).toBeFocused();
+
+      await form.evaluate((node) =>
+        node.dispatchEvent(
+          new CustomEvent('appointment-update', { detail: { max: '2025-05-16' } }),
+        ),
+      );
+      await expect(form).toHaveAttribute('data-available-max', '2025-05-16');
+      await page.keyboard.press('ArrowLeft');
+      await expect(calendar.locator('.lab-calendar-day[data-value="2025-05-16"]')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(calendar).not.toHaveAttribute('open', '');
+      await expect(field).toHaveValue('2025-05-16');
+      await form.getByRole('button', { name: 'Save appointment' }).press('Enter');
+      await expect(form).toHaveAttribute('data-submissions', '[["2025-05-16"]]');
+    });
     test('A save shortcut validates and submits the date still being edited', async ({ page }) => {
       const form = page.getByTestId(`${renderer}-picker`);
       const input = form.getByRole('textbox', { name: 'Appointment date' });
