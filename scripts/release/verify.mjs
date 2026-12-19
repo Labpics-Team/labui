@@ -37,7 +37,7 @@ const node = (consumer, contents) =>
     maxBuffer: 16 * 1024 * 1024,
     env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' },
   });
-const install = async (consumer, dependencies) => {
+const install = async (consumer, dependencies, { noHoist } = {}) => {
   // An override is an explicit package-manager request. Do not introduce an
   // absent optional renderer merely because its archive is available to tests.
   const required = new Set();
@@ -60,12 +60,11 @@ const install = async (consumer, dependencies) => {
   await writePackedConsumerProject(consumer, {
     name: 'labui-public-consumer',
     dependencies,
+    noHoist,
+    autoInstallPeers: false,
     overrides: Object.fromEntries(Object.entries(overrides).filter(([name]) => required.has(name))),
   });
-  runPnpm(
-    ['install', '--ignore-scripts', '--config.auto-install-peers=false', '--prefer-offline'],
-    consumer,
-  );
+  runPnpm(['install', '--ignore-scripts', '--prefer-offline'], consumer);
   await writeFile(
     join(consumer, 'tsconfig.json'),
     JSON.stringify({
@@ -149,6 +148,7 @@ const invalid:Theme='solarized';void invalid;
       loader:{'.woff2':'file','.png':'file','.svg':'file','.webp':'file'},
     });
     assert(!Object.keys(inputs).some(path=>/[/\\\\](?:react|react-dom)[/\\\\]/.test(path)),'Lit bundle includes React');
+    assert(!Object.keys(inputs).some(path=>/[/\\\\]@lit-labs[/\\\\]ssr-client[/\\\\]/.test(path)),'Lit bundle includes Astro hydration');
     const contents=name=>outputFiles.find(file=>basename(file.path)===name).text;
     const js=contents('client.js');
     assert.match(js,/customElements/);
@@ -187,6 +187,36 @@ const invalid:Theme='solarized';void invalid;
   rendererDependencies['svelte-check'] =
     sourceByName.get('@labpics/ui-svelte').devDependencies['svelte-check'];
   await install(rendererConsumer, rendererDependencies);
+  const astroConsumer = join(consumers, 'astro');
+  await install(
+    astroConsumer,
+    {
+      '@labpics/ui': overrides['@labpics/ui'],
+      '@labpics/ui-astro': overrides['@labpics/ui-astro'],
+      astro: rendererDependencies.astro,
+      '@lit-labs/ssr': rendererDependencies['@lit-labs/ssr'],
+    },
+    { noHoist: true },
+  );
+  const pages = join(astroConsumer, 'src/pages');
+  await mkdir(pages, { recursive: true });
+  for (const [page, entry] of [
+    ['index', '@labpics/ui/astro/Button.astro'],
+    ['adapter', '@labpics/ui-astro/Button.astro'],
+  ]) {
+    await writeFile(
+      join(pages, `${page}.astro`),
+      `---\nimport Button from '${entry}';\n---\n<Button>Packed Astro action</Button>\n`,
+    );
+  }
+  runPnpm(['exec', 'astro', 'build'], astroConsumer);
+  for (const page of ['dist/index.html', 'dist/adapter/index.html']) {
+    const html = await readFile(join(astroConsumer, page), 'utf8');
+    assert.match(html, /shadowrootmode="open"/);
+    assert.match(html, /Packed Astro action/);
+  }
+  console.info('Umbrella and direct Astro imports build without hoisting.');
+
   const components = release.components;
   node(
     rendererConsumer,

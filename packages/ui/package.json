@@ -1212,6 +1212,7 @@
   },
   "dependencies": {
     "@labpics/fonts": "workspace:*",
+    "@lit-labs/ssr-client": "^1.1.8",
     "@labpics/ui-colors": "workspace:*",
     "@labpics/ui-core": "workspace:*",
     "@labpics/ui-materials": "workspace:*",
