@@ -42,3 +42,17 @@ export function section(headingId: string, heading: string, body: Node[]): HTMLE
     ...body,
   ]);
 }
+
+/** Keep a wide comparison within its section and reachable by keyboard. */
+export function scrollTable(table: HTMLTableElement, label: string): HTMLElement {
+  return el(
+    'div',
+    {
+      class: 'doc-table-scroll',
+      role: 'group',
+      tabindex: '0',
+      'aria-label': `${label}, прокручиваемая таблица`,
+    },
+    [table],
+  );
+}

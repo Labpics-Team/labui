@@ -1,19 +1,25 @@
 {
   "name": "@labpics/ui-materials",
-  "version": "0.0.0",
-  "private": true,
-  "description": "LabUI material mode axis — data-material solid|glass|blur scope over the --lab-* contract, with the α-boundary label guarantee and deterministic degradations.",
-  "license": "UNLICENSED",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Материалы Lab UI: Solid, Glass, Acrylic, краевой progressive blur и runtime поверх семантических --lab-* ролей.",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
+    "./material.css": "./dist/material.css",
     "./css": {
       "import": {
         "types": "./dist/css.d.ts",
@@ -24,26 +30,45 @@
         "default": "./dist/css.cjs"
       }
     },
-    "./material.css": "./dist/material.css",
+    "./profile.json": "./dist/profile.json",
+    "./noise.png": "./dist/noise.png",
+    "./veil-noise.png": "./dist/veil-noise.png",
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
+  "files": ["dist", "LICENSE"],
   "sideEffects": ["./dist/material.css"],
   "scripts": {
-    "build": "tsup && tsx scripts/copy-artifacts.ts",
+    "build": "node ../../scripts/packages/bundle.mjs && node --import tsx scripts/copy-artifacts.ts && node ../../scripts/packages/dual-entry.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
-    "test": "vitest run && pnpm test:package",
-    "test:package": "pnpm build && tsx scripts/check-css-package.ts",
+    "test": "vitest run",
     "test:watch": "vitest",
-    "check-generated": "tsx scripts/build-acrylic-noise.ts && git diff --exit-code src/materials/acrylic.css",
-    "bench": "tsx bench/field-build.bench.ts"
+    "check-generated": "node --import tsx scripts/build-acrylic-noise.ts && git diff --exit-code src/materials/acrylic.css",
+    "bench": "node --import tsx bench/field-build.bench.ts",
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "devDependencies": {
-    "@types/node": "22.10.5",
-    "esbuild": "0.28.2",
+    "@labpics/ui-colors": "workspace:*",
+    "@types/node": "catalog:",
     "tsup": "8.3.6",
-    "tsx": "4.19.2",
-    "typescript": "5.7.3",
-    "vitest": "3.2.6"
+    "tsx": "4.23.16",
+    "typescript": "5.8.3",
+    "vitest": "4.1.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/materials"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "materials"
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

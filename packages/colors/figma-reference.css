@@ -201,7 +201,7 @@
 
   /* ── DERIVED COMPONENT ROLES ────────────────────────────────────────────── */
   /*
-   * Flat, component-facing roles consumed by Button/proof (proto-A surface).
+   * Component-facing roles consumed by Button.
    * These are NOT 1:1 in the faithful Figma Semantic taxonomy above — they are
    * DERIVED from it. The real @labpics/colors engine MUST resolve these names too
    * (filed as a core requirement); this stub pins them so components render today.

@@ -1,16 +1,23 @@
 {
-  "name": "@labui/colors",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@labpics/ui-colors",
+  "version": "0.1.0",
+  "private": false,
   "description": "Lab UI color boundary: Figma-derived reference, generated semantic CSS contract, and conformance checks over @labpics/colors.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "exports": {
     "./contract.css": "./contract.css",
     "./contract.min.css": "./contract.min.css",
     "./roles.json": "./roles.json",
     "./labui.config.json": "./labui.config.json",
-    "./prepare-config.mjs": "./prepare-config.mjs",
+    "./program-source": {
+      "types": "./program-source.d.mts",
+      "import": "./program-source.mjs"
+    },
+    "./runtime": {
+      "types": "./runtime.d.mts",
+      "import": "./runtime.mjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -18,8 +25,14 @@
     "contract.min.css",
     "roles.json",
     "labui.config.json",
-    "prepare-config.mjs",
-    "prepare-config.d.mts"
+    "runtime.mjs",
+    "runtime.d.mts",
+    "program.mjs",
+    "program-source.mjs",
+    "program-source.d.mts",
+    "profile.mjs",
+    "authored-paints.mjs",
+    "LICENSE"
   ],
   "scripts": {
     "generate": "node generate-contract.mjs",
@@ -27,14 +40,36 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "fx:render": "node test/fx-render/render-fx.mjs",
-    "measure:overlays": "node test/state-overlay-economy.mjs"
+    "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
-    "@labpics/colors": "0.6.2"
+    "@labpics/colors": "1.39.0",
+    "@labpics/ui-tokens": "workspace:*",
+    "colorjs.io": "0.7.1"
   },
   "devDependencies": {
-    "@types/node": "22.10.5",
-    "typescript": "5.7.3",
-    "vitest": "3.2.6"
+    "@types/css-tree": "3.2.0",
+    "@types/node": "catalog:",
+    "css-tree": "3.2.1",
+    "postcss": "8.5.35",
+    "typescript": "5.8.3",
+    "vitest": "4.1.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Labpics-Team/labui.git",
+    "directory": "packages/colors"
+  },
+  "homepage": "https://github.com/Labpics-Team/labui#readme",
+  "bugs": "https://github.com/Labpics-Team/labui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "labui": {
+    "entry": "colors"
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

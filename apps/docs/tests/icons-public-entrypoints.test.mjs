@@ -1,123 +1,18 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  assertArchiveManifest,
   assertConsumerModuleGraph,
   assertIconsImport,
   assertPublicEntryModules,
   consumerFixture,
+  consumerPackageInputs,
   consumerPublicEntries,
-  readArchiveManifest,
-  runtimeDependencyContracts,
-  subjectPackageKeys,
 } from './icons-packed.mjs';
-
-test('current UI runtime closure supplies every workspace dependency and excludes build tools', async () => {
-  const manifests = Object.fromEntries(
-    await Promise.all(
-      ['core', 'materials', 'tokens', 'shadow'].map(async (name) => [
-        name,
-        JSON.parse(
-          await readFile(new URL(`../../../packages/${name}/package.json`, import.meta.url)),
-        ),
-      ]),
-    ),
-  );
-  const contracts = runtimeDependencyContracts(manifests);
-  assert.deepEqual(
-    Object.keys(contracts.core.dependencies)
-      .filter((name) => name.startsWith('@labpics/ui-'))
-      .sort(),
-    ['@labpics/ui-materials', '@labpics/ui-shadow', '@labpics/ui-tokens'],
-  );
-  for (const name of ['materials', 'tokens', 'shadow']) {
-    assert.equal(contracts.core.dependencies[manifests[name].name], manifests[name].version);
-    const incomplete = { ...manifests };
-    Reflect.deleteProperty(incomplete, name);
-    assert.throws(() => runtimeDependencyContracts(incomplete), /runtime workspace dependency/);
-  }
-  const transitive = structuredClone(manifests);
-  transitive.materials.optionalDependencies = { '@labpics/ui-new-runtime': 'workspace:*' };
-  assert.throws(() => runtimeDependencyContracts(transitive), /ui-new-runtime/);
-  transitive.materials.optionalDependencies = {};
-  transitive.materials.devDependencies = { '@labpics/ui-build-only': 'workspace:*' };
-  assert.deepEqual(runtimeDependencyContracts(transitive), contracts);
-});
-
-test('archive manifests preserve source runtime dependencies before npm and after install', async (t) => {
-  const manifests = {
-    core: {
-      name: '@labpics/ui-core',
-      version: '0.0.0',
-      dependencies: { '@labpics/ui-tokens': 'workspace:*', lit: '3.3.3' },
-    },
-    tokens: { name: '@labpics/ui-tokens', version: '0.0.0' },
-  };
-  const contract = runtimeDependencyContracts(manifests);
-  const expected = { ...manifests.core, runtimeDependencies: contract.core };
-  const packed = {
-    ...manifests.core,
-    dependencies: { '@labpics/ui-tokens': '0.0.0', lit: '3.3.3' },
-  };
-  assertArchiveManifest(packed, expected);
-  for (const mutate of [
-    (value) => {
-      Reflect.deleteProperty(value.dependencies, '@labpics/ui-tokens');
-    },
-    (value) => {
-      value.dependencies['@labpics/ui-tokens'] = '1.0.0';
-    },
-    (value) => {
-      value.dependencies['@labpics/ui-tokens'] = 'workspace:*';
-    },
-    (value) => {
-      value.optionalDependencies = { unexpected: '*' };
-    },
-    (value) => {
-      value.name = '@labpics/ui-other';
-    },
-    (value) => {
-      value.version = '9.0.0';
-    },
-  ]) {
-    const changed = structuredClone(packed);
-    mutate(changed);
-    assert.throws(() => assertArchiveManifest(changed, expected));
-  }
-  const parent = await realpath(tmpdir());
-  const directory = await mkdtemp(join(parent, 'labui-archive-manifest-'));
-  t.after(async () => {
-    const target = await realpath(directory);
-    assert.equal(dirname(target), parent);
-    assert.ok(basename(target).startsWith('labui-archive-manifest-'));
-    await rm(target, { recursive: true, force: true });
-  });
-  await mkdir(join(directory, 'package'));
-  await writeFile(join(directory, 'package/package.json'), JSON.stringify(packed));
-  const archive = join(directory, 'core.tgz');
-  execFileSync('tar', ['-czf', archive, '-C', directory, 'package/package.json']);
-  assert.deepEqual(readArchiveManifest(archive, expected), packed);
-  assert.throws(() => readArchiveManifest(archive, { ...expected, version: '9.0.0' }), /version/);
-});
-
-test('schema4 keeps the visual fixture while adding all local runtime archives', () => {
-  assert.deepEqual(subjectPackageKeys(4).sort(), [
-    'icons',
-    'uiCore',
-    'uiMaterials',
-    'uiShadow',
-    'uiTokens',
-  ]);
-  for (const historical of [1, 2, 3])
-    assert.deepEqual(subjectPackageKeys(historical), ['icons', 'uiCore', 'uiShadow']);
-  assert.equal(consumerFixture(4), consumerFixture(3));
-  assert.deepEqual(consumerPublicEntries(4), consumerPublicEntries(3));
-});
 
 async function resolvedFixture(layout) {
   const parent = await realpath(tmpdir());
@@ -382,14 +277,42 @@ test('schema3 requires both sliced state imports and one generic state executor'
   );
   assert.deepEqual(consumerPublicEntries(2), required.slice(0, -1));
   assert.deepEqual(consumerPublicEntries(1), required.slice(0, -2));
-  for (const schema of [2, 3]) {
+  for (const schema of [2, 3, 4]) {
     const fixture = consumerFixture(schema);
     assert.equal(fixture.split('function changeState(').length - 1, 1);
     assert.equal(fixture.split('function mountStateConsumer(').length - 1, 1);
     assert.doesNotMatch(fixture, /"sharedParts"|"enclosurePartId"|"defaultState"|"states"/);
     assert.equal(
       fixture.includes("import * as expressionFace from '@labpics/icons/states/expression-face'"),
-      schema === 3,
+      schema >= 3,
     );
+  }
+});
+
+test('schema4 installs the complete UI package closure and loads the public Button profile', () => {
+  assert.deepEqual(
+    consumerPackageInputs(4).map(({ key }) => key),
+    ['icons', 'uiCore', 'uiMaterials', 'uiTokens', 'uiShadow'],
+  );
+  const tokens = consumerPackageInputs(4).find(({ key }) => key === 'uiTokens');
+  assert.deepEqual(tokens, {
+    key: 'uiTokens',
+    name: '@labpics/ui-tokens',
+    option: '--ui-tokens-tarball',
+    file: 'packages/tokens/package.json',
+  });
+  assert.deepEqual(consumerPublicEntries(4), consumerPublicEntries(3));
+  const current = consumerFixture(4);
+  assert.match(current, /import '@labpics\/ui-tokens\/tokens\.css';/);
+  assert.match(current, /import '@labpics\/ui-tokens\/motion\.css';/);
+  assert.match(current, /const actionSize = 'm';/);
+  for (const schema of [1, 2, 3]) {
+    assert.deepEqual(
+      consumerPackageInputs(schema).map(({ key }) => key),
+      ['icons', 'uiCore', 'uiShadow'],
+    );
+    const historical = consumerFixture(schema);
+    assert.doesNotMatch(historical, /@labpics\/ui-tokens/);
+    assert.match(historical, /const actionSize = 'l';/);
   }
 });

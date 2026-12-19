@@ -10,19 +10,14 @@
  * The React <Button> ships its own scoped stylesheet (imported by the
  * component); this file only provides the page frame + the token context.
  */
-@import "@labui/colors/contract.css";
-@import "@labpics/ui-tokens/tokens.css";
-@import "@labpics/ui-tokens/motion.css";
-@import "@labpics/ui-core/theme.css";
-@import "@labpics/ui-core/shadow.css";
-@import "@labpics/ui-core/selection.css";
+@import "./foundation.css";
 
 body {
   margin: 0;
   padding: var(--lab-space-8, 2rem);
   background: var(--lab-bg-primary);
   color: var(--lab-label-primary);
-  font-family: system-ui, sans-serif;
+  font-family: var(--lab-font-family);
 }
 :root[data-theme="light"] body {
   background: var(--lab-bg-primary);
@@ -53,19 +48,8 @@ h1 {
   align-items: center;
 }
 
-.geometry {
-  font-family: var(--lab-font-family);
-}
-
-.geometry-grid {
-  display: grid;
-  gap: var(--lab-space-md);
-  justify-items: start;
-}
-
-.geometry-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--lab-space-sm);
-  align-items: center;
+/* Native actions change the examples; Lab UI controls supply their own colors. */
+.demo-action {
+  color: var(--lab-label-primary);
+  background-color: var(--lab-bg-secondary);
 }

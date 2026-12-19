@@ -1,7 +1,7 @@
 /**
  * Анализатор ядра — выводит {@link Manifest} из исходников @labpics/ui-core.
  *
- * Читает публичные `index.ts` и файлы классов через TypeScript AST
+ * Читает каждый `packages/core/src/components/*​/lab-*.ts` через TypeScript AST
  * (не regex — Lit-декларации нерегулярны для строкового разбора) и извлекает:
  *   - тег и класс      — из `customElements.define('lab-x', LabX)` (в т.ч. внутри
  *     register-функции, как у dialog/alert-dialog);
@@ -12,7 +12,7 @@
  * `field` намеренно не элемент (shared a11y-хелпер, нет `customElements.define`),
  * поэтому в манифест не попадает — как и в родном React-рендерере.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import type { ComponentMeta, Manifest, PropKind, PropMeta, SlotMeta } from './types.js';
@@ -20,11 +20,10 @@ import type { ComponentMeta, Manifest, PropKind, PropMeta, SlotMeta } from './ty
 /** Сырые данные одного класса до разрешения наследования. */
 interface RawClass {
   readonly name: string;
-  readonly extendsSymbol: ts.Symbol | undefined;
+  readonly extendsName: string | undefined;
   readonly props: PropMeta[];
   readonly events: Set<string>;
   readonly slots: RawSlots;
-  readonly mayRenderBase: boolean;
 }
 
 /** Слоты класса до слияния наследования. */
@@ -32,12 +31,12 @@ interface RawSlots {
   default: boolean;
   named: Set<string>;
   dynamic: boolean;
-  fill: Set<string>;
+  wrappers: Record<string, string>;
 }
 
 /** Пустые слоты — стартовое значение при слиянии. */
 function emptySlots(): RawSlots {
-  return { default: false, named: new Set<string>(), dynamic: false, fill: new Set<string>() };
+  return { default: false, named: new Set<string>(), dynamic: false, wrappers: {} };
 }
 
 /** kebab → PascalCase: 'alert-dialog' → 'AlertDialog'. */
@@ -119,9 +118,6 @@ function extractProps(cls: ts.ClassDeclaration): PropMeta[] {
       // Внутреннее реактивное состояние ({ state: true }) — не публичный API.
       if (opts.isState) continue;
       const attr = opts.attr ?? propName;
-      // Нативные ARIA-атрибуты (aria-label) не типизируем как проп — они доходят
-      // до хоста нативным fall-through, как в обёртке-образце Button.
-      if (attr.startsWith('aria-')) continue;
       props.push({ name: propName, attr, kind: classify(opts) });
     }
   }
@@ -156,97 +152,80 @@ function extractEvents(cls: ts.ClassDeclaration): Set<string> {
 function extractSlots(cls: ts.ClassDeclaration): RawSlots {
   const text = cls.getText();
   const slots = emptySlots();
+  for (const member of cls.members) {
+    if (
+      !ts.isPropertyDeclaration(member) ||
+      !ts.isIdentifier(member.name) ||
+      member.name.text !== 'slotWrappers' ||
+      !member.modifiers?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword)
+    )
+      continue;
+    let initializer = member.initializer;
+    while (
+      initializer &&
+      (ts.isAsExpression(initializer) ||
+        ts.isSatisfiesExpression(initializer) ||
+        ts.isParenthesizedExpression(initializer))
+    )
+      initializer = initializer.expression;
+    if (!initializer || !ts.isObjectLiteralExpression(initializer)) {
+      throw new Error(`${cls.name?.text}.slotWrappers must be an object literal`);
+    }
+    for (const entry of initializer.properties) {
+      if (
+        !ts.isPropertyAssignment(entry) ||
+        (!ts.isIdentifier(entry.name) && !ts.isStringLiteral(entry.name)) ||
+        !ts.isStringLiteral(entry.initializer)
+      )
+        throw new Error(
+          `${cls.name?.text}.slotWrappers must map slot names to literal element names`,
+        );
+      const tag = entry.initializer.text;
+      if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/.test(tag)) {
+        throw new Error(`Invalid Core slot wrapper element: ${tag}`);
+      }
+      slots.wrappers[entry.name.text] = tag;
+    }
+  }
   const re = /<slot\b([^>]*)>/g;
   let match: RegExpExecArray | null = re.exec(text);
   while (match !== null) {
     const attrs = match[1] ?? '';
     const named = /name\s*=\s*"([^"]+)"/.exec(attrs);
-    if (named?.[1]) {
-      slots.named.add(named[1]);
-      if (/data-sizing\s*=\s*"fill"/.test(attrs)) slots.fill.add(named[1]);
-    } else if (/name\s*=\s*\$\{/.test(attrs)) slots.dynamic = true;
+    if (named?.[1]) slots.named.add(named[1]);
+    else if (/name\s*=\s*\$\{/.test(attrs)) slots.dynamic = true;
     else if (!/name\s*=/.test(attrs)) slots.default = true;
     match = re.exec(text);
   }
   return slots;
 }
 
-/**
- * Собственный render заменяет базовый. Ссылки на super.render в helper/alias
- * учитываются консервативно: анализатор не прослеживает поток значений.
- */
-function mayRenderBase(cls: ts.ClassDeclaration): boolean {
-  const members = cls.members.filter(
-    (member) =>
-      ts.canHaveModifiers(member) &&
-      !ts.getModifiers(member)?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword),
-  );
-  const ownRender = members.some(
-    (member) =>
-      member.name &&
-      (((ts.isIdentifier(member.name) || ts.isStringLiteral(member.name)) &&
-        member.name.text === 'render') ||
-        (ts.isComputedPropertyName(member.name) &&
-          ts.isStringLiteralLike(member.name.expression) &&
-          member.name.expression.text === 'render')) &&
-      ((ts.isMethodDeclaration(member) && member.body) ||
-        (ts.isPropertyDeclaration(member) && member.initializer)),
-  );
-  if (!ownRender) return true;
-
-  const visit = (node: ts.Node): boolean | undefined => {
-    if (
-      (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
-      node.expression.kind === ts.SyntaxKind.SuperKeyword &&
-      (ts.isPropertyAccessExpression(node)
-        ? node.name.text === 'render'
-        : ts.isStringLiteralLike(node.argumentExpression) &&
-          node.argumentExpression.text === 'render')
-    ) {
-      const use =
-        ts.isCallExpression(node.parent) && node.parent.expression === node ? node.parent : node;
-      // Отдельное выражение вычисляет и отбрасывает результат базового render.
-      return ts.isExpressionStatement(use.parent) ? undefined : true;
-    }
-    return ts.forEachChild(node, visit);
-  };
-  return members.some((member) => ts.forEachChild(member, visit));
-}
-
-/** TypeScript разрешает alias; имя из строки не заменяет неизвестный symbol. */
-function targetSymbol(symbol: ts.Symbol, checker: ts.TypeChecker): ts.Symbol {
-  return symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-}
-
-/** Symbol базового класса сохраняет импортное переименование. */
-function extractExtends(cls: ts.ClassDeclaration, checker: ts.TypeChecker): ts.Symbol | undefined {
+/** Имя базового класса из `extends X`. */
+function extractExtends(cls: ts.ClassDeclaration): string | undefined {
   for (const clause of cls.heritageClauses ?? []) {
     if (clause.token !== ts.SyntaxKind.ExtendsKeyword) continue;
     const type = clause.types[0];
-    const symbol = type && checker.getSymbolAtLocation(type.expression);
-    if (symbol) return targetSymbol(symbol, checker);
+    if (type && ts.isIdentifier(type.expression)) return type.expression.text;
   }
   return undefined;
 }
 
 /** Разбирает один файл элемента: классы + вызовы define('tag', Class). */
 function parseFile(
-  sf: ts.SourceFile,
-  checker: ts.TypeChecker,
-): { classes: Map<ts.Symbol, RawClass>; defines: Array<{ tag: string; classSymbol: ts.Symbol }> } {
-  const classes = new Map<ts.Symbol, RawClass>();
-  const defines: Array<{ tag: string; classSymbol: ts.Symbol }> = [];
+  source: string,
+  fileName: string,
+): { classes: RawClass[]; defines: Array<{ tag: string; className: string }> } {
+  const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const classes: RawClass[] = [];
+  const defines: Array<{ tag: string; className: string }> = [];
   const visit = (node: ts.Node): void => {
     if (ts.isClassDeclaration(node) && node.name) {
-      const symbol = checker.getSymbolAtLocation(node.name);
-      if (!symbol) throw new Error(`Не найден symbol класса ${node.name.text} в ${sf.fileName}`);
-      classes.set(symbol, {
+      classes.push({
         name: node.name.text,
-        extendsSymbol: extractExtends(node, checker),
+        extendsName: extractExtends(node),
         props: extractProps(node),
         events: extractEvents(node),
         slots: extractSlots(node),
-        mayRenderBase: mayRenderBase(node),
       });
     }
     if (
@@ -258,15 +237,9 @@ function parseFile(
     ) {
       const tagArg = node.arguments[0];
       const classArg = node.arguments[1];
-      if (!tagArg || !ts.isStringLiteral(tagArg)) {
-        throw new Error(`Регистрация в ${sf.fileName} требует строковый тег`);
+      if (tagArg && classArg && ts.isStringLiteral(tagArg) && ts.isIdentifier(classArg)) {
+        defines.push({ tag: tagArg.text, className: classArg.text });
       }
-      if (!classArg || !ts.isIdentifier(classArg)) {
-        throw new Error(`Регистрация ${tagArg.text} требует именованный класс`);
-      }
-      const symbol = checker.getSymbolAtLocation(classArg);
-      if (!symbol) throw new Error(`Не найден конструктор регистрации ${tagArg.text}`);
-      defines.push({ tag: tagArg.text, classSymbol: targetSymbol(symbol, checker) });
     }
     ts.forEachChild(node, visit);
   };
@@ -274,72 +247,23 @@ function parseFile(
   return { classes, defines };
 }
 
-/** Импорт адаптера использует публичное имя конструктора, а не локальный alias. */
-function publicClassName(
-  entry: ts.SourceFile,
-  classSymbol: ts.Symbol,
-  checker: ts.TypeChecker,
-  tag: string,
-): string {
-  const module = checker.getSymbolAtLocation(entry);
-  const names = (module ? checker.getExportsOfModule(module) : [])
-    .filter((symbol) => {
-      if (symbol.name === 'default' || targetSymbol(symbol, checker) !== classSymbol) return false;
-      return !(symbol.declarations ?? []).some((declaration) => {
-        if (ts.isTypeOnlyImportOrExportDeclaration(declaration)) return true;
-        if (!ts.isExportSpecifier(declaration)) return false;
-        const local = checker.getExportSpecifierLocalTargetSymbol(declaration);
-        return local?.declarations?.some(ts.isTypeOnlyImportOrExportDeclaration) ?? false;
-      });
-    })
-    .map((symbol) => symbol.name);
-  if (names.includes(classSymbol.name)) return classSymbol.name;
-  if (names.length === 1 && names[0]) return names[0];
-  throw new Error(`Регистрация ${tag}: нет однозначного публичного экспорта конструктора`);
-}
-
 /**
  * Анализирует каталог `packages/core/src/components` и строит манифест.
  * @param componentsDir абсолютный путь к каталогу компонентов ядра.
  */
 export function analyzeCore(componentsDir: string): Manifest {
-  const classMap = new Map<ts.Symbol, RawClass>();
-  const files: Array<{ path: string; entry: string | undefined }> = [];
+  const classMap = new Map<string, RawClass>();
+  const defines: Array<{ tag: string; className: string }> = [];
 
   for (const dirent of readdirSync(componentsDir, { withFileTypes: true })) {
     if (!dirent.isDirectory()) continue;
     const dir = join(componentsDir, dirent.name);
-    const entryPath = join(dir, 'index.ts');
-    const entry = existsSync(entryPath) ? entryPath : undefined;
     for (const file of readdirSync(dir)) {
-      if (file.endsWith('.ts')) files.push({ path: join(dir, file), entry });
-    }
-  }
-  // Один Program связывает импорты/реэкспорты всех входов без второго resolver.
-  const program = ts.createProgram(
-    files.map((file) => file.path),
-    {
-      target: ts.ScriptTarget.ESNext,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-    },
-  );
-  const checker = program.getTypeChecker();
-  const defines = new Map<string, { classSymbol: ts.Symbol; entry: ts.SourceFile }>();
-  for (const file of files) {
-    const source = program.getSourceFile(file.path);
-    if (!source) throw new Error(`Не найден исходник ${file.path}`);
-    const parsed = parseFile(source, checker);
-    for (const [symbol, raw] of parsed.classes) classMap.set(symbol, raw);
-    if (!file.entry) continue;
-    const entry = program.getSourceFile(file.entry);
-    if (!entry) throw new Error(`Не найден публичный вход ${file.entry}`);
-    for (const definition of parsed.defines) {
-      const previous = defines.get(definition.tag);
-      if (previous && previous.classSymbol !== definition.classSymbol) {
-        throw new Error(`Регистрация ${definition.tag} указывает на разные конструкторы`);
-      }
-      defines.set(definition.tag, { classSymbol: definition.classSymbol, entry });
+      // Только файлы элементов lab-*.ts (не index.ts / field-a11y.ts / field-styles.ts).
+      if (!file.startsWith('lab-') || !file.endsWith('.ts')) continue;
+      const parsed = parseFile(readFileSync(join(dir, file), 'utf8'), join(dir, file));
+      for (const cls of parsed.classes) classMap.set(cls.name, cls);
+      defines.push(...parsed.defines);
     }
   }
 
@@ -349,15 +273,15 @@ export function analyzeCore(componentsDir: string): Manifest {
     events: Set<string>;
     slots: RawSlots;
   }
-  const resolved = new Map<ts.Symbol, Resolved>();
-  const resolve = (classSymbol: ts.Symbol): Resolved => {
-    const cached = resolved.get(classSymbol);
+  const resolved = new Map<string, Resolved>();
+  const resolve = (className: string): Resolved => {
+    const cached = resolved.get(className);
     if (cached) return cached;
-    const raw = classMap.get(classSymbol);
-    if (!raw) throw new Error(`Не найден исходный класс ${classSymbol.name}`);
+    const raw = classMap.get(className);
+    if (!raw) return { props: [], events: new Set(), slots: emptySlots() };
     const base =
-      raw.extendsSymbol && classMap.has(raw.extendsSymbol)
-        ? resolve(raw.extendsSymbol)
+      raw.extendsName && classMap.has(raw.extendsName)
+        ? resolve(raw.extendsName)
         : { props: [] as PropMeta[], events: new Set<string>(), slots: emptySlots() };
     // База сначала, затем собственные (одноимённый проп переопределяет базовый).
     const byName = new Map<string, PropMeta>();
@@ -370,32 +294,38 @@ export function analyzeCore(componentsDir: string): Manifest {
         default: base.slots.default || raw.slots.default,
         named: new Set<string>([...base.slots.named, ...raw.slots.named]),
         dynamic: base.slots.dynamic || raw.slots.dynamic,
-        fill: new Set<string>([...(raw.mayRenderBase ? base.slots.fill : []), ...raw.slots.fill]),
+        wrappers: { ...base.slots.wrappers, ...raw.slots.wrappers },
       },
     };
-    resolved.set(classSymbol, merged);
+    resolved.set(className, merged);
     return merged;
   };
 
-  const components: ComponentMeta[] = [...defines]
-    .map(([tag, { classSymbol, entry }]): ComponentMeta => {
-      if (!classMap.has(classSymbol))
-        throw new Error(`Не найден исходный класс регистрации ${tag}`);
-      const className = publicClassName(entry, classSymbol, checker, tag);
+  const components: ComponentMeta[] = defines
+    .map(({ tag, className }): ComponentMeta => {
       const subpath = tag.replace(/^lab-/, '');
-      const meta = resolve(classSymbol);
+      const meta = resolve(className);
       const slots: SlotMeta = {
         default: meta.slots.default,
         named: [...meta.slots.named].sort(),
         dynamic: meta.slots.dynamic,
-        ...(meta.slots.fill.size ? { fill: [...meta.slots.fill].sort() } : {}),
+        ...(Object.keys(meta.slots.wrappers).length ? { wrappers: meta.slots.wrappers } : {}),
       };
+      for (const name of Object.keys(meta.slots.wrappers)) {
+        if (!meta.slots.named.has(name)) {
+          throw new Error(`${className}.slotWrappers names an undeclared slot: ${name}`);
+        }
+      }
+      const nativeAttributes = meta.props
+        .filter((p) => p.attr.startsWith('aria-'))
+        .map((p) => p.attr);
       return {
         tag,
         subpath,
         pascal: toPascal(subpath),
         className,
-        props: meta.props,
+        props: meta.props.filter((p) => !p.attr.startsWith('aria-')),
+        ...(nativeAttributes.length ? { nativeAttributes } : {}),
         events: [...meta.events].sort(),
         slots,
       };

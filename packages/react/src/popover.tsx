@@ -1,38 +1,27 @@
-/**
- * <Popover> — the native-React twin of the Lit `<lab-popover>` (ADR-0001).
- *
- * Same axes, same `@zag-js/popover` machine through the SAME Behaviors seam — here
- * via `useZag`. The machine owns open-on-click, focus move-in + restore-on-close,
- * dismiss (Escape / outside-click), the optional modal focus-trap + scroll-lock,
- * `role="dialog"` + `aria-modal`/`aria-labelledby`/`aria-describedby`, and dynamic
- * positioning. The component spreads prop-getters and paints with the SAME `--lab-*`
- * roles — parity is CSS, not a second behaviour.
- *
- * ── The overlay canon (React half), continued ────────────────────────────────
- * The panel renders into a `createPortal` at `document.body` (`portalled:true`), the
- * idiomatic React escape from clipping/stacking ancestors — the guarantee the Lit
- * twin gets from `strategy:'fixed'` in its shadow root. The portal is gated on a
- * `mounted` flag so the server emits nothing for it (a popover is client-only).
- *
- * Client Component: a popover is interactive (open state, focus, positioning). It is
- * a leaf under a Server Component shell — never a `'use client'` page (dive-next P1).
- */
+/** Popover shares Zag state and accepts one real trigger button. */
 'use client';
 
 import type { MachineModule, SchemaOf } from '@labpics/ui-core';
+import { nativeOverlayModule } from '@labpics/ui-core/dialog/shared';
 import type { LabPopoverPlacement, LabPopoverSize } from '@labpics/ui-core/popover';
 import * as popoverMachine from '@zag-js/popover';
-import { type ReactNode, useEffect, useId, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { type ReactNode, useId, useRef } from 'react';
+import { type ModalTrigger, useModalTrigger } from './components/modal-trigger.js';
+import { useNativeDialog } from './components/native-overlay.js';
 import { useZag } from './use-zag.js';
 import './popover.css';
 
 type PopoverSchema = SchemaOf<popoverMachine.Service>;
 type PopoverApi = popoverMachine.Api;
 
-const popoverModule: MachineModule<PopoverSchema, PopoverApi> = popoverMachine;
+const popoverModule: MachineModule<PopoverSchema, PopoverApi> = nativeOverlayModule(popoverMachine);
 
 export interface PopoverProps {
+  /** Explicit open controls state; omit it for local state. */
+  open?: boolean;
+  defaultOpen?: boolean;
+  /** Bind an existing Button through its props/ref instead of wrapping it. */
+  trigger?: ModalTrigger;
   /** The panel body (parity with the Lit slot="content"). */
   content?: ReactNode;
   /** Optional panel heading — wires aria-labelledby on the dialog. */
@@ -65,29 +54,64 @@ export function Popover({
   closable = false,
   arrow = true,
   onOpenChange,
+  open,
+  defaultOpen,
+  trigger: customTrigger,
   children,
 }: PopoverProps): ReactNode {
+  const { triggerEl, contentRef, renderTrigger } = useModalTrigger(
+    'Popover',
+    customTrigger,
+    children,
+    'popover',
+  );
   const api = useZag(popoverModule, {
     id: useId(),
+    open,
+    defaultOpen: open === undefined ? defaultOpen : undefined,
     modal,
-    portalled: true,
-    positioning: { placement, strategy: 'fixed' },
+    finalFocusEl: triggerEl,
+    portalled: false,
+    positioning: { placement, strategy: 'fixed', getAnchorElement: triggerEl },
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
   });
 
-  // Overlays are client-only: gate the body portal on mount so SSR/first hydration
-  // emit nothing for the floating layer.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const panel = useRef<HTMLDivElement>(null);
+  const dialogRef = useNativeDialog(
+    {
+      present: api.open,
+      open: api.open,
+      modal,
+      content: () => panel.current,
+      trigger: triggerEl,
+      closeOnFocusOutside: () => !modal,
+      onDismiss: () => api.setOpen(false),
+    },
+    contentRef,
+  );
+  const {
+    hidden: _hidden,
+    tabIndex: _tabIndex,
+    style: _style,
+    ...contentProps
+  } = api.getContentProps();
 
   const floating = (
-    <>
+    <dialog
+      {...contentProps}
+      ref={dialogRef}
+      className="lab-native-dialog"
+      aria-modal={modal}
+      aria-labelledby={heading != null ? contentProps['aria-labelledby'] : undefined}
+      aria-describedby={description != null ? contentProps['aria-describedby'] : undefined}
+    >
       {modal && api.open && <div className="lab-popover-backdrop" />}
       <div {...api.getPositionerProps()} className="lab-popover-positioner">
         <div
-          {...api.getContentProps()}
+          ref={panel}
           className="lab-popover-content"
           data-size={size}
+          data-state={api.open ? 'open' : 'closed'}
           data-modal={modal || undefined}
         >
           {heading != null && (
@@ -117,15 +141,13 @@ export function Popover({
           )}
         </div>
       </div>
-    </>
+    </dialog>
   );
 
   return (
     <>
-      <button type="button" {...api.getTriggerProps()} className="lab-popover-trigger">
-        {children}
-      </button>
-      {mounted && createPortal(floating, document.body)}
+      {renderTrigger(api.getTriggerProps())}
+      {floating}
     </>
   );
 }

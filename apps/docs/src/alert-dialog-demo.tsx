@@ -1,42 +1,47 @@
-/*
- * Alert-Dialog parity demo — the React half.
- *
- * Mounts the native-React <AlertDialog> with the SAME specimen as the Lit
- * `<lab-alert-dialog>` markup in alert-dialog.html, so the Playwright suite can verify
- * the role="alertdialog" contract (no outside-click dismissal, Escape cancels, trap +
- * scroll-lock) and read both panels' computed styles (visual parity, ADR-0001).
- */
+/** The source composition, with explicit application acceptance in both renderers. */
 import '@labpics/ui-core/alert-dialog';
 import { AlertDialog } from '@labpics/ui-react/alert-dialog';
-import { StrictMode } from 'react';
+import { Button } from '@labpics/ui-react/button';
+import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
 wireThemeSwitch();
+const lit = document.querySelector('lab-alert-dialog');
+if (lit) {
+  lit.addEventListener('open-change', (event) => {
+    lit.open = (event as CustomEvent<{ open: boolean }>).detail.open;
+  });
+  lit.addEventListener('confirm', () => {
+    lit.open = false;
+  });
+}
 
-const mount = document.querySelector<HTMLElement>('#react-root');
-if (!mount) throw new Error('Missing #react-root mount node in alert-dialog.html');
-
-createRoot(mount).render(
-  <StrictMode>
+function Example() {
+  const [open, setOpen] = useState(false);
+  return (
     <span data-testid="react-alert">
       <AlertDialog
-        heading="Delete this item?"
-        description="This action cannot be undone."
-        closable
-        content={
-          <>
-            <button type="button" data-testid="react-alert-confirm">
-              Delete
-            </button>
-            <button type="button" data-testid="react-alert-cancel">
-              Cancel
-            </button>
-          </>
-        }
-      >
-        Delete item
-      </AlertDialog>
+        open={open}
+        onOpenChange={setOpen}
+        onConfirm={() => setOpen(false)}
+        heading="Are you absolutely sure?"
+        description="This action cannot be undone. This will permanently delete your account and remove your data from our servers."
+        confirmLabel="Continue"
+        cancelLabel="Cancel"
+        trigger={({ props, ref }) => (
+          <Button {...props} ref={ref}>
+            Open alert
+          </Button>
+        )}
+      />
     </span>
+  );
+}
+const mount = document.querySelector<HTMLElement>('#react-root');
+if (!mount) throw new Error('Missing #react-root mount node in alert-dialog.html');
+createRoot(mount).render(
+  <StrictMode>
+    <Example />
   </StrictMode>,
 );

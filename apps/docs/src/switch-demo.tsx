@@ -10,8 +10,8 @@
  * switcher, so the single page carries both renderers under one [data-theme].
  */
 import '@labpics/ui-core/switch';
-import { Switch } from '@labpics/ui-react';
-import { StrictMode } from 'react';
+import { Switch } from '@labpics/ui-react/switch';
+import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
@@ -19,6 +19,46 @@ wireThemeSwitch();
 
 const mount = document.querySelector<HTMLElement>('#react-root');
 if (!mount) throw new Error('Missing #react-root mount node in switch.html');
+
+function ControlledSwitch() {
+  const [value, setValue] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  return (
+    <>
+      <Switch checked={value} onCheckedChange={setValue}>
+        Согласованное значение
+      </Switch>
+      <form ref={form} data-testid="react-controlled-form">
+        <Switch
+          name="alerts"
+          value="yes"
+          required
+          checked={false}
+          onCheckedChange={(proposed) => {
+            if (proposed && form.current?.hasAttribute('action')) form.current.requestSubmit();
+          }}
+        >
+          Закреплённое значение
+        </Switch>
+      </form>
+    </>
+  );
+}
+
+function ChangingDefaults() {
+  const [initial, setInitial] = useState(true);
+  return (
+    <form data-testid="react-changing-default">
+      <Switch defaultChecked={initial}>Значение по умолчанию</Switch>
+      <button className="demo-action" type="button" onClick={() => setInitial(false)}>
+        Обновить исходное значение
+      </button>
+      <button className="demo-action" type="reset">
+        Сбросить
+      </button>
+    </form>
+  );
+}
 
 // The Switch owns its public prop API (no arbitrary prop passthrough — a clean,
 // composable surface, craft-frontend P1), so the test id rides on a wrapper. The
@@ -48,15 +88,48 @@ createRoot(mount).render(
         Off
       </Switch>
     </span>
-    <span data-testid="react-icon-only">
-      <Switch type="accent" iconOn="🔔" iconOff="🔕" aria-label="Mute" />
-    </span>
-    {(['s', 'm', 'l'] as const).map((size, index) => (
-      <span key={size} data-testid={`react-size-${size}`}>
-        <Switch type="neutral" size={size}>
-          {['Small', 'Medium', 'Large'][index]}
+    <form data-testid="react-form">
+      <Switch name="alerts" value="yes" aria-label="Уведомления" required defaultChecked>
+        <span className="switch-caption">Включить уведомления</span>
+      </Switch>
+      <button className="demo-action" type="reset">
+        Сбросить
+      </button>
+      <fieldset disabled>
+        <Switch name="disabled" defaultChecked>
+          Недоступно
         </Switch>
-      </span>
-    ))}
+      </fieldset>
+    </form>
+    <div data-testid="react-controlled">
+      <ControlledSwitch />
+    </div>
+    <ChangingDefaults />
+    <span data-testid="react-long">
+      <Switch size="l" icon labelStart="Включить">
+        Отправлять уведомления о завершении обработки фотографий автоматически
+      </Switch>
+    </span>
+    <span data-testid="react-icon-only">
+      <Switch type="accent" icon aria-label="Mute" />
+    </span>
+    <div data-testid="react-matrix">
+      {(['s', 'm', 'l'] as const).flatMap((size) =>
+        (['neutral', 'accent', 'danger'] as const).flatMap((type) =>
+          [false, true].map((checked) => (
+            <Switch
+              key={`${size}-${type}-${checked}`}
+              size={size}
+              type={type}
+              checked={checked}
+              icon
+              labelStart="Label"
+            >
+              Label
+            </Switch>
+          )),
+        ),
+      )}
+    </div>
   </StrictMode>,
 );

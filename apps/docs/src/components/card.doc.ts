@@ -1,11 +1,17 @@
+﻿import '@labpics/ui-core/button';
 import '@labpics/ui-core/card';
+import image from '../assets/card-source.png';
 import type { ComponentDoc } from '../template/component-doc.js';
 
 function makeCard(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
   const card = document.createElement('lab-card');
-  card.heading = 'Исследование цвета';
-  card.description = 'Новая коллекция оттенков и материалов.';
-  card.lowerCaption = 'Обновлено сегодня';
+  card.setAttribute('heading', 'Рабочее пространство');
+  card.setAttribute('description', 'Проекты и материалы команды');
+  const action = document.createElement('lab-button');
+  action.setAttribute('slot', 'footer');
+  action.setAttribute('size', 's');
+  action.textContent = 'Открыть';
+  card.append(action);
   for (const [key, value] of Object.entries(attrs)) {
     if (value !== false) card.setAttribute(key, value === true ? '' : value);
   }
@@ -18,143 +24,126 @@ const variants = [
   { label: 'Filled', value: 'filled' },
 ];
 const paddings = [
-  { label: 'Без отступа', value: 'none' },
+  { label: 'Без отступов', value: 'none' },
   { label: 'S', value: 's' },
   { label: 'M', value: 'm' },
-  { label: 'L', value: 'l' },
+  { label: 'L · 24', value: 'l' },
 ];
 
 export const cardDoc: ComponentDoc = {
   slug: 'card',
-  order: 13,
   tag: 'lab-card',
   title: 'Card',
-  summary:
-    'Карточка с изображением, заголовком, описанием и дополнительным содержимым. Передайте данные — компонент сам задаст их расположение и типографику.',
-  status: { kind: 'beta', note: 'Соответствие материалов Blur и Glass эталону уточняется.' },
   statesMatrix: {
-    axes: [
-      { name: 'Вариант', attribute: 'variant', options: variants },
-      { name: 'Отступ', attribute: 'padding', options: paddings.slice(1) },
-    ],
+    axes: [{ name: 'Поверхность', attribute: 'variant', options: variants }],
     make: makeCard,
   },
   anatomy: [
     {
       index: 1,
-      name: 'Поверхность',
-      description: 'Общая рамка карточки. Обводка рисуется внутри и не меняет размеры содержимого.',
+      name: 'Карточка',
+      description: 'Article объединяет содержимое. Радиус 16 и сглаживание 0.6 задают общую форму.',
     },
     {
       index: 2,
       name: 'Изображение',
       description:
-        'imageSrc задаёт переднее изображение и декоративную подложку материала. При заданной высоте изображение занимает место, оставшееся после Content; без неё сохраняет естественные пропорции.',
+        'image заполняет верхнюю область и продолжается под Content. При заданной высоте карточки растёт изображение; Content сохраняет естественную высоту. Произвольный media сохраняет собственную высоту.',
     },
     {
       index: 3,
-      name: 'Текст',
+      name: 'Content',
       description:
-        'Caption, заголовок с Title Hint и Badge, описание и нижняя подпись. Пустые данные не создают промежутков. Header заменяет эту группу целиком.',
+        'Отдельная поверхность Elevated с отступами 24 и интервалом 16. Материал наследуется от темы.',
     },
     {
       index: 4,
-      name: 'Дополнительное содержимое',
+      name: 'Заголовок и описание',
       description:
-        'Default slot располагается после текста, footer — последним. Материал применяется к общей области Content.',
+        'Заголовок Geist 20/20 Medium, описание 16/24 Regular. Верхняя и нижняя подписи — 14/12 Medium. Header заменяет эту готовую композицию.',
+    },
+    {
+      index: 5,
+      name: 'Содержимое и действия',
+      description:
+        'Default slot содержит произвольное содержимое, footer — кнопки, ссылки или метаданные. Пустые области не добавляют интервалов.',
     },
   ],
   meaning: {
     purpose:
-      'Объединяет изображение и сведения об одном предмете: статье, проекте или товаре. Ссылку или кнопку действия передавайте обычным вложенным компонентом.',
+      'Card помогает прочитать одну сущность целиком: проект, материал или группу настроек. Заголовок, описание и действия находятся на общей поверхности.',
     dos: [
-      'Используйте heading и description для стандартной композиции; header — для собственного содержимого.',
-      'Задавайте headingLevel по структуре страницы: он меняет уровень заголовка, сохраняя его оформление.',
-      'Передавайте imageAlt, если изображение сообщает что-то помимо соседнего текста.',
+      'Используйте heading, description и подписи для согласованной типографики.',
+      'Передавайте image для авторской композиции с изображением под материалом.',
+      'Добавляйте настоящую кнопку или ссылку для действия; interactive выделяет фокус внутри карточки.',
     ],
     donts: [
-      'Не задавайте фиксированную высоту верхнего изображения для всех карточек: она зависит от рамки и содержимого.',
-      'Не используйте interactive вместо настоящей ссылки или кнопки: свойство добавляет только оформление hover и focus.',
+      'Не добавляйте role="button" карточке с несколькими действиями.',
+      'Не объединяйте несвязанные предметы одной поверхностью.',
     ],
   },
   liveExample: {
-    make: () => makeCard({}),
+    make: () => makeCard({ image }),
     controls: [
-      { kind: 'select', label: 'Вариант', attribute: 'variant', options: variants },
-      { kind: 'select', label: 'Отступ', attribute: 'padding', options: paddings },
-      { kind: 'toggle', label: 'Hover и focus', attribute: 'interactive' },
+      { kind: 'select', label: 'Поверхность', attribute: 'variant', options: variants },
+      { kind: 'select', label: 'Отступы', attribute: 'padding', options: paddings },
+      { kind: 'toggle', label: 'Выделять фокус внутри', attribute: 'interactive' },
     ],
   },
   api: {
     props: [
       {
-        name: 'imageSrc / image-src',
-        type: 'string',
-        default: "''",
-        description: 'Источник изображения. Непустое значение имеет приоритет над media.',
-      },
-      {
-        name: 'imageAlt / image-alt',
-        type: 'string',
-        default: "''",
-        description:
-          'Описание переднего изображения; декоративная подложка всегда скрыта от скринридера.',
-      },
-      {
-        name: 'heading',
-        type: 'string',
-        default: "''",
-        description: 'Заголовок. Одна видимая строка; полный текст остаётся доступным.',
-      },
-      {
-        name: 'headingLevel / heading-level',
-        type: '1 | 2 | 3 | 4 | 5 | 6',
-        default: '2',
-        description: 'Уровень HTML-заголовка.',
-      },
-      {
-        name: 'titleHint / title-hint',
-        type: 'string',
-        default: "''",
-        description: 'Дополнительный текст рядом с заголовком, без ограничения строк.',
-      },
-      {
-        name: 'badge',
-        type: 'string',
-        default: "''",
-        description: 'Метка стандартного Badge в строке заголовка.',
-      },
-      { name: 'caption', type: 'string', default: "''", description: 'Подпись над заголовком.' },
-      {
-        name: 'description',
-        type: 'string',
-        default: "''",
-        description: 'Описание, до двух видимых строк.',
-      },
-      {
-        name: 'lowerCaption / lower-caption',
-        type: 'string',
-        default: "''",
-        description: 'Нижняя подпись, до двух видимых строк.',
-      },
-      {
         name: 'variant',
         type: "'elevated' | 'outlined' | 'filled'",
         default: "'elevated'",
-        description:
-          'Elevated использует текущий материал; outlined и filled — статическое оформление.',
+        description: 'Материал Elevated, контурная или залитая поверхность.',
       },
       {
         name: 'padding',
         type: "'none' | 's' | 'm' | 'l'",
         default: "'l'",
-        description: 'Отступ всей области Content: 0, 8, 16 или 24 px при корневом кегле 16 px.',
+        description: 'Отступы Content. Авторское значение l — 24 при базовом масштабе.',
       },
       {
         name: 'interactive',
         type: 'boolean',
         default: 'false',
-        description: 'Добавляет оформление hover и focus для карточки с вложенным действием.',
+        description:
+          'Рамка при фокусе на вложенном действии. Карточка сохраняет семантику article.',
+      },
+      {
+        name: 'image',
+        type: 'string',
+        default: "''",
+        description:
+          'URL изображения. Верхняя область — 200 при базовом масштабе; при заданной высоте карточки заполняет оставшееся место.',
+      },
+      {
+        name: 'imageAlt',
+        type: 'string',
+        default: "''",
+        description:
+          'Текст изображения; атрибут image-alt. Декоративная копия под Content скрыта от доступности.',
+      },
+      { name: 'heading', type: 'string', default: "''", description: 'Заголовок h2.' },
+      {
+        name: 'headingHint',
+        type: 'string',
+        default: "''",
+        description: 'Вторичный текст рядом с заголовком; атрибут heading-hint.',
+      },
+      {
+        name: 'description',
+        type: 'string',
+        default: "''",
+        description: 'Описание под заголовком.',
+      },
+      { name: 'caption', type: 'string', default: "''", description: 'Подпись над заголовком.' },
+      {
+        name: 'lowerCaption',
+        type: 'string',
+        default: "''",
+        description: 'Подпись под описанием; атрибут lower-caption.',
       },
     ],
     events: [],
@@ -162,14 +151,18 @@ export const cardDoc: ComponentDoc = {
       {
         name: 'media',
         description:
-          'Произвольная передняя композиция при пустом imageSrc; подложка автоматически не создаётся.',
+          'Произвольное содержимое до Content, включая изображение естественных пропорций. В React — свойство media.',
       },
       {
         name: 'header',
-        description: 'Заменяет собственную текстовую группу целиком, включая Title Hint и Badge.',
+        description: 'Заменяет готовую композицию заголовка и подписей. В React — свойство header.',
       },
-      { name: '(default)', description: 'Дополнительное содержимое после текстовой группы.' },
-      { name: 'footer', description: 'Последняя область Content для действий или метаданных.' },
+      { name: 'badge', description: 'Знак рядом с heading. В React — свойство badge.' },
+      {
+        name: '(default)',
+        description: 'Произвольное содержимое после заголовка. В React — children.',
+      },
+      { name: 'footer', description: 'Действия или метаданные. В React — свойство footer.' },
     ],
   },
 };

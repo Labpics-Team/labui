@@ -2,8 +2,8 @@
  * Генератор Astro-компонентов. `@astrojs/lit` УСТАРЕЛ на Astro 5 (офиц. доки), поэтому
  * используем ручной рецепт Lit SSR: `.astro` серверно рендерит DSD через общую
  * SSR-функцию `renderX` (см. generators/ssr.ts) и внедряет её `set:html`; клиентский
- * `<script>` регистрирует элемент. Интеграция @labpics/ui-astro/hydrate заранее
- * устанавливает поддержку гидратации на уровне документа.
+ * `<script>` подключает hydrate-support и регистрирует элемент — LitElement сам
+ * гидрируется из declarative shadow DOM.
  *
  * SSR-функции живут в `@labpics/ui-astro/ssr` (общий ssr-генератор), здесь — только
  * тонкие `.astro`-обёртки над ними.
@@ -24,7 +24,7 @@ function camelSlot(name: string): string {
 
 function astroFile(c: ComponentMeta): string {
   const slotEntries: Array<{ key: string; name: string }> = [
-    ...(c.slots.default ? [{ key: 'default', name: 'default' }] : []),
+    ...(c.slots.default || c.slots.dynamic ? [{ key: 'default', name: 'default' }] : []),
     ...c.slots.named.map((s) => ({ key: camelSlot(s), name: s })),
   ];
   const slotLines = slotEntries
@@ -33,20 +33,23 @@ function astroFile(c: ComponentMeta): string {
         `  ${s.key}: Astro.slots.has('${s.name}') ? await Astro.slots.render('${s.name}') : undefined,`,
     )
     .join('\n');
-  const slotsArg = slotEntries.length > 0 ? `{\n${slotLines}\n}` : '{}';
+  const dynamicSlots = c.slots.dynamic
+    ? `  dynamic: Object.fromEntries(await Promise.all(Object.keys(Astro.slots)\n    .filter((name) => !${JSON.stringify(slotEntries.map((s) => s.name))}.includes(name))\n    .map(async (name) => [name, await Astro.slots.render(name)]))),`
+    : '';
+  const allSlotLines = [slotLines, dynamicSlots].filter(Boolean).join('\n');
+  const slotsArg = slotEntries.length > 0 ? `{\n${allSlotLines}\n}` : '{}';
 
   return `---
 ${generatedHeader()}
 import { render${c.pascal} } from '@labpics/ui-astro/ssr';
 
-if (!import.meta.env.LABUI_HYDRATE) {
-  throw new Error('LabUI SSR: добавьте hydrate() из @labpics/ui-astro/hydrate в integrations в astro.config.');
-}
-
 const dsd = render${c.pascal}(Astro.props, ${slotsArg});
 ---
 <Fragment set:html={dsd} />
 <script>
+  // Порядок важен: hydrate-support ДО lit; затем регистрация элемента — LitElement
+  // сам гидрируется из declarative shadow DOM.
+  import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
   import '@labpics/ui-core/${c.subpath}';
 </script>
 `;

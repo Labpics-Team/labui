@@ -1,40 +1,16 @@
-/**
- * Сканер no-magic-zindex — z-шкала как самоисполняемый контракт.
- *
- * docs/dimension-contract.md §7 — закон, который исполняет этот гард. Компонент
- * НИКОГДА не пишет голое число z-index: каждый глобальный слой едет на именованном
- * токене `--lab-z-*` (15 уровней SSOT @labpics/ui-tokens). Так закрывается КЛАСС
- * «войн z-index»: перекрытие нельзя выиграть, вписав 9999, — только сдвинувшись по
- * шкале. Сосед no-magic-dimension ловит длины px/rem/em, но z-index безразмерный и
- * в его поле не попадает; этот гард закрывает ровно эту дыру.
- *
- * Три класса нарушения в компонентной поверхности (core-компоненты + react-стили —
- * та же поверхность, что у fallbackSurfaceFiles, DIP: один владелец «что такое
- * поверхность компонентов»):
- *   1. MAGIC-ZINDEX    — голое целое `z-index: 9999` вне шкалы.
- *   2. WRONG-FAMILY    — `z-index: var(--lab-space-md)` (токен не z-семейства).
- *   3. UNKNOWN-Z-LEVEL — `var(--lab-z-ghost)` — имя вне 15 канонических уровней.
- *
- * Разделение ответственности: ЗНАЧЕНИЕ фолбэка (`var(--lab-z-modal, 1200)` → 1200)
- * стережёт no-magic-dimension (fallback-drift против канона generated/tokens.css) —
- * здесь оно НЕ дублируется (один владелец правила дрейфа). Рантайм-ручки Floating UI
- * (`var(--z-index)`, не `--lab-`) — не слой шкалы, а вычисленное позиционером
- * значение; легальны и гардом не трогаются.
- *
- * Lit-исходники сперва нормализуются (`litVar('X','f')` → `var(X, f)`), так что один
- * сканер читает shadow-близнеца (TS) и React-близнеца (CSS) одинаково.
- */
 import { globSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
+import ts from 'typescript';
+import { type CssDeclaration, analyzeCssSource } from './css-source.js';
 import { repoRoot } from './no-literal-colour-fallback.js';
 import {
   canonicalTokens,
+  componentFiles,
   fallbackSurfaceFiles,
   normalizeLit,
   stripComments,
 } from './no-magic-dimension.js';
 
-/** Одна находка; форма зеркалит размерный гард — единый репортер на все контракты. */
 export interface ZIndexViolation {
   readonly file: string;
   readonly line: number;
@@ -43,11 +19,6 @@ export interface ZIndexViolation {
   readonly detail: string;
 }
 
-/**
- * Канонические уровни z-шкалы (`--lab-z-*` → целое) из СГЕНЕРИРОВАННОГО tokens.css
- * (SSOT-артефакт). Единственный источник имён и значений шкалы — никаких вторых
- * копий списка уровней в гарде.
- */
 export function canonicalZLevels(
   canon: Map<string, string> = canonicalTokens(),
 ): Map<string, number> {
@@ -60,25 +31,9 @@ export function canonicalZLevels(
   return out;
 }
 
-/** Ссылки на `--lab-z-*` внутри значения z-index (для порядка/паритета). */
-const Z_REF = /--lab-z-[a-z0-9-]+/g;
-/** Любая ссылка `--lab-*` внутри значения z-index (для проверки семейства). */
 const LAB_REF = /--lab-[a-z0-9-]+/g;
-/**
- * CSS-объявление `z-index: <value>` (и Lit-css-близнец). Значение — до
- * терминатора `;` ИЛИ `}`: последнее объявление в правиле легально без `;`
- * (`.x { z-index: 900 }`), и его нельзя оставить дырой в гарде. Негативный
- * lookbehind `(?<![-\w])` отсекает кастом-свойство `--z-index` (ручка Floating
- * UI): её имя содержит подстроку «z-index», но property `z-index` ей не является.
- */
+// Do not mistake the positioning handle --z-index for a declaration.
 const ZINDEX_DECL = /(?<![-\w])z-index\s*:\s*([^;}]+?)\s*(?=[;}])/gi;
-/**
- * React-инлайн-стиль: camelCase `zIndex: <value>` в объект-литерале (`.tsx`/`.ts`).
- * Поверхность гарда включает `packages/react/**` .tsx, а идиоматичный React-способ
- * положить слой — именно camelCase, поэтому его нельзя не покрыть. Lookbehind
- * `(?<![.\w])` отсекает доступ к свойству (`getComputedStyle(el).zIndex`); значение
- * — до `,`/`;`/`}`/переноса.
- */
 const ZINDEX_CAMEL = /(?<![.\w])zIndex\s*:\s*([^,;}\n]+?)\s*(?=[,;}\n])/g;
 /** Ключевые слова z-index — не число и не слой, легальны как есть. */
 const Z_KEYWORDS = /\b(?:auto|inherit|initial|unset|revert(?:-layer)?)\b/gi;
@@ -95,21 +50,16 @@ function stripVarGroups(text: string): string {
   return current;
 }
 
-/**
- * Единая проверка ЗНАЧЕНИЯ z-index (kebab и camelCase формы читают её же — один
- * закон, без второй копии). Три класса: чужое семейство `--lab-*`, несуществующий
- * уровень `--lab-z-*` и голое число в обход шкалы.
- */
 function analyzeZValue(
   value: string,
   relPath: string,
   line: number,
   zLevels: Map<string, number>,
   out: ZIndexViolation[],
+  layers: Set<string>,
 ): void {
   const token = `z-index: ${value}`;
 
-  // (2)(3) Каждый токен --lab-* в значении обязан быть каноническим уровнем шкалы.
   for (const ref of value.matchAll(LAB_REF)) {
     const name = ref[0];
     if (!name.startsWith('--lab-z-')) {
@@ -118,7 +68,7 @@ function analyzeZValue(
         line,
         rule: 'wrong-family',
         token,
-        detail: `${name} — не z-семейство: глобальный слой едет только на --lab-z-* (§7)`,
+        detail: `${name} — ожидается слой --lab-z-*`,
       });
     } else if (!zLevels.has(name)) {
       out.push({
@@ -126,13 +76,12 @@ function analyzeZValue(
         line,
         rule: 'unknown-z-level',
         token,
-        detail: `${name} — имя вне 15 канонических уровней шкалы (generated/tokens.css)`,
+        detail: `${name} — неизвестный слой в tokens.css`,
       });
-    }
+    } else layers.add(name);
   }
 
-  // (1) Остаток без var()-групп и ключевых слов не должен нести голое число:
-  // такое число — слой «на глаз» в обход шкалы, ровно война z-index.
+  // A numeric fallback belongs to the token; extra arithmetic does not.
   const residue = stripVarGroups(value).replace(Z_KEYWORDS, ' ');
   const bare = /(?<![\w.#-])-?\d+(?:\.\d+)?\b/.exec(residue);
   if (bare) {
@@ -141,119 +90,192 @@ function analyzeZValue(
       line,
       rule: 'magic-zindex',
       token,
-      detail: `голое число z-index "${bare[0].trim()}" — потребляй именованный слой --lab-z-* (нет войнам z-index)`,
+      detail: `голое число z-index "${bare[0].trim()}" — потребляй именованный слой --lab-z-*`,
     });
   }
 }
 
-/**
- * Скан z-index в одном файле. `.ts`/`.tsx` нормализуются из Lit-формы; комментарии
- * срезаются (проза «mirrors z-index into --z-index» не должна спотыкать сканер).
- * Читаются обе формы: CSS `z-index:` и — только в JS/TS — React-инлайн `zIndex:`.
- */
 export function scanZIndexSource(
   relPath: string,
   source: string,
   zLevels: Map<string, number> = canonicalZLevels(),
 ): ZIndexViolation[] {
-  const out: ZIndexViolation[] = [];
-  const isTs = relPath.endsWith('.ts') || relPath.endsWith('.tsx');
-  const text = stripComments(isTs ? normalizeLit(source) : source, isTs);
-  const lineAt = (index: number): number => text.slice(0, index).split('\n').length;
+  return inspectLayers(relPath, source, zLevels).violations;
+}
 
-  for (const m of text.matchAll(ZINDEX_DECL)) {
-    analyzeZValue((m[1] as string).trim(), relPath, lineAt(m.index ?? 0), zLevels, out);
-  }
-  // camelCase существует только в JS/TS-объекте стилей; в CSS такой формы нет.
-  if (isTs) {
-    for (const m of text.matchAll(ZINDEX_CAMEL)) {
-      analyzeZValue((m[1] as string).trim(), relPath, lineAt(m.index ?? 0), zLevels, out);
+function inspectLayers(relPath: string, source: string, zLevels: Map<string, number>) {
+  const violations: ZIndexViolation[] = [];
+  const layers = new Set<string>();
+  const isTs = /\.tsx?$/.test(relPath);
+  // A cooked JS string can spell the property with escape sequences.
+  if (!/z-?index/i.test(source) && !(isTs && source.includes('\\'))) return { violations, layers };
+  const clean = stripComments(source, isTs);
+  const analyzed = analyzeCssSource(clean, isTs);
+  const text = isTs ? normalizeLit(analyzed.text, true) : analyzed.text;
+  const lineAt = (index: number): number =>
+    clean.slice(0, analyzed.sourceIndex(index)).split('\n').length;
+
+  const declarations = analyzed.declarations;
+  const isolations = declarations.filter((declaration) =>
+    ['isolation', 'all'].includes(declaration.property),
+  );
+  const isolates = (declaration: CssDeclaration): boolean =>
+    declaration.property === 'isolation' && declaration.value.toLowerCase() === 'isolate';
+  const sameSelector = (a: readonly string[], b: readonly string[]): boolean =>
+    a.length === b.length && a.every((atom, i) => atom === b[i]);
+  const priority = (a: CssDeclaration, b: CssDeclaration): number =>
+    Number(a.important) - Number(b.important) || a.start - b.start;
+  const isLocal = (index: number): boolean => {
+    const target = declarations.find(
+      (declaration) =>
+        declaration.property === 'z-index' && index >= declaration.start && index < declaration.end,
+    );
+    if (!target?.complete || target.selectors.length === 0) return false;
+    const guaranteed = (declaration: CssDeclaration): boolean =>
+      declaration.conditions.every((condition) =>
+        target.conditions.some((active) => active.key === condition.key),
+      );
+    return target.selectors.every((selector) =>
+      isolations.some(
+        (isolation) =>
+          isolation.document === target.document &&
+          isolation.selectors.some((root) => {
+            if (
+              !root.every((atom, i) => atom === selector[i]) ||
+              ![' ', '>'].includes(selector[root.length] ?? '')
+            )
+              return false;
+            const matching = isolations.filter(
+              (declaration) =>
+                declaration.document === target.document &&
+                declaration.selectors.some((other) => sameSelector(root, other)),
+            );
+            // Same-selector cascade: !important wins before source order. A reset in
+            // a condition not guaranteed here can still invalidate the proof.
+            const winner = matching.filter(guaranteed).sort(priority).at(-1);
+            if (!winner || !isolates(winner)) return false;
+            return !isolations.some((declaration) => {
+              if (isolates(declaration)) return false;
+              // Literals may be composed in any order. A potential reset anywhere
+              // in the same source invalidates a proof from another literal.
+              if (declaration.document !== target.document) return true;
+              const same = declaration.selectors.every((other) => sameSelector(root, other));
+              const layered = [...declaration.conditions, ...winner.conditions].some((condition) =>
+                condition.key.startsWith('@layer '),
+              );
+              if (!same || layered) {
+                // Without a DOM/specificity/layer model another selector may match
+                // the same ancestor. Refuse the exception instead of guessing.
+                return Number(declaration.important) >= Number(winner.important) || layered;
+              }
+              return !guaranteed(declaration) && priority(declaration, winner) > 0;
+            });
+          }),
+      ),
+    );
+  };
+
+  for (const pattern of isTs ? [ZINDEX_DECL, ZINDEX_CAMEL] : [ZINDEX_DECL]) {
+    for (const match of text.matchAll(pattern)) {
+      const value = (match[1] as string).trim();
+      // Only a plain integer on a proven CSS descendant is local.
+      if (
+        pattern === ZINDEX_DECL &&
+        /^-?\d+(?:\s*!important)?$/i.test(value) &&
+        isLocal(match.index)
+      )
+        continue;
+      analyzeZValue(value, relPath, lineAt(match.index), zLevels, violations, layers);
     }
   }
-  return out;
+  return { violations, layers };
 }
 
-/**
- * Поверхность z-гарда: компонентные близнецы БЕЗ `packages/materials/`.
- * Размерный гард расширил fallbackSurfaceFiles() на materials (слепая зона
- * дрейфа фолбэков, аудит 2026-07-09) — для z-шкалы это расширение не действует:
- * у приватного слоя механик материалов СВОЯ документированная граница
- * (materialsZIndexLiterals: единственный легальный локальный `-1`, docs §7),
- * и её стережёт отдельный тест списком, а не поверхностный скан.
- */
-function zSurfaceFiles(): string[] {
-  return fallbackSurfaceFiles().filter((rel) => !rel.startsWith('packages/materials/'));
-}
-
-/** Скан всей компонентной поверхности; живое дерево обязано вернуть []. */
-export function scanZIndexSurface(): ZIndexViolation[] {
-  const zLevels = canonicalZLevels();
-  const out: ZIndexViolation[] = [];
-  for (const rel of zSurfaceFiles()) {
-    const source = readFileSync(resolve(repoRoot, rel), 'utf8');
-    out.push(...scanZIndexSource(rel, source, zLevels));
+/** Artifact filename → authored source, read from the same producer that ships CSS. */
+export function cssArtifactSources(source: string): Map<string, string> {
+  const file = ts.createSourceFile('copy-artifacts.ts', source, ts.ScriptTarget.Latest, true);
+  const bindings = new Map<string, string>();
+  const artifacts = new Map<string, string>();
+  for (const statement of file.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
+      continue;
+    const names = statement.importClause?.namedBindings;
+    if (names && ts.isNamedImports(names))
+      for (const name of names.elements)
+        bindings.set(name.name.text, statement.moduleSpecifier.text);
   }
-  return out;
-}
-
-/** Файл поверхности → нормализованный текст (Lit-форма + срез комментариев). */
-function readNormalized(rel: string): string {
-  const isTs = rel.endsWith('.ts') || rel.endsWith('.tsx');
-  const raw = readFileSync(resolve(repoRoot, rel), 'utf8');
-  return stripComments(isTs ? normalizeLit(raw) : raw, isTs);
-}
-
-/** `--lab-z-*` уровни, реально потребляемые поверхностью (имя → каноническое значение). */
-export function consumedZLevels(): Map<string, number> {
-  const zLevels = canonicalZLevels();
-  const used = new Map<string, number>();
-  for (const rel of zSurfaceFiles()) {
-    for (const m of readNormalized(rel).matchAll(ZINDEX_DECL)) {
-      for (const ref of (m[1] as string).matchAll(Z_REF)) {
-        const v = zLevels.get(ref[0]);
-        if (v !== undefined) used.set(ref[0], v);
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'writeFileSync'
+    ) {
+      const [target, value] = node.arguments;
+      if (target && value && ts.isCallExpression(target) && ts.isIdentifier(value)) {
+        const filename = target.arguments.find(
+          (part) => ts.isStringLiteral(part) && part.text.endsWith('.css'),
+        );
+        const imported = bindings.get(value.text);
+        if (filename && ts.isStringLiteral(filename) && imported)
+          artifacts.set(filename.text, imported);
       }
     }
-  }
-  return used;
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return artifacts;
 }
 
-/** Имя компонента → множество его `--lab-z-*` слоёв, для core и react раздельно. */
-export function zLevelsByComponent(): {
-  core: Map<string, Set<string>>;
-  react: Map<string, Set<string>>;
-} {
+/** Check declarations and renderer parity against the same normalized source. */
+export function scanZIndexSurface(zLevels: Map<string, number>) {
+  const violations: ZIndexViolation[] = [];
+  const byFile = new Map<string, Set<string>>();
+  const read = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8');
+  function layersFor(rel: string): Set<string> {
+    const cached = byFile.get(rel);
+    if (cached) return cached;
+    const result = inspectLayers(rel, read(rel), zLevels);
+    violations.push(...result.violations);
+    byFile.set(rel, result.layers);
+    return result.layers;
+  }
+
+  // Materials owns a separate, isolated stack. Check all other files, even
+  // those not reachable from an exported component yet.
+  const files = fallbackSurfaceFiles().filter((rel) => !rel.startsWith('packages/materials/'));
+  for (const rel of files) layersFor(rel);
+
   const core = new Map<string, Set<string>>();
   const react = new Map<string, Set<string>>();
-
-  for (const rel of zSurfaceFiles()) {
-    const coreMatch = /packages\/core\/src\/components\/([^/]+)\//.exec(rel);
-    const reactMatch = /packages\/react\/src\/([^/]+)\.css$/.exec(rel);
-    const target = coreMatch
-      ? { name: coreMatch[1] as string, bucket: core }
-      : reactMatch
-        ? { name: reactMatch[1] as string, bucket: react }
-        : null;
-    if (!target) continue;
-
-    for (const m of readNormalized(rel).matchAll(ZINDEX_DECL)) {
-      for (const ref of (m[1] as string).matchAll(Z_REF)) {
-        const set = target.bucket.get(target.name) ?? new Set<string>();
-        set.add(ref[0]);
-        target.bucket.set(target.name, set);
+  const producer = 'packages/core/scripts/copy-artifacts.ts';
+  const shared = cssArtifactSources(read(producer));
+  for (const entry of files) {
+    const name = /^packages\/core\/src\/components\/([^/]+)\/lab-\1\.ts$/.exec(entry)?.[1];
+    if (!name) continue;
+    const litLayers = new Set<string>();
+    const reactLayers = new Set<string>();
+    for (const rel of componentFiles(name)) {
+      const bucket = rel.startsWith('packages/core/') ? litLayers : reactLayers;
+      for (const layer of layersFor(rel)) bucket.add(layer);
+      if (bucket === litLayers || rel.endsWith('.css')) continue;
+      for (const { fileName } of ts.preProcessFile(read(rel)).importedFiles) {
+        const artifact = /^@labpics\/ui-core\/(.+\.css)$/.exec(fileName)?.[1];
+        if (!artifact) continue;
+        const source = shared.get(artifact);
+        if (!source) throw new Error(`${rel}: no CSS producer for ${fileName}`);
+        const path = relative(
+          repoRoot,
+          resolve(repoRoot, dirname(producer), source.replace(/\.js$/, '.ts')),
+        ).replaceAll('\\', '/');
+        for (const layer of layersFor(path)) reactLayers.add(layer);
       }
     }
+    if (litLayers.size) core.set(name, litLayers);
+    if (reactLayers.size) react.set(name, reactLayers);
   }
-  return { core, react };
+  return { violations, core, react };
 }
 
-/**
- * Целые z-index-литералы в приватном слое механик материалов
- * (`packages/materials/src/**`) — ВНЕ компонентной поверхности гарда. Единственный
- * легальный — локальный `-1` (тинт под лейблом внутри СОБСТВЕННОГО контекста
- * поверхности, docs §7). Возвращается, чтобы тест закрепил границу списком, а не
- * только прозой: новый глобальный слой в materials/*.css сразу покраснеет.
- */
 export function materialsZIndexLiterals(): number[] {
   const out: number[] = [];
   for (const abs of globSync(resolve(repoRoot, 'packages/materials/src/**/*.css'))) {

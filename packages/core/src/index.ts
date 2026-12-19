@@ -1,24 +1,7 @@
-/**
- * @labpics/ui-core — the cross-stack component core (ADR-0001, A-prime).
- *
- * This barrel is the renderer-agnostic + Lit surface every LabUI component
- * builds on. It exports:
- *   - the Behaviors seam (`MachineModule`) — the one abstraction both the Lit
- *     and React renderers depend on (DIP);
- *   - the Lit base (`LabElement`) and its Zag bridge (`ZagController`);
- *   - the theming contract (selector convention) and token-consumption helper.
- *
- * Two things live behind their own entries, intentionally NOT here, so they
- * never leak into a client bundle that doesn't need them:
- *   - the Lit SSR shim → `@labpics/ui-core/ssr`;
- *   - the `<lab-proof>` element (self-registering) → `@labpics/ui-core/proof`.
- *
- * CSS surfaces (`theme.css`, the re-exported `shadow.css`) ship as side-effect
- * stylesheet exports. The material axis lives in `@labpics/ui-materials`
- * (material.css) — the temporary core material was torn down in #41.
- */
-
-// Behaviors seam — the cross-renderer contract.
+export { rendererOwnedForm } from './behaviors/native-form.js';
+export { numberInputForm } from './components/number-input/form.js';
+export { numberInputValidationMessage } from './components/number-input/validation.js';
+export { wholePinPaste } from './components/pin-input/whole-paste.js';
 export type {
   Machine,
   MachineBaseProps,
@@ -37,20 +20,16 @@ export { type Attrs, ZagController } from './lit/zag-controller.js';
 
 // Theming contract (selectors + helpers).
 export {
-  CONTRAST_ATTR,
-  CONTRASTS,
-  type Contrast,
   MATERIAL_ATTR,
   MATERIALS,
   type Material,
   setMaterial,
-  setContrast,
   setTheme,
   THEME_ATTR,
   THEME_FALLBACK,
   THEMES,
   type Theme,
-} from '@labpics/ui-core/shared';
+} from './theme.js';
 
 // Token-consumption convention.
 export {
@@ -58,13 +37,14 @@ export {
   DIMENSION_PREFIXES,
   FORBIDDEN_PRIMITIVE_PREFIXES,
   type LabVar,
+  litVar,
   SEMANTIC_ROLE_PREFIXES,
-} from '@labpics/ui-core/shared';
-export { litVar } from './css.js';
+} from './css.js';
 
 // Component axis types — the SINGLE source of truth for the public API shape, so
 // the Lit element and the native React renderer never drift (core-CONTRACT §3).
 // Type-only: importing these pulls NO Lit runtime into the React bundle.
+export type { LabPlacement } from './placement.js';
 export type {
   LabButtonHtmlType,
   LabButtonKind,
@@ -76,19 +56,16 @@ export type { LabKbdSize } from './components/kbd/lab-kbd.js';
 export type { LabLoaderSize } from './components/loader/lab-loader.js';
 export type {
   LabAvatarColor,
+  LabAvatarFallback,
   LabAvatarSize,
   LabAvatarStatus,
 } from './components/avatar/lab-avatar.js';
-export type {
-  LabCardHeadingLevel,
-  LabCardPadding,
-  LabCardVariant,
-} from './components/card/lab-card.js';
+export type { LabCardPadding, LabCardVariant } from './components/card/lab-card.js';
 
-// Machine-driven form controls — the first PRODUCTION consumers of the Behaviors
-// seam (they own checked/indeterminate state, so they MUST run a Zag machine,
-// unlike Button which honestly opted out). Type-only: no Lit runtime pulled in.
+// Native form control axes. Selection components share their authored profile.
+// Type-only: no Lit runtime is pulled into the React renderer.
 export type { LabSwitchSize, LabSwitchType } from './components/switch/lab-switch.js';
+export type { LabChoiceboxLayout, LabChoiceboxItem } from './components/choicebox/lab-choicebox.js';
 export type {
   LabCheckboxChecked,
   LabCheckboxSize,
@@ -113,7 +90,11 @@ export type {
   LabNumberInputSize,
   LabNumberInputType,
 } from './components/number-input/lab-number-input.js';
-export type { LabSliderOrientation, LabSliderSize } from './components/slider/lab-slider.js';
+export type {
+  LabSliderOrientation,
+  LabSliderSize,
+  LabSliderVariant,
+} from './components/slider/contract.js';
 export {
   type FieldA11yInput,
   type FieldControlAria,
@@ -124,17 +105,17 @@ export {
   fieldPartIds,
   type LabFieldSize,
   type LabFieldType,
-} from '@labpics/ui-core/shared';
+} from './components/field/field-a11y.js';
 
 // Disclosure — the compound `<lab-accordion>` (a GROUP machine, the Radio/Tabs
-// canon) and the single-machine `<lab-progress>`. Type-only: no Lit runtime
+// canon) and the measured `<lab-progress>`. Type-only: no Lit runtime
 // pulled into the React bundle.
 export type {
   LabAccordionItem,
   LabAccordionOrientation,
   LabAccordionSize,
 } from './components/accordion/lab-accordion.js';
-export type { LabProgressSize } from './components/progress/lab-progress.js';
+export type { LabProgressSize, LabProgressVariant } from './components/progress/lab-progress.js';
 
 // Compound + positioned controls — the canon fusing the keyed-compound group
 // machine (radio-group) with the positioned, dismissable overlay (popover). Each
@@ -147,9 +128,12 @@ export type {
 } from './components/select/lab-select.js';
 export type {
   LabMenuItem,
+  LabMenuGroup,
+  LabMenuCheckedChange,
   LabMenuPlacement,
   LabMenuSize,
 } from './components/menu/lab-menu.js';
+export type { LabDockItem, LabDockState } from './components/dock/contract.js';
 
 // Combobox — the COMPOUND + POSITIONED listbox (the Select canon) FUSED with the
 // form-field a11y seam (the Input canon): a text input that NARROWS a positioned
@@ -165,7 +149,11 @@ export type {
   LabComboboxSize,
   LabComboboxType,
 } from './components/combobox/lab-combobox.js';
-export { filterComboboxItems } from '@labpics/ui-core/shared';
+export {
+  comboboxCollection,
+  filterComboboxItems,
+  comboboxValueText,
+} from './components/combobox/lab-combobox.js';
 
 // Advanced form inputs — both machine-driven, both REUSE the SHARED `field-a11y` helper
 // for the label / helper / error association (not a second implementation):
@@ -188,6 +176,68 @@ export type {
   LabTagsInputSize,
   LabTagsInputType,
 } from './components/tags-input/lab-tags-input.js';
-export { tagsInputTranslations } from '@labpics/ui-core/shared';
+export { tagsInputTranslations } from './components/tags-input/lab-tags-input.js';
 
 export const PACKAGE_NAME = '@labpics/ui-core';
+
+export type { LabChipMode, LabChipSize } from './components/chip/contract.js';
+export type {
+  LabDataTableAlign,
+  LabDataTableCell,
+  LabDataTableColumn,
+  LabDataTableLevel,
+  LabDataTableRow,
+  LabDataTableSize,
+  LabDataTableSort,
+  LabDataTableTranslations,
+  LabDataTableValue,
+} from './components/data-table/contract.js';
+
+export type {
+  LabAlertTone,
+  LabAlertPriority,
+  LabAlertStackCount,
+} from './components/alert/contract.js';
+export type {
+  LabTimelineItem,
+  LabTimelineStatus,
+  LabTimelineOrientation,
+} from './components/timeline/contract.js';
+export type {
+  LabChatDirection,
+  LabChatContentKind,
+  LabChatDelivery,
+  LabChatQuote,
+  LabChatMediaItem,
+  LabChatAttachment,
+  LabChatAttachmentKind,
+  LabChatMediaAction,
+  LabChatMediaLabels,
+} from './components/chat-bubble/contract.js';
+export type {
+  LabCalendarMessages,
+  LabCalendarSize,
+  LabDateChangeDetails,
+  LabDateFocusDetails,
+  LabDateSelectionMode,
+  LabDateValue,
+} from './components/calendar/contract.js';
+export type {
+  LabFileLimits,
+  LabFileRejection,
+  LabFileChangeDetails,
+  LabFileUploadMessages,
+  LabFileUploadVariant,
+  LabFileUploadSize,
+} from './components/file-upload/contract.js';
+export type {
+  LabColorFormat,
+  LabColorView,
+  LabColorChangeDetails,
+  LabColorPickerMessages,
+} from './components/color-picker/contract.js';
+export type {
+  LabDragButtonState,
+  LabDragConfirmDetails,
+} from './components/drag-button/contract.js';
+export type * from './components/charts/contract.js';

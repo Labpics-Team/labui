@@ -25,6 +25,7 @@ import type {
   LabButtonType,
 } from '@labpics/ui-core';
 import { type ButtonHTMLAttributes, type ReactNode, forwardRef } from 'react';
+import '@labpics/ui-core/control-geometry.css';
 import './button.css';
 
 export interface ButtonProps
@@ -34,17 +35,17 @@ export interface ButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'disabled'> {
   /** Semantic intent of the action. */
   type?: LabButtonType;
-  /** Surface treatment. Separation is by surface, never a border on top. */
+  /** Surface treatment; the border kind paints a stroke without affecting layout. */
   kind?: LabButtonKind;
   /** Control size. */
   size?: LabButtonSize;
-  /** Дополнительная подпись в строке после основного текста. */
-  description?: string;
   /**
-   * Квадратная кнопка с основной иконкой, без видимой подписи и endSlot.
-   * Имя задаётся через `aria-label` либо
-   * `children`: они визуально скрыты, но доступны скринридеру. Явное `aria-label`
-   * передаётся нативной кнопке и имеет приоритет в обоих рендерерах.
+   * Square, icon-only button (the `icon` slot fills it; no label). An icon-only
+   * button has no visible text, so it MUST be named with an `aria-label` (WCAG
+   * 4.1.2) — that attribute reaches the native `<button>` via the inherited
+   * native-attribute props. The Lit `<lab-button>` forwards its host `aria-label`
+   * onto the inner shadow button for the same case, so ONE prop names an icon-only
+   * button on either renderer (ADR-0001 parity).
    */
   icon?: boolean;
   /** Shows a spinner and blocks interaction without collapsing layout. */
@@ -55,8 +56,10 @@ export interface ButtonProps
   htmlType?: LabButtonHtmlType;
   /** Leading icon content (parity with the Lit `icon` slot). */
   iconSlot?: ReactNode;
-  /** Завершающая иконка (slot="end" в Lit), скрыта при icon. Размер задаёт потребитель. */
-  endSlot?: ReactNode;
+  /** Trailing decorative symbol (Lit: icon-end slot). */
+  iconEnd?: ReactNode;
+  /** Secondary label placed beside the action (Lit: description slot). */
+  description?: ReactNode;
   /** Label content (parity with the Lit default slot). */
   children?: ReactNode;
 }
@@ -66,13 +69,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     type = 'accent',
     kind = 'fill',
     size = 'm',
-    description,
     icon = false,
     loading = false,
     disabled = false,
     htmlType = 'button',
     iconSlot,
-    endSlot,
+    iconEnd,
+    description,
     children,
     ...rest
   },
@@ -90,39 +93,31 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={loading ? 'true' : undefined}
       aria-disabled={disabled ? 'true' : undefined}
       data-lab-button=""
+      data-lab-optical=""
       data-type={type}
       data-kind={kind}
       data-size={size}
       data-icon={icon || undefined}
       data-loading={loading || undefined}
     >
-      <span className="lab-button-effects" aria-hidden="true" />
-      <span className="lab-button-spinner" aria-hidden="true" />
-      <span className="lab-button-content">
-        <span
-          className="lab-button-icon"
-          data-position="start"
-          aria-hidden={rest['aria-label'] ? true : undefined}
-        >
+      <span className="lab-button-spinner lab-button-icon-spinner" aria-hidden="true" />
+      {iconSlot && (
+        <span className="lab-button-icon" data-optical-edge="start" aria-hidden="true">
           {iconSlot}
         </span>
-        <span className="lab-button-label">
+      )}
+      <span className="lab-button-label lab-button-text" aria-hidden={icon || undefined}>
+        <span className="lab-button-main">
           {children}
-          {description ? (
-            <>
-              {' '}
-              <span className="lab-button-description">{description}</span>
-            </>
-          ) : null}
+          <span className="lab-button-spinner" aria-hidden="true" />
         </span>
-        <span
-          className="lab-button-icon"
-          data-position="end"
-          aria-hidden={rest['aria-label'] ? true : undefined}
-        >
-          {endSlot}
-        </span>
+        {description != null && <span className="lab-button-description">{description}</span>}
       </span>
+      {iconEnd && (
+        <span className="lab-button-icon" data-optical-edge="end" aria-hidden="true">
+          {iconEnd}
+        </span>
+      )}
     </button>
   );
 });

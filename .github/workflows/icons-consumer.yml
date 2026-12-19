@@ -1,66 +1,54 @@
-name: Icons в Lab UI
+name: Icons in Lab UI
 
 on:
-  push:
-    branches: [main]
-    paths: &consumer-paths
+  pull_request:
+    paths:
       - '.github/workflows/icons-consumer.yml'
       - '.github/scripts/browser-check.sh'
-      - 'scripts/ci/*icons*'
-      - 'scripts/ci/evidence-log*.mjs'
-      - 'apps/docs/tests/icons-*'
-      - 'apps/docs/tests/prepare-icons-inputs*.mjs'
+      - 'apps/docs/tests/**/icons-*'
+      - 'apps/docs/tests/**/prepare-icons-inputs*.mjs'
+      - 'apps/docs/tests/run-node-tests.mjs'
       - 'packages/core/**'
-      - 'packages/shadow/**'
       - 'packages/materials/**'
       - 'packages/tokens/**'
+      - 'packages/shadow/**'
       - 'apps/docs/package.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
-  pull_request:
-    paths: *consumer-paths
   merge_group:
 
 permissions:
   contents: read
 
 concurrency:
-  group: icons-consumer-${{ github.ref }}
+  group: icons-consumer-${{ github.event_name == 'pull_request' && format('pr-run-{0}-{1}', github.run_id, github.run_attempt) || github.ref }}
   cancel-in-progress: true
 
 jobs:
   packed:
-    name: Авторский символ в установленном Lab UI
-    runs-on: [self-hosted, Linux, X64]
-    # Тот же допуск collaborator-кода, что и у основного CI Lab UI.
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+    name: Custom icons in the installed Lab UI package
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.1-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c
+      options: --init
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 45
     env:
       CI: 'true'
       UI_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - name: Проверить среду исполнения
-        shell: bash
-        run: |
-          test "$GITHUB_ACTIONS" = true
-          test "$RUNNER_ENVIRONMENT" = self-hosted
-
-      - name: Получить точный head Lab UI
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check out the Lab UI revision under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.UI_SOURCE_COMMIT }}
           path: ui
+          fetch-depth: ${{ github.event_name == 'merge_group' && 6 || 1 }}
           persist-credentials: false
 
-      - name: Установить Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '24'
-
-      - name: Прочитать закреплённый Icons SHA
+      - name: Read the pinned Lab Icons revision
         id: source
         shell: bash
         run: |
@@ -68,20 +56,21 @@ jobs:
           sha="$(node ui/apps/docs/tests/prepare-icons-inputs.mjs --checkout-ref)"
           printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
 
-      # Публичный producer не требует credential приватного соседнего repo.
-      - name: Получить точный источник Icons
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check out the pinned Lab Icons revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Labpics-Team/lab-icons
           ref: ${{ steps.source.outputs.sha }}
           path: icons
           persist-credentials: false
 
-      - name: Проверить независимый oracle и владение browser lifecycle
+      - name: Check icon references and browser cleanup
         shell: bash
-        run: node --test ui/apps/docs/tests/prepare-icons-inputs.test.mjs ui/apps/docs/tests/icons-public-entrypoints.test.mjs ui/apps/docs/tests/icons-state-continuity.test.mjs ui/scripts/ci/icons-browser-contract.test.mjs
+        run: node ui/apps/docs/tests/run-node-tests.mjs icons
 
-      - name: Проверить установленный Lab UI в штатном browser runtime
+      - name: Test installed Lab UI icons in the browser
         id: browser
         shell: bash
+        env:
+          E2E_BASE: ${{ github.event.merge_group.base_sha }}
         run: bash ui/.github/scripts/browser-check.sh --icons-consumer "$GITHUB_WORKSPACE/icons"

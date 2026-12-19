@@ -16,7 +16,7 @@
 
   /* Neutral shadow anchor (Figma N12, never pure black). The theme blocks
      re-set only its value; a surface may opt into a weak tint below. */
-  --lab-shadow-color: #101012;
+  --lab-shadow-color: var(--lab-bg-static-dark, #101012);
   --lab-shadow-tint-strength: 0;
 
   /* Motion tokens — elevation changes ease their box-shadow, never snap. */
@@ -65,10 +65,6 @@
   --lab-elevation-overlay: var(--lab-shadow-l);
   --lab-elevation-modal: var(--lab-shadow-xl);
 
-
-  /* Button: внутренний край меняет направление при нажатии. */
-  --lab-shadow-button: inset 0 -0.0625rem 0.0625rem 0 color-mix(in srgb, var(--lab-bg-static-dark) 12%, transparent);
-  --lab-shadow-button-pressed: inset 0 0.0625rem 0.0625rem 0 color-mix(in srgb, var(--lab-bg-static-dark) 12%, transparent);
 }
 
 /* Size classes — set box-shadow directly so an opt-in --lab-surface-shadow-tint
@@ -133,39 +129,27 @@
 }
 
 [data-theme="light"] {
-  --lab-shadow-color: #101012;
+  --lab-shadow-color: var(--lab-bg-static-dark, #101012);
   --lab-shadow-alpha-s1: 0.12;
   --lab-shadow-alpha-s2: 0.04;
   --lab-shadow-alpha-s3: 0.02;
   --lab-shadow-alpha-s4: 0.01;
-
-  /* Button: внутренний край меняет направление при нажатии. */
-  --lab-shadow-button: inset 0 -0.0625rem 0.0625rem 0 color-mix(in srgb, var(--lab-bg-static-dark) 12%, transparent);
-  --lab-shadow-button-pressed: inset 0 0.0625rem 0.0625rem 0 color-mix(in srgb, var(--lab-bg-static-dark) 12%, transparent);
 }
 
 [data-theme="dark"] {
-  --lab-shadow-color: #101012;
+  --lab-shadow-color: var(--lab-bg-static-dark, #101012);
   --lab-shadow-alpha-s1: 0.12;
   --lab-shadow-alpha-s2: 0.04;
   --lab-shadow-alpha-s3: 0.02;
   --lab-shadow-alpha-s4: 0.01;
-
-  /* Button: внутренний край меняет направление при нажатии. */
-  --lab-shadow-button: inset 0 -0.0625rem 0.0625rem 0 color-mix(in srgb, var(--lab-bg-static-dark) 20%, transparent);
-  --lab-shadow-button-pressed: inset 0 0.0625rem 0.0625rem 0 color-mix(in srgb, var(--lab-bg-static-dark) 20%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --lab-shadow-color: #101012;
+    --lab-shadow-color: var(--lab-bg-static-dark, #101012);
     --lab-shadow-alpha-s1: 0.12;
     --lab-shadow-alpha-s2: 0.04;
     --lab-shadow-alpha-s3: 0.02;
     --lab-shadow-alpha-s4: 0.01;
-
-    /* Button: внутренний край меняет направление при нажатии. */
-    --lab-shadow-button: inset 0 -0.0625rem 0.0625rem 0 color-mix(in srgb, var(--lab-bg-static-dark) 20%, transparent);
-    --lab-shadow-button-pressed: inset 0 0.0625rem 0.0625rem 0 color-mix(in srgb, var(--lab-bg-static-dark) 20%, transparent);
   }
 }

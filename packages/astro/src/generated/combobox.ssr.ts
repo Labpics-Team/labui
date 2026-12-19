@@ -10,14 +10,14 @@ import '@labpics/ui-core/combobox';
 import type { LabCombobox } from '@labpics/ui-core/combobox';
 
 /** SSR-пропы <lab-combobox> (атрибуты/свойства), взяты из класса ядра (LabCombobox). */
-export type ComboboxSsrProps = Partial<Pick<LabCombobox, 'type' | 'size' | 'placement' | 'multiple' | 'disabled' | 'readonly' | 'required' | 'invalid' | 'name' | 'placeholder' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'items'>>;
-/** SSR-слоты <lab-combobox> — предрендеренные строки контента. */
+export type ComboboxSsrProps = Partial<Pick<LabCombobox, 'type' | 'size' | 'placement' | 'multiple' | 'disabled' | 'readonly' | 'required' | 'invalid' | 'name' | 'placeholder' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'items'>> & { 'aria-label'?: string; 'form'?: string };
+/** SSR-слоты <lab-combobox> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type ComboboxSsrSlots = Record<never, never>;
 
 /**
- * Рендерит <lab-combobox> со стилями и Declarative Shadow DOM. Включите строку в
- * серверный ответ через v-html / {@html} / set:html либо серверный HTML-шаблон.
- * Обычная клиентская вставка innerHTML не создаёт declarative shadow root.
+ * Рендерит <lab-combobox> в declarative-shadow-DOM строку. Элемент зарегистрирован серверно
+ * (side-effect импорт выше), поэтому @lit-labs/ssr рендерит его shadow root — styled
+ * first paint без FOUC. Внедряется сырой строкой (v-html / {@html} / innerHTML / set:html).
  */
 export function renderCombobox(
   props: ComboboxSsrProps = {},
@@ -26,19 +26,21 @@ export function renderCombobox(
       type=${ifDefined(props.type)}
       size=${ifDefined(props.size)}
       placement=${ifDefined(props.placement)}
-      .multiple=${props.multiple === undefined ? noChange : Boolean(props.multiple)}
-      .disabled=${props.disabled === undefined ? noChange : Boolean(props.disabled)}
-      .readonly=${props.readonly === undefined ? noChange : Boolean(props.readonly)}
-      .required=${props.required === undefined ? noChange : Boolean(props.required)}
-      .invalid=${props.invalid === undefined ? noChange : Boolean(props.invalid)}
+      .multiple=${props.multiple === undefined ? noChange : props.multiple}
+      .disabled=${props.disabled === undefined ? noChange : props.disabled}
+      .readonly=${props.readonly === undefined ? noChange : props.readonly}
+      .required=${props.required === undefined ? noChange : props.required}
+      .invalid=${props.invalid === undefined ? noChange : props.invalid}
       name=${ifDefined(props.name)}
       placeholder=${ifDefined(props.placeholder)}
       label=${ifDefined(props.label)}
-      .labelHidden=${props.labelHidden === undefined ? noChange : Boolean(props.labelHidden)}
+      .labelHidden=${props.labelHidden === undefined ? noChange : props.labelHidden}
       helper=${ifDefined(props.helper)}
       error=${ifDefined(props.error)}
-      .value=${props.value}
-      .defaultValue=${props.defaultValue}
-      .items=${props.items}
+      .value=${props.value === undefined ? noChange : props.value}
+      .defaultValue=${props.defaultValue === undefined ? noChange : props.defaultValue}
+      .items=${props.items === undefined ? noChange : props.items}
+      aria-label=${ifDefined(props['aria-label'])}
+      form=${ifDefined(props['form'])}
     ></lab-combobox>`);
 }

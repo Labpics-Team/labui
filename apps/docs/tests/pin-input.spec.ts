@@ -15,7 +15,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
  *   5. Backspace — removes and steps back (the machine owns the reverse focus).
  *   6. Paste-fill — pasting a code distributes it across the boxes.
  *   7. Masking — the masked specimen renders type=password boxes.
- *   8. Complete event — filling all boxes fires the public complete event with the value.
+ *   8. Complete event — a native form can submit the full code from the public callback.
  *   9. Disabled — the boxes are non-interactive.
  *  10. Control-surface parity — the group wrapper carries NO field surface (the surface is
  *      on each segment), and the segment surface matches React (the combobox double-paint
@@ -77,6 +77,55 @@ test('render: both renderers paint N single-character segment inputs', async ({ 
   }
 });
 
+test('authored cells share 48×56 geometry, 12px gap and an 8px masked dot', async ({ page }) => {
+  for (const [field, control, segment, masked] of [
+    [
+      litHost(page, 'lit-neutral'),
+      litControl(page, 'lit-neutral'),
+      litSegment(page, 'lit-neutral', 0),
+      litSegment(page, 'lit-masked', 0),
+    ],
+    [
+      reactField(page, 'react-neutral'),
+      reactControl(page, 'react-neutral'),
+      reactSegment(page, 'react-neutral', 0),
+      reactSegment(page, 'react-masked', 0),
+    ],
+  ] as const) {
+    await expect(segment).toBeVisible();
+    const shape = await segment.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        width: rect.width,
+        height: rect.height,
+        radius: style.borderRadius,
+        stroke: style.borderTopWidth,
+      };
+    });
+    expect(shape).toEqual({ width: 48, height: 56, radius: '12px', stroke: '2px' });
+    expect(await control.evaluate((element) => getComputedStyle(element).columnGap)).toBe('12px');
+    await masked.fill('7');
+    await expect(masked).toHaveAttribute('data-filled', '');
+    expect(await masked.evaluate((element) => getComputedStyle(element).backgroundSize)).toBe(
+      '8px 8px, auto',
+    );
+    await field.evaluate((element) => {
+      (element as HTMLElement).style.inlineSize = '160px';
+    });
+    const bounds = await control.boundingBox();
+    expect(bounds).not.toBeNull();
+    const cells = await control
+      .locator('input:not([hidden])')
+      .evaluateAll((elements) =>
+        elements
+          .filter((element) => element.getAttribute('type') !== 'hidden')
+          .map((element) => element.getBoundingClientRect().right),
+      );
+    expect(Math.max(...cells)).toBeLessThanOrEqual((bounds?.x ?? 0) + (bounds?.width ?? 0) + 0.5);
+  }
+});
+
 /**
  * Group a11y — the machine wires each box; the SHARED field-a11y helper adds the group
  * association the machine does not: role="group", aria-labelledby → the label id, and
@@ -125,8 +174,8 @@ test('group a11y: the control is a labelled, described group on both renderers',
 
 /**
  * Ошибка относится к группе, а required — к реальным сегментам textbox:
- * role="group" не поддерживает aria-required. Машина сохраняет required на
- * скрытом input; Lit-элемент пока не связан с нативной формой.
+ * role="group" не поддерживает aria-required. Lit использует ElementInternals,
+ * а React проверяет реальные видимые inputs, не скрытый переносчик значения.
  */
 test('field-a11y: invalid stays on the group; required lands on textbox segments', async ({
   page,
@@ -164,14 +213,19 @@ test('field-a11y: invalid stays on the group; required lands on textbox segments
     await expect(reactSegment(page, 'react-required', index)).toHaveAccessibleName(name);
   }
 
-  const litHidden = litHost(page, 'lit-required').locator('.hidden-input');
-  const reactHidden = reactField(page, 'react-required').locator('.lab-pin-input-hidden');
-  for (const hidden of [litHidden, reactHidden]) {
+  expect(
+    await litHost(page, 'lit-required').evaluate((el) =>
+      (el as HTMLElement & { checkValidity(): boolean }).checkValidity(),
+    ),
+    'an empty required Lit code is invalid through ElementInternals',
+  ).toBe(false);
+  for (let index = 0; index < 4; index++)
     expect(
-      await hidden.evaluate((el) => (el as HTMLInputElement).required),
-      'machine hidden input keeps required; form association is separate',
+      await reactSegment(page, 'react-required', index).evaluate(
+        (el) => (el as HTMLInputElement).validity.valueMissing,
+      ),
+      'the visible React segment owns native validation',
     ).toBe(true);
-  }
 });
 
 test('letter and mixed-code segments have type-neutral accessible names', async ({ page }) => {
@@ -232,32 +286,76 @@ test('backspace: removes and steps focus back (the machine owns reverse focus)',
   }
 });
 
-/**
- * Paste-fill — pasting a multi-character code distributes it across the boxes (the machine
- * owns the distribution). Falsifiable: after pasting "1234" the four boxes read 1,2,3,4.
- * Driven via the clipboard API in-page so the machine's onPaste runs for real.
- */
-test('paste-fill: pasting a code distributes across the boxes (both renderers)', async ({
-  page,
-}) => {
-  const pasteInto = async (input: Locator) => {
-    await input.focus();
-    await input.evaluate((el) => {
-      const dt = new DataTransfer();
-      dt.setData('text/plain', '1234');
-      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
+async function pasteCode(input: Locator, text: string): Promise<void> {
+  await input.focus();
+  await input.evaluate((element, code) => {
+    const dt = new DataTransfer();
+    dt.setData('text/plain', code);
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
+  }, text);
+}
+
+test('a pasted new code replaces the old code regardless of the focused box', async ({ page }) => {
+  for (const segment of [
+    (index: number) => litSegment(page, 'lit-neutral', index),
+    (index: number) => reactSegment(page, 'react-neutral', index),
+  ]) {
+    const code = async () =>
+      (await Promise.all([0, 1, 2, 3].map((index) => segment(index).inputValue()))).join('');
+    await pasteCode(segment(0), '1286');
+    await expect.poll(code).toBe('1286');
+    await pasteCode(segment(3), '7359');
+    await expect.poll(code).toBe('7359');
+    await pasteCode(segment(2), '62');
+    await expect.poll(code).toBe('7362');
+  }
+});
+
+test('reviewing a read-only code does not edit the value in the form', async ({ page }) => {
+  await page.goto('/pin-input.html?review');
+  await litHost(page, 'lit-neutral').evaluate((host) => {
+    const form = document.createElement('form');
+    form.dataset.testid = 'lit-pin-review';
+    const pin = document.createElement('lab-pin-input');
+    Object.assign(pin, {
+      label: 'Verification code',
+      name: 'code',
+      defaultValue: ['1', '2', '8', '6'],
+      readonly: true,
     });
-  };
+    form.append(pin);
+    host.after(form);
+  });
 
-  await pasteInto(litSegment(page, 'lit-neutral', 0));
-  await expect.poll(() => litSegment(page, 'lit-neutral', 0).inputValue()).toBe('1');
-  await expect.poll(() => litSegment(page, 'lit-neutral', 1).inputValue()).toBe('2');
-  await expect.poll(() => litSegment(page, 'lit-neutral', 2).inputValue()).toBe('3');
-  await expect.poll(() => litSegment(page, 'lit-neutral', 3).inputValue()).toBe('4');
+  for (const form of [page.getByTestId('lit-pin-review'), page.getByTestId('react-pin-event')]) {
+    const digits = form.getByRole('textbox', { name: /Verification code, digit/ });
+    const last = digits.nth(3);
+    await expect(last).toHaveValue('6');
+    await expect(last).toHaveJSProperty('readOnly', true);
 
-  await pasteInto(reactSegment(page, 'react-neutral', 0));
-  await expect.poll(() => reactSegment(page, 'react-neutral', 0).inputValue()).toBe('1');
-  await expect.poll(() => reactSegment(page, 'react-neutral', 3).inputValue()).toBe('4');
+    await last.press('Backspace');
+    await expect(last).toBeFocused();
+    await expect(last).toHaveValue('6');
+    await pasteCode(last, '7359');
+    // Zag may accept the paste on the next frame, not during dispatch.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    expect(await Promise.all([0, 1, 2, 3].map((index) => digits.nth(index).inputValue()))).toEqual([
+      '1',
+      '2',
+      '8',
+      '6',
+    ]);
+    expect(await form.evaluate((node) => new FormData(node as HTMLFormElement).get('code'))).toBe(
+      '1286',
+    );
+    await last.press('ArrowLeft');
+    await expect(digits.nth(2)).toBeFocused();
+  }
 });
 
 /** Masking — the masked specimen renders each box as type=password (the machine owns it). */
@@ -266,36 +364,42 @@ test('masking: the masked specimen renders password boxes (both renderers)', asy
   await expect(reactSegment(page, 'react-masked', 0)).toHaveAttribute('type', 'password');
 });
 
-/**
- * Complete event — the public contract. Lit dispatches a composed
- * CustomEvent('value-complete'); React surfaces its onValueComplete payload into a readout.
- * Both fire with "1234" once all four boxes are filled.
- */
-test('event contract: filling all boxes fires the public complete event (both renderers)', async ({
-  page,
-}) => {
-  // Lit — listen for the composed event, then fill the boxes.
-  const litDetail = page.evaluate(
-    () =>
-      new Promise<string>((resolve) => {
-        const host = document.querySelector('[data-testid="lit-neutral"]');
-        host?.addEventListener(
-          'value-complete',
-          (e) => resolve((e as CustomEvent<{ valueAsString: string }>).detail.valueAsString),
-          { once: true },
-        );
-      }),
-  );
-  await litSegment(page, 'lit-neutral', 0).focus();
-  await page.keyboard.type('1234');
-  expect(await litDetail).toBe('1234');
-
-  // React — the readout starts empty (no spurious fire on mount) and fills once complete.
-  const readout = page.getByTestId('react-pin-event-value');
-  await expect(readout).toBeEmpty();
-  await page.getByTestId('react-pin-event').locator('.lab-pin-input-segment').first().focus();
-  await page.keyboard.type('1234');
-  await expect(readout).toHaveText('1234');
+test('completion can immediately submit the full verification code', async ({ page }) => {
+  const lit = litHost(page, 'lit-neutral');
+  await lit.evaluate((host) => {
+    const form = document.createElement('form');
+    form.setAttribute('aria-label', 'Lit verification');
+    const output = document.createElement('output');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const code = String(new FormData(form).get('code'));
+      output.value = output.value ? `${output.value}, ${code}` : code;
+    });
+    host.before(form);
+    host.setAttribute('name', 'code');
+    host.setAttribute('required', '');
+    form.append(host, output);
+    host.addEventListener('value-complete', (event) => {
+      output.dataset.completed = (
+        event as CustomEvent<{ valueAsString: string }>
+      ).detail.valueAsString;
+      form.requestSubmit();
+    });
+  });
+  const litReceipt = page.getByRole('form', { name: 'Lit verification' }).locator('output');
+  const reactReceipt = page.getByTestId('react-pin-event-value');
+  for (const [first, receipt] of [
+    [litSegment(page, 'lit-neutral', 0), litReceipt],
+    [page.getByTestId('react-pin-event').locator('.lab-pin-input-segment').first(), reactReceipt],
+  ] as const) {
+    await first.focus();
+    await page.keyboard.type('12');
+    await expect(receipt).toBeEmpty();
+    await page.keyboard.type('86');
+    await expect(receipt).toHaveText('1286');
+  }
+  await expect(litReceipt).toHaveAttribute('data-completed', '1286');
+  await expect(page.getByTestId('react-pin-event')).toHaveAttribute('data-completed', '1286');
 });
 
 test('disabled: the segments are non-interactive on both renderers', async ({ page }) => {

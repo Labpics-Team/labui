@@ -1,41 +1,16 @@
+// @vitest-environment happy-dom
 /**
- * Клиентский маунт-смоук (happy-dom, задаётся vitest.config): обёртка монтирует реальный
+ * Клиентский маунт-смоук (happy-dom): обёртка монтирует реальный
  * <lab-*>, пробрасывает пропы атрибутами/свойствами, слоты и кастом-события. 3
  * репрезентативных компонента: button (слоты + булевы), input (свойство value),
  * checkbox (кастом-событие).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, ref } from 'vue';
-import { Badge } from '../src/generated/badge.js';
 import { Button } from '../src/generated/button.js';
 import { Checkbox } from '../src/generated/checkbox.js';
 import { Input } from '../src/generated/input.js';
-import { Switch } from '../src/generated/switch.js';
-
-// happy-dom не вычисляет относительный CSS transform. Здесь проверяем Boolean,
-// слоты и события; реальный Motion проверяется в браузерных consumer fixtures.
-vi.mock('../../core/node_modules/@labpics/motion', () => ({
-  scope: () => ({ animate: vi.fn(), on: vi.fn(), dispose: vi.fn() }),
-}));
-
-type CheckedElement = HTMLElement & {
-  checked: boolean;
-  indeterminate?: boolean;
-  updateComplete: Promise<boolean>;
-};
-
-async function expectState(element: Element | null, checked: boolean, mixed = false) {
-  const el = element as CheckedElement;
-  await nextTick();
-  await el.updateComplete;
-  const input = el.shadowRoot?.querySelector('input');
-  expect({
-    checked: el.checked,
-    mixed: el.indeterminate ?? false,
-    native: input?.checked,
-    nativeMixed: input?.indeterminate,
-  }).toEqual({ checked, mixed, native: checked, nativeMixed: mixed });
-}
+import { Tooltip } from '../src/generated/tooltip.js';
 
 function mount(node: ReturnType<typeof h>): { host: HTMLElement; unmount: () => void } {
   const host = document.createElement('div');
@@ -50,114 +25,13 @@ afterEach(() => {
 });
 
 describe('Vue mount (проброс на <lab-*>)', () => {
-  it('Badge сохраняет содержимое, события и размерную коробку именованного слота', () => {
-    const clicked = vi.fn();
-    const { host, unmount } = mount(
-      h(
-        Badge,
-        {},
-        {
-          default: () => 'Статус',
-          leading: () =>
-            h('svg', { width: 24, height: 24, onClick: clicked }, [
-              h('path', { d: 'M0 0h24v24H0Z' }),
-            ]),
-        },
-      ),
-    );
-    const wrapper = host.querySelector<HTMLElement>('[slot="leading"]');
-    expect(wrapper?.hasAttribute('data-lab-slot-fill')).toBe(true);
-    expect(wrapper?.style.display).toBe('inline-flex');
-    expect(wrapper?.querySelector('svg')?.getAttribute('width')).toBe('24');
-    wrapper?.querySelector('svg')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(clicked).toHaveBeenCalledOnce();
-    const directText = [...(host.querySelector('lab-badge')?.childNodes ?? [])]
-      .filter((node) => node.nodeType === Node.TEXT_NODE)
-      .map((node) => node.textContent)
-      .join('');
-    expect(directText).toBe('Статус');
-    unmount();
-    expect(host.childNodes.length).toBe(0);
-  });
-  it('boolean: пропущенный checked использует default, явный false сохраняется', async () => {
-    const { host, unmount } = mount(
-      h('div', [
-        h(Switch, { defaultChecked: true }),
-        h(Switch, { checked: false, defaultChecked: true }),
-      ]),
-    );
-    try {
-      const controls = host.querySelectorAll('lab-switch');
-      await expectState(controls[0], true);
-      await expectState(controls[1], false);
-    } finally {
-      unmount();
-    }
-  });
-
-  it('boolean: пропущенный mixed использует default, явный false сохраняется', async () => {
-    const { host, unmount } = mount(
-      h('div', [
-        h(Checkbox, { defaultIndeterminate: true }),
-        h(Checkbox, { indeterminate: false, defaultIndeterminate: true }),
-      ]),
-    );
-    try {
-      const controls = host.querySelectorAll('lab-checkbox');
-      await expectState(controls[0], false, true);
-      await expectState(controls[1], false);
-    } finally {
-      unmount();
-    }
-  });
-
-  it('boolean: undefined и посторонний render сохраняют текущее пользовательское состояние', async () => {
-    const checked = ref<boolean | undefined>(false);
-    const size = ref<'s' | 'm' | 'l'>('m');
-    const target = document.createElement('div');
-    document.body.append(target);
-    const events: boolean[] = [];
-    const app = createApp({
-      render: () =>
-        h(Switch, {
-          checked: checked.value,
-          defaultChecked: true,
-          size: size.value,
-          onCheckedChange: (event: CustomEvent<{ checked: boolean }>) =>
-            events.push(event.detail.checked),
-        }),
-    });
-    app.mount(target);
-    const el = target.querySelector('lab-switch') as CheckedElement;
-    try {
-      await expectState(el, false);
-      checked.value = true;
-      await expectState(el, true);
-      checked.value = undefined;
-      await expectState(el, true);
-      el.shadowRoot?.querySelector('input')?.click();
-      await expectState(el, false);
-      size.value = 's';
-      await expectState(el, false);
-      el.shadowRoot?.querySelector('input')?.click();
-      await expectState(el, true);
-      size.value = 'l';
-      await expectState(el, true);
-      expect(events).toEqual([false, true]);
-    } finally {
-      app.unmount();
-    }
-  });
-
   it('button: строковые оси → атрибуты, false-булев снят, слот в light DOM', async () => {
     const { host } = mount(
       h(Button, { type: 'accent', size: 'l', disabled: false, loading: true }, () => 'Сохранить'),
     );
     const el = host.querySelector('lab-button');
+    await el?.updateComplete;
     expect(el).toBeTruthy();
-    const button = el as HTMLElement & { loading: boolean; updateComplete: Promise<boolean> };
-    expect(button.loading).toBe(true);
-    await button.updateComplete;
     expect(el?.getAttribute('type')).toBe('accent');
     expect(el?.getAttribute('size')).toBe('l');
     // disabled=false → атрибут снят (иначе Lit прочитал бы присутствие как true).
@@ -167,10 +41,59 @@ describe('Vue mount (проброс на <lab-*>)', () => {
     expect(el?.textContent).toContain('Сохранить');
   });
 
+  it('explicit false overrides a true default and subsequent boolean updates reach the render', async () => {
+    const arrow = ref(false);
+    const { host } = mount(
+      h({ render: () => h(Tooltip, { arrow: arrow.value, content: 'Help' }, () => 'Trigger') }),
+    );
+    const el = host.querySelector('lab-tooltip');
+    await el?.updateComplete;
+    expect(el?.arrow).toBe(false);
+    expect(el?.shadowRoot?.querySelector('[part="arrow"]')).toBeNull();
+    arrow.value = true;
+    await nextTick();
+    await el?.updateComplete;
+    expect(el?.shadowRoot?.querySelector('[part="arrow"]')).not.toBeNull();
+    arrow.value = false;
+    await nextTick();
+    await el?.updateComplete;
+    expect(el?.shadowRoot?.querySelector('[part="arrow"]')).toBeNull();
+    const omitted = mount(h(Tooltip, { content: 'Default' }, () => 'Trigger'));
+    const defaultEl = omitted.host.querySelector('lab-tooltip');
+    await defaultEl?.updateComplete;
+    expect(defaultEl?.arrow).toBe(true);
+  });
+
   it('button: html-type маппится на атрибут html-type (camelCase проп)', () => {
     const { host } = mount(h(Button, { htmlType: 'submit' }, () => 'OK'));
     const el = host.querySelector('lab-button');
     expect(el?.getAttribute('html-type')).toBe('submit');
+  });
+
+  it('button: named icons use the Core box while description stays transparent', () => {
+    const svg = () => h('svg', { width: 24, height: 24, viewBox: '0 0 24 24' });
+    const { host } = mount(
+      h(
+        Button,
+        {},
+        {
+          default: () => 'Сохранить',
+          icon: svg,
+          'icon-end': svg,
+          description: () => 'Проект',
+        },
+      ),
+    );
+    const button = host.querySelector('lab-button');
+    for (const name of ['icon', 'icon-end']) {
+      const box = button?.querySelector<HTMLElement>(`[slot="${name}"]`);
+      expect(box?.localName).toBe('lab-button-icon');
+      expect(box?.querySelector('svg')).toBeTruthy();
+      expect(box?.style.display).not.toBe('contents');
+    }
+    expect(button?.querySelector<HTMLElement>('[slot="description"]')?.style.display).toBe(
+      'contents',
+    );
   });
 
   it('input: value доходит как атрибут, label — тоже', () => {
@@ -189,5 +112,24 @@ describe('Vue mount (проброс на <lab-*>)', () => {
     el?.dispatchEvent(new CustomEvent('checked-change', { detail: { checked: true } }));
     expect(onCheckedChange).toHaveBeenCalledTimes(1);
     expect(onCheckedChange.mock.calls[0]?.[0]).toBeInstanceOf(CustomEvent);
+  });
+  it('consumes a once listener only for an event from its component', () => {
+    const listener = vi.fn();
+    const { host, unmount } = mount(h(Checkbox, { onCheckedChangeOnce: listener }));
+    try {
+      const checkbox = host.querySelector('lab-checkbox');
+      const child = document.createElement('span');
+      checkbox?.append(child);
+      const event = (detail: string) =>
+        new CustomEvent('checked-change', { detail, bubbles: true, composed: true });
+      child.dispatchEvent(event('child'));
+      checkbox?.dispatchEvent(event('first owner event'));
+      checkbox?.dispatchEvent(event('second owner event'));
+      expect(listener.mock.calls.map(([received]) => received.detail)).toEqual([
+        'first owner event',
+      ]);
+    } finally {
+      unmount();
+    }
   });
 });

@@ -2,62 +2,22 @@
  * Рантайм-хелперы проброса для сгенерированных Svelte-обёрток (ADR-0001, A-prime).
  *
  * Компилируемый `.svelte`-шаблон не может держать общую фабрику, но общую ЛОГИКУ
- * проброса держит здесь. Начальные Boolean-свойства передаются до вставки узла;
- * последующие значения — через `$effect`. Спреда `{...rest}`
+ * проброса держит здесь: DOM input binding применяет props до connection,
+ * `$effect` ведёт события. Правила «атрибут vs свойство» не дублируются. Спреда `{...rest}`
  * для объявленных пропов недостаточно: camelCase-проп (htmlType) ушёл бы атрибутом
- * `htmlType`, а элемент наблюдает `html-type`. Оба пути читают одну спеку имён
- * и типов; первоначальный snapshot содержит только Boolean-свойства.
+ * `htmlType`, а элемент наблюдает `html-type` — поэтому объявленные пропы всегда
+ * форвардим здесь по спекам, а спредим только нативные атрибуты.
  */
+
+import { ownComponentEvent } from '@labpics/ui-core/adapter-runtime';
 
 /** Способ проброса одного пропа — зеркалит PropKind манифеста. */
-export type LabPropKind = 'boolean' | 'prop' | 'string';
-
-/** Спека проброса одного пропа. */
-export interface LabPropSpec {
-  readonly name: string;
-  readonly attr: string;
-  readonly kind: LabPropKind;
-}
-
-/** Первоначальные Boolean-пропы для клиентской render-фазы; undefined не задаёт свойство. */
-export function initialBooleanProps(
-  specs: readonly LabPropSpec[],
-  values: Record<string, unknown>,
-): Record<string, boolean> {
-  const props: Record<string, boolean> = {};
-  for (const spec of specs) {
-    const value = values[spec.name];
-    if (spec.kind === 'boolean' && value !== undefined) props[spec.name] = Boolean(value);
-  }
-  return props;
-}
-
-/**
- * Форвардит объявленные пропы на элемент по их видам:
- *   - 'prop'    → JS-свойство (массивы/объекты/контролируемые значения);
- *   - 'boolean' → JS-свойство; false задан явно, undefined оставляет текущее значение;
- *   - 'string'  → строковый атрибут (nullish снимает атрибут → дефолт элемента).
- */
-export function forwardDeclared(
-  el: HTMLElement | undefined,
-  specs: readonly LabPropSpec[],
-  values: Record<string, unknown>,
-): void {
-  if (!el) return;
-  for (const spec of specs) {
-    const value = values[spec.name];
-    if (spec.kind === 'prop') {
-      if (value !== undefined) (el as unknown as Record<string, unknown>)[spec.name] = value;
-    } else if (spec.kind === 'boolean') {
-      if (value !== undefined)
-        (el as unknown as Record<string, unknown>)[spec.name] = Boolean(value);
-    } else if (value === undefined || value === null) {
-      el.removeAttribute(spec.attr);
-    } else {
-      el.setAttribute(spec.attr, String(value));
-    }
-  }
-}
+export {
+  LAB_INPUTS_LOWERCASE_PROPERTY as LAB_INPUTS_PROPERTY,
+  forwardDeclared,
+  type LabPropKind,
+  type LabPropSpec,
+} from '@labpics/ui-core/adapter-runtime';
 
 /**
  * Вешает кастом-события на элемент; возвращает cleanup (используется как возврат
@@ -72,8 +32,9 @@ export function forwardEvents(
   const attached: Array<[string, EventListener]> = [];
   for (const [event, handler] of Object.entries(handlers)) {
     if (typeof handler === 'function') {
-      el.addEventListener(event, handler as EventListener);
-      attached.push([event, handler as EventListener]);
+      const listener = ownComponentEvent(handler);
+      el.addEventListener(event, listener);
+      attached.push([event, listener]);
     }
   }
   return () => {

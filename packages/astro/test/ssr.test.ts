@@ -3,21 +3,43 @@
  * shadow DOM (строка содержит `shadowrootmode`). 3 репрезентативных компонента.
  */
 import { describe, expect, it } from 'vitest';
-import { renderButton, renderDialog, renderInput } from '../src/ssr.js';
+import {
+  renderButton,
+  renderChoicebox,
+  renderDialog,
+  renderInput,
+  renderRadioGroup,
+} from '../src/ssr.js';
 
 describe('Astro SSR (declarative shadow DOM)', () => {
-  it('button рендерится в DSD-строку с shadowrootmode + контент слота', () => {
-    const out = renderButton(
-      { type: 'accent', description: 'Изменения' },
-      { default: 'Сохранить', icon: '<i>Слева</i>', end: '<i>Справа</i>' },
+  it('selection keeps omitted defaults and explicit values, including the empty radio value', () => {
+    const radio = renderRadioGroup({
+      items: [
+        { value: '', label: 'Без имени' },
+        { value: 'b', label: 'Второй' },
+      ],
+      defaultValue: '',
+    });
+    expect(
+      radio.match(/<input\b[^>]*>/g)?.filter((input) => /\schecked(?:\s|>)/.test(input)),
+    ).toHaveLength(1);
+    const choice = renderChoicebox(
+      {
+        items: [{ value: 'b', label: 'Второй' }],
+        defaultValue: ['b'],
+      },
+      { dynamic: { 'label-b': '<strong>Подпись</strong>', 'description-b': '<em>Описание</em>' } },
     );
+    expect(choice.match(/<input\b[^>]*>/)?.[0]).toMatch(/\schecked(?:\s|>)/);
+    const markup = choice.replace(/<!--[\s\S]*?-->/g, '');
+    expect(markup).toContain('<span slot="label-b"><strong>Подпись</strong></span>');
+    expect(markup).toContain('<span slot="description-b"><em>Описание</em></span>');
+  });
+  it('button рендерится в DSD-строку с shadowrootmode + контент слота', () => {
+    const out = renderButton({ type: 'accent' }, { default: 'Сохранить' });
     expect(out).toContain('shadowrootmode');
     expect(out).toContain('lab-button');
     expect(out).toContain('Сохранить');
-    expect(out).toContain('Изменения');
-    const markup = out.replace(/<!--[\s\S]*?-->/g, '');
-    expect(markup).toContain('<span slot="icon"><i>Слева</i></span>');
-    expect(markup).toContain('<span slot="end"><i>Справа</i></span>');
   });
 
   it('input рендерит реальный <input> в теневом дереве', () => {

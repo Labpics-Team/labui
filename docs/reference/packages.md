@@ -1,50 +1,79 @@
-# Публичные входы компонентов
+# Карта пакетов
 
-Подключайте Web Component через его публичный вход. Импорт регистрирует элемент
-в `customElements`; последующие импорты используют тот же модуль.
+Пакеты и приложения входят в [pnpm workspace](../../pnpm-workspace.yaml).
+Актуальные exports, зависимости и команды находятся в их `package.json`.
 
-```ts
-import '@labpics/ui-core/badge';
-```
+| Пакет | Ответственность | Источник |
+| --- | --- | --- |
+| `@labpics/ui` | Публичный вход, общий CSS и отдельные renderer subpaths | [Public entry](../../packages/ui/) |
+| `@labpics/ui-core` | Web Components, общие типы, поведение и Lit SSR | [Core](../../packages/core/) |
+| `@labpics/ui-react` | React-компоненты над общим контрактом | [React](../../packages/react/) |
+| `@labpics/ui-vue` | Vue-привязка | [Vue](../../packages/vue/) |
+| `@labpics/ui-svelte` | Svelte-привязка | [Svelte](../../packages/svelte/) |
+| `@labpics/ui-solid` | Solid-привязка | [Solid](../../packages/solid/) |
+| `@labpics/ui-astro` | Astro-привязка | [Astro](../../packages/astro/) |
+| `@labpics/adapter-codegen` | Генерация общих частей привязок | [Adapter codegen](../../packages/adapter-codegen/) |
+| `@labpics/ui-colors` | Цветовой CSS-контракт Lab UI на LabColors | [Colors](../../packages/colors/) |
+| `@labpics/ui-tokens` | Геометрия, типографика, слои и токены движения | [Tokens](../../packages/tokens/) |
+| `@labpics/ui-shadow` | Семантические тени | [Shadow](../../packages/shadow/) |
+| `@labpics/ui-materials` | Solid, Glass, Acrylic и progressive blur | [Materials](../../packages/materials/) |
+| `@labpics/fonts` | Geist и Geist Mono с лицензией OFL | [Fonts](../../packages/fonts/) |
+| `@labpics/ui-docs` | Каталог, примеры и браузерные проверки | [Приложение каталога](../../apps/docs/) |
 
-| Вход | Назначение |
-|---|---|
-| `@labpics/ui-core/<компонент>` | Класс компонента и регистрация его элемента |
-| `@labpics/ui-core/shared` | Общие функции темы, CSS и полей, без Lit и регистрации элементов |
-| `@labpics/ui-core` | Общие функции, типы, `LabElement` и мост Zag; при прямом `require` загружает Lit |
-| `@labpics/ui-core/ssr` | Серверный рендеринг |
-| `@labpics/ui-core/hydrate` | Подключение гидратации к сборке Vite |
+Компоненты Core и привязок имеют отдельные входы, например
+`@labpics/ui-core/button` и `@labpics/ui-react/button`.
+Регистрирующие Web Component входы и CSS имеют побочные эффекты;
+используйте объявленные exports пакета.
 
-Для общих функций используйте `shared`:
+Все CSS-файлы Core сохраняются общим правилом `sideEffects: ["**/*.css", ...]`.
+Перечень отдельных стилей не ведётся: новый компонент должен попадать в
+production-сборку вместе со своим CSS. React включает импортированные стили
+через штатный `injectStyle` tsup. Проверка
+`packages/react/test/css-delivery.test.mjs` берёт все CSS-входы из exports Core,
+собирает каждый с minification/tree shaking и исполняет результат, подтверждая
+доставку стиля. Dev-сервер эту гарантию не проверяет. Основания:
+[esbuild: tree shaking и side effects](https://esbuild.github.io/api/#tree-shaking),
+[побочные эффекты CSS в библиотеке](https://webpack.js.org/guides/tree-shaking/#full-example-understanding-side-effects-with-css-files).
 
-```ts
-import { cssVar, setTheme } from '@labpics/ui-core/shared';
+`@labpics/ui/button` и `@labpics/ui/lit/button` перенаправляют к Core;
+`@labpics/ui/react/button` — к React. Renderer-пакеты являются optional peers
+основного пакета. Генератор использует package manifests и общий каталог:
+отдельного списка компонентов в umbrella нет.
 
-setTheme(document.documentElement, 'dark');
-const foreground = cssVar('--lab-label-primary');
-```
+Установка архивов вне workspace и штатный npm-выпуск описаны в
+[руководстве по выпуску](../how-to/release-npm.md).
 
-React-компоненты подключаются из `@labpics/ui-react/<компонент>` и используют
-те же общие функции через `shared`. Их JavaScript не загружает Lit в ESM и CJS.
-Стили и [гидратация Web Components](../ssr.md) подключаются отдельно.
+Императивные Solid/Svelte-привязки используют общий
+[`@labpics/ui-core/adapter-runtime`](../../packages/core/src/adapter-runtime.ts).
+Он передаёт только изменившиеся значения приложения. Первоначально отсутствующий
+prop не затрагивает default или отражённое состояние элемента. Снятие ранее
+переданного строкового/булевого prop удаляет атрибут один раз; снятие JS-property
+prop освобождает управление его текущим значением. Явные `null`, `false` и пустые
+значения передаются по контракту компонента.
 
-## Вложенные компоненты
+Инструкции подключения находятся в
+[практическом руководстве](../how-to/use-components.md),
+области ответственности — в [объяснении устройства](../explanation/architecture.md).
 
-Внутри Core регистрация принадлежит `src/components/<имя>/index.ts`.
-Если компонент использует другой элемент, подключайте публичный вход зависимости
-по имени пакета:
+## Порядок финализации ESM/CJS
 
-```ts
-import '@labpics/ui-core/badge';
-```
+Публичный `build` каждого tsup-пакета последовательно завершает tsup (JS **и** DTS),
+копирует собственные CSS/assets, затем вызывает общий
+`scripts/packages/dual-entry.mjs`. CJS runtime и `.d.cts` выводятся из объявленных
+exports и уже существующих канонических ESM-файлов; отсутствующая `.d.ts` прерывает
+сборку. React `'use client'` переносится из канонического модуля в его CJS facade.
+У материалов нет второго ручного генератора этих файлов.
 
-Сборка Core оставляет такие ссылки внешними. Регистрация остаётся в публичном
-входе и сохраняется при tree shaking. Относительные импорты соседнего
-регистрационного `index.ts` позволяют сборщику перенести эффект в общий chunk
-и нарушают эту границу. Внутренние классы и чистые вспомогательные модули могут
-использовать обычные относительные импорты.
+Финализация не использует `onSuccess`: в tsup этот callback относится к JS и может
+сработать до очистки/вывода деклараций отдельным DTS worker. Поэтому он не задаёт
+порядок подготовки установленного пакета. Источник:
+[разъяснение мейнтейнера tsup, issue #700](https://github.com/egoist/tsup/issues/700).
+Проверка установки архивов запускает одновременно ESM/CJS runtime и строгие `.mts`
+и `.cts` потребители, чтобы подтвердить общий экземпляр API и разрешение типов.
 
-Экспорты задаёт [package.json Core](../../packages/core/package.json),
-сборку — [tsup.config.ts](../../packages/core/tsup.config.ts).
-Проверки упакованного потребителя находятся в
-[packed-registration.test.ts](../../packages/core/test/packed-registration.test.ts).
+`scripts/packages/bundle.mjs` запускает официальный CLI из `tsup` package `bin`
+с локальным пределом V8 old space 4096 MiB. Чистая Core DTS-сборка превышает
+стандартный предел около 2 GiB в проверенном Node 24 окружении; при 4096 MiB она
+завершилась. Предел задан один раз для процесса сборки, не требует скрытого
+`NODE_OPTIONS` у разработчика и не влияет на установленную библиотеку или приложение.
+Источник параметра: [Node CLI: max-old-space-size](https://nodejs.org/api/cli.html#--max-old-space-sizesize-in-mib).

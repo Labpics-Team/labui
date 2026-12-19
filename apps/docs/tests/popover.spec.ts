@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { overlayFocus } from './overlay-focus';
 
 /**
  * Popover suite — the first dismissable, focus-managed overlay, verified on BOTH
@@ -20,7 +21,7 @@ function litHost(page: Page, testid: string): Locator {
   return page.getByTestId(testid);
 }
 function litContent(page: Page, testid: string): Locator {
-  return litHost(page, testid).locator('.content');
+  return litHost(page, testid).locator('dialog');
 }
 function litBackdrop(page: Page, testid: string): Locator {
   return litHost(page, testid).locator('.backdrop');
@@ -29,7 +30,7 @@ function reactTrigger(page: Page, testid: string): Locator {
   return page.getByTestId(testid).locator('.lab-popover-trigger');
 }
 function reactOpenContent(page: Page): Locator {
-  return page.locator('.lab-popover-content[data-state="open"]');
+  return page.locator('dialog.lab-native-dialog[data-scope="popover"][data-state="open"]');
 }
 
 const bg = (el: HTMLElement) => getComputedStyle(el).backgroundColor;
@@ -41,21 +42,21 @@ const bg = (el: HTMLElement) => getComputedStyle(el).backgroundColor;
  * is the honest gate that removes the open→dismiss race (no arbitrary sleep).
  */
 async function litFocusInDialog(page: Page, testid: string): Promise<void> {
-  // Zag's focus trap focuses the first focusable in the content's shadow subtree
-  // (the close button, or the content itself); shadowRoot.activeElement then sits
-  // inside .content (vs the trigger, which is outside it).
   await expect
     .poll(() =>
-      litHost(page, testid).evaluate(
-        (h) => (h as HTMLElement).shadowRoot?.activeElement?.closest('.content') != null,
-      ),
+      litHost(page, testid)
+        .evaluate(overlayFocus)
+        .then((focus) => focus.inside),
     )
     .toBe(true);
 }
+
 async function reactFocusInDialog(page: Page): Promise<void> {
   await expect
     .poll(() =>
-      page.evaluate(() => document.activeElement?.closest('.lab-popover-content') != null),
+      page.evaluate(
+        () => document.activeElement?.closest('dialog.lab-native-dialog[open]') != null,
+      ),
     )
     .toBe(true);
 }
@@ -137,10 +138,10 @@ test('modal: the scrim is shown when modal, on both renderers', async ({ page })
 
 test('visual parity: Lit and React resolve the same panel colour when open', async ({ page }) => {
   await litHost(page, 'lit-pop').locator('.trigger').click();
-  const litPanelBg = await litContent(page, 'lit-pop').evaluate(bg);
+  const litPanelBg = await litHost(page, 'lit-pop').locator('.content').evaluate(bg);
 
   await reactTrigger(page, 'react-pop').click();
-  const reactPanelBg = await reactOpenContent(page).evaluate(bg);
+  const reactPanelBg = await reactOpenContent(page).locator('.lab-popover-content').evaluate(bg);
 
   expect(reactPanelBg, 'popover panel background parity').toBe(litPanelBg);
 });
@@ -160,7 +161,7 @@ test('aria: trigger advertises the dialog (haspopup + controls→content id)', a
   const litWiring = await litHost(page, 'lit-pop').evaluate((host) => {
     const sr = (host as HTMLElement).shadowRoot;
     const trigger = sr?.querySelector('.trigger');
-    const content = sr?.querySelector('.content');
+    const content = sr?.querySelector('dialog');
     return {
       haspopup: trigger?.getAttribute('aria-haspopup') ?? null,
       controls: trigger?.getAttribute('aria-controls') ?? null,
@@ -171,7 +172,7 @@ test('aria: trigger advertises the dialog (haspopup + controls→content id)', a
   expect(litWiring.contentId, 'content has an id').toBeTruthy();
   expect(litWiring.controls, 'trigger aria-controls → content id').toBe(litWiring.contentId);
 
-  // React — trigger in the wrapper, content portalled to <body>.
+  // React — trigger in the wrapper, content in the native top layer and original DOM scope.
   await reactTrigger(page, 'react-pop').click();
   await expect(reactOpenContent(page)).toBeVisible();
   const reactTriggerEl = reactTrigger(page, 'react-pop');
@@ -188,7 +189,7 @@ test('aria: dialog is labelled by its heading and described by its description',
   await litHost(page, 'lit-pop').locator('.trigger').click();
   const litWiring = await litHost(page, 'lit-pop').evaluate((host) => {
     const sr = (host as HTMLElement).shadowRoot;
-    const content = sr?.querySelector('.content');
+    const content = sr?.querySelector('dialog');
     const heading = sr?.querySelector('.heading');
     const description = sr?.querySelector('.description');
     return {
@@ -225,22 +226,14 @@ test('aria: dialog is labelled by its heading and described by its description',
   );
 });
 
-/**
- * Modal contract — the machine sets aria-modal on the dialog only when modal, locks
- * body scroll, and traps focus. The Lit focus-trap caveat is honoured here, not
- * papered over: the trap covers the SHADOW-subtree focusable (the closable close
- * button) — that is what we assert stays focused. The slotted light-DOM `Action`
- * button is deliberately NOT trapped (it lives outside the content's shadow subtree
- * the trap walks), and the final assertion makes that limitation VISIBLE rather than
- * hiding it. See the focus-trap caveat in lab-popover.ts / popover.doc.ts.
- */
+/** Native modality includes controls projected through the shadow slots. */
 test('aria-modal: present+true on the modal dialog, absent on the non-modal one', async ({
   page,
 }) => {
   // Non-modal: the machine omits aria-modal (ariaAttr(false) → undefined).
   await litHost(page, 'lit-pop').locator('.trigger').click();
   await expect(litContent(page, 'lit-pop')).toBeVisible();
-  expect(await litContent(page, 'lit-pop').getAttribute('aria-modal')).toBeNull();
+  expect(await litContent(page, 'lit-pop').getAttribute('aria-modal')).toBe('false');
   // Honest gate (same as the other Escape tests): wait until autoFocus has landed
   // inside the dialog, which is when Zag's document-level Escape listener is live.
   // Without it, Escape can race the listener, leave lit-pop OPEN, and the next
@@ -259,21 +252,20 @@ test('aria-modal: present+true on the modal dialog, absent on the non-modal one'
   await page.keyboard.press('Escape');
   await expect(litContent(page, 'lit-pop-modal')).toBeHidden();
   await reactTrigger(page, 'react-pop-modal').click();
-  await expect(page.locator('.lab-popover-content[data-state="open"]')).toHaveAttribute(
-    'aria-modal',
-    'true',
-  );
+  await expect(reactOpenContent(page)).toHaveAttribute('aria-modal', 'true');
 });
 
 test('scroll-lock: a modal popover locks body scroll while open (machine)', async ({ page }) => {
-  const overflowBefore = await page.evaluate(() => getComputedStyle(document.body).overflow);
+  const overflowBefore = await page.evaluate(
+    () => getComputedStyle(document.documentElement).overflow,
+  );
   expect(overflowBefore).not.toBe('hidden');
 
   await litHost(page, 'lit-pop-modal').locator('.trigger').click();
   await expect(litContent(page, 'lit-pop-modal')).toBeVisible();
   // @zag-js/remove-scroll sets body { overflow: hidden } for the modal lifetime.
   await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
     .toBe('hidden');
 
   // Closing the modal restores scroll.
@@ -281,41 +273,23 @@ test('scroll-lock: a modal popover locks body scroll while open (machine)', asyn
   await page.keyboard.press('Escape');
   await expect(litContent(page, 'lit-pop-modal')).toBeHidden();
   await expect
-    .poll(() => page.evaluate(() => getComputedStyle(document.body).overflow))
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow))
     .not.toBe('hidden');
 });
 
-test('focus-trap: Tab stays on the shadow-subtree focusable; slotted light-DOM is NOT trapped (Lit caveat)', async ({
-  page,
-}) => {
-  await litHost(page, 'lit-pop-modal').locator('.trigger').click();
+test('focus-trap: modal Popover includes dynamic slotted controls', async ({ page }) => {
+  const host = litHost(page, 'lit-pop-modal');
+  await host.locator('.trigger').click();
   await expect(litContent(page, 'lit-pop-modal')).toBeVisible();
   await litFocusInDialog(page, 'lit-pop-modal');
-
-  // Tab repeatedly: the trap recycles focus among the content's SHADOW-subtree
-  // focusables (here the closable close button). shadowRoot.activeElement must
-  // remain inside .content the whole time — that is the trap actually working.
-  for (let i = 0; i < 5; i++) {
-    const inContent = await litHost(page, 'lit-pop-modal').evaluate(
-      (h) => (h as HTMLElement).shadowRoot?.activeElement?.closest('.content') != null,
-    );
-    expect(inContent, `Tab #${i}: focus stays in the shadow content`).toBe(true);
+  let reachedAction = false;
+  for (let index = 0; index < 8; index++) {
+    const focus = await host.evaluate(overlayFocus);
+    expect(focus.inside, `Tab #${index}: no outside document control receives focus`).toBe(true);
+    reachedAction ||= focus.onAction === 'lit-pop-modal-action';
     await page.keyboard.press('Tab');
   }
-
-  // HONESTY GUARD — the documented limitation, asserted: the slotted light-DOM
-  // `Action` button lives OUTSIDE the content's shadow subtree the trap walks, so the
-  // trap never lands on it. If a future change made the Lit trap also cover slotted
-  // light-DOM, this assertion would flip and force the caveat docs to be revisited.
-  const slottedActionFocused = await page.evaluate(
-    () =>
-      document.activeElement?.getAttribute('data-testid') === 'lit-pop-modal-action' ||
-      document.querySelector('[data-testid="lit-pop-modal-action"]')?.matches(':focus') === true,
-  );
-  expect(
-    slottedActionFocused,
-    'slotted light-DOM Action is NOT inside the Lit shadow focus-trap (documented caveat)',
-  ).toBe(false);
+  expect(reachedAction, 'slotted Action is reachable inside the modal').toBe(true);
 });
 
 /**
@@ -330,7 +304,7 @@ test('positioning: the open panel is anchored at the trigger (bottom placement)'
 }) => {
   const trigger = litHost(page, 'lit-pop').locator('.trigger');
   await trigger.click();
-  const content = litContent(page, 'lit-pop');
+  const content = litHost(page, 'lit-pop').locator('.content');
   await expect(content).toBeVisible();
   await litFocusInDialog(page, 'lit-pop');
 

@@ -1,9 +1,9 @@
 import {
-  BUTTON_INSET,
   DEFAULT_LIGHT_ANGLE_DEG,
   DEFAULT_TINT_STRENGTH,
   SHADOW_COLOR_FALLBACK_DARK,
   SHADOW_COLOR_FALLBACK_LIGHT,
+  SHADOW_COLOR_ROLE,
   SHADOW_TRANSITION_DURATION,
   SHADOW_TRANSITION_EASING,
 } from './config.js';
@@ -62,7 +62,6 @@ export function generateShadowCss(): string {
     rootContract(),
     sizeRoles(elevations),
     roleAliases(),
-    buttonInsetRoles('light'),
     '}',
     '',
     sizeClasses(elevations),
@@ -100,7 +99,7 @@ function rootContract(): string {
     '',
     '  /* Neutral shadow anchor (Figma N12, never pure black). The theme blocks',
     '     re-set only its value; a surface may opt into a weak tint below. */',
-    `  ${SHADOW_COLOR_VAR}: ${SHADOW_COLOR_FALLBACK_LIGHT};`,
+    `  ${SHADOW_COLOR_VAR}: var(--lab-${SHADOW_COLOR_ROLE}, ${SHADOW_COLOR_FALLBACK_LIGHT});`,
     `  ${TINT_STRENGTH_VAR}: ${DEFAULT_TINT_STRENGTH};`,
     '',
     '  /* Motion tokens — elevation changes ease their box-shadow, never snap. */',
@@ -180,13 +179,14 @@ function roleAliasClasses(_elevations: { name: string; value: string }[]): strin
  * changes. Targets both an explicit `[data-theme]` and the OS preference.
  */
 function themeBlock(theme: ShadowTheme): string {
-  const anchor = theme === 'light' ? SHADOW_COLOR_FALLBACK_LIGHT : SHADOW_COLOR_FALLBACK_DARK;
+  const fallback = theme === 'light' ? SHADOW_COLOR_FALLBACK_LIGHT : SHADOW_COLOR_FALLBACK_DARK;
+  const anchor = `var(--lab-${SHADOW_COLOR_ROLE}, ${fallback})`;
   const multiplier = theme === 'dark' ? DARK_ALPHA_MULTIPLIER_DEFAULT : 1;
   const alphaLines = SHADOW_SLOTS.map(
     (slot) => `  ${alphaVarName(slot)}: ${round(defaultAlpha(slot) * multiplier)};`,
   );
   const colorLine = `  ${SHADOW_COLOR_VAR}: ${anchor};`;
-  const body = [colorLine, ...alphaLines, buttonInsetRoles(theme)].join('\n');
+  const body = [colorLine, ...alphaLines].join('\n');
 
   if (theme === 'light') {
     return `[data-theme="light"] {\n${body}\n}`;
@@ -197,19 +197,6 @@ function themeBlock(theme: ShadowTheme): string {
     '@media (prefers-color-scheme: dark) {',
     `  :root:not([data-theme="light"]) {\n${indent(body)}\n  }`,
     '}',
-  ].join('\n');
-}
-
-/** Весь box-shadow публикуется в каждом scope: вложенная тема обновляет paint. */
-function buttonInsetRoles(theme: ShadowTheme): string {
-  const offset = BUTTON_INSET.offsetPx / 16;
-  const blur = BUTTON_INSET.blurPx / 16;
-  const paint = `color-mix(in srgb, var(--lab-bg-static-dark) ${BUTTON_INSET.alpha[theme] * 100}%, transparent)`;
-  return [
-    '',
-    '  /* Button: внутренний край меняет направление при нажатии. */',
-    `  --lab-shadow-button: inset 0 -${offset}rem ${blur}rem 0 ${paint};`,
-    `  --lab-shadow-button-pressed: inset 0 ${offset}rem ${blur}rem 0 ${paint};`,
   ].join('\n');
 }
 

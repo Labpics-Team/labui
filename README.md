@@ -1,55 +1,17 @@
 # Lab UI
 
-Дизайн-система Labpics: компоненты интерфейса, темы и токены. Поведение
-компонентов реализовано в Web Components. Адаптеры связывают их с React,
-Vue, Svelte, Solid и Astro.
+Компоненты и темы Labpics для Web и Compose. Сравните состояния в
+[макете Figma](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1)
+или попробуйте их в [локальном каталоге](docs/tutorials/catalogue.md).
 
-## Открыть каталог
+Для своего приложения собирать каталог не нужно:
 
-Из корня репозитория нужен pnpm версии, закреплённой в
-[package.json](package.json):
+- [Подключить Web SDK](docs/how-to/use-components.md) для HTML, React, Vue, Solid, Svelte или Astro
+- [Подключить Compose SDK](native/compose/DISTRIBUTION.md)
 
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-pnpm --filter @labpics/ui-docs dev
-```
+[Документация](docs/README.md) ·
+[Разработка](CONTRIBUTING.md) ·
+[Безопасность](SECURITY.md)
 
-Команда запускает локальный каталог компонентов из `apps/docs`.
-Для отдельной сборки каталога после `pnpm build` используйте
-`pnpm --filter @labpics/ui-docs build`.
-
-## Где менять компонент
-
-[Карта пакетов](docs/README.md) показывает владельцев компонентов,
-токенов, адаптеров и каталога примеров.
-
-## Проверить изменение
-
-```sh
-pnpm build
-pnpm typecheck
-pnpm test
-pnpm check
-pnpm test:e2e
-```
-
-`pnpm check` запускает Biome; `pnpm test` выполняет тесты пакетов.
-Пакеты проверяются по очереди; параллельными файлами управляет их
-тестовый раннер. Ошибка одного пакета не скрывает результаты остальных;
-общий запуск остаётся неуспешным.
-
-`pnpm test:e2e` запускает Playwright для каталога. Для первого
-браузерного запуска потребуется установить поддерживаемые браузеры
-Playwright на своей машине.
-
-В CI выполняются выбранные smoke-сценарии; полный набор браузерных
-проверок запускается отдельно. Их состав определяют
-[настройка Playwright](apps/docs/playwright.config.ts) и
-[smoke-workflow](.github/workflows/ci.yml) и
-[workflow полного прогона](.github/workflows/e2e-full.yml).
-
-Для оформления изменения версии используйте существующий
-[Changesets](.changeset/) и команду `pnpm changeset`, если изменение
-затрагивает публикуемый пакет.
-
+Код и документация распространяются по [MIT](LICENSE).
+Лицензия Geist и Geist Mono — [SIL OFL 1.1](packages/fonts/OFL.txt).

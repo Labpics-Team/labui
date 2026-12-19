@@ -20,6 +20,7 @@ export const DEFAULT_LIGHT_ANGLE_DEG = 0;
  */
 export const SHADOW_COLOR_FALLBACK_LIGHT = '#101012';
 export const SHADOW_COLOR_FALLBACK_DARK = '#101012';
+export const SHADOW_COLOR_ROLE = 'bg-static-dark';
 
 /**
  * Default per-surface tint strength = 0 → the shadow is fully neutral until a
@@ -37,10 +38,3 @@ export const DEFAULT_TINT_STRENGTH = 0;
  */
 export const SHADOW_TRANSITION_DURATION = '160ms';
 export const SHADOW_TRANSITION_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
-
-/** Внутренний край Button: отдельный эффект, не ступень elevation. */
-export const BUTTON_INSET = {
-  offsetPx: 1,
-  blurPx: 1,
-  alpha: { light: 0.12, dark: 0.2 },
-} as const;

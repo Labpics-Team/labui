@@ -33,6 +33,11 @@
           "kind": "boolean"
         },
         {
+          "name": "headingLevel",
+          "attr": "heading-level",
+          "kind": "string"
+        },
+        {
           "name": "value",
           "attr": "value",
           "kind": "prop"
@@ -58,6 +63,74 @@
       }
     },
     {
+      "tag": "lab-alert",
+      "subpath": "alert",
+      "pascal": "Alert",
+      "className": "LabAlert",
+      "props": [
+        {
+          "name": "heading",
+          "attr": "heading",
+          "kind": "string"
+        },
+        {
+          "name": "description",
+          "attr": "description",
+          "kind": "string"
+        },
+        {
+          "name": "tone",
+          "attr": "tone",
+          "kind": "string"
+        },
+        {
+          "name": "priority",
+          "attr": "priority",
+          "kind": "string"
+        },
+        {
+          "name": "dismissible",
+          "attr": "dismissible",
+          "kind": "boolean"
+        },
+        {
+          "name": "dismissLabel",
+          "attr": "dismiss-label",
+          "kind": "string"
+        },
+        {
+          "name": "hideIcon",
+          "attr": "hide-icon",
+          "kind": "boolean"
+        },
+        {
+          "name": "stackCount",
+          "attr": "stack-count",
+          "kind": "string"
+        },
+        {
+          "name": "open",
+          "attr": "open",
+          "kind": "boolean"
+        },
+        {
+          "name": "defaultOpen",
+          "attr": "default-open",
+          "kind": "boolean"
+        }
+      ],
+      "events": [
+        "lab-open-change"
+      ],
+      "slots": {
+        "default": true,
+        "named": [
+          "icon"
+        ],
+        "dynamic": false
+      }
+    },
+    {
       "tag": "lab-alert-dialog",
       "subpath": "alert-dialog",
       "pascal": "AlertDialog",
@@ -71,7 +144,7 @@
         {
           "name": "modal",
           "attr": "modal",
-          "kind": "string"
+          "kind": "prop"
         },
         {
           "name": "closable",
@@ -87,15 +160,51 @@
           "name": "description",
           "attr": "description",
           "kind": "string"
+        },
+        {
+          "name": "open",
+          "attr": "open",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "attr": "default-open",
+          "kind": "boolean"
+        },
+        {
+          "name": "confirmLabel",
+          "attr": "confirm-label",
+          "kind": "string"
+        },
+        {
+          "name": "cancelLabel",
+          "attr": "cancel-label",
+          "kind": "string"
+        },
+        {
+          "name": "danger",
+          "attr": "danger",
+          "kind": "boolean"
+        },
+        {
+          "name": "busy",
+          "attr": "busy",
+          "kind": "boolean"
         }
       ],
+      "nativeAttributes": [
+        "aria-label"
+      ],
       "events": [
+        "cancel",
+        "confirm",
         "open-change"
       ],
       "slots": {
         "default": true,
         "named": [
-          "content"
+          "content",
+          "trigger"
         ],
         "dynamic": false
       }
@@ -129,6 +238,26 @@
         {
           "name": "name",
           "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "initials",
+          "attr": "initials",
+          "kind": "string"
+        },
+        {
+          "name": "fallback",
+          "attr": "fallback",
+          "kind": "string"
+        },
+        {
+          "name": "decorative",
+          "attr": "decorative",
+          "kind": "boolean"
+        },
+        {
+          "name": "statusLabel",
+          "attr": "status-label",
           "kind": "string"
         }
       ],
@@ -166,15 +295,14 @@
         "default": true,
         "named": [
           "dot",
-          "leading",
-          "trailing"
+          "icon",
+          "icon-end"
         ],
         "dynamic": false,
-        "fill": [
-          "dot",
-          "leading",
-          "trailing"
-        ]
+        "wrappers": {
+          "icon": "lab-button-icon",
+          "icon-end": "lab-button-icon"
+        }
       }
     },
     {
@@ -197,6 +325,21 @@
           "name": "items",
           "attr": "items",
           "kind": "prop"
+        },
+        {
+          "name": "maxItems",
+          "attr": "max-items",
+          "kind": "string"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "expandLabel",
+          "attr": "expand-label",
+          "kind": "string"
         }
       ],
       "events": [],
@@ -228,11 +371,6 @@
           "kind": "string"
         },
         {
-          "name": "description",
-          "attr": "description",
-          "kind": "string"
-        },
-        {
           "name": "icon",
           "attr": "icon",
           "kind": "boolean"
@@ -251,15 +389,166 @@
           "name": "htmlType",
           "attr": "html-type",
           "kind": "string"
+        },
+        {
+          "name": "name",
+          "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "string"
+        },
+        {
+          "name": "formAction",
+          "attr": "formaction",
+          "kind": "string"
+        },
+        {
+          "name": "formMethod",
+          "attr": "formmethod",
+          "kind": "string"
+        },
+        {
+          "name": "formEnctype",
+          "attr": "formenctype",
+          "kind": "string"
+        },
+        {
+          "name": "formTarget",
+          "attr": "formtarget",
+          "kind": "string"
+        },
+        {
+          "name": "formNoValidate",
+          "attr": "formnovalidate",
+          "kind": "boolean"
         }
+      ],
+      "nativeAttributes": [
+        "aria-label"
       ],
       "events": [],
       "slots": {
         "default": true,
         "named": [
-          "end",
-          "icon"
+          "description",
+          "icon",
+          "icon-end"
         ],
+        "dynamic": false,
+        "wrappers": {
+          "icon": "lab-button-icon",
+          "icon-end": "lab-button-icon"
+        }
+      }
+    },
+    {
+      "tag": "lab-calendar",
+      "subpath": "calendar",
+      "pascal": "Calendar",
+      "className": "LabCalendar",
+      "props": [
+        {
+          "name": "size",
+          "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "attr": "default-value",
+          "kind": "prop"
+        },
+        {
+          "name": "selectionMode",
+          "attr": "selection-mode",
+          "kind": "string"
+        },
+        {
+          "name": "defaultFocusedValue",
+          "attr": "default-focused-value",
+          "kind": "string"
+        },
+        {
+          "name": "min",
+          "attr": "min",
+          "kind": "string"
+        },
+        {
+          "name": "max",
+          "attr": "max",
+          "kind": "string"
+        },
+        {
+          "name": "unavailableDates",
+          "attr": "unavailable-dates",
+          "kind": "prop"
+        },
+        {
+          "name": "indicators",
+          "attr": "indicators",
+          "kind": "prop"
+        },
+        {
+          "name": "locale",
+          "attr": "locale",
+          "kind": "string"
+        },
+        {
+          "name": "startOfWeek",
+          "attr": "start-of-week",
+          "kind": "string"
+        },
+        {
+          "name": "messages",
+          "attr": "messages",
+          "kind": "prop"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "name",
+          "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "readonly",
+          "attr": "readonly",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
+          "kind": "boolean"
+        },
+        {
+          "name": "invalid",
+          "attr": "invalid",
+          "kind": "boolean"
+        }
+      ],
+      "events": [
+        "focus-change",
+        "open-change",
+        "value-change"
+      ],
+      "slots": {
+        "default": false,
+        "named": [],
         "dynamic": false
       }
     },
@@ -285,8 +574,8 @@
           "kind": "boolean"
         },
         {
-          "name": "imageSrc",
-          "attr": "image-src",
+          "name": "image",
+          "attr": "image",
           "kind": "string"
         },
         {
@@ -300,13 +589,8 @@
           "kind": "string"
         },
         {
-          "name": "headingLevel",
-          "attr": "heading-level",
-          "kind": "string"
-        },
-        {
-          "name": "caption",
-          "attr": "caption",
+          "name": "headingHint",
+          "attr": "heading-hint",
           "kind": "string"
         },
         {
@@ -315,18 +599,13 @@
           "kind": "string"
         },
         {
+          "name": "caption",
+          "attr": "caption",
+          "kind": "string"
+        },
+        {
           "name": "lowerCaption",
           "attr": "lower-caption",
-          "kind": "string"
-        },
-        {
-          "name": "titleHint",
-          "attr": "title-hint",
-          "kind": "string"
-        },
-        {
-          "name": "badge",
-          "attr": "badge",
           "kind": "string"
         }
       ],
@@ -334,11 +613,154 @@
       "slots": {
         "default": true,
         "named": [
+          "badge",
           "footer",
           "header",
           "media"
         ],
         "dynamic": false
+      }
+    },
+    {
+      "tag": "lab-charts",
+      "subpath": "charts",
+      "pascal": "Charts",
+      "className": "LabCharts",
+      "props": [
+        {
+          "name": "data",
+          "attr": "data",
+          "kind": "prop"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "description",
+          "attr": "description",
+          "kind": "string"
+        },
+        {
+          "name": "locale",
+          "attr": "locale",
+          "kind": "string"
+        },
+        {
+          "name": "centerLabel",
+          "attr": "center-label",
+          "kind": "string"
+        },
+        {
+          "name": "centerValue",
+          "attr": "center-value",
+          "kind": "string"
+        },
+        {
+          "name": "showLegend",
+          "attr": "show-legend",
+          "kind": "boolean"
+        }
+      ],
+      "events": [],
+      "slots": {
+        "default": false,
+        "named": [],
+        "dynamic": false
+      }
+    },
+    {
+      "tag": "lab-chat-bubble",
+      "subpath": "chat-bubble",
+      "pascal": "ChatBubble",
+      "className": "LabChatBubble",
+      "props": [
+        {
+          "name": "direction",
+          "attr": "direction",
+          "kind": "string"
+        },
+        {
+          "name": "kind",
+          "attr": "kind",
+          "kind": "string"
+        },
+        {
+          "name": "color",
+          "attr": "color",
+          "kind": "string"
+        },
+        {
+          "name": "author",
+          "attr": "author",
+          "kind": "string"
+        },
+        {
+          "name": "text",
+          "attr": "text",
+          "kind": "string"
+        },
+        {
+          "name": "timestamp",
+          "attr": "timestamp",
+          "kind": "string"
+        },
+        {
+          "name": "dateTime",
+          "attr": "datetime",
+          "kind": "string"
+        },
+        {
+          "name": "delivery",
+          "attr": "delivery",
+          "kind": "string"
+        },
+        {
+          "name": "deliveryLabel",
+          "attr": "delivery-label",
+          "kind": "string"
+        },
+        {
+          "name": "quote",
+          "attr": "quote",
+          "kind": "prop"
+        },
+        {
+          "name": "hideTail",
+          "attr": "hide-tail",
+          "kind": "boolean"
+        },
+        {
+          "name": "mediaItems",
+          "attr": "mediaItems",
+          "kind": "prop"
+        },
+        {
+          "name": "attachment",
+          "attr": "attachment",
+          "kind": "prop"
+        },
+        {
+          "name": "mediaLabels",
+          "attr": "mediaLabels",
+          "kind": "prop"
+        }
+      ],
+      "events": [
+        "media-action"
+      ],
+      "slots": {
+        "default": true,
+        "named": [
+          "actions",
+          "media",
+          "status"
+        ],
+        "dynamic": false,
+        "wrappers": {
+          "media": "lab-chat-media"
+        }
       }
     },
     {
@@ -355,6 +777,11 @@
         {
           "name": "size",
           "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "variant",
+          "attr": "variant",
           "kind": "string"
         },
         {
@@ -378,21 +805,289 @@
           "kind": "boolean"
         },
         {
+          "name": "controlled",
+          "attr": "controlled",
+          "kind": "boolean"
+        },
+        {
           "name": "disabled",
           "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
           "kind": "boolean"
         },
         {
           "name": "name",
           "attr": "name",
           "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "string"
         }
+      ],
+      "nativeAttributes": [
+        "aria-label"
       ],
       "events": [
         "checked-change"
       ],
       "slots": {
         "default": true,
+        "named": [
+          "description",
+          "icon",
+          "label-start"
+        ],
+        "dynamic": false
+      }
+    },
+    {
+      "tag": "lab-chip",
+      "subpath": "chip",
+      "pascal": "Chip",
+      "className": "LabChip",
+      "props": [
+        {
+          "name": "mode",
+          "attr": "mode",
+          "kind": "string"
+        },
+        {
+          "name": "size",
+          "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "sharp",
+          "attr": "sharp",
+          "kind": "boolean"
+        },
+        {
+          "name": "active",
+          "attr": "active",
+          "kind": "boolean"
+        },
+        {
+          "name": "selected",
+          "attr": "selected",
+          "kind": "boolean"
+        },
+        {
+          "name": "defaultSelected",
+          "attr": "default-selected",
+          "kind": "boolean"
+        },
+        {
+          "name": "controlled",
+          "attr": "controlled",
+          "kind": "boolean"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "loading",
+          "attr": "loading",
+          "kind": "boolean"
+        },
+        {
+          "name": "showLeading",
+          "attr": "show-leading",
+          "kind": "boolean"
+        },
+        {
+          "name": "name",
+          "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "string"
+        }
+      ],
+      "nativeAttributes": [
+        "aria-label"
+      ],
+      "events": [
+        "action",
+        "remove",
+        "selected-change"
+      ],
+      "slots": {
+        "default": true,
+        "named": [
+          "leading"
+        ],
+        "dynamic": false
+      }
+    },
+    {
+      "tag": "lab-choicebox",
+      "subpath": "choicebox",
+      "pascal": "Choicebox",
+      "className": "LabChoicebox",
+      "props": [
+        {
+          "name": "layout",
+          "attr": "layout",
+          "kind": "string"
+        },
+        {
+          "name": "multiple",
+          "attr": "multiple",
+          "kind": "boolean"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "attr": "default-value",
+          "kind": "prop"
+        },
+        {
+          "name": "controlled",
+          "attr": "controlled",
+          "kind": "boolean"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
+          "kind": "boolean"
+        },
+        {
+          "name": "name",
+          "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "items",
+          "attr": "items",
+          "kind": "prop"
+        }
+      ],
+      "nativeAttributes": [
+        "aria-label"
+      ],
+      "events": [
+        "value-change"
+      ],
+      "slots": {
+        "default": false,
+        "named": [],
+        "dynamic": true
+      }
+    },
+    {
+      "tag": "lab-color-picker",
+      "subpath": "color-picker",
+      "pascal": "ColorPicker",
+      "className": "LabColorPicker",
+      "props": [
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "string"
+        },
+        {
+          "name": "defaultValue",
+          "attr": "default-value",
+          "kind": "string"
+        },
+        {
+          "name": "format",
+          "attr": "format",
+          "kind": "string"
+        },
+        {
+          "name": "defaultFormat",
+          "attr": "default-format",
+          "kind": "string"
+        },
+        {
+          "name": "view",
+          "attr": "view",
+          "kind": "string"
+        },
+        {
+          "name": "defaultView",
+          "attr": "default-view",
+          "kind": "string"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "locale",
+          "attr": "locale",
+          "kind": "string"
+        },
+        {
+          "name": "messages",
+          "attr": "messages",
+          "kind": "prop"
+        },
+        {
+          "name": "name",
+          "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "readonly",
+          "attr": "readonly",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
+          "kind": "boolean"
+        },
+        {
+          "name": "invalid",
+          "attr": "invalid",
+          "kind": "boolean"
+        },
+        {
+          "name": "dismissible",
+          "attr": "dismissible",
+          "kind": "boolean"
+        }
+      ],
+      "events": [
+        "close",
+        "format-change",
+        "value-change",
+        "view-change"
+      ],
+      "slots": {
+        "default": false,
         "named": [],
         "dynamic": false
       }
@@ -501,6 +1196,285 @@
       }
     },
     {
+      "tag": "lab-context-menu",
+      "subpath": "context-menu",
+      "pascal": "ContextMenu",
+      "className": "LabContextMenu",
+      "props": [
+        {
+          "name": "items",
+          "attr": "items",
+          "kind": "prop"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "size",
+          "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "placement",
+          "attr": "placement",
+          "kind": "string"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "open",
+          "attr": "open",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "attr": "default-open",
+          "kind": "boolean"
+        }
+      ],
+      "events": [
+        "checked-change",
+        "open-change",
+        "select"
+      ],
+      "slots": {
+        "default": true,
+        "named": [
+          "trigger"
+        ],
+        "dynamic": true
+      }
+    },
+    {
+      "tag": "lab-data-table",
+      "subpath": "data-table",
+      "pascal": "DataTable",
+      "className": "LabDataTable",
+      "props": [
+        {
+          "name": "columns",
+          "attr": "columns",
+          "kind": "prop"
+        },
+        {
+          "name": "rows",
+          "attr": "rows",
+          "kind": "prop"
+        },
+        {
+          "name": "caption",
+          "attr": "caption",
+          "kind": "string"
+        },
+        {
+          "name": "size",
+          "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "striped",
+          "attr": "striped",
+          "kind": "boolean"
+        },
+        {
+          "name": "separated",
+          "attr": "separated",
+          "kind": "boolean"
+        },
+        {
+          "name": "selectable",
+          "attr": "selectable",
+          "kind": "boolean"
+        },
+        {
+          "name": "stickyHeader",
+          "attr": "sticky-header",
+          "kind": "boolean"
+        },
+        {
+          "name": "busy",
+          "attr": "busy",
+          "kind": "boolean"
+        },
+        {
+          "name": "selectedKeys",
+          "attr": "selectedKeys",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultSelectedKeys",
+          "attr": "defaultSelectedKeys",
+          "kind": "prop"
+        },
+        {
+          "name": "sort",
+          "attr": "sort",
+          "kind": "prop"
+        },
+        {
+          "name": "translations",
+          "attr": "translations",
+          "kind": "prop"
+        },
+        {
+          "name": "renderCell",
+          "attr": "renderCell",
+          "kind": "prop"
+        }
+      ],
+      "events": [
+        "selection-change",
+        "sort-change"
+      ],
+      "slots": {
+        "default": false,
+        "named": [
+          "bottom",
+          "empty",
+          "top"
+        ],
+        "dynamic": true
+      }
+    },
+    {
+      "tag": "lab-date-picker",
+      "subpath": "date-picker",
+      "pascal": "DatePicker",
+      "className": "LabDatePicker",
+      "props": [
+        {
+          "name": "size",
+          "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "attr": "default-value",
+          "kind": "prop"
+        },
+        {
+          "name": "selectionMode",
+          "attr": "selection-mode",
+          "kind": "string"
+        },
+        {
+          "name": "defaultFocusedValue",
+          "attr": "default-focused-value",
+          "kind": "string"
+        },
+        {
+          "name": "min",
+          "attr": "min",
+          "kind": "string"
+        },
+        {
+          "name": "max",
+          "attr": "max",
+          "kind": "string"
+        },
+        {
+          "name": "unavailableDates",
+          "attr": "unavailable-dates",
+          "kind": "prop"
+        },
+        {
+          "name": "indicators",
+          "attr": "indicators",
+          "kind": "prop"
+        },
+        {
+          "name": "locale",
+          "attr": "locale",
+          "kind": "string"
+        },
+        {
+          "name": "startOfWeek",
+          "attr": "start-of-week",
+          "kind": "string"
+        },
+        {
+          "name": "messages",
+          "attr": "messages",
+          "kind": "prop"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "name",
+          "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "readonly",
+          "attr": "readonly",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
+          "kind": "boolean"
+        },
+        {
+          "name": "invalid",
+          "attr": "invalid",
+          "kind": "boolean"
+        },
+        {
+          "name": "open",
+          "attr": "open",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "attr": "default-open",
+          "kind": "boolean"
+        },
+        {
+          "name": "placeholder",
+          "attr": "placeholder",
+          "kind": "string"
+        },
+        {
+          "name": "helper",
+          "attr": "helper",
+          "kind": "string"
+        },
+        {
+          "name": "error",
+          "attr": "error",
+          "kind": "string"
+        }
+      ],
+      "events": [
+        "focus-change",
+        "open-change",
+        "value-change"
+      ],
+      "slots": {
+        "default": false,
+        "named": [],
+        "dynamic": false
+      }
+    },
+    {
       "tag": "lab-dialog",
       "subpath": "dialog",
       "pascal": "Dialog",
@@ -514,7 +1488,7 @@
         {
           "name": "modal",
           "attr": "modal",
-          "kind": "string"
+          "kind": "prop"
         },
         {
           "name": "closable",
@@ -530,7 +1504,20 @@
           "name": "description",
           "attr": "description",
           "kind": "string"
+        },
+        {
+          "name": "open",
+          "attr": "open",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "attr": "default-open",
+          "kind": "boolean"
         }
+      ],
+      "nativeAttributes": [
+        "aria-label"
       ],
       "events": [
         "open-change"
@@ -538,8 +1525,207 @@
       "slots": {
         "default": true,
         "named": [
-          "content"
+          "content",
+          "trigger"
         ],
+        "dynamic": false
+      }
+    },
+    {
+      "tag": "lab-dock",
+      "subpath": "dock",
+      "pascal": "Dock",
+      "className": "LabDock",
+      "props": [
+        {
+          "name": "items",
+          "attr": "items",
+          "kind": "prop"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "string"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        }
+      ],
+      "events": [
+        "activate"
+      ],
+      "slots": {
+        "default": false,
+        "named": [],
+        "dynamic": true
+      }
+    },
+    {
+      "tag": "lab-drag-button",
+      "subpath": "drag-button",
+      "pascal": "DragButton",
+      "className": "LabDragButton",
+      "props": [
+        {
+          "name": "state",
+          "attr": "state",
+          "kind": "string"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "confirmLabel",
+          "attr": "confirm-label",
+          "kind": "string"
+        },
+        {
+          "name": "successLabel",
+          "attr": "success-label",
+          "kind": "string"
+        },
+        {
+          "name": "errorLabel",
+          "attr": "error-label",
+          "kind": "string"
+        },
+        {
+          "name": "loadingLabel",
+          "attr": "loading-label",
+          "kind": "string"
+        }
+      ],
+      "events": [
+        "confirm"
+      ],
+      "slots": {
+        "default": false,
+        "named": [],
+        "dynamic": false
+      }
+    },
+    {
+      "tag": "lab-file-upload",
+      "subpath": "file-upload",
+      "pascal": "FileUpload",
+      "className": "LabFileUpload",
+      "props": [
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "prop"
+        },
+        {
+          "name": "variant",
+          "attr": "variant",
+          "kind": "string"
+        },
+        {
+          "name": "size",
+          "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "defaultValue",
+          "attr": "defaultValue",
+          "kind": "prop"
+        },
+        {
+          "name": "accept",
+          "attr": "accept",
+          "kind": "string"
+        },
+        {
+          "name": "maxFiles",
+          "attr": "max-files",
+          "kind": "string"
+        },
+        {
+          "name": "minFileSize",
+          "attr": "min-file-size",
+          "kind": "string"
+        },
+        {
+          "name": "maxFileSize",
+          "attr": "max-file-size",
+          "kind": "string"
+        },
+        {
+          "name": "allowDrop",
+          "attr": "allow-drop",
+          "kind": "boolean"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "description",
+          "attr": "description",
+          "kind": "string"
+        },
+        {
+          "name": "locale",
+          "attr": "locale",
+          "kind": "string"
+        },
+        {
+          "name": "name",
+          "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "messages",
+          "attr": "messages",
+          "kind": "prop"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "readonly",
+          "attr": "readonly",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
+          "kind": "boolean"
+        },
+        {
+          "name": "invalid",
+          "attr": "invalid",
+          "kind": "boolean"
+        },
+        {
+          "name": "error",
+          "attr": "error",
+          "kind": "string"
+        }
+      ],
+      "events": [
+        "value-change"
+      ],
+      "slots": {
+        "default": false,
+        "named": [],
         "dynamic": false
       }
     },
@@ -623,6 +1809,21 @@
           "name": "name",
           "attr": "name",
           "kind": "string"
+        },
+        {
+          "name": "maxLength",
+          "attr": "maxlength",
+          "kind": "string"
+        },
+        {
+          "name": "minLength",
+          "attr": "minlength",
+          "kind": "string"
+        },
+        {
+          "name": "pattern",
+          "attr": "pattern",
+          "kind": "string"
         }
       ],
       "events": [
@@ -631,7 +1832,10 @@
       ],
       "slots": {
         "default": false,
-        "named": [],
+        "named": [
+          "leading",
+          "trailing"
+        ],
         "dynamic": false
       }
     },
@@ -645,6 +1849,11 @@
           "name": "size",
           "attr": "size",
           "kind": "string"
+        },
+        {
+          "name": "keys",
+          "attr": "keys",
+          "kind": "prop"
         }
       ],
       "events": [],
@@ -669,6 +1878,21 @@
           "name": "label",
           "attr": "label",
           "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "prop"
+        },
+        {
+          "name": "min",
+          "attr": "min",
+          "kind": "string"
+        },
+        {
+          "name": "max",
+          "attr": "max",
+          "kind": "string"
         }
       ],
       "events": [],
@@ -685,6 +1909,16 @@
       "className": "LabMenu",
       "props": [
         {
+          "name": "items",
+          "attr": "items",
+          "kind": "prop"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
           "name": "size",
           "attr": "size",
           "kind": "string"
@@ -700,24 +1934,60 @@
           "kind": "boolean"
         },
         {
+          "name": "open",
+          "attr": "open",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "attr": "default-open",
+          "kind": "boolean"
+        }
+      ],
+      "events": [
+        "checked-change",
+        "open-change",
+        "select"
+      ],
+      "slots": {
+        "default": true,
+        "named": [
+          "trigger"
+        ],
+        "dynamic": true
+      }
+    },
+    {
+      "tag": "lab-menubar",
+      "subpath": "menubar",
+      "pascal": "Menubar",
+      "className": "LabMenubar",
+      "props": [
+        {
+          "name": "menus",
+          "attr": "menus",
+          "kind": "prop"
+        },
+        {
           "name": "label",
           "attr": "label",
           "kind": "string"
         },
         {
-          "name": "items",
-          "attr": "items",
-          "kind": "prop"
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
         }
       ],
       "events": [
+        "checked-change",
         "open-change",
         "select"
       ],
       "slots": {
         "default": false,
         "named": [],
-        "dynamic": false
+        "dynamic": true
       }
     },
     {
@@ -759,7 +2029,7 @@
         {
           "name": "value",
           "attr": "value",
-          "kind": "string"
+          "kind": "prop"
         },
         {
           "name": "defaultValue",
@@ -839,11 +2109,6 @@
       "className": "LabPagination",
       "props": [
         {
-          "name": "size",
-          "attr": "size",
-          "kind": "string"
-        },
-        {
           "name": "count",
           "attr": "count",
           "kind": "string"
@@ -854,18 +2119,63 @@
           "kind": "string"
         },
         {
+          "name": "page",
+          "attr": "page",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultPage",
+          "attr": "default-page",
+          "kind": "string"
+        },
+        {
           "name": "siblingCount",
           "attr": "sibling-count",
           "kind": "string"
         },
         {
-          "name": "page",
-          "attr": "page",
+          "name": "variant",
+          "attr": "variant",
           "kind": "string"
         },
         {
-          "name": "defaultPage",
-          "attr": "default-page",
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "ambient",
+          "attr": "ambient",
+          "kind": "boolean"
+        },
+        {
+          "name": "progress",
+          "attr": "progress",
+          "kind": "prop"
+        },
+        {
+          "name": "href",
+          "attr": "href",
+          "kind": "string"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "previousLabel",
+          "attr": "previous-label",
+          "kind": "string"
+        },
+        {
+          "name": "nextLabel",
+          "attr": "next-label",
+          "kind": "string"
+        },
+        {
+          "name": "pageLabel",
+          "attr": "page-label",
           "kind": "string"
         }
       ],
@@ -993,6 +2303,16 @@
       "className": "LabPopover",
       "props": [
         {
+          "name": "open",
+          "attr": "open",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "attr": "default-open",
+          "kind": "boolean"
+        },
+        {
           "name": "placement",
           "attr": "placement",
           "kind": "string"
@@ -1034,7 +2354,8 @@
       "slots": {
         "default": true,
         "named": [
-          "content"
+          "content",
+          "trigger"
         ],
         "dynamic": false
       }
@@ -1048,6 +2369,11 @@
         {
           "name": "size",
           "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "variant",
+          "attr": "variant",
           "kind": "string"
         },
         {
@@ -1100,6 +2426,11 @@
           "kind": "string"
         },
         {
+          "name": "variant",
+          "attr": "variant",
+          "kind": "string"
+        },
+        {
           "name": "orientation",
           "attr": "orientation",
           "kind": "string"
@@ -1115,8 +2446,18 @@
           "kind": "string"
         },
         {
+          "name": "controlled",
+          "attr": "controlled",
+          "kind": "boolean"
+        },
+        {
           "name": "disabled",
           "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
           "kind": "boolean"
         },
         {
@@ -1135,13 +2476,77 @@
           "kind": "prop"
         }
       ],
+      "nativeAttributes": [
+        "aria-label"
+      ],
       "events": [
         "value-change"
       ],
       "slots": {
         "default": false,
         "named": [],
-        "dynamic": false
+        "dynamic": true
+      }
+    },
+    {
+      "tag": "lab-segmented-control",
+      "subpath": "segmented-control",
+      "pascal": "SegmentedControl",
+      "className": "LabSegmentedControl",
+      "props": [
+        {
+          "name": "shape",
+          "attr": "shape",
+          "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultValue",
+          "attr": "default-value",
+          "kind": "string"
+        },
+        {
+          "name": "name",
+          "attr": "name",
+          "kind": "string"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "dir",
+          "attr": "dir",
+          "kind": "string"
+        },
+        {
+          "name": "disabled",
+          "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
+          "kind": "boolean"
+        },
+        {
+          "name": "items",
+          "attr": "items",
+          "kind": "prop"
+        }
+      ],
+      "events": [
+        "value-change"
+      ],
+      "slots": {
+        "default": false,
+        "named": [],
+        "dynamic": true
       }
     },
     {
@@ -1176,6 +2581,21 @@
           "kind": "string"
         },
         {
+          "name": "required",
+          "attr": "required",
+          "kind": "boolean"
+        },
+        {
+          "name": "showLabel",
+          "attr": "show-label",
+          "kind": "prop"
+        },
+        {
+          "name": "removeLabel",
+          "attr": "remove-label",
+          "kind": "string"
+        },
+        {
           "name": "placeholder",
           "attr": "placeholder",
           "kind": "string"
@@ -1207,7 +2627,63 @@
       ],
       "slots": {
         "default": false,
-        "named": [],
+        "named": [
+          "leading"
+        ],
+        "dynamic": false
+      }
+    },
+    {
+      "tag": "lab-sheet",
+      "subpath": "sheet",
+      "pascal": "Sheet",
+      "className": "LabSheet",
+      "props": [
+        {
+          "name": "open",
+          "attr": "open",
+          "kind": "boolean"
+        },
+        {
+          "name": "position",
+          "attr": "position",
+          "kind": "string"
+        },
+        {
+          "name": "modal",
+          "attr": "modal",
+          "kind": "prop"
+        },
+        {
+          "name": "closable",
+          "attr": "closable",
+          "kind": "boolean"
+        },
+        {
+          "name": "heading",
+          "attr": "heading",
+          "kind": "string"
+        },
+        {
+          "name": "description",
+          "attr": "description",
+          "kind": "string"
+        }
+      ],
+      "nativeAttributes": [
+        "aria-label"
+      ],
+      "events": [
+        "motion-error",
+        "open-change",
+        "position-change"
+      ],
+      "slots": {
+        "default": true,
+        "named": [
+          "content",
+          "trigger"
+        ],
         "dynamic": false
       }
     },
@@ -1220,6 +2696,16 @@
         {
           "name": "size",
           "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "variant",
+          "attr": "variant",
+          "kind": "string"
+        },
+        {
+          "name": "dir",
+          "attr": "dir",
           "kind": "string"
         },
         {
@@ -1314,6 +2800,49 @@
       }
     },
     {
+      "tag": "lab-snackbar",
+      "subpath": "snackbar",
+      "pascal": "Snackbar",
+      "className": "LabSnackbar",
+      "props": [
+        {
+          "name": "open",
+          "attr": "open",
+          "kind": "boolean"
+        },
+        {
+          "name": "message",
+          "attr": "message",
+          "kind": "string"
+        },
+        {
+          "name": "duration",
+          "attr": "duration",
+          "kind": "string"
+        },
+        {
+          "name": "actionLabel",
+          "attr": "action-label",
+          "kind": "string"
+        },
+        {
+          "name": "notificationKey",
+          "attr": "notification-key",
+          "kind": "string"
+        }
+      ],
+      "events": [
+        "lab-action",
+        "lab-error",
+        "lab-open-change"
+      ],
+      "slots": {
+        "default": false,
+        "named": [],
+        "dynamic": false
+      }
+    },
+    {
       "tag": "lab-switch",
       "subpath": "switch",
       "pascal": "Switch",
@@ -1340,15 +2869,38 @@
           "kind": "boolean"
         },
         {
+          "name": "controlled",
+          "attr": "controlled",
+          "kind": "boolean"
+        },
+        {
           "name": "disabled",
           "attr": "disabled",
+          "kind": "boolean"
+        },
+        {
+          "name": "required",
+          "attr": "required",
+          "kind": "boolean"
+        },
+        {
+          "name": "icon",
+          "attr": "icon",
           "kind": "boolean"
         },
         {
           "name": "name",
           "attr": "name",
           "kind": "string"
+        },
+        {
+          "name": "value",
+          "attr": "value",
+          "kind": "string"
         }
+      ],
+      "nativeAttributes": [
+        "aria-label"
       ],
       "events": [
         "checked-change"
@@ -1357,7 +2909,8 @@
         "default": true,
         "named": [
           "icon-off",
-          "icon-on"
+          "icon-on",
+          "label-start"
         ],
         "dynamic": false
       }
@@ -1368,6 +2921,16 @@
       "pascal": "Tabs",
       "className": "LabTabs",
       "props": [
+        {
+          "name": "variant",
+          "attr": "variant",
+          "kind": "string"
+        },
+        {
+          "name": "edge",
+          "attr": "edge",
+          "kind": "string"
+        },
         {
           "name": "orientation",
           "attr": "orientation",
@@ -1386,11 +2949,21 @@
         {
           "name": "value",
           "attr": "value",
-          "kind": "string"
+          "kind": "prop"
         },
         {
           "name": "defaultValue",
           "attr": "default-value",
+          "kind": "string"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        },
+        {
+          "name": "dir",
+          "attr": "dir",
           "kind": "string"
         },
         {
@@ -1601,6 +3174,21 @@
           "name": "name",
           "attr": "name",
           "kind": "string"
+        },
+        {
+          "name": "autocomplete",
+          "attr": "autocomplete",
+          "kind": "string"
+        },
+        {
+          "name": "maxLength",
+          "attr": "maxlength",
+          "kind": "string"
+        },
+        {
+          "name": "minLength",
+          "attr": "minlength",
+          "kind": "string"
         }
       ],
       "events": [
@@ -1614,11 +3202,50 @@
       }
     },
     {
+      "tag": "lab-timeline",
+      "subpath": "timeline",
+      "pascal": "Timeline",
+      "className": "LabTimeline",
+      "props": [
+        {
+          "name": "items",
+          "attr": "items",
+          "kind": "prop"
+        },
+        {
+          "name": "orientation",
+          "attr": "orientation",
+          "kind": "string"
+        },
+        {
+          "name": "label",
+          "attr": "label",
+          "kind": "string"
+        }
+      ],
+      "events": [],
+      "slots": {
+        "default": false,
+        "named": [],
+        "dynamic": true
+      }
+    },
+    {
       "tag": "lab-tooltip",
       "subpath": "tooltip",
       "pascal": "Tooltip",
       "className": "LabTooltip",
       "props": [
+        {
+          "name": "open",
+          "attr": "open",
+          "kind": "prop"
+        },
+        {
+          "name": "defaultOpen",
+          "attr": "default-open",
+          "kind": "boolean"
+        },
         {
           "name": "placement",
           "attr": "placement",
@@ -1627,6 +3254,16 @@
         {
           "name": "size",
           "attr": "size",
+          "kind": "string"
+        },
+        {
+          "name": "type",
+          "attr": "type",
+          "kind": "string"
+        },
+        {
+          "name": "tail",
+          "attr": "tail",
           "kind": "string"
         },
         {
@@ -1661,7 +3298,8 @@
       "slots": {
         "default": true,
         "named": [
-          "content"
+          "content",
+          "trigger"
         ],
         "dynamic": false
       }

@@ -12,18 +12,26 @@
  * Config is 100% custom properties, read by the runtime with JS-side defaults
  * (declaring them here on [data-veil] would shadow values inherited from an
  * ancestor — the CSS contract test pins this):
- *   --lab-veil-strength  blur at the strong end, px            (default 24px)
+ *   --lab-veil-strength  blur at the strong end, CSS length            (default 24px)
  *   --lab-veil-stops     "<at> <blur>px [easing], …" Figma-like — overrides
  *                        the canonical `0 var(--lab-veil-strength), 1 0px
  *                        ease-out` profile wholesale
- *   --lab-veil-from/-to  axis points for data-veil="axis"      (50% 0% / 50% 100%)
+ *   --lab-veil-from      start point for data-veil="axis"      (50% 0%)
+ *   --lab-veil-to        end point for data-veil="axis"        (50% 100%)
  *   --lab-veil-levels    max strip count                       (default 6)
- *   --lab-veil-feather   cross-fade width along the axis       (default auto)
+ *   --lab-veil-feather   cross-fade width, CSS length or auto  (default auto)
+ *   --lab-veil-axis-length explicit CSS length for a moving edge preset;
+ *                         keeps bands retained while their extent changes
  *
  * INVARIANT: the host must not form a backdrop root — no filter, opacity < 1,
  * mask or blend on [data-veil] itself, or the strips would blur the element
  * instead of the page behind it.
  * ════════════════════════════════════════════════════════════════════════════ */
+
+:where([data-veil], [data-overlay="ghost"]) {
+  --_lab-veil-strength-length: var(--lab-veil-strength, -1px);
+  --_lab-veil-feather-length: var(--lab-veil-feather, auto);
+}
 
 [data-veil] {
   /* Effect overlay: never intercepts input meant for content underneath. */
@@ -33,9 +41,58 @@
   position: relative;
 }
 
+.lab-veil__measure {
+  display: block;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lab-veil__measure,
+.lab-veil__measure > span {
+  /* An invalid value on a nested veil must not inherit another veil's result. */
+  --_lab-veil-strength-length: inherit;
+  --_lab-veil-feather-length: inherit;
+}
+
+.lab-veil__measure > span {
+  display: block;
+  /* Distinguish an explicit zero from the default strength or auto feather. */
+  width: max(0px, calc(1px + var(--_lab-veil-strength-length, -1px)));
+  height: calc(1px + max(0px, var(--_lab-veil-feather-length, auto)));
+}
+
 .lab-veil__strip {
   position: absolute;
   pointer-events: none;
+}
+
+/* Optional authored frame fill: after its backdrop pass, before nested FX.
+ * The caller supplies the paint; the runtime retains its relative order. */
+[data-veil] > [data-veil-paint] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lab-veil__noise {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-size: var(--_veil-noise-size);
+  mix-blend-mode: var(--_veil-noise-blend);
+  opacity: var(--_veil-noise-opacity, 1);
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .lab-veil__strip,
+  .lab-veil__noise {
+    display: none;
+  }
 }
 
 /* ── Lab-veil honest degradation — the same ladder as the material modes. ────
@@ -44,7 +101,8 @@
  * this rule is the declarative backstop. */
 /* biome-ignore lint/correctness/noUnknownMediaFeatureName: prefers-reduced-transparency is Media Queries L5 (Baseline 2024); biome 1.9.4's lexicon predates it. */
 @media (prefers-reduced-transparency: reduce) {
-  .lab-veil__strip {
+  .lab-veil__strip,
+  .lab-veil__noise {
     display: none;
   }
 }
@@ -53,7 +111,8 @@
  * them so they can never interfere with hit-testing or a11y trees. The content
  * behind the veil stays untouched — degrade by omission, never by imitation. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lab-veil__strip {
+  .lab-veil__strip,
+  .lab-veil__noise {
     display: none;
   }
 }

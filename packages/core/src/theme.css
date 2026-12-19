@@ -23,17 +23,19 @@
  * └───────────────────────────────────────────────────────────────────────────┘
  */
 
+/* Registration belongs to document scope, not a component's shadow stylesheet.
+ * This public entry is already part of the common Lab UI setup. */
+@import "./control-geometry.css";
+
 /* 3. Light default — bare root. The colours layer binds light role values here. */
-:root,
-[data-theme="auto"] {
+:root {
   color-scheme: light;
 }
 
 /* 2. prefers-color-scheme fallback (only applies when no [data-theme] is set,
  *    because an explicit attribute selector below has higher specificity). */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="dark"]),
-  [data-theme="auto"] {
+  :root:not([data-theme]) {
     color-scheme: dark;
   }
 }
@@ -45,29 +47,6 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
-}
-
-/* Маркеры обеих осей задаёт colors/contract.css. В more блик сменяется
-   затемнением: hover остаётся видимым и не осветляет фон белой подписи.
-   Геометрия и обычный режим сохраняют существующие токены. */
-:root,
-[data-theme],
-[data-contrast] {
-  --_lab-button-sheen-color: var(--_lab-normal, var(--lab-bg-static-light))
-    var(--_lab-more, var(--lab-bg-static-dark));
-  --_lab-button-sheen-opacity: var(--_lab-normal, var(--lab-opacity-button-sheen, 0.2))
-    var(--_lab-more, 0);
-  --_lab-button-sheen-hover-opacity: var(--_lab-normal, var(--lab-opacity-button-sheen-hover, 0.32))
-    var(--_lab-more, 0.08);
-  --_lab-button-glow-pressed-opacity: var(
-      --_lab-normal,
-      calc(var(--lab-opacity-button-glow, 0.32) * var(--lab-opacity-button-glow-fill, 0.52))
-    )
-    var(--_lab-more, 0);
-  --_lab-control-outline: var(--_lab-normal, none)
-    var(--_lab-more, var(--lab-stroke-hairline) solid var(--lab-border-base));
-  --_lab-button-description-small-weight: var(--_lab-normal, inherit)
-    var(--_lab-more, var(--lab-font-weight-regular, 400));
 }
 
 /*
@@ -83,17 +62,6 @@
  */
 [data-theme] {
   font-family: var(--lab-font-family, sans-serif);
-  /*
-   * Гард против синтетики: внутри скоупа ДС браузер НЕ подделывает наклон.
-   * Italic у Geist существует (апстрим vercel/geist-font@v1.7.2 несёт отдельный
-   * вариативный Geist-Italic[wght].woff2 и статические *Italic), НО ДС его не
-   * подключает — решение владельца (2026-07-08): наклон не используем, эмфаза —
-   * весом и цветом (см. @labpics/fonts PROVENANCE.md). Раз реального italic-фейса
-   * в документе нет, `<em>`/`<i>` иначе получили бы синтетический скос — `none`
-   * это запрещает. `none` гасит ВСЮ синтетику (вес/наклон/капитель); для веса это
-   * no-op — шкала --lab-font-weight-* бьёт в реальные инстансы оси `wght`.
-   * Шорткат `none` — Baseline с 2022-01 (шире лонгханда font-synthesis-style,
-   * Safari 16.4+): гард срабатывает у всех браузеров с font-synthesis.
-   */
+  /* Lab UI uses upright faces; do not synthesize an italic face. */
   font-synthesis: none;
 }

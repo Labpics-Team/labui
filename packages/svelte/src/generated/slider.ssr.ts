@@ -10,35 +10,39 @@ import '@labpics/ui-core/slider';
 import type { LabSlider } from '@labpics/ui-core/slider';
 
 /** SSR-пропы <lab-slider> (атрибуты/свойства), взяты из класса ядра (LabSlider). */
-export type SliderSsrProps = Partial<Pick<LabSlider, 'size' | 'orientation' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'marks' | 'showValue' | 'readonly' | 'disabled' | 'invalid' | 'name'>>;
-/** SSR-слоты <lab-slider> — предрендеренные строки контента. */
+export type SliderSsrProps = Partial<Pick<LabSlider, 'size' | 'variant' | 'dir' | 'orientation' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'marks' | 'showValue' | 'readonly' | 'disabled' | 'invalid' | 'name'>> & { 'aria-label'?: string; 'form'?: string };
+/** SSR-слоты <lab-slider> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type SliderSsrSlots = Record<never, never>;
 
 /**
- * Рендерит <lab-slider> со стилями и Declarative Shadow DOM. Включите строку в
- * серверный ответ через v-html / {@html} / set:html либо серверный HTML-шаблон.
- * Обычная клиентская вставка innerHTML не создаёт declarative shadow root.
+ * Рендерит <lab-slider> в declarative-shadow-DOM строку. Элемент зарегистрирован серверно
+ * (side-effect импорт выше), поэтому @lit-labs/ssr рендерит его shadow root — styled
+ * first paint без FOUC. Внедряется сырой строкой (v-html / {@html} / innerHTML / set:html).
  */
 export function renderSlider(
   props: SliderSsrProps = {},
 ): string {
   return renderToString(html`<lab-slider
       size=${ifDefined(props.size)}
+      variant=${ifDefined(props.variant)}
+      dir=${ifDefined(props.dir)}
       orientation=${ifDefined(props.orientation)}
       label=${ifDefined(props.label)}
-      .labelHidden=${props.labelHidden === undefined ? noChange : Boolean(props.labelHidden)}
+      .labelHidden=${props.labelHidden === undefined ? noChange : props.labelHidden}
       helper=${ifDefined(props.helper)}
       error=${ifDefined(props.error)}
-      .value=${props.value}
-      .defaultValue=${props.defaultValue}
+      .value=${props.value === undefined ? noChange : props.value}
+      .defaultValue=${props.defaultValue === undefined ? noChange : props.defaultValue}
       min=${ifDefined(props.min)}
       max=${ifDefined(props.max)}
       step=${ifDefined(props.step)}
-      .marks=${props.marks}
-      .showValue=${props.showValue === undefined ? noChange : Boolean(props.showValue)}
-      .readonly=${props.readonly === undefined ? noChange : Boolean(props.readonly)}
-      .disabled=${props.disabled === undefined ? noChange : Boolean(props.disabled)}
-      .invalid=${props.invalid === undefined ? noChange : Boolean(props.invalid)}
+      .marks=${props.marks === undefined ? noChange : props.marks}
+      .showValue=${props.showValue === undefined ? noChange : props.showValue}
+      .readonly=${props.readonly === undefined ? noChange : props.readonly}
+      .disabled=${props.disabled === undefined ? noChange : props.disabled}
+      .invalid=${props.invalid === undefined ? noChange : props.invalid}
       name=${ifDefined(props.name)}
+      aria-label=${ifDefined(props['aria-label'])}
+      form=${ifDefined(props['form'])}
     ></lab-slider>`);
 }

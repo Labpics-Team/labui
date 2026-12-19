@@ -3,13 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { materialsDir, readMaterialCss } from '../scripts/material-css';
 import { MATERIAL_CSS_ORDER } from '../src/materials/order';
 
-/*
- * Закон порядка файлов-материалов (ADR-0009). Разрез material.css на файлы —
- * находимость, а не смена каскада: рецепты ограничены ближайшей областью,
- * engine-held стоит после рецептов и побеждает стекло при равной специфичности.
- * Деградации имеют более высокую специфичность и идут после материалов,
- * veil — последним. Порядок engine-held влияет на рендер внутри glass.
- */
+/* Mode boundaries precede accessibility overrides. */
 
 describe('файлы-материалы: закон порядка склейки', () => {
   const css = readMaterialCss();
@@ -24,10 +18,9 @@ describe('файлы-материалы: закон порядка склейк�
   it('каскадные вехи идут строго в порядке закона', () => {
     const landmarks = [
       '.lab-material {', // base: переменные + единое paint-правило
-      '[data-material="glass"] {', // контекст glass
-      '[data-material="acrylic"] {', // контекст acrylic
-      '.lab-material--lensed', // engine-held: после мод, до solid
-      ':where([data-material]) {', // сброс любой явной области
+      '[data-material="glass"],',
+      '[data-material="acrylic"],',
+      '[data-material="solid"],',
       'DETERMINISTIC DEGRADATIONS', // деградации бьют всё материальное
       'LAB-VEIL', // veil — отдельная эффект-поверхность, последним
     ];
@@ -40,15 +33,15 @@ describe('файлы-материалы: закон порядка склейк�
     }
   });
 
-  it('порядок мод в законе — glass, acrylic, engine-held, solid, degradations, veil', () => {
+  it('порядок мод в законе — glass, acrylic, solid, degradations, veil, overlay', () => {
     expect(MATERIAL_CSS_ORDER).toEqual([
       'base.css',
       'glass.css',
       'acrylic.css',
-      'engine-held.css',
       'solid.css',
       'degradations.css',
       'veil.css',
+      'overlay.css',
     ]);
   });
 });

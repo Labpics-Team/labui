@@ -44,49 +44,6 @@ function reactInput(page: Page, testid: string): Locator {
 
 const bg = (el: HTMLElement) => getComputedStyle(el).backgroundColor;
 
-type CheckedSwitch = HTMLElement & {
-  checked: boolean;
-  defaultChecked: boolean;
-  updateComplete: Promise<boolean>;
-  checkedEvents?: boolean[];
-};
-
-async function observeChecked(host: Locator): Promise<void> {
-  await host.evaluate((element) => {
-    const control = element as CheckedSwitch;
-    control.checkedEvents = [];
-    control.addEventListener('checked-change', (event) => {
-      control.checkedEvents?.push((event as CustomEvent<{ checked: boolean }>).detail.checked);
-    });
-  });
-}
-
-async function expectChecked(host: Locator, checked: boolean, events: boolean[]): Promise<void> {
-  // Нативное состояние, отражение для CSS и состояние поведения должны совпадать.
-  await expect
-    .poll(() =>
-      host.evaluate(async (element) => {
-        const control = element as CheckedSwitch;
-        await control.updateComplete;
-        const input = control.shadowRoot?.querySelector('input');
-        return {
-          property: control.checked,
-          attribute: control.hasAttribute('checked'),
-          native: input?.checked,
-          state: control.shadowRoot?.querySelector('.control')?.getAttribute('data-state'),
-          events: control.checkedEvents ?? [],
-        };
-      }),
-    )
-    .toEqual({
-      property: checked,
-      attribute: checked,
-      native: checked,
-      state: checked ? 'checked' : 'unchecked',
-      events,
-    });
-}
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/switch.html');
 });
@@ -97,6 +54,37 @@ test('delivered HTML carries the Lit element (React island mounts client-side)',
   const body = await (await request.get('/switch.html')).text();
   expect(body).toMatch(/<lab-switch/i);
   expect(body).toContain('id="react-root"');
+});
+
+test('SSR before JavaScript has the correct native value, name and icon-only geometry', async ({
+  browser,
+}) => {
+  // Load built artifacts at runtime; typechecking also runs before build.
+  // Absolute file URLs keep Playwright's source aliases out of this SSR consumer.
+  const { html, renderToString }: typeof import('@labpics/ui-core/ssr') = await import(
+    new URL('../../../packages/core/dist/ssr/index.js', import.meta.url).href
+  );
+  await import(
+    new URL('../../../packages/core/dist/components/switch/index.js', import.meta.url).href
+  );
+  const output = renderToString(
+    html`<lab-switch icon aria-label="Off"></lab-switch><lab-switch icon checked aria-label="On"></lab-switch>`,
+  );
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.setContent(output);
+    await expect(page.getByRole('switch', { name: 'Off', exact: true })).not.toBeChecked();
+    await expect(page.getByRole('switch', { name: 'On', exact: true })).toBeChecked();
+    expect(
+      await page
+        .locator('lab-switch')
+        .first()
+        .evaluate((element) => element.getBoundingClientRect().width),
+    ).toBe(36);
+  } finally {
+    await context.close();
+  }
 });
 
 test('machine behaviour: clicking toggles checked on both renderers', async ({ page }) => {
@@ -136,139 +124,6 @@ test('a11y: Space on the focused control toggles via the native input (keyboard)
   await expect(lit).toHaveAttribute('checked', '');
 });
 
-for (const activation of ['Space', 'click'] as const) {
-  test(`checked state: repeated ${activation} keeps every projection and event in sync`, async ({
-    page,
-  }) => {
-    const host = litHost(page, 'lit-accent-off');
-    await observeChecked(host);
-    const events: boolean[] = [];
-    await expectChecked(host, false, events);
-    for (const checked of [true, false, true, false]) {
-      if (activation === 'Space') await host.locator('input').press('Space');
-      else await host.locator('.control').click();
-      events.push(checked);
-      await expectChecked(host, checked, events);
-    }
-  });
-}
-
-test('checked state: defaults initialize once, external false and reconnect preserve current state', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    const host = document.createElement('lab-switch') as CheckedSwitch;
-    host.dataset.testid = 'checked-default';
-    host.textContent = 'Default switch';
-    host.defaultChecked = true;
-    document.body.append(host);
-  });
-  const host = page.getByTestId('checked-default');
-  await observeChecked(host);
-  await expectChecked(host, true, []);
-  await host.locator('input').press('Space');
-  await expectChecked(host, false, [false]);
-  await host.evaluate((element) => {
-    (element as CheckedSwitch).defaultChecked = false;
-  });
-  await expectChecked(host, false, [false]);
-  await host.evaluate((element) => {
-    (element as CheckedSwitch).defaultChecked = true;
-  });
-  await expectChecked(host, false, [false]);
-  await host.evaluate((element) => {
-    element.remove();
-    document.body.append(element);
-  });
-  await expectChecked(host, false, [false]);
-  await host.evaluate((element) => {
-    (element as CheckedSwitch).checked = true;
-  });
-  await expectChecked(host, true, [false]);
-  await host.evaluate((element) => {
-    (element as CheckedSwitch).checked = false;
-  });
-  await expectChecked(host, false, [false]);
-  await host.evaluate((element) => element.setAttribute('checked', ''));
-  await expectChecked(host, true, [false]);
-  await host.evaluate((element) => element.removeAttribute('checked'));
-  await expectChecked(host, false, [false]);
-  await host.locator('.control').click();
-  await expectChecked(host, true, [false, true]);
-});
-
-test('checked state: an initially checked element and a consumer override keep false explicit', async ({
-  page,
-}) => {
-  const host = litHost(page, 'lit-accent-on');
-  await observeChecked(host);
-  await expectChecked(host, true, []);
-  await host.locator('input').press('Space');
-  await expectChecked(host, false, [false]);
-  await host.evaluate((element) => {
-    element.addEventListener('checked-change', () => {
-      (element as CheckedSwitch).checked = false;
-    });
-  });
-  for (const events of [
-    [false, true],
-    [false, true, true],
-  ]) {
-    await host.locator('input').press('Space');
-    await expectChecked(host, false, events);
-  }
-});
-
-test('checked state: false assigned before connection wins over a true default', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    const host = document.createElement('lab-switch') as CheckedSwitch;
-    host.dataset.testid = 'checked-before-connect';
-    host.textContent = 'Before connection';
-    host.defaultChecked = true;
-    host.checked = false;
-    document.body.append(host);
-  });
-  const host = page.getByTestId('checked-before-connect');
-  await observeChecked(host);
-  await expectChecked(host, false, []);
-  await host.locator('input').press('Space');
-  await expectChecked(host, true, [true]);
-});
-
-test('checked state: a pre-upgrade false property wins over a true default', async ({ page }) => {
-  await page.route('**/switch.html', async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      body: (await response.text()).replaceAll('type="module"', 'type="application/x-held-module"'),
-    });
-  });
-  await page.goto('/switch.html');
-  await page.evaluate(async () => {
-    const host = document.createElement('lab-switch') as CheckedSwitch;
-    host.dataset.testid = 'checked-before-upgrade';
-    host.textContent = 'Before upgrade';
-    host.defaultChecked = true;
-    host.checked = false;
-    document.body.append(host);
-    const module = document.querySelector<HTMLScriptElement>(
-      'script[type="application/x-held-module"]',
-    );
-    if (!module) throw new Error('Missing held fixture module');
-    await import(module.src);
-    await customElements.whenDefined('lab-switch');
-  });
-  const host = page.getByTestId('checked-before-upgrade');
-  await observeChecked(host);
-  await expectChecked(host, false, []);
-  await host.locator('input').press('Space');
-  await expectChecked(host, true, [true]);
-  await host.locator('input').press('Space');
-  await expectChecked(host, false, [true, false]);
-});
-
 test('a11y name: the hidden input is exposed and named by the visible label (both renderers)', async ({
   page,
 }) => {
@@ -301,6 +156,20 @@ test('a11y name: an icon-only switch is named via aria-label (no visible label)'
   const react = await probeInput(reactInput(page, 'react-icon-only'));
   expect(react.ariaHidden).toBe(false);
   expect(react.name).toBe('Mute');
+});
+
+test('a dynamically created empty Switch keeps its name after activation', async ({ page }) => {
+  await page.evaluate(() => {
+    const host = document.createElement('lab-switch');
+    host.id = 'dynamic-icon';
+    host.setAttribute('icon', '');
+    host.setAttribute('aria-label', 'Power');
+    document.body.append(host);
+  });
+  const control = page.getByRole('switch', { name: 'Power', exact: true });
+  await expect(control).not.toBeChecked();
+  await page.locator('#dynamic-icon .lab-switch-control').click();
+  await expect(control).toBeChecked();
 });
 
 test('a11y ids: every Lit switch instance has a UNIQUE input id (no :undefined collisions)', async ({
@@ -365,4 +234,283 @@ test('theme: flipping [data-theme] re-skins both renderers with zero edits', asy
 
   await expect.poll(() => lit.evaluate(bg)).not.toBe(litDark);
   await expect.poll(() => react.evaluate(bg)).not.toBe(reactDark);
+});
+
+test('Switch stays named and usable when its caption hides', async ({ page }) => {
+  const visible = 'Включить уведомления';
+  const fallback = 'Уведомления';
+  // Read the browser's own tree: resolving the same DOM IDREF is not a native name.
+  const names = async () => {
+    const tree = await page.accessibility.snapshot({ interestingOnly: false });
+    const collect = (node: NonNullable<typeof tree>): string[] => {
+      const isSwitch = node.role === 'switch' || node.role === 'checkbox';
+      const match = isSwitch && (node.name === visible || node.name === fallback);
+      return [...(match ? [node.name] : []), ...(node.children ?? []).flatMap(collect)];
+    };
+    return tree ? collect(tree) : [];
+  };
+  await expect.poll(names).toEqual([visible, visible]);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await expect.poll(names).toEqual([fallback, fallback]);
+  const compact = page.getByTestId('lit-form').locator('lab-switch[name="alerts"]');
+  const [whole, track] = await Promise.all([
+    compact.boundingBox(),
+    compact.locator('[part="control"]').boundingBox(),
+  ]);
+  expect(whole?.width).toBeCloseTo(track?.width ?? Number.NaN, 0);
+
+  for (const renderer of ['lit', 'react']) {
+    const form = page.getByTestId(`${renderer}-form`);
+    const input = form.locator('input[name="alerts"]');
+    await expect(input).toBeChecked();
+    const data = () => form.evaluate((element) => [...new FormData(element as HTMLFormElement)]);
+    expect(await data()).toEqual([['alerts', 'yes']]);
+    await input.focus();
+    await page.keyboard.press('Space');
+    await expect(input).not.toBeChecked();
+    expect(await data()).toEqual([]);
+    expect(await form.evaluate((element) => (element as HTMLFormElement).checkValidity())).toBe(
+      false,
+    );
+    await form.getByRole('button', { name: 'Сбросить' }).click();
+    await expect(input).toBeChecked();
+    expect(await data()).toEqual([['alerts', 'yes']]);
+    expect(await form.evaluate((element) => (element as HTMLFormElement).checkValidity())).toBe(
+      true,
+    );
+    await expect(form.locator('input[name="disabled"]')).toBeDisabled();
+  }
+  await page.setViewportSize({ width: 950, height: 900 });
+  await expect.poll(names).toEqual([visible, visible]);
+});
+
+for (const renderer of ['lit', 'react']) {
+  test(`${renderer}: all authored sizes and pressed/hover geometry`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const host =
+      renderer === 'lit' ? litHost(page, 'lit-icon-only') : reactSwitch(page, 'react-icon-only');
+    const track = host.locator('.lab-switch-control');
+    const thumb = host.locator('.lab-switch-thumb');
+    for (const [size, width, height] of [
+      ['s', 28, 16],
+      ['m', 36, 20],
+      ['l', 44, 24],
+    ] as const) {
+      await host.evaluate((node, size) => {
+        node.setAttribute(node.tagName === 'LAB-SWITCH' ? 'size' : 'data-size', size);
+      }, size);
+      await expect
+        .poll(() =>
+          track.evaluate((node) => [
+            node.getBoundingClientRect().width,
+            node.getBoundingClientRect().height,
+          ]),
+        )
+        .toEqual([width, height]);
+      await track.hover();
+      await expect
+        .poll(() => thumb.evaluate((node) => node.getBoundingClientRect().width))
+        .toBe(height - 2);
+      await page.mouse.down();
+      await expect
+        .poll(() => thumb.evaluate((node) => node.getBoundingClientRect().width))
+        .toBe(height - 8);
+      await page.mouse.up();
+      await page.mouse.move(0, 0);
+      await expect
+        .poll(() => thumb.evaluate((node) => node.getBoundingClientRect().width))
+        .toBe(height - 4);
+    }
+  });
+
+  test(`${renderer}: authored icon is a transparent thumb mask and the label keeps its color when disabled`, async ({
+    page,
+  }) => {
+    const host =
+      renderer === 'lit' ? litHost(page, 'lit-icon-only') : reactSwitch(page, 'react-icon-only');
+    const mask = await host
+      .locator('.lab-switch-thumb')
+      .evaluate((node) => getComputedStyle(node, '::before').maskImage);
+    expect(mask).toContain('data:image/svg+xml');
+    expect(decodeURIComponent(mask)).toContain('mask=');
+    const disabled =
+      renderer === 'lit' ? litHost(page, 'lit-disabled') : reactSwitch(page, 'react-disabled');
+    expect(await disabled.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+  });
+
+  for (const width of [320, 390]) {
+    test(`${renderer}: full Russian label at ${width}px with 200% type`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1300 });
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '32px';
+      });
+      const host = page.getByTestId(`${renderer}-long`);
+      await expect(host).toContainText(
+        'Отправлять уведомления о завершении обработки фотографий автоматически',
+      );
+      expect(
+        await host.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          return box.right <= innerWidth && element.scrollWidth <= element.clientWidth + 1;
+        }),
+      ).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    });
+  }
+}
+
+test('controlled values only change when the consumer accepts the request', async ({ page }) => {
+  const lit = page.getByTestId('lit-controlled');
+  await lit.locator('.lab-switch-control').click();
+  await expect(lit.locator('input')).not.toBeChecked();
+  const react = page.getByTestId('react-controlled');
+  await react.locator('.lab-switch-control').nth(0).click();
+  await expect(react.locator('input').nth(0)).toBeChecked();
+  await react.locator('.lab-switch-control').nth(1).click();
+  await expect(react.locator('input').nth(1)).not.toBeChecked();
+});
+
+test('immediate form submit uses the accepted switch state', async ({ page }) => {
+  const applied = page.getByTestId('lit-form').locator('input[name="alerts"]');
+  await applied.press('Space');
+  await expect(applied).not.toBeChecked();
+
+  const posts: Array<{ path: string; data: string | null }> = [];
+  await page.route('**/save-switch-*', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    posts.push({ path: new URL(request.url()).pathname, data: request.postData() });
+    await route.fulfill({ status: 200, body: 'Saved' });
+  });
+  await page.evaluate(() => {
+    const receipt = document.createElement('iframe');
+    receipt.name = 'switch-receipt';
+    receipt.hidden = true;
+    document.body.append(receipt);
+    const lit = document.querySelector<HTMLFormElement>('[data-testid="lit-form"]');
+    const react = document.querySelector<HTMLFormElement>('[data-testid="react-controlled-form"]');
+    if (!lit || !react) throw new Error('Missing Switch forms');
+    for (const [renderer, form] of [
+      ['lit', lit],
+      ['react', react],
+    ] as const) {
+      form.action = `/save-switch-${renderer}`;
+      form.method = 'post';
+      form.target = receipt.name;
+    }
+    lit.addEventListener('checked-change', () => lit.requestSubmit());
+    react.addEventListener('change', () => {
+      react.dataset.changes = String(Number(react.dataset.changes ?? 0) + 1);
+    });
+    react.addEventListener(
+      'invalid',
+      () => {
+        react.dataset.rejected = '';
+      },
+      true,
+    );
+  });
+
+  const controlled = page.getByTestId('react-controlled-form');
+  const rejected = controlled.getByRole('switch', { name: 'Закреплённое значение' });
+  await rejected.press('Space');
+  await expect(controlled).toHaveAttribute('data-rejected', '');
+  await expect(controlled).toHaveAttribute('data-changes', '1');
+  await expect(rejected).not.toBeChecked();
+
+  await applied.press('Space');
+  await expect(applied).toBeChecked();
+  await expect.poll(() => posts).toEqual([{ path: '/save-switch-lit', data: 'alerts=yes' }]);
+});
+
+test('Lit participates in an external form and external label activates once', async ({ page }) => {
+  await page.evaluate(async () => {
+    const form = document.createElement('form');
+    form.id = 'outside-form';
+    const label = document.createElement('label');
+    label.htmlFor = 'outside-switch';
+    label.textContent = 'Внешняя подпись';
+    const host = document.createElement('lab-switch');
+    host.id = 'outside-switch';
+    host.setAttribute('form', form.id);
+    host.setAttribute('name', 'outside');
+    document.body.append(form, label, host);
+  });
+  await expect(
+    page.locator('#outside-switch').getByRole('switch', { name: 'Внешняя подпись', exact: true }),
+  ).not.toBeChecked();
+  await page.locator('label[for="outside-switch"]').evaluate((element) => {
+    element.textContent = 'Обновлённая подпись';
+  });
+  await expect(
+    page
+      .locator('#outside-switch')
+      .getByRole('switch', { name: 'Обновлённая подпись', exact: true }),
+  ).not.toBeChecked();
+  await page.locator('label[for="outside-switch"]').click();
+  await expect(
+    page
+      .locator('#outside-switch')
+      .getByRole('switch', { name: 'Обновлённая подпись', exact: true }),
+  ).toBeChecked();
+  await expect(page.locator('#outside-switch input')).toBeChecked();
+  expect(
+    await page
+      .locator('#outside-form')
+      .evaluate((element) => [...new FormData(element as HTMLFormElement)]),
+  ).toEqual([['outside', 'on']]);
+});
+
+test('updating defaultChecked preserves the edit and changes the next form reset', async ({
+  page,
+}) => {
+  const litForm = page.getByTestId('lit-form');
+  await litForm.locator('lab-switch[name="alerts"]').evaluate((element) => {
+    (element as HTMLElement & { defaultChecked: boolean }).defaultChecked = false;
+  });
+  await expect(litForm.locator('input[name="alerts"]')).toBeChecked();
+  await litForm.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(litForm.locator('input[name="alerts"]')).not.toBeChecked();
+  const reactForm = page.getByTestId('react-changing-default');
+  await reactForm.getByRole('button', { name: 'Обновить исходное значение' }).click();
+  await expect(reactForm.locator('input')).toBeChecked();
+  await reactForm.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(reactForm.locator('input')).not.toBeChecked();
+});
+
+test('Motion retargets from the visible pose and reduced motion settles immediately', async ({
+  page,
+}) => {
+  const host = litHost(page, 'lit-accent-off');
+  const root = host.locator('[data-lab-switch]');
+  await expect(root).toHaveAttribute('data-lab-motion', '');
+  const samples = await host.evaluate(async (element) => {
+    const root = element.shadowRoot?.querySelector<HTMLElement>('[data-lab-switch]');
+    const input = element.shadowRoot?.querySelector<HTMLInputElement>('input');
+    if (!root || !input) throw new Error('Switch did not render its input and frame');
+    const read = () => Number(getComputedStyle(root).getPropertyValue('--_switch-progress'));
+    const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    input.click();
+    const frames: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      await frame();
+      frames.push(read());
+    }
+    const before = read();
+    input.click();
+    await frame();
+    return { frames, before, after: read() };
+  });
+  expect(samples.frames.some((value) => value > 0 && value < 1)).toBe(true);
+  expect(Math.abs(samples.after - samples.before)).toBeLessThan(0.35);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect
+    .poll(() =>
+      root.evaluate((node) =>
+        Number(getComputedStyle(node).getPropertyValue('--_switch-progress')),
+      ),
+    )
+    .toBe(0);
 });

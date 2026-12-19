@@ -3,7 +3,7 @@
  * генераторами обёрток. Манифест ВЫВОДИТСЯ из исходников @labpics/ui-core
  * (`analyze.ts`), поэтому здесь — только форма данных, без знания о фреймворках.
  *
- * Почему манифест, а не ручные обёртки: 27 элементов × 4 фреймворка = 108 файлов.
+ * Каждый элемент нужен во всех адаптерах; их состав выводится из ядра.
  * Ручной труд дрейфует от ядра. Манифест — SSOT: элемент добавлен в ядро →
  * перегенерация подхватывает его во всех адаптерах, а golden-тест ловит расхождение.
  */
@@ -41,11 +41,8 @@ export interface SlotMeta {
   /** Есть динамические слоты `<slot name=${…}>` (tabs/accordion — имя = значение
    * элемента, перечислить нельзя). Форвардятся сырыми light-DOM детьми с `slot=`. */
   readonly dynamic: boolean;
-  /**
-   * <slot data-sizing="fill">: размер задаёт ядро, прямой ребёнок адаптерной
-   * коробки заполняет его. Имена/размеры не выводятся из назначения компонента.
-   */
-  readonly fill?: readonly string[];
+  /** Core-owned elements for named slots that need a box, rather than display:contents. */
+  readonly wrappers?: Readonly<Record<string, string>>;
 }
 
 /** Один компонент ядра, представленный кастом-элементом `<lab-*>`. */
@@ -61,6 +58,8 @@ export interface ComponentMeta {
   readonly className: string;
   /** Реактивные пропы (исключая нативные aria-* — они проходят fall-through). */
   readonly props: readonly PropMeta[];
+  /** Native ARIA attributes consumed by Core; clients pass them through, SSR emits them. */
+  readonly nativeAttributes?: readonly string[];
   /** Имена кастом-событий (kebab), напр. ['value-change','open-change']. */
   readonly events: readonly string[];
   /** Слоты элемента. */

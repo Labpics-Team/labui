@@ -1,57 +1,41 @@
-/* Поверхность разрешает цветовые токены и геометрию локально. Контекст материала
- * передаёт только режим и физические параметры: CSS-наследование пересекает
- * Shadow DOM и следует slot, поэтому до запуска JS работает та же модель. */
+/* Geometry belongs to the component. Tier paints and optical parameters are
+ * generated from profile.json. No host filter, opacity or mask clips content,
+ * progressive veil, or the component's complete shadow stack.
+ */
+/* A guaranteed-invalid switch selects its fallback; an empty switch omits it.
+ * Only these switches inherit from the nearest mode boundary. Paints and tier
+ * parameters resolve on the surface, including before runtime and in shadows.
+ */
+:root {
+  --_if-solid: initial;
+  --_if-translucent: ;
+  --_if-acrylic: ;
+  --_if-glass: ;
+}
 .lab-material {
-  --_tint: var(--lab-bg-material-base-01);
-  --_base: var(--lab-bg-material-base-02);
-  --_blur-live: 48px;
-  --_saturate-on: 180%;
-
-  --_lg-refraction: 1;
-  --_lg-depth: 40;
-  --_lg-dispersion: 0.4;
-  --_lg-brightness: 1.05;
-  --_lg-contrast: 1.2;
-
-  /* Необъявленный контекст даёт Solid. Вложенный явный Solid сбрасывает live,
-   * поэтому параметры внешней поверхности не превращают его в прозрачный. */
-  /* Контраст разрешается на самой поверхности: явный normal потомка может
-   * восстановить материал, даже когда у предка выбран more. */
-  --_material-active: var(--_lab-normal, var(--_material-live, 0)) var(--_lab-more, 0);
-  --_blur: calc(var(--_material-active) * var(--_blur-live));
-  --_saturate: calc(100% + var(--_material-active) * (var(--_saturate-on) - 100%));
-
-  /* Тема наследует только доли. Цвета разрешаются здесь, включая локальную
-   * замену семантических static-токенов на вложенной поверхности. */
-  --_rim: linear-gradient(
-    to bottom,
-    color-mix(in srgb, transparent, var(--lab-bg-static-light) var(--_rim-top, 50%)),
-    color-mix(
-      in srgb,
-      transparent,
-      color-mix(
-          in srgb,
-          var(--lab-bg-static-light),
-          var(--lab-bg-static-dark) var(--_rim-bottom-dark, 0%)
-        )
-        var(--_rim-bottom, 5%)
-    )
-  );
-
+  --_material-paint-blend-mode: color-dodge;
+  --_surface-paint: var(--_if-solid, var(--_solid))
+    var(--_if-translucent, var(--_first-paint, var(--_tint)));
+  --_blur: var(--_if-solid, 0px) var(--_if-acrylic, var(--_backdrop-blur))
+    var(--_if-glass, var(--_glass-frost));
+  --_material-lens-filter: opacity(1);
+  --_material-paint-filter: var(--_first-paint-filter, opacity(1));
+  --_live-filter: blur(var(--_blur)) var(--_material-lens-filter) var(--_material-paint-filter);
+  --_material-filter: var(--_if-solid, none) var(--_if-translucent, var(--_live-filter));
+  --_noise: none;
+  --_rim: var(--_if-glass, var(--_glass-rim));
   position: relative;
   isolation: isolate;
   border-radius: var(--lab-radius-card, 1rem);
-  background: var(--_lab-normal, var(--_noise, none)) var(--_lab-more, none),
-    linear-gradient(var(--_tint), var(--_tint)),
-    var(--_lab-normal, var(--_base-paint, var(--_base))) var(--_lab-more, var(--_base));
-  backdrop-filter: var(--_lab-normal, blur(var(--_blur)) saturate(var(--_saturate)))
-    var(--_lab-more, none);
-  -webkit-backdrop-filter: var(--_lab-normal, blur(var(--_blur)) saturate(var(--_saturate)))
-    var(--_lab-more, none);
+  background: var(--_noise), var(--_surface-paint);
+  background-size: var(--_acrylic-noise-size, auto);
+  backdrop-filter: var(--_material-filter);
+  -webkit-backdrop-filter: var(--_material-filter);
 }
 
-/* Рим сохраняет прежнюю геометрию: внутренний 1px, свет над заливкой и под
- * содержимым. Нулевая физическая opacity выключает его у Solid и без контекста. */
+/* The directional inner highlight follows the author light angle/intensity.
+ * Its mask is confined to this decorative ring, never the material host.
+ */
 .lab-material::before {
   content: "";
   position: absolute;
@@ -59,8 +43,7 @@
   z-index: -1;
   border-radius: inherit;
   padding: 1px;
-  background: var(--_rim, none);
-  opacity: var(--_material-active, 0);
+  background: var(--_rim);
   -webkit-mask: linear-gradient(currentColor 0 0) content-box, linear-gradient(currentColor 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(currentColor 0 0) content-box, linear-gradient(currentColor 0 0);
@@ -68,45 +51,169 @@
   pointer-events: none;
 }
 
-.lab-material--base {
-  --_tint: var(--lab-bg-material-base-01);
-  --_base: var(--lab-bg-material-base-02);
+/* Gecko filters a separate captured layer; WebKit blends its native paints
+ * over that capture. Content, shadows and the highlight stay outside both.
+ * The layer tree follows CSS geometry. A scrolling host adds one absolute
+ * runway; sticky positioning follows scrolling without per-frame JS work.
+ */
+.lab-material[data-lab-material-paint-renderer="capture-svg"],
+.lab-material[data-lab-material-paint-renderer="capture-blend"] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-.lab-material--muted {
-  --_tint: var(--lab-bg-material-muted-01);
-  --_base: var(--lab-bg-material-muted-02);
+.lab-material__paint,
+.lab-material__paint > div {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
 }
-.lab-material--soft {
-  --_tint: var(--lab-bg-material-soft-01);
-  --_base: var(--lab-bg-material-soft-02);
+.lab-material__paint,
+.lab-material__paint-runway {
+  z-index: -2;
+  overflow-anchor: none;
 }
-.lab-material--subtle {
-  --_tint: var(--lab-bg-material-subtle-01);
-  --_base: var(--lab-bg-material-subtle-02);
+.lab-material__paint-runway {
+  display: grid;
+  contain: layout;
+  writing-mode: horizontal-tb;
+  direction: ltr;
+  position: absolute;
+  inset: 0 auto auto 0;
+  border-radius: inherit;
+  pointer-events: none;
 }
-.lab-material--elevated {
-  /* В Solid цвет полностью задаёт непрозрачная база Grouped/Secondary.
-   * Прозрачный tint исключает повторную растеризацию того же цвета градиентом;
-   * live=1 сохраняет исходный tint стекла и размытия. */
-  --_tint: color-mix(
-    in srgb,
-    transparent,
-    var(--lab-bg-material-elevated-01) calc(var(--_material-active, 0) * 100%)
-  );
-  --_base: var(--lab-bg-grouped-secondary);
+.lab-material__paint-runway > .lab-material__paint {
+  position: sticky;
+  inset: 0 auto auto 0;
+  grid-area: 1 / 1;
+}
+.lab-material__capture {
+  backdrop-filter: blur(var(--_blur));
+  -webkit-backdrop-filter: blur(var(--_blur));
+}
+.lab-material__paint--svg {
+  filter: var(--_material-paint-filter);
+}
+.lab-material__grain {
+  background-image: var(--_if-acrylic, var(--_acrylic-noise));
+  background-size: var(--_acrylic-noise-size);
+  mix-blend-mode: screen;
+}
+.lab-material__normal {
+  background: var(--_tint);
+}
+.lab-material__blend {
+  background: var(--_blend);
+  mix-blend-mode: var(--_material-paint-blend-mode);
+}
+.lab-material[data-lab-material-theme="dark"] {
+  --_material-paint-blend-mode: overlay;
 }
 
-/* Каждый явный theme начинает новый контекст; ближайший светлый останавливает
- * тёмный даже внутри чужого ShadowRoot. Неизвестная тема использует светлый рим. */
-:host([data-theme]),
-[data-theme] {
-  --_rim-top: 50%;
-  --_rim-bottom: 5%;
-  --_rim-bottom-dark: 0%;
+/* The opt-in author contour clips decoration only. The host remains an ordinary
+ * content/scroll container. --lab-material-shadow carries its complete stack. */
+[data-lab-material-contour] {
+  box-shadow: none;
+  isolation: isolate;
 }
-:host([data-theme="dark"]),
-[data-theme="dark"] {
-  --_rim-top: 12%;
-  --_rim-bottom: 4%;
-  --_rim-bottom-dark: 100%;
+.lab-material[data-lab-material-contour] {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+[data-lab-material-contour]:not(.lab-material)
+  > .lab-material__contour
+  > .lab-material__contour-face,
+[data-lab-material-contour]:not(.lab-material)
+  > .lab-material__contour
+  > .lab-material__contour-rim {
+  display: none;
+}
+.lab-material__contour-face {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  clip-path: var(--lab-contour-clip);
+  background: var(--_noise), var(--_surface-paint);
+  background-size: var(--_acrylic-noise-size, auto);
+  backdrop-filter: var(--_material-filter);
+  -webkit-backdrop-filter: var(--_material-filter);
+}
+.lab-material__contour {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow-anchor: none;
+}
+.lab-material__paint-runway > .lab-material__contour {
+  position: sticky;
+  inset: 0 auto auto 0;
+  grid-area: 1 / 1;
+}
+.lab-material[data-lab-material-contour] > .lab-material__paint,
+.lab-material[data-lab-material-contour] > .lab-material__paint-runway > .lab-material__paint {
+  border-radius: 0;
+  clip-path: var(--lab-contour-clip);
+}
+.lab-material[data-lab-material-contour]::before {
+  display: none;
+}
+.lab-material__contour-rim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_rim);
+  border-radius: 0;
+  padding: 0;
+  clip-path: var(--lab-contour-clip);
+  mask: var(--_material-contour-rim);
+  -webkit-mask: var(--_material-contour-rim);
+  mask-composite: add;
+  -webkit-mask-composite: source-over;
+}
+.lab-material[data-lab-material-paint-renderer="capture-svg"]
+  > .lab-material__contour
+  > .lab-material__contour-face,
+.lab-material[data-lab-material-paint-renderer="capture-blend"]
+  > .lab-material__contour
+  > .lab-material__contour-face,
+.lab-material[data-lab-material-paint-renderer="capture-svg"]
+  > .lab-material__paint-runway
+  > .lab-material__contour
+  > .lab-material__contour-face,
+.lab-material[data-lab-material-paint-renderer="capture-blend"]
+  > .lab-material__paint-runway
+  > .lab-material__contour
+  > .lab-material__contour-face {
+  display: none;
+}
+.lab-material__contour-shadow {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -3;
+}
+.lab-material__contour-shadow--inset {
+  z-index: -1;
+}
+.lab-material__contour-stroke {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow-anchor: none;
+}
+.lab-material__contour-stroke > svg {
+  display: block;
+}
+.lab-material__paint-runway > .lab-material__contour-stroke {
+  position: sticky;
+  inset: 0 auto auto 0;
+  grid-area: 1 / 1;
 }

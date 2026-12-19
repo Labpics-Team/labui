@@ -1,12 +1,3 @@
-import {
-  type FieldA11yInput,
-  type LabFieldSize,
-  type LabFieldType,
-  fieldControlAria,
-  fieldErrorIsActive,
-  fieldPartIds,
-} from '@labpics/ui-core/shared';
-import { tagsInputTranslations } from '@labpics/ui-core/shared';
 import * as tagsInputMachine from '@zag-js/tags-input';
 /**
  * `<lab-tags-input>` — a tokenized text field: a text input plus a row of removable tag
@@ -60,13 +51,20 @@ import * as tagsInputMachine from '@zag-js/tags-input';
  * any JS upgrades it.
  */
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
+import { rendererOwnedForm } from '../../behaviors/native-form.js';
 import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
-import { LabElement } from '../../lit/lab-element.js';
+import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
+import {
+  type FieldA11yInput,
+  type LabFieldSize,
+  type LabFieldType,
+  fieldControlAria,
+  fieldErrorIsActive,
+  fieldPartIds,
+} from '../field/field-a11y.js';
 import { fieldStyles } from '../field/field-styles.js';
-
-export { tagsInputTranslations } from '@labpics/ui-core/shared';
 
 export type { LabFieldSize as LabTagsInputSize, LabFieldType as LabTagsInputType };
 
@@ -77,13 +75,62 @@ type TagsInputApi = tagsInputMachine.Api;
  * The `@zag-js/tags-input` package seen through the renderer-agnostic seam — the SAME
  * `MachineModule` shape the Lit base binds for every machine-driven component, no casts.
  */
-const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> = tagsInputMachine;
+const tagsInputForm = rendererOwnedForm(tagsInputMachine);
+
+/** The committed native form format, also used before a renderer's next render. */
+function formValue(tags: readonly string[]): string {
+  return tags.join(', ');
+}
+
+export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
+  formValue: typeof formValue;
+} = {
+  ...tagsInputForm,
+  formValue,
+  machine: {
+    ...tagsInputForm.machine,
+    implementations: {
+      ...tagsInputForm.machine.implementations,
+      actions: {
+        ...tagsInputForm.machine.implementations?.actions,
+        clearEditedTagValue(args) {
+          // Leaving the editor commits a valid rename; Escape still discards it.
+          if (
+            args.event.type === 'TAG_INPUT_BLUR' &&
+            args.prop('sanitizeValue')(args.context.get('editedTagValue')) !== ''
+          ) {
+            tagsInputForm.machine.implementations?.actions?.submitEditedTagValue?.(args);
+          }
+          tagsInputForm.machine.implementations?.actions?.clearEditedTagValue?.(args);
+        },
+      },
+    },
+  },
+};
 
 /** Per-instance machine id source — keeps the input/label/chip ids deterministic and the
  * derived helper/error ids collision-free across instances. */
 let tagsInputSeq = 0;
 
-export class LabTagsInput extends LabElement {
+/**
+ * The accessible-name translations for the chip controls. The machine wires these onto
+ * the delete trigger (`aria-label`) and the edit input — so the X button has a real name
+ * ("Delete <tag>") and a screen reader announces tag lifecycle events. Shared with the
+ * React twin so both renderers name the chip controls identically (parity, not a second
+ * implementation). Only the strings the controls need are overridden; the rest fall back
+ * to the machine's English defaults.
+ */
+export const tagsInputTranslations: Partial<tagsInputMachine.IntlTranslations> = {
+  deleteTagTriggerLabel: (value: string) => `Delete ${value}`,
+  tagSelected: (value: string) => `${value} selected. Press Backspace or Delete to remove.`,
+  tagAdded: (value: string) => `Added tag ${value}`,
+  tagsPasted: (values: string[]) => `Pasted ${values.length} tags`,
+  tagEdited: (value: string) => `Editing tag ${value}. Press Enter to save or Escape to cancel.`,
+  tagUpdated: (value: string) => `Tag updated to ${value}`,
+  tagDeleted: (value: string) => `Deleted tag ${value}`,
+};
+
+export class LabTagsInput extends LabFormElement {
   static override properties = {
     type: { reflect: true },
     size: { reflect: true },
@@ -107,10 +154,13 @@ export class LabTagsInput extends LabElement {
     addOnPaste: { type: Boolean, attribute: 'add-on-paste' },
     /** Allow duplicate tag values. */
     allowDuplicates: { type: Boolean, attribute: 'allow-duplicates' },
-    /** Controlled tag value(s) (mirrors the machine). */
+    /** Controlled tag values. Null selects local state; an array belongs to the consumer. */
     value: {
       attribute: 'value',
-      converter: { fromAttribute: (raw: string | null): string[] => parseValues(raw) },
+      converter: {
+        fromAttribute: (raw: string | null): string[] | null =>
+          raw === null ? null : parseValues(raw),
+      },
     },
     /** Uncontrolled initial tag value(s) — read once by the machine at init. */
     defaultValue: {
@@ -126,7 +176,7 @@ export class LabTagsInput extends LabElement {
     /** Invalid — drives aria-invalid / aria-errormessage and the danger styling. */
     invalid: { type: Boolean, reflect: true },
     /** Native form field name (rides the machine's hidden input). */
-    name: {},
+    name: { reflect: true },
   };
 
   declare type: LabFieldType;
@@ -141,7 +191,7 @@ export class LabTagsInput extends LabElement {
   declare editable: boolean;
   declare addOnPaste: boolean;
   declare allowDuplicates: boolean;
-  declare value: string[];
+  declare value: string[] | null;
   declare defaultValue: string[];
   declare readonly: boolean;
   declare disabled: boolean;
@@ -152,13 +202,16 @@ export class LabTagsInput extends LabElement {
   private readonly machineCtl: ZagController<TagsInputSchema, TagsInputApi>;
   /** Stable machine id — the input/label/chip ids and the derived helper/error ids all
    * key off this, so nothing collides across instances. */
-  private readonly fieldId = `lab-tags-input-${++tagsInputSeq}`;
+  private fieldId = `lab-tags-input-${++tagsInputSeq}`;
   /** Значения чипов, отрисованные этим проходом, — per-chip геттеры маппятся на узлы
    * ПОЗИЦИОННО по этому массиву (тот же массив рисует .item в render() того же цикла,
    * поэтому соответствие 1:1 — в том числе при allow-duplicates, где значение не
    * уникально). Зеркалит машинный список: удалённый/переставленный тег не оставляет
    * узла с протухшими геттерами. */
   private renderedTags: string[] = [];
+
+  private initialValue?: string[];
+  private resumeValue?: string[];
 
   constructor() {
     super();
@@ -174,7 +227,7 @@ export class LabTagsInput extends LabElement {
     this.editable = true;
     this.addOnPaste = false;
     this.allowDuplicates = false;
-    this.value = [];
+    this.value = null;
     this.defaultValue = [];
     this.readonly = false;
     this.disabled = false;
@@ -182,7 +235,7 @@ export class LabTagsInput extends LabElement {
     this.invalid = false;
     this.name = '';
     // Wire the Zag tags-input behavior. `value` is passed only when the consumer set the
-    // attribute (controlled); otherwise the machine owns it from `defaultValue`
+    // non-null value (controlled); otherwise the machine owns it from `defaultValue`
     // (uncontrolled) — the same honest two-mode contract as the other controls. The
     // machine owns the tag array + input + keyboard (Enter add / Backspace remove /
     // navigation) + paste-split + edit-in-place + max/overflow validity; the element only
@@ -196,18 +249,19 @@ export class LabTagsInput extends LabElement {
       addOnPaste: this.addOnPaste,
       allowDuplicates: this.allowDuplicates,
       placeholder: this.placeholder || undefined,
-      value: this.hasAttribute('value') ? this.value : undefined,
-      defaultValue: this.defaultValue.length ? this.defaultValue : undefined,
-      disabled: this.disabled,
+      value: this.value ?? undefined,
+      defaultValue: this.resumeValue ?? this.defaultValue,
+      disabled: this.disabled || this.disabledByForm,
       readOnly: this.readonly,
       invalid: this.invalid,
       required: this.required,
       name: this.name || undefined,
       translations: tagsInputTranslations as tagsInputMachine.IntlTranslations,
       onValueChange: (details: tagsInputMachine.ValueChangeDetails) => {
-        this.value = details.value;
-        // The chip set changed → repaint so the rendered chips match the machine value
-        // before the next spread maps the per-chip getters onto them.
+        if (this.restoringForm) return;
+        // A consumer may submit immediately in the listener. Only local changes are
+        // accepted here; controlled details are a proposal until the owner updates.
+        if (this.value === null) this.syncAcceptedForm(details.value);
         this.requestUpdate();
         this.dispatchEvent(
           new CustomEvent<tagsInputMachine.ValueChangeDetails>('value-change', {
@@ -218,6 +272,7 @@ export class LabTagsInput extends LabElement {
         );
       },
       onInputValueChange: (details: tagsInputMachine.InputValueChangeDetails) => {
+        if (this.restoringForm) return;
         this.dispatchEvent(
           new CustomEvent<tagsInputMachine.InputValueChangeDetails>('input-value-change', {
             detail: details,
@@ -227,6 +282,7 @@ export class LabTagsInput extends LabElement {
         );
       },
       onValueInvalid: (details: tagsInputMachine.ValidityChangeDetails) => {
+        if (this.restoringForm) return;
         this.dispatchEvent(
           new CustomEvent<tagsInputMachine.ValidityChangeDetails>('value-invalid', {
             detail: details,
@@ -244,7 +300,39 @@ export class LabTagsInput extends LabElement {
     try {
       return this.machineCtl.api.value;
     } catch {
-      return (this.hasAttribute('value') ? this.value : this.defaultValue) ?? [];
+      return this.value ?? this.resumeValue ?? this.defaultValue;
+    }
+  }
+
+  override connectedCallback(): void {
+    this.initialValue ??= [...this.defaultValue];
+    const existing = this.shadowRoot?.querySelector<HTMLElement>('[data-lab-field-id]');
+    if (!this.hasUpdated && existing?.dataset.labFieldId)
+      this.fieldId = existing.dataset.labFieldId;
+    super.connectedCallback();
+  }
+
+  override disconnectedCallback(): void {
+    if (this.value === null) this.resumeValue = [...this.machineCtl.api.value];
+    super.disconnectedCallback();
+  }
+
+  protected restoreFormState(state: string | undefined): void {
+    if (this.value === null) {
+      this.machineCtl.api.setValue(
+        state === undefined ? (this.initialValue ?? []) : parseValues(state),
+      );
+      this.machineCtl.api.setInputValue('');
+    }
+  }
+
+  /** Accepted state; value is the optional controlled input. */
+  get currentValue(): string[] {
+    if (!this.isConnected) return this.value ?? this.resumeValue ?? this.defaultValue;
+    try {
+      return this.machineCtl.api.value;
+    } catch {
+      return this.value ?? this.defaultValue;
     }
   }
 
@@ -294,8 +382,11 @@ export class LabTagsInput extends LabElement {
         border-color: ${litVar('--lab-border-soft')};
         cursor: default;
       }
-      :host([disabled]) .control {
+      :host(:is([disabled], :disabled)) .control {
         cursor: not-allowed;
+      }
+
+      .input:disabled {
         opacity: 0.5;
       }
       /* Focus ring: the control surface lights when the inner input is focus-visible (the
@@ -321,24 +412,36 @@ export class LabTagsInput extends LabElement {
       /* One tag chip — a pill with the tag text and a delete button. The machine sets
          data-highlighted (keyboard/pointer navigation) and data-disabled. */
       .item {
+        --_chip-pad-y: ${litVar('--lab-radius-xxs', '0.125rem')};
+        --_lab-optical-icon: ${litVar('--lab-size-control-l', '1.25rem')};
+        --_lab-optical-height: calc(
+          max(var(--_field-label-font) * 1.4, var(--_lab-optical-icon)) + 2 * var(--_chip-pad-y)
+        );
+        --_lab-optical-radius: ${litVar('--lab-radius-xs', '0.25rem')};
+        --_lab-optical-inset: ${litVar('--lab-space-sm', '0.5rem')};
+
+        box-sizing: border-box;
         display: inline-flex;
         align-items: center;
         gap: ${litVar('--lab-space-xs', '0.25rem')};
         max-width: 100%;
-        padding: var(--lab-radius-xxs, 0.125rem) var(--lab-radius-xxs, 0.125rem) var(--lab-radius-xxs, 0.125rem) var(--lab-space-sm, 0.5rem);
+        padding-block: var(--_chip-pad-y);
         font-size: var(--_field-label-font);
         letter-spacing: var(--_field-label-tracking);
         line-height: 1.4;
         color: ${litVar('--lab-label-primary')};
         background-color: ${litVar('--lab-fill-primary')};
-        border-radius: ${litVar('--lab-radius-xs', '0.25rem')};
       }
       .item[data-highlighted] {
         background-color: ${litVar('--lab-fill-neutral')};
         color: ${litVar('--lab-label-on-neutral')};
       }
-      .item[data-disabled] {
-        opacity: 0.5;
+      .item-preview:not([hidden]) {
+        display: inline-flex;
+        align-items: center;
+        gap: ${litVar('--lab-space-xs', '0.25rem')};
+        min-width: 0;
+        max-width: 100%;
       }
 
       .item-text {
@@ -369,8 +472,10 @@ export class LabTagsInput extends LabElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: ${litVar('--lab-size-control-l', '1.25rem')};
-        height: ${litVar('--lab-size-control-l', '1.25rem')};
+        flex: none;
+        width: var(--_lab-optical-icon);
+        height: var(--_lab-optical-icon);
+        margin-inline-end: var(--_lab-optical-icon-shift);
         padding: 0;
         font: inherit;
         line-height: 1;
@@ -381,8 +486,9 @@ export class LabTagsInput extends LabElement {
         cursor: pointer;
         transition: color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing), background-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
       }
+      .item[data-highlighted] .item-delete { color: inherit; }
       .item-delete:hover:not([data-disabled]) {
-        color: ${litVar('--lab-label-primary')};
+        color: ${litVar('--lab-label-on-neutral')};
         background-color: ${litVar('--lab-fill-neutral')};
       }
       .item-delete:focus-visible {
@@ -410,10 +516,6 @@ export class LabTagsInput extends LabElement {
         border: 0;
         outline: none;
         appearance: none;
-      }
-      .input::placeholder {
-        color: ${litVar('--lab-label-tertiary')};
-        opacity: 1;
       }
     `,
   ];
@@ -444,6 +546,9 @@ export class LabTagsInput extends LabElement {
     const labelEl = root.querySelector<HTMLElement>('.label');
     const controlEl = root.querySelector<HTMLElement>('.control');
     const inputEl = root.querySelector<HTMLInputElement>('.input');
+    const hiddenEl = root.querySelector<HTMLInputElement>('.hidden-input');
+    if (hiddenEl) this.machineCtl.spread(hiddenEl, api.getHiddenInputProps());
+    this.syncAcceptedForm(api.value, hiddenEl, inputEl);
     if (rootEl) this.machineCtl.spread(rootEl, api.getRootProps());
     if (labelEl) this.machineCtl.spread(labelEl, api.getLabelProps());
     if (controlEl) this.machineCtl.spread(controlEl, api.getControlProps());
@@ -485,6 +590,19 @@ export class LabTagsInput extends LabElement {
     });
   }
 
+  private syncAcceptedForm(
+    accepted: string[],
+    hidden = this.renderRoot.querySelector<HTMLInputElement>('.hidden-input'),
+    anchor = this.renderRoot.querySelector<HTMLInputElement>('.input'),
+  ): void {
+    if (!hidden) return;
+    const value = tagsInputModule.formValue(accepted);
+    hidden.value = value;
+    this.internals?.setFormValue(hidden.disabled ? null : value, JSON.stringify(accepted));
+    if (anchor)
+      this.syncNativeValidity(hidden, this.invalid ? this.error || 'Invalid value.' : '', anchor);
+  }
+
   override render(): TemplateResult {
     const ids = fieldPartIds(this.fieldId);
     const showError = fieldErrorIsActive(this.a11yInput());
@@ -497,7 +615,7 @@ export class LabTagsInput extends LabElement {
     // association is the shared field-a11y contract. SSR emits this real markup so first
     // paint is meaningful before any JS upgrades the element.
     return html`
-      <div class="field" part="field">
+      <div class="field" part="field" data-lab-field-id=${this.fieldId}>
         <label id=${ids.label} class="label" part="label" for=${ids.control}>
           <span class="label-text">${this.label}</span
           >${this.required ? html`<span class="required-mark" aria-hidden="true"> *</span>` : nothing}
@@ -505,16 +623,20 @@ export class LabTagsInput extends LabElement {
         <div class="control" part="control">
           ${this.renderedTags.map(
             (tagValue) => html`
-              <span class="item" part="item" data-value=${tagValue}>
+              <span class="item" part="item" data-value=${tagValue} data-lab-optical>
                 <span class="item-preview" part="item-preview">
                   <span class="item-text" part="item-text">${tagValue}</span>
-                  <button class="item-delete" part="item-delete" type="button">×</button>
+                  <button class="item-delete" part="item-delete" type="button" aria-label=${`Delete ${tagValue}`} ?disabled=${this.disabled || this.disabledByForm || this.readonly}>×</button>
                 </span>
-                <input class="item-input" part="item-input" />
+                <input class="item-input" part="item-input" hidden .value=${tagValue} ?disabled=${this.disabled || this.disabledByForm} ?readonly=${this.readonly} />
               </span>
             `,
           )}
-          <input class="input" part="input" />
+          <input id=${ids.control} class="input" part="input" ?disabled=${this.disabled || this.disabledByForm}
+            ?readonly=${this.readonly} aria-required=${this.required ? 'true' : nothing}
+            placeholder=${this.placeholder || nothing} />
+          <input class="hidden-input" part="hidden-input" hidden name=${this.name || nothing} .value=${this.currentValue.join(',')}
+            ?disabled=${this.disabled || this.disabledByForm} ?readonly=${this.readonly} ?required=${this.required} />
         </div>
         ${
           this.helper
@@ -560,4 +682,9 @@ declare global {
   interface HTMLElementTagNameMap {
     'lab-tags-input': LabTagsInput;
   }
+}
+
+// Idempotent registration — safe across Lit SSR and client module instances.
+if (typeof customElements !== 'undefined' && !customElements.get('lab-tags-input')) {
+  customElements.define('lab-tags-input', LabTagsInput);
 }

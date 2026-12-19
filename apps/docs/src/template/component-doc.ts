@@ -1,44 +1,14 @@
-/*
- * Component-doc CONTRACT — the ubiquitous language of a LabUI docs page.
- *
- * This is the single type every component's documentation is expressed in. The
- * template renderer (`render-page.ts`) is CLOSED for modification: it consumes a
- * `ComponentDoc` and emits the page. Documenting a NEW component is OPEN — you
- * add one `ComponentDoc` object to the registry and a route entry, and touch no
- * renderer code (craft-arch / OCP).
- *
- * A `ComponentDoc` is data, never behavior: it has no methods, no DOM, no
- * framework. It names WHAT a component's page says (its states, anatomy,
- * meanings, props, live example) — the renderer owns HOW that becomes DOM. This
- * keeps the contract framework-agnostic: the same object could feed a Vite page
- * today and a Starlight/React page tomorrow without rewriting a component's
- * documentation.
+/**
+ * Authored component documentation: content, anatomy, state matrices and live factories.
+ * Modules are discovered by filename and joined to catalog/registry.json by slug.
+ * The semantic catalog owns navigation and capability; modules own the examples.
  */
 
 /** A documentation page for one LabUI component, identified by its route slug. */
 export interface ComponentDoc {
-  /** URL slug + registry key. One per component. e.g. "proof". */
   readonly slug: string;
-  /**
-   * Optional nav sort weight. The registry is auto-discovered (every
-   * `*.doc.ts` is found by glob), so ordering can no longer come from an
-   * import sequence. Lower sorts first; ties and omissions fall back to
-   * alphabetical-by-slug. A component sets this in its OWN doc file to claim a
-   * place in the curated narrative — no shared file is edited, so parallel
-   * component batches never collide on ordering.
-   */
-  readonly order?: number;
-  /** The custom-element tag this page documents. e.g. "lab-proof". */
   readonly tag: string;
-  /** Human title shown in nav and as the page <h1>. e.g. "Proof". */
   readonly title: string;
-  /** One-sentence summary under the title. Plain text, no markup. */
-  readonly summary: string;
-  /**
-   * Honest status badge. A page for a not-yet-real component (a proof, a stub)
-   * MUST say so here — never dress a proof up as a finished primitive.
-   */
-  readonly status: ComponentStatus;
 
   /** Section 1 — the live states/variants matrix. */
   readonly statesMatrix: StatesMatrix;
@@ -51,13 +21,6 @@ export interface ComponentDoc {
   /** Section 5 — props / attributes / events / slots API. */
   readonly api: ApiTable;
 }
-
-/** Honest lifecycle status of the documented component. */
-export type ComponentStatus =
-  | { readonly kind: 'proof'; readonly note: string }
-  | { readonly kind: 'stable' }
-  | { readonly kind: 'beta'; readonly note: string }
-  | { readonly kind: 'todo'; readonly note: string };
 
 /* ── Section 1: States matrix ─────────────────────────────────────────────── */
 

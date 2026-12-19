@@ -10,14 +10,14 @@ import '@labpics/ui-core/switch';
 import type { LabSwitch } from '@labpics/ui-core/switch';
 
 /** SSR-пропы <lab-switch> (атрибуты/свойства), взяты из класса ядра (LabSwitch). */
-export type SwitchSsrProps = Partial<Pick<LabSwitch, 'type' | 'size' | 'checked' | 'defaultChecked' | 'disabled' | 'name'>>;
-/** SSR-слоты <lab-switch> — предрендеренные строки контента. */
-export type SwitchSsrSlots = { default?: string; iconOff?: string; iconOn?: string };
+export type SwitchSsrProps = Partial<Pick<LabSwitch, 'type' | 'size' | 'checked' | 'defaultChecked' | 'controlled' | 'disabled' | 'required' | 'icon' | 'name' | 'value'>> & { 'aria-label'?: string; 'form'?: string };
+/** SSR-слоты <lab-switch> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
+export type SwitchSsrSlots = { default?: string; iconOff?: string; iconOn?: string; labelStart?: string };
 
 /**
- * Рендерит <lab-switch> со стилями и Declarative Shadow DOM. Включите строку в
- * серверный ответ через v-html / {@html} / set:html либо серверный HTML-шаблон.
- * Обычная клиентская вставка innerHTML не создаёт declarative shadow root.
+ * Рендерит <lab-switch> в declarative-shadow-DOM строку. Элемент зарегистрирован серверно
+ * (side-effect импорт выше), поэтому @lit-labs/ssr рендерит его shadow root — styled
+ * first paint без FOUC. Внедряется сырой строкой (v-html / {@html} / innerHTML / set:html).
  */
 export function renderSwitch(
   props: SwitchSsrProps = {},
@@ -26,9 +26,15 @@ export function renderSwitch(
   return renderToString(html`<lab-switch
       type=${ifDefined(props.type)}
       size=${ifDefined(props.size)}
-      .checked=${props.checked === undefined ? noChange : Boolean(props.checked)}
-      .defaultChecked=${props.defaultChecked === undefined ? noChange : Boolean(props.defaultChecked)}
-      .disabled=${props.disabled === undefined ? noChange : Boolean(props.disabled)}
+      .checked=${props.checked === undefined ? noChange : props.checked}
+      .defaultChecked=${props.defaultChecked === undefined ? noChange : props.defaultChecked}
+      .controlled=${props.controlled === undefined ? noChange : props.controlled}
+      .disabled=${props.disabled === undefined ? noChange : props.disabled}
+      .required=${props.required === undefined ? noChange : props.required}
+      .icon=${props.icon === undefined ? noChange : props.icon}
       name=${ifDefined(props.name)}
-    >${slots.iconOff ? html`<span slot="icon-off">${unsafeHTML(slots.iconOff)}</span>` : ''}${slots.iconOn ? html`<span slot="icon-on">${unsafeHTML(slots.iconOn)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-switch>`);
+      value=${ifDefined(props.value)}
+      aria-label=${ifDefined(props['aria-label'])}
+      form=${ifDefined(props['form'])}
+    >${slots.iconOff ? html`<span slot="icon-off">${unsafeHTML(slots.iconOff)}</span>` : ''}${slots.iconOn ? html`<span slot="icon-on">${unsafeHTML(slots.iconOn)}</span>` : ''}${slots.labelStart ? html`<span slot="label-start">${unsafeHTML(slots.labelStart)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-switch>`);
 }

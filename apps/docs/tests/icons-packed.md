@@ -11,17 +11,21 @@ Schema3 добавляет `expression-face`: спокойствие, груст
 Публичный `sequence` Lab Motion исполняет opacity stages с явным первым кадром
 из видимой позы; новый control создаётся до остановки прежнего. Reload остаётся
 в том же приложении.
-Schema4 сохраняет те же визуальные сценарии и замыкает runtime-зависимости Lab UI.
+Schema4 подключает публичные `@labpics/ui-tokens/tokens.css` и `motion.css` из
+установленного архива того же Lab UI commit. Фиксированная область действия
+`48 × 48px` проверяется независимо от токенов; в действующем профиле ей соответствует
+Button M. Исторические schema1–3 сохраняют прежнюю fixture с Button L.
 Harness принимает пять готовых архивов и независимые авторские references. Он не
 клонирует producer-репозитории и не собирает их вместо владельцев пакетов.
 
 ## Запуск
 
-Запускайте в self-hosted GitHub Actions job Lab UI с Node ≥22.19, установленными
-зависимостями `apps/docs` и Chromium для Playwright. Harness проверяет официальные
-`GITHUB_ACTIONS`, `CI`, `GITHUB_RUN_ID` и `RUNNER_ENVIRONMENT=self-hosted` **до**
-установки пакетов, импорта Vite и запуска браузера. Не подменяйте эти переменные для
-локального запуска. Синтаксическая проверка и импорт функций допускаются локально.
+Штатный [workflow](../../../.github/workflows/icons-consumer.yml) запускается
+на `ubuntu-latest` в закреплённом контейнере Playwright. GitHub запускает и
+завершает контейнер; установка пакетов, сборка и браузерная проверка выполняются
+внутри него. Harness проверяет Actions context до установки потребительских
+пакетов, импорта Vite и запуска браузера. Локально доступны синтаксическая
+проверка и импорт функций; runtime проверяется настоящим Actions job.
 
 ```sh
 node apps/docs/tests/icons-packed.mjs \
@@ -36,31 +40,34 @@ node apps/docs/tests/icons-packed.mjs \
 
 `--out` должен быть новым каталогом вне checkout; его родитель уже существует.
 Необязательный `--browser-channel chrome` выбирает установленный browser channel.
-По умолчанию используется Chromium Playwright. Тяжёлый запуск не добавлен в CI
-Icons: доступ к приватному Lab UI и проверка его пакетов принадлежат Lab UI.
+По умолчанию используется Chromium Playwright. Проверка установленных пакетов
+Lab UI исполняется в CI Lab UI.
 
-Штатный workflow Lab UI `icons-consumer.yml` получает точный head Lab UI и
-публичный Icons commit из `icons-consumer-source.json`. Затем вызывает
-`browser-check.sh --icons-consumer <icons-checkout>`. Этот же helper владеет
-Playwright image, host UID/GID, отдельным контейнером, CID и очисткой обычного E2E.
-Фиксированный Icons workload копирует оба checkout с Git metadata в изолированную
-директорию; Corepack читает их собственные `packageManager`, а pnpm stores разделены.
-Icons проходит обычный `pack` с `prepack`; Lab UI собирает runtime-замыкание core и упаковывает core/materials/tokens/shadow.
-Исходные mounts доступны только для чтения.
+Workflow получает точный head Lab UI и публичный Icons commit из
+`icons-consumer-source.json`, затем вызывает
+`browser-check.sh --icons-consumer <icons-checkout>`. Helper проверяет Actions
+context перед установкой и сборкой. Corepack читает `packageManager` каждого
+checkout, pnpm использует обычный store одноразового job. Icons проходит `pack`
+с `prepack`; Lab UI собирает и упаковывает core/materials/tokens/shadow. Независимые inputs
+проверяются перед запуском установленного consumer; summary сохраняет его
+исходный exit status.
 
-Inputs и результат находятся вне копий исходников. После удаления контейнера
-helper переносит только обычные файлы без ссылок в
-`apps/docs/test-results/icons-consumer`, затем удаляет собственную временную
-директорию. Ошибка удаления контейнера запрещает перенос нестабильной диагностики.
-Workflow не загружает архивы в Actions storage. Локальные тесты oracle и lifecycle
-проверяют вызовы Docker через recorder и не запускают контейнерный workload.
+Архивы, inputs и результат находятся в отдельном `labui-icons.*` каталоге
+`RUNNER_TEMP`, вне исходных checkout. Workflow оставляет диагностику внутри
+job и не загружает её в Actions storage. Oracle, публичные codecs, сохранение
+состояний и Git Trace2 проверяются отдельно от установленного приложения;
+контейнером и временной файловой системой владеет GitHub.
 
 ## Входной reference
 
 Текущий JSON имеет `schemaVersion: 4`, `packages`, `authorReference` и
 `stateReferences` с двумя обязательными ключами: `status-circle` и `expression-face`.
-Schema3 сохраняет прежний набор из трёх архивов. Schema2 сохраняет прежний `stateReference` только для status-circle. Schema1
+Schema2 сохраняет прежний `stateReference` только для status-circle. Schema1
 сохраняет cycle reference и исполняемый путь reload без state reference.
+Schema3 сохраняет обе группы и исторический набор из трёх пакетов. Schema4 использует
+уже определённый контракт из пяти пакетов; все пакеты Lab UI имеют один `sourceCommit`.
+`runtimeDependencies` читаются из `package/package.json` каждого архива после штатного
+преобразования `workspace:` при `pnpm pack` и сверяются с установленным manifest.
 Одновременное присутствие старого и нового state полей получает отказ.
 
 | Поле | Содержимое |
@@ -70,8 +77,9 @@ Schema3 сохраняет прежний набор из трёх архиво�
 | `packages.uiMaterials` | Архив `@labpics/ui-materials` |
 | `packages.uiTokens` | Архив `@labpics/ui-tokens` |
 | `packages.uiShadow` | Архив `@labpics/ui-shadow` |
-| Каждый пакет | `name`, `version`, `archiveSha256`, `archiveBytes`, `sourceCommit`; в schema4 также `runtimeDependencies` |
-| `authorReference` | `fileName`, `fileKey`, `version`, `icons.reload` |
+| Каждый пакет | `name`, `version`, `archiveSha256`, `archiveBytes`, `sourceCommit` |
+| Каждый пакет schema4 | Дополнительно `runtimeDependencies`: `dependencies`, `optionalDependencies`, `peerDependencies` |
+| `authorReference` | `fileName`, `fileKeySha256`, `version`, `icons.reload` |
 | `icons.reload` | Ровно `outline` и `filled` |
 | Каждый variant | `sourceFile`, `author`, `anatomy`, `viewBox`, `paths`, `parts`, `gesture` |
 | Каждый state reference | `group`, `variant`, `defaultState`, `enclosurePartId`, `enclosure`, `states`, `proof` |
@@ -79,21 +87,19 @@ Schema3 сохраняет прежний набор из трёх архиво�
 | Каждый state | `id`, `partId`, `icon`, `contentPartIds`, `sourceFile`, `author`, `viewBox`, `dimensions`, `paths` |
 | `proof` | Закон, Figma source, hashes полной enclosure identity и semantic spec; для shared anatomy также `sharedPartsSha256` |
 
-`runtimeDependencies` фиксирует `dependencies`, `optionalDependencies` и `peerDependencies`
-исходного manifest после преобразования `workspace:*`, `workspace:^` и `workspace:~`
-в публикуемый диапазон по правилам [pnpm pack](https://pnpm.io/workspaces).
-Каждая runtime workspace-зависимость должна иметь архив среди входов; build-only
-зависимости туда не входят. Неизвестный workspace-диапазон получает явный отказ.
-Manifest каждого snapshot-архива сверяется до npm install, установленный manifest
-и обязательный lock integrity — после установки. Недостающий архив не заменяется
-случайным пакетом из registry.
-
 `fileName` указывает текущий Lab UI v2.1. `sourceFile` имеет вид
 `masters/figma/<version>/Outline/reload.svg` или `Filled/reload.svg`.
-`author` — точный receipt Figma: `kind: "figma"`, `fileKey`, `version`, `nodeId`,
+`author` — публичная проекция проверенного receipt Figma: `kind: "figma"`,
+`fileKeySha256`, `version`, `nodeIdSha256`,
 `nodeSha256`, `masterSha256`, `normalizedSha256`, `pathFingerprintSha256`.
 `anatomy` — точный version-1 receipt принятой авторской аннотации, включая
 `annotationSha256`, `masterSha256`, `pathFingerprintSha256`.
+
+Подготовка читает raw manifest и masters в памяти, сверяет их происхождение
+с закреплённым источником и проверяет геометрию. В публичных JSON и сообщениях
+идентификаторы файла и узла заменены SHA256; хеши исходных файлов и значения
+oracle сохраняются. Повторные decoded JSON keys получают отказ до `JSON.parse`.
+Публичная ссылка на эталон ведёт в Figma Community.
 
 `viewBox` — четыре конечных числа. `paths` — упорядоченные `{d, fillRule}` из
 raw author master. Независимый reader принимает нейтральные группы и явно
@@ -124,7 +130,8 @@ receipt добавляет hash semantic spec и каждого прочитан
 
 После фиксации raw references и `subject.json` та же prepare-inputs граница
 запускает producer `scripts/measure-platform-artifacts.mjs --output ...` после
-штатного pack. Запуск разрешён только self-hosted runner. `--update` не передаётся:
+штатного pack. Запуск разрешён только в GitHub Actions с официальной runner identity.
+`--update` не передаётся:
 candidate policies и `policyViolations` остаются диагностикой, принятие лимитов
 принадлежит Icons. Отчёт `inputs/platform-measurement.json` содержит полный
 release contract census, raw/gzip/brotli и hashes artifacts, consumer metrics,
@@ -235,6 +242,14 @@ reload кнопки; schema2 также содержит status-circle и select
 публикацию npm или оптическую приёмку всего корпуса. Для этих утверждений нужны
 соответствующие producer/benchmark/visual evidence. Наличие harness без успешного
 remote receipt не означает пройденную интеграцию.
+
+Вызывающий скрипт передаёт наблюдаемый exit status `icons-packed` через
+`--summarize <directory> --consumer-exit-code <0..255>`; функция `summarize`
+принимает тот же код вторым аргументом. Пропущенный или некорректный код вызывает
+отказ до публикации. PASSED требует кода `0` и успешного receipt без FAILED маркера.
+Ненулевой код задаёт FAILED для диагностического readback даже при ранее записанном
+PASSED receipt или отсутствии маркера. Ошибка summarize не заменяет исходный
+ненулевой статус.
 
 `--summarize` также выводит полный report стандартным
 [gzip](https://nodejs.org/api/zlib.html#zlibgzipsyncbuffer-options) и base64 блоком

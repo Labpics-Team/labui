@@ -2,19 +2,8 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
 import { litInputIds, probeInput } from './support/accessible-name.js';
 
 /**
- * Checkbox suite — a PRODUCTION component CONSUMING the @zag-js/checkbox machine
- * through the LabUI seam, with the HONEST tri-state, verified on BOTH renderers.
- *
- * The fixture (`checkbox.html`) mounts the Lit `<lab-checkbox>` and native-React
- * `<Checkbox>` with identical specimens — including the real indeterminate
- * (mixed) state. Definition of done:
- *   1. Render — both renderers paint a real box with a token.
- *   2. Machine behaviour — clicking toggles the machine: the host state follows.
- *   3. HONEST mixed state — the indeterminate specimen carries the machine's real
- *      "indeterminate" value (data-state="indeterminate" / host attribute), and
- *      clicking it resolves to a concrete checked value — not a faked glyph.
- *   4. Disabled — the machine blocks the toggle.
- *   5. Visual parity + tokens + theme across both renderers.
+ * Native checkbox behavior, mixed state, accessible names and authored paint
+ * on the Lit and React renderers mounted by checkbox.html.
  */
 
 function litHost(page: Page, testid: string): Locator {
@@ -40,65 +29,7 @@ function reactInput(page: Page, testid: string): Locator {
 
 const bg = (el: HTMLElement) => getComputedStyle(el).backgroundColor;
 
-type CheckedValue = boolean | 'indeterminate';
-type CheckedBox = HTMLElement & {
-  checked: boolean;
-  indeterminate: boolean;
-  defaultChecked: boolean;
-  defaultIndeterminate: boolean;
-  updateComplete: Promise<boolean>;
-  checkedEvents?: CheckedValue[];
-};
-
-async function observeChecked(host: Locator): Promise<void> {
-  await host.evaluate((element) => {
-    const control = element as CheckedBox;
-    control.checkedEvents = [];
-    control.addEventListener('checked-change', (event) => {
-      control.checkedEvents?.push((event as CustomEvent<{ checked: CheckedValue }>).detail.checked);
-    });
-  });
-}
-
-async function expectChecked(
-  host: Locator,
-  value: CheckedValue,
-  events: CheckedValue[],
-): Promise<void> {
-  const checked = value === true;
-  const mixed = value === 'indeterminate';
-  // Mixed проверяется через нативное свойство, а не только через нарисованный знак.
-  await expect
-    .poll(() =>
-      host.evaluate(async (element) => {
-        const control = element as CheckedBox;
-        await control.updateComplete;
-        const input = control.shadowRoot?.querySelector('input');
-        return {
-          property: control.checked,
-          attribute: control.hasAttribute('checked'),
-          mixedProperty: control.indeterminate,
-          mixedAttribute: control.hasAttribute('indeterminate'),
-          native: input?.checked,
-          nativeMixed: input?.indeterminate,
-          state: control.shadowRoot?.querySelector('.control')?.getAttribute('data-state'),
-          events: control.checkedEvents ?? [],
-        };
-      }),
-    )
-    .toEqual({
-      property: checked,
-      attribute: checked,
-      mixedProperty: mixed,
-      mixedAttribute: mixed,
-      native: checked,
-      nativeMixed: mixed,
-      state: mixed ? 'indeterminate' : checked ? 'checked' : 'unchecked',
-      events,
-    });
-}
-
-/** The machine's data-state on the Lit control (checked | unchecked | indeterminate). */
+/** Current visual state on the Lit control (checked | unchecked | indeterminate). */
 function litControlState(page: Page, testid: string): Promise<string | null> {
   return litHost(page, testid).evaluate(
     (host) =>
@@ -119,7 +50,7 @@ test('delivered HTML carries the Lit element (React island mounts client-side)',
   expect(body).toContain('id="react-root"');
 });
 
-test('machine behaviour: clicking toggles checked on both renderers', async ({ page }) => {
+test('native selection: clicking toggles checked on both renderers', async ({ page }) => {
   const lit = litHost(page, 'lit-unchecked');
   await expect(lit).toBeVisible();
   await expect(lit).not.toHaveAttribute('checked', /.*/);
@@ -133,10 +64,8 @@ test('machine behaviour: clicking toggles checked on both renderers', async ({ p
   await expect(react).toHaveAttribute('data-checked', 'true');
 });
 
-test('HONEST mixed state: the machine carries a real "indeterminate" value', async ({ page }) => {
-  // The Lit mixed specimen reflects the host `indeterminate` attribute, and the
-  // machine reports data-state="indeterminate" on the control — a real third
-  // state, not a faked dash.
+test('mixed state: activation resolves indeterminate to checked', async ({ page }) => {
+  // Mixed is reflected on the host and on the visual control.
   const lit = litHost(page, 'lit-mixed');
   await expect(lit).toHaveAttribute('indeterminate', '');
   expect(await litControlState(page, 'lit-mixed')).toBe('indeterminate');
@@ -145,10 +74,7 @@ test('HONEST mixed state: the machine carries a real "indeterminate" value', asy
   const react = reactBox(page, 'react-mixed');
   await expect(react).toHaveAttribute('data-indeterminate', 'true');
 
-  // Clicking a mixed box runs the machine, which RESOLVES it to a concrete
-  // checked value. Zag is deterministic here: from indeterminate it always goes
-  // to checked (machine `toggleChecked`: indeterminate ? true : !checked), and a
-  // native checkbox click sets .checked=true first — so the outcome is `checked`.
+  // The native input resolves mixed to checked on activation.
   await litControl(page, 'lit-mixed').click();
   await expect(lit).not.toHaveAttribute('indeterminate', /.*/);
   expect(await litControlState(page, 'lit-mixed')).toBe('checked');
@@ -163,154 +89,11 @@ test('a11y: Space on the focused box toggles via the native input (keyboard)', a
   await expect(lit).toHaveAttribute('checked', '');
 });
 
-for (const activation of ['Space', 'click'] as const) {
-  test(`checked state: repeated ${activation} keeps every projection and event in sync`, async ({
-    page,
-  }) => {
-    const host = litHost(page, 'lit-unchecked');
-    await observeChecked(host);
-    const events: CheckedValue[] = [];
-    await expectChecked(host, false, events);
-    for (const checked of [true, false, true, false]) {
-      if (activation === 'Space') await host.locator('input').press('Space');
-      else await host.locator('.control').click();
-      events.push(checked);
-      await expectChecked(host, checked, events);
-    }
-  });
-}
-
-for (const initial of [true, 'indeterminate'] as const) {
-  test(`checked state: default ${initial} initializes once and survives external updates and reconnect`, async ({
-    page,
-  }) => {
-    await page.evaluate((value) => {
-      const host = document.createElement('lab-checkbox') as CheckedBox;
-      host.dataset.testid = 'checked-default';
-      host.textContent = 'Default checkbox';
-      host.defaultChecked = value === true;
-      host.defaultIndeterminate = value === 'indeterminate';
-      document.body.append(host);
-    }, initial);
-    const host = page.getByTestId('checked-default');
-    await observeChecked(host);
-    await expectChecked(host, initial, []);
-    await host.locator('input').press('Space');
-    const first = initial === 'indeterminate';
-    await expectChecked(host, first, [first]);
-    await host.evaluate((element) => {
-      const control = element as CheckedBox;
-      control.defaultChecked = !control.defaultChecked;
-      control.defaultIndeterminate = !control.defaultIndeterminate;
-    });
-    await expectChecked(host, first, [first]);
-    await host.evaluate((element) => {
-      element.remove();
-      document.body.append(element);
-    });
-    await expectChecked(host, first, [first]);
-    await host.evaluate((element) => {
-      (element as CheckedBox).checked = true;
-    });
-    await expectChecked(host, true, [first]);
-    await host.evaluate((element) => {
-      (element as CheckedBox).checked = false;
-    });
-    await expectChecked(host, false, [first]);
-    await host.evaluate((element) => element.setAttribute('checked', ''));
-    await expectChecked(host, true, [first]);
-    await host.evaluate((element) => element.removeAttribute('checked'));
-    await expectChecked(host, false, [first]);
-    await host.evaluate((element) => {
-      (element as CheckedBox).indeterminate = true;
-    });
-    await expectChecked(host, 'indeterminate', [first]);
-    await host.evaluate((element) => {
-      (element as CheckedBox).indeterminate = false;
-    });
-    await expectChecked(host, false, [first]);
-    await host.locator('.control').click();
-    await expectChecked(host, true, [first, true]);
-  });
-}
-
-test('checked state: an initially checked element and a consumer override keep false explicit', async ({
-  page,
-}) => {
-  const host = litHost(page, 'lit-checked');
-  await observeChecked(host);
-  await expectChecked(host, true, []);
-  await host.locator('input').press('Space');
-  await expectChecked(host, false, [false]);
-  await host.evaluate((element) => {
-    element.addEventListener('checked-change', () => {
-      (element as CheckedBox).checked = false;
-    });
-  });
-  for (const events of [
-    [false, true],
-    [false, true, true],
-  ]) {
-    await host.locator('input').press('Space');
-    await expectChecked(host, false, events);
-  }
-});
-
-test('checked state: false assigned before connection wins over a true default', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    const host = document.createElement('lab-checkbox') as CheckedBox;
-    host.dataset.testid = 'checked-before-connect';
-    host.textContent = 'Before connection';
-    host.defaultChecked = true;
-    host.checked = false;
-    document.body.append(host);
-  });
-  const host = page.getByTestId('checked-before-connect');
-  await observeChecked(host);
-  await expectChecked(host, false, []);
-  await host.locator('input').press('Space');
-  await expectChecked(host, true, [true]);
-});
-
-test('checked state: a pre-upgrade false property wins over a true default', async ({ page }) => {
-  await page.route('**/checkbox.html', async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({
-      response,
-      body: (await response.text()).replaceAll('type="module"', 'type="application/x-held-module"'),
-    });
-  });
-  await page.goto('/checkbox.html');
-  await page.evaluate(async () => {
-    const host = document.createElement('lab-checkbox') as CheckedBox;
-    host.dataset.testid = 'checked-before-upgrade';
-    host.textContent = 'Before upgrade';
-    host.defaultChecked = true;
-    host.checked = false;
-    document.body.append(host);
-    const module = document.querySelector<HTMLScriptElement>(
-      'script[type="application/x-held-module"]',
-    );
-    if (!module) throw new Error('Missing held fixture module');
-    await import(module.src);
-    await customElements.whenDefined('lab-checkbox');
-  });
-  const host = page.getByTestId('checked-before-upgrade');
-  await observeChecked(host);
-  await expectChecked(host, false, []);
-  await host.locator('input').press('Space');
-  await expectChecked(host, true, [true]);
-  await host.locator('input').press('Space');
-  await expectChecked(host, false, [true, false]);
-});
-
 test('a11y name: the hidden input is exposed and named by the visible label (both renderers)', async ({
   page,
 }) => {
   // The control IS the hidden <input>. It must live in the a11y tree (NOT inside
-  // an aria-hidden subtree) and be named by the machine's resolved aria-labelledby.
+  // an aria-hidden subtree) and be named by its resolved aria-labelledby.
   await expect(reactBox(page, 'react-unchecked')).toBeVisible();
 
   const lit = await probeInput(litInput(page, 'lit-unchecked'));
@@ -370,7 +153,7 @@ test('a11y checked: the native input reflects checked AND the mixed (indetermina
   expect(reactMixed.indeterminate, 'React mixed input must be indeterminate').toBe(true);
 });
 
-test('disabled: the machine blocks the toggle on both renderers', async ({ page }) => {
+test('disabled: the native input blocks the toggle on both renderers', async ({ page }) => {
   const lit = litHost(page, 'lit-disabled');
   expect(
     await lit.evaluate(

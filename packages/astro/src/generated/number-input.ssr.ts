@@ -10,14 +10,14 @@ import '@labpics/ui-core/number-input';
 import type { LabNumberInput } from '@labpics/ui-core/number-input';
 
 /** SSR-пропы <lab-number-input> (атрибуты/свойства), взяты из класса ядра (LabNumberInput). */
-export type NumberInputSsrProps = Partial<Pick<LabNumberInput, 'type' | 'size' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'placeholder' | 'min' | 'max' | 'step' | 'scrubber' | 'allowMouseWheel' | 'readonly' | 'disabled' | 'required' | 'invalid' | 'name'>>;
-/** SSR-слоты <lab-number-input> — предрендеренные строки контента. */
+export type NumberInputSsrProps = Partial<Pick<LabNumberInput, 'type' | 'size' | 'label' | 'labelHidden' | 'helper' | 'error' | 'value' | 'defaultValue' | 'placeholder' | 'min' | 'max' | 'step' | 'scrubber' | 'allowMouseWheel' | 'readonly' | 'disabled' | 'required' | 'invalid' | 'name'>> & { 'aria-label'?: string; 'form'?: string };
+/** SSR-слоты <lab-number-input> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type NumberInputSsrSlots = Record<never, never>;
 
 /**
- * Рендерит <lab-number-input> со стилями и Declarative Shadow DOM. Включите строку в
- * серверный ответ через v-html / {@html} / set:html либо серверный HTML-шаблон.
- * Обычная клиентская вставка innerHTML не создаёт declarative shadow root.
+ * Рендерит <lab-number-input> в declarative-shadow-DOM строку. Элемент зарегистрирован серверно
+ * (side-effect импорт выше), поэтому @lit-labs/ssr рендерит его shadow root — styled
+ * first paint без FOUC. Внедряется сырой строкой (v-html / {@html} / innerHTML / set:html).
  */
 export function renderNumberInput(
   props: NumberInputSsrProps = {},
@@ -26,21 +26,23 @@ export function renderNumberInput(
       type=${ifDefined(props.type)}
       size=${ifDefined(props.size)}
       label=${ifDefined(props.label)}
-      .labelHidden=${props.labelHidden === undefined ? noChange : Boolean(props.labelHidden)}
+      .labelHidden=${props.labelHidden === undefined ? noChange : props.labelHidden}
       helper=${ifDefined(props.helper)}
       error=${ifDefined(props.error)}
-      value=${ifDefined(props.value)}
+      .value=${props.value === undefined ? noChange : props.value}
       default-value=${ifDefined(props.defaultValue)}
       placeholder=${ifDefined(props.placeholder)}
       min=${ifDefined(props.min)}
       max=${ifDefined(props.max)}
       step=${ifDefined(props.step)}
-      .scrubber=${props.scrubber === undefined ? noChange : Boolean(props.scrubber)}
-      .allowMouseWheel=${props.allowMouseWheel === undefined ? noChange : Boolean(props.allowMouseWheel)}
-      .readonly=${props.readonly === undefined ? noChange : Boolean(props.readonly)}
-      .disabled=${props.disabled === undefined ? noChange : Boolean(props.disabled)}
-      .required=${props.required === undefined ? noChange : Boolean(props.required)}
-      .invalid=${props.invalid === undefined ? noChange : Boolean(props.invalid)}
+      .scrubber=${props.scrubber === undefined ? noChange : props.scrubber}
+      .allowMouseWheel=${props.allowMouseWheel === undefined ? noChange : props.allowMouseWheel}
+      .readonly=${props.readonly === undefined ? noChange : props.readonly}
+      .disabled=${props.disabled === undefined ? noChange : props.disabled}
+      .required=${props.required === undefined ? noChange : props.required}
+      .invalid=${props.invalid === undefined ? noChange : props.invalid}
       name=${ifDefined(props.name)}
+      aria-label=${ifDefined(props['aria-label'])}
+      form=${ifDefined(props['form'])}
     ></lab-number-input>`);
 }

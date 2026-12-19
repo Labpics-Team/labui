@@ -1,0 +1,85 @@
+name: Material pixels
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/material-pixels.yml'
+      - 'packages/materials/test/pixels/probe-backdrop-support.mjs'
+      - 'packages/materials/test/pixels/display-pixels.mjs'
+      - 'packages/materials/test/pixels/display-pixels.test.mjs'
+      - 'packages/materials/test/pixels/render-material-paints.mjs'
+      - 'packages/materials/test/pixels/verify-scroll-paint.mjs'
+      - 'packages/materials/test/pixels/verify-surface-shape.mjs'
+      - 'packages/materials/test/pixels/verify-overlay-layers.mjs'
+      - 'packages/materials/src/**'
+      - 'packages/materials/scripts/**'
+      - 'packages/materials/package.json'
+      - 'packages/materials/tsconfig*.json'
+      - 'packages/materials/tsup.config.ts'
+      - 'packages/colors/contract.css'
+      - 'packages/colors/test/fx-render/fx-render.mjs'
+      - 'packages/colors/package.json'
+      - 'apps/docs/package.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig*.json'
+      - 'tsup.config.base.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: material-pixels-${{ github.event_name == 'pull_request' && format('pr-run-{0}-{1}', github.run_id, github.run_attempt) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pixels:
+    name: backdrop pixels (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      MATERIAL_CONTOUR: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install pinned browser tools
+        run: pnpm install --frozen-lockfile
+      - name: Verify display frame selection
+        run: node --test packages/materials/test/pixels/display-pixels.test.mjs
+      - name: Install browser runtimes
+        run: pnpm --filter @labpics/ui-docs exec playwright install --with-deps chromium firefox webkit
+      - name: Build production material renderer
+        run: pnpm --filter @labpics/ui-materials build
+      - name: Measure production paint rendering
+        run: node packages/materials/test/pixels/render-material-paints.mjs
+      - name: Measure backdrop rendering and neutral paint composition
+        run: node packages/materials/test/pixels/probe-backdrop-support.mjs
+      - name: Measure real Linux compositor
+        if: runner.os == 'Linux'
+        env:
+          MATERIAL_CAPTURE: display
+        run: |
+          mkdir -p "$RUNNER_TEMP/labui-display"
+          XWD_FILE="$RUNNER_TEMP/labui-display/Xvfb_screen0" xvfb-run -a -s "-screen 0 1280x720x24 -fbdir $RUNNER_TEMP/labui-display" node packages/materials/test/pixels/probe-backdrop-support.mjs
+          XWD_FILE="$RUNNER_TEMP/labui-display/Xvfb_screen0" xvfb-run -a -s "-screen 0 1280x720x24 -fbdir $RUNNER_TEMP/labui-display" node packages/materials/test/pixels/render-material-paints.mjs
+      - name: Measure real macOS compositor
+        if: runner.os == 'macOS'
+        env:
+          MATERIAL_CAPTURE: display
+        run: |
+          node packages/materials/test/pixels/probe-backdrop-support.mjs
+          node packages/materials/test/pixels/render-material-paints.mjs

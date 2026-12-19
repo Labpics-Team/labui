@@ -21,13 +21,17 @@ import {
   LitElement,
   type PropertyValues,
   css,
+  unsafeCSS,
 } from 'lit';
-import type { MachineModule, MachineProps } from '../behaviors/types.js';
 import {
-  booleanSnapshotAttribute,
-  captureBooleanWrites,
-  parseBooleanSnapshot,
-} from './boolean-snapshot.js';
+  LAB_INPUTS_LOWERCASE_PROPERTY,
+  LAB_INPUTS_PROPERTY,
+  type LabInputBinding,
+  forwardDeclared,
+} from '../adapter-runtime.js';
+import type { MachineModule, MachineProps } from '../behaviors/types.js';
+import { controlGeometryCss } from '../control-geometry.js';
+import { LAB_ELEMENT_BRAND, SSR_INPUTS_ATTRIBUTE, parseSsrInputs } from './ssr-inputs.js';
 import { ZagController } from './zag-controller.js';
 
 /** Process-wide counter backing {@link LabElement.uid} — stable per instance. */
@@ -48,76 +52,70 @@ const cornerShapeStyles = css`
   }
 `;
 
+const controlGeometryStyles = unsafeCSS(controlGeometryCss);
+
 export class LabElement extends LitElement {
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: getter Lit должен финализировать конкретный класс наследника
-    return [...super.observedAttributes, booleanSnapshotAttribute];
+  static readonly [LAB_ELEMENT_BRAND] = true;
+  private restoredServerInputs = false;
+
+  /**
+   * Non-reflected adapter input binding. A framework's ordinary property patch
+   * runs before DOM insertion, so connection and machine startup see all inputs.
+   * Hydration uses the same forwarder to adopt SSR values without replaying them
+   * over a recovered user draft. No scheduling or component-specific behavior.
+   */
+  set [LAB_INPUTS_PROPERTY](binding: LabInputBinding | undefined) {
+    if (binding) forwardDeclared(this, binding.specs, binding.props);
   }
 
-  private booleanSnapshotConsumed = false;
-  private finishBooleanCapture?: () => ReadonlyMap<string, unknown> | undefined;
+  set [LAB_INPUTS_LOWERCASE_PROPERTY](binding: LabInputBinding | undefined) {
+    this[LAB_INPUTS_PROPERTY] = binding;
+  }
 
-  protected override performUpdate(): void {
-    if (!this.isUpdatePending) return;
-    const finishCapture = this.finishBooleanCapture;
-    this.finishBooleanCapture = undefined;
-    // Временные own accessors удаляются до проверки class-field shadowing Lit.
-    const writes = finishCapture?.();
-    if (!writes) {
-      super.performUpdate();
-      return;
-    }
-    const shouldUpdate = this.shouldUpdate;
-    const ownDescriptor = Object.getOwnPropertyDescriptor(this, 'shouldUpdate');
-    try {
-      // Штатный replay Lit предшествует shouldUpdate. Одноразовая обёртка
-      // сохраняет shouldUpdate наследника без требования вызывать super.
-      Object.defineProperty(this, 'shouldUpdate', {
-        configurable: true,
-        writable: true,
-        value: (changed: PropertyValues) => {
-          for (const [property, value] of writes) {
-            if (!Reflect.set(this, property, value)) {
-              throw new TypeError(`LabUI SSR: cannot restore Boolean property ${property}.`);
-            }
-          }
-          return shouldUpdate.call(this, changed);
-        },
-      });
-      super.performUpdate();
-    } finally {
-      if (ownDescriptor) Object.defineProperty(this, 'shouldUpdate', ownDescriptor);
-      else Reflect.deleteProperty(this, 'shouldUpdate');
-    }
+  static override get observedAttributes(): string[] {
+    // biome-ignore lint/complexity/noThisInStatic: preserve each subclass's declared attribute list
+    return [...super.observedAttributes, SSR_INPUTS_ATTRIBUTE];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    if (name !== booleanSnapshotAttribute) {
+    if (name !== SSR_INPUTS_ATTRIBUTE) {
       super.attributeChangedCallback(name, old, value);
       return;
     }
-    if (value === null) return;
-    if (this.booleanSnapshotConsumed) {
-      throw new TypeError('LabUI SSR: Boolean snapshot has already been consumed.');
+    if (this.restoredServerInputs || value === null || this.hasUpdated) return;
+    this.restoredServerInputs = true;
+    const properties = (this.constructor as typeof LabElement).elementProperties;
+    // Attribute reactions run after construction and before connectedCallback.
+    // Component-specific dirty-input recovery and controllers see these inputs
+    // in the same order as ordinary HTML attributes.
+    for (const [property, input] of Object.entries(parseSsrInputs(value))) {
+      const options = properties.get(property);
+      if (options && !options.state) Reflect.set(this, property, input);
     }
-    const entries = parseBooleanSnapshot(this.constructor as typeof LabElement, value);
-    this.booleanSnapshotConsumed = true;
-    // При upgrade этот атрибут идёт последним, после обычных host attributes и
-    // constructor, но до connectedCallback. После снимка отслеживаем только
-    // новые записи до первого update; сам снимок в этот набор не входит.
-    for (const [property, resolved] of entries) {
-      if (!Reflect.set(this, property, resolved)) {
-        throw new TypeError(`LabUI SSR: cannot restore Boolean property ${property}.`);
+  }
+
+  protected override update(changed: PropertyValues): void {
+    // Lit reflects after render. Release the old attribute first so the browser
+    // can report whether a disabled fieldset still blocks this control.
+    if (
+      changed.has('disabled') &&
+      'disabled' in this &&
+      this.disabled === false &&
+      this.hasAttribute('disabled')
+    ) {
+      const owner = this.constructor as typeof LabElement & { formAssociated?: boolean };
+      const { reflect, attribute } = owner.getPropertyOptions('disabled');
+      if (owner.formAssociated && reflect && (attribute ?? 'disabled') === 'disabled') {
+        this.removeAttribute('disabled');
       }
     }
-    this.finishBooleanCapture = captureBooleanWrites(this);
-    this.removeAttribute(booleanSnapshotAttribute);
+    super.update(changed);
   }
 
   /** Форма угла — всем наследникам, поверх их собственных styles. */
   protected static override finalizeStyles(styles?: CSSResultGroup): Array<CSSResultOrNative> {
     // biome-ignore lint/complexity/noThisInStatic: super в статик-переопределении — точный механизм цепочки Lit (имя класса сломало бы промежуточных наследников)
-    return [cornerShapeStyles, ...super.finalizeStyles(styles)];
+    return [cornerShapeStyles, controlGeometryStyles, ...super.finalizeStyles(styles)];
   }
 
   static override shadowRootOptions: ShadowRootInit = {
@@ -140,12 +138,12 @@ export class LabElement extends LitElement {
    * ignoring nodes assigned to a NAMED slot (decorative icons) and whitespace.
    * Used to decide the accessible-name source: a default-slot label feeds the
    * machine's `aria-labelledby`; without one, the control is named via
-   * `aria-label`. Element children with a `slot=` attribute and whitespace-only
-   * text nodes do not count.
+   * `aria-label`. Element children with a non-empty `slot=` attribute and
+   * whitespace-only text nodes do not count; `slot=""` is the default slot.
    */
   protected hasDefaultSlotContent(): boolean {
     // SSR-safety: under @lit-labs/ssr the element instance has no traversable light
-    // DOM, and the global DOM shim's `childNodes` is not iterable — iterating it
+    // DOM, and `childNodes` is absent or not iterable — iterating it
     // throws. We cannot know the slotted content at server render time, so assume the
     // common case (a visible default-slot label is present) and let client hydration
     // resolve the icon-only edge case. Client behaviour (iterable childNodes) is
@@ -156,7 +154,7 @@ export class LabElement extends LitElement {
       if (node.nodeType === Node.TEXT_NODE) {
         if (node.textContent?.trim()) return true;
       } else if (node.nodeType === Node.ELEMENT_NODE) {
-        if (!(node as Element).hasAttribute('slot')) return true;
+        if (!(node as Element).getAttribute('slot')) return true;
       }
     }
     return false;

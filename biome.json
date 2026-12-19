@@ -20,7 +20,9 @@
       "**/*.tsbuildinfo",
       "packages/colors/contract.css",
       "packages/colors/contract.min.css",
+      "packages/colors/roles.json",
       "packages/colors/figma-reference.css",
+      "packages/materials/test/fixtures/figma-source.json",
       "scripts/minify-contract.cjs"
     ]
   },

@@ -3,7 +3,7 @@ import { type Options, defineConfig } from 'tsup';
 /**
  * Shared tsup preset for LabUI library packages.
  *
- * Deterministic, dual-format (ESM + CJS) builds with type declarations.
+ * One ESM implementation, with CJS facades and matching type declarations.
  * Each package re-exports this with its own entry if it needs to override.
  *
  * Perf (extreme): minify + treeshake + esbuild opts (legal none) to push published
@@ -14,7 +14,6 @@ import { type Options, defineConfig } from 'tsup';
 export function libraryPreset(overrides: Options = {}): Options {
   return {
     entry: ['src/index.ts'],
-    format: ['esm', 'cjs'],
     dts: true,
     sourcemap: true,
     clean: true,
@@ -26,6 +25,7 @@ export function libraryPreset(overrides: Options = {}): Options {
       options.treeShaking = true;
     },
     ...overrides,
+    format: ['esm'],
   };
 }
 

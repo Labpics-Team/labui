@@ -15,7 +15,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
  *   5. Backspace removes — Backspace on the empty input removes the last chip.
  *   6. Chip delete — clicking a chip's × removes THAT chip (keyed by value, not index).
  *   7. Delete a11y — the × button has an accessible name ("Delete <tag>").
- *   8. Value-change event — the public value-change / onValueChange fires with the tag set.
+ *   8. Change and save — the callback and immediate native form submit agree.
  *   9. Max — exceeding max flips the invalid state.
  *  10. Disabled — the input is non-interactive.
  *  11. Control-surface parity — the control box surface matches React (no double-paint).
@@ -233,38 +233,53 @@ test('delete a11y: the chip × has an accessible name on both renderers', async 
   expect(await reactDelete.getAttribute('aria-label')).toBe('Delete design');
 });
 
-/**
- * Value-change EVENT — the public contract (the gap prior batches missed). Lit dispatches a
- * composed CustomEvent('value-change') whose detail.value is the tag set; React surfaces
- * its onValueChange(value) payload into a readout node. Both fire with the new set when a
- * tag is added.
- */
-test('event contract: adding a tag fires the public value-change with the tag set (both renderers)', async ({
-  page,
-}) => {
-  // Lit — listen for the composed event, then add a tag.
-  const litDetail = page.evaluate(
-    () =>
-      new Promise<string[]>((resolve) => {
-        const host = document.querySelector('[data-testid="lit-required"]');
-        host?.addEventListener(
-          'value-change',
-          (e) => resolve((e as CustomEvent<{ value: string[] }>).detail.value),
-          { once: true },
-        );
-      }),
-  );
-  await litInput(page, 'lit-required').fill('beta');
-  await litInput(page, 'lit-required').press('Enter');
-  expect(await litDetail).toEqual(['beta']);
-
-  // React — the readout starts empty (no spurious fire on mount) and fills on add.
-  const readout = page.getByTestId('react-tags-event-value');
-  await expect(readout).toBeEmpty();
-  const eventInput = page.getByTestId('react-tags-event').locator('.lab-tags-input-input');
-  await eventInput.fill('beta');
-  await eventInput.press('Enter');
-  await expect(readout).toHaveText('beta');
+test('change can save the accepted tags immediately', async ({ page }) => {
+  const lit = litHost(page, 'lit-required');
+  await lit.evaluate((host) => {
+    const form = document.createElement('form');
+    form.setAttribute('aria-label', 'Lit keywords');
+    const output = document.createElement('output');
+    output.dataset.change = '[]';
+    const saved: string[] = [];
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      saved.push(new FormData(form).get('tags') as string);
+      output.value = saved.join(' | ');
+    });
+    host.before(form);
+    host.setAttribute('name', 'tags');
+    form.append(host, output);
+    form.addEventListener('value-change', (event) => {
+      output.dataset.change = JSON.stringify(
+        (event as CustomEvent<{ value: string[] }>).detail.value,
+      );
+      form.requestSubmit();
+    });
+  });
+  const react = page.getByTestId('react-tags-event');
+  for (const [field, input, receipt] of [
+    [
+      lit,
+      litInput(page, 'lit-required'),
+      page.getByRole('form', { name: 'Lit keywords' }).locator('output'),
+    ],
+    [react, react.locator('.lab-tags-input-input'), page.getByTestId('react-tags-event-value')],
+  ] as const) {
+    await expect(receipt).toBeEmpty();
+    await input.fill('beta');
+    await input.press('Enter');
+    await expect(receipt).toHaveAttribute('data-change', '["beta"]');
+    await expect(receipt).toHaveText('beta');
+    await input.fill('gamma');
+    await input.press('Enter');
+    await expect(receipt).toHaveAttribute('data-change', '["beta","gamma"]');
+    await expect(receipt).toHaveText('beta | beta, gamma');
+    await field.getByRole('button', { name: 'Delete gamma' }).click();
+    await expect(receipt).toHaveText('beta | beta, gamma | beta');
+    await field.getByRole('button', { name: 'Delete beta' }).click();
+    await expect(receipt).toHaveAttribute('data-change', '[]');
+    await expect(receipt).toHaveText('beta | beta, gamma | beta');
+  }
 });
 
 /**
@@ -287,7 +302,9 @@ test('max: at the cap the next add is rejected (the machine owns the limit)', as
   await input.fill('one');
   await input.press('Enter');
   await expect.poll(() => litItemValues(page, 'lit-tags-max')).toEqual(['one']);
-  // The input still holds "one" was committed; now at the cap the second add is rejected.
+  // Zag clears the committed input on the next animation frame. Wait for that
+  // first insertion to finish before typing the second value.
+  await expect(input).toHaveValue('');
   await input.fill('two');
   await input.press('Enter');
   // Settle, then assert the value never grew past the cap. The input keeps "two" (the

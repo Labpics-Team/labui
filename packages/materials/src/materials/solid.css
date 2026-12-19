@@ -1,10 +1,8 @@
-/* Любой явный data-material останавливает внешний режим. Glass/acrylic имеют
- * более специфичный селектор; solid, пустое и неизвестное значение остаются
- * непрозрачными. initial возвращает локальную базу каждой дочерней поверхности. */
-:host(:where([data-material])),
-:where([data-material]) {
-  --_material-mode: solid;
-  --_material-live: 0;
-  --_base-paint: initial;
-  --_noise: none;
+/* Solid is the separate author layer, not Material/02. */
+[data-material="solid"],
+.lab-material[data-lab-material-mode="solid"] {
+  --_if-solid: initial;
+  --_if-translucent: ;
+  --_if-acrylic: ;
+  --_if-glass: ;
 }

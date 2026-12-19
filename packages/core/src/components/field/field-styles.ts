@@ -1,27 +1,12 @@
-/**
- * `field-styles` — the shared scoped styles for `<lab-input>` and `<lab-textarea>`.
- *
- * Both fields paint the SAME surface: a bordered control over a base background,
- * a label above it, helper text and an error message below. Only the control tag
- * differs (`<input>` vs `<textarea>`), so the visual contract lives here ONCE and
- * each element splices it into its `static styles`. This keeps the two fields from
- * drifting and keeps the token contract in one auditable place.
- *
- * Token contract (core-CONTRACT §2): consumes ONLY semantic --lab-* roles +
- * dimension tokens via `litVar`. Colour roles carry NO literal fallback (a missing
- * role is a loud bug, never papered over); only dimension tokens take a literal
- * fallback so the field is usable before tokens load. The sentiment `type` axis
- * re-points the border + label to the matching --lab-*-{danger|warning|success}
- * role; `--lab-border-focus` is the focus ring.
+/** Filled field shell for NumberInput, TagsInput and Combobox.
+ * Input and Textarea use the authored outlined-styles shell.
  */
 import { type CSSResult, css } from 'lit';
 import { litVar } from '../../css.js';
 
 /**
- * The field's shared scoped CSS. The control element is matched by the `.control`
- * class (an `<input>` in Input, a `<textarea>` in Textarea), so a single rule set
- * styles both. Size knobs are custom properties the `size` axis re-binds, so the
- * type/state rules never repeat per size.
+ * The input carries the example; the frame may be the input itself or a wrapper.
+ * Size properties are shared across field states.
  */
 export const fieldStyles: CSSResult = css`
   :host {
@@ -93,7 +78,7 @@ export const fieldStyles: CSSResult = css`
     box-sizing: border-box;
     width: 100%;
     margin: 0;
-    padding: var(--_field-pad-y) var(--_field-pad-x);
+    padding-block: var(--_field-pad-y);
     font: inherit;
     font-size: var(--_field-font);
     letter-spacing: var(--_field-tracking);
@@ -101,13 +86,25 @@ export const fieldStyles: CSSResult = css`
     color: ${litVar('--lab-label-primary')};
     background-color: ${litVar('--lab-bg-primary')};
     border: ${litVar('--lab-stroke-hairline')} solid ${litVar('--lab-border-base')};
-    border-radius: var(--_field-radius);
     transition: border-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
     appearance: none;
   }
 
-  .control::placeholder {
-    color: ${litVar('--lab-label-tertiary')};
+  /* Unmarked fields retain their existing inset and corner geometry. */
+  .control:where(:not([data-lab-optical])) {
+    padding-inline: var(--_field-pad-x);
+    border-radius: var(--_field-radius);
+  }
+
+  input.control[data-lab-optical] {
+    --_lab-optical-border: ${litVar('--lab-stroke-hairline')};
+    --_lab-optical-height: calc(var(--_field-font) * var(--_field-line) + 2 * (var(--_field-pad-y) + var(--_lab-optical-border)));
+    --_lab-optical-radius: var(--_field-radius);
+    --_lab-optical-inset: calc(var(--_field-pad-x) + var(--_lab-optical-border));
+  }
+
+  .input::placeholder {
+    color: ${litVar('--lab-label-secondary')};
     opacity: 1;
   }
 
@@ -163,6 +160,11 @@ export const fieldStyles: CSSResult = css`
     font-size: var(--_field-help-font);
     letter-spacing: var(--_field-help-tracking);
     line-height: var(--_field-line);
+    color: ${litVar('--lab-label-secondary')};
+  }
+
+  .input:disabled::placeholder,
+  :host(:is([disabled], :disabled)) .helper {
     color: ${litVar('--lab-label-tertiary')};
   }
 

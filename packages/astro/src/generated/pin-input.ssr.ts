@@ -10,14 +10,14 @@ import '@labpics/ui-core/pin-input';
 import type { LabPinInput } from '@labpics/ui-core/pin-input';
 
 /** SSR-пропы <lab-pin-input> (атрибуты/свойства), взяты из класса ядра (LabPinInput). */
-export type PinInputSsrProps = Partial<Pick<LabPinInput, 'type' | 'size' | 'label' | 'labelHidden' | 'helper' | 'error' | 'count' | 'valueType' | 'mask' | 'otp' | 'placeholder' | 'value' | 'defaultValue' | 'readonly' | 'disabled' | 'required' | 'invalid' | 'name'>>;
-/** SSR-слоты <lab-pin-input> — предрендеренные строки контента. */
+export type PinInputSsrProps = Partial<Pick<LabPinInput, 'type' | 'size' | 'label' | 'labelHidden' | 'helper' | 'error' | 'count' | 'valueType' | 'mask' | 'otp' | 'placeholder' | 'value' | 'defaultValue' | 'readonly' | 'disabled' | 'required' | 'invalid' | 'name'>> & { 'aria-label'?: string; 'form'?: string };
+/** SSR-слоты <lab-pin-input> — доверенный предрендеренный HTML; пользовательский текст нужно экранировать. */
 export type PinInputSsrSlots = Record<never, never>;
 
 /**
- * Рендерит <lab-pin-input> со стилями и Declarative Shadow DOM. Включите строку в
- * серверный ответ через v-html / {@html} / set:html либо серверный HTML-шаблон.
- * Обычная клиентская вставка innerHTML не создаёт declarative shadow root.
+ * Рендерит <lab-pin-input> в declarative-shadow-DOM строку. Элемент зарегистрирован серверно
+ * (side-effect импорт выше), поэтому @lit-labs/ssr рендерит его shadow root — styled
+ * first paint без FOUC. Внедряется сырой строкой (v-html / {@html} / innerHTML / set:html).
  */
 export function renderPinInput(
   props: PinInputSsrProps = {},
@@ -26,20 +26,22 @@ export function renderPinInput(
       type=${ifDefined(props.type)}
       size=${ifDefined(props.size)}
       label=${ifDefined(props.label)}
-      .labelHidden=${props.labelHidden === undefined ? noChange : Boolean(props.labelHidden)}
+      .labelHidden=${props.labelHidden === undefined ? noChange : props.labelHidden}
       helper=${ifDefined(props.helper)}
       error=${ifDefined(props.error)}
       count=${ifDefined(props.count)}
       value-type=${ifDefined(props.valueType)}
-      .mask=${props.mask === undefined ? noChange : Boolean(props.mask)}
-      .otp=${props.otp === undefined ? noChange : Boolean(props.otp)}
+      .mask=${props.mask === undefined ? noChange : props.mask}
+      .otp=${props.otp === undefined ? noChange : props.otp}
       placeholder=${ifDefined(props.placeholder)}
-      .value=${props.value}
-      .defaultValue=${props.defaultValue}
-      .readonly=${props.readonly === undefined ? noChange : Boolean(props.readonly)}
-      .disabled=${props.disabled === undefined ? noChange : Boolean(props.disabled)}
-      .required=${props.required === undefined ? noChange : Boolean(props.required)}
-      .invalid=${props.invalid === undefined ? noChange : Boolean(props.invalid)}
+      .value=${props.value === undefined ? noChange : props.value}
+      .defaultValue=${props.defaultValue === undefined ? noChange : props.defaultValue}
+      .readonly=${props.readonly === undefined ? noChange : props.readonly}
+      .disabled=${props.disabled === undefined ? noChange : props.disabled}
+      .required=${props.required === undefined ? noChange : props.required}
+      .invalid=${props.invalid === undefined ? noChange : props.invalid}
       name=${ifDefined(props.name)}
+      aria-label=${ifDefined(props['aria-label'])}
+      form=${ifDefined(props['form'])}
     ></lab-pin-input>`);
 }

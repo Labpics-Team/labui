@@ -1,0 +1,29 @@
+package pics.lab.ui
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class DataTableContractTest {
+    private val rows = listOf(
+        LabDataTableRow("a", emptyMap()),
+        LabDataTableRow("b", emptyMap()),
+        LabDataTableRow("locked", emptyMap(), disabled = true),
+    )
+
+    @Test fun pageSelectionPreservesOffPageAndDisabledRecords() {
+        val selected = setOf("outside", "a", "locked")
+        val all = changeDataTableSelection(selected, rows, true)
+        assertEquals(setOf("outside", "a", "b", "locked"), all)
+        assertEquals(setOf("outside", "locked"), changeDataTableSelection(all, rows, false))
+        assertEquals(selected, changeDataTableSelection(selected, rows, false, "locked"))
+        assertEquals(selected, changeDataTableSelection(selected, emptyList(), false))
+        assertEquals(setOf("outside", "a", "locked"), selected)
+    }
+
+    @Test fun sortDirectionFollowsAcceptedState() {
+        val accepted = LabDataTableSort("amount", LabDataTableSortDirection.Ascending)
+        assertEquals(LabDataTableSort("amount", LabDataTableSortDirection.Descending), nextDataTableSort(accepted, "amount"))
+        assertEquals(LabDataTableSort("name", LabDataTableSortDirection.Ascending), nextDataTableSort(accepted, "name"))
+        assertEquals(LabDataTableSortDirection.Ascending, accepted.direction)
+    }
+}

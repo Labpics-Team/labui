@@ -1,11 +1,20 @@
+import {
+  LAB_INPUTS_PROPERTY,
+  type LabPropSpec,
+  ownComponentEvent,
+} from '@labpics/ui-core/adapter-runtime';
+import {
+  type ElementSsrInputs,
+  renderElementParts as renderCoreElementParts,
+} from '@labpics/ui-core/element-ssr';
 /**
  * Фабрика тонких Solid-обёрток над Lit web-components (ADR-0001, A-prime).
  *
- * Написана на РАНТАЙМ-примитивах Solid (createComponent / Dynamic / createRenderEffect), а не
+ * Написана на РАНТАЙМ-примитивах Solid (createComponent / Dynamic / createEffect), а не
  * на JSX: тогда пакет — чистый TS и собирается обычным tsup (без solid-компилятора),
  * а JSX самого потребителя (`<Select .../>`) компилит его же билд. Форвардинг
- * императивный — через ref и render effect. Свойства заданы до первого обновления
- * Lit; отсутствующий Boolean-проп не сбрасывает текущее состояние элемента.
+ * через DOM property до connection; события — через ref + createEffect. undefined-обработчик/проп
+ * обрабатывается чисто (атрибут снят, слушатель не повешен). Вид проброса — по PropKind.
  *
  * Регистрация: генерируемый файл делает side-effect импорт @labpics/ui-core/<subpath>.
  */
@@ -13,23 +22,13 @@ import {
   type JSX,
   createComponent,
   createEffect,
-  createRenderEffect,
   createSignal,
   mergeProps,
   onCleanup,
   splitProps,
 } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-
-/** Способ проброса одного пропа — зеркалит PropKind манифеста. */
-export type LabPropKind = 'boolean' | 'prop' | 'string';
-
-/** Спека проброса одного пропа. */
-export interface LabPropSpec {
-  readonly name: string;
-  readonly attr: string;
-  readonly kind: LabPropKind;
-}
+import { Dynamic, ssr } from 'solid-js/web';
+export type { LabPropKind, LabPropSpec } from '@labpics/ui-core/adapter-runtime';
 
 /** Описание компонента для фабрики. */
 export interface LabComponentSpec {
@@ -54,7 +53,11 @@ export type LabEventHandlers<E extends string> = {
 export type LabSolidComponent<Props, Events extends string> = (
   props: Partial<Props> &
     LabEventHandlers<Events> &
-    JSX.HTMLAttributes<HTMLElement> & { children?: JSX.Element },
+    JSX.HTMLAttributes<HTMLElement> & {
+      /** ID of the owner form for a form-associated component. */
+      form?: string;
+      children?: JSX.Element;
+    },
 ) => JSX.Element;
 
 /** kebab → Pascal в рантайме (имя обработчика для события). */
@@ -63,20 +66,6 @@ function handlerName(event: string): string {
     .split('-')
     .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
     .join('')}`;
-}
-
-/** Применяет один проп на элемент по его виду. */
-function applyProp(el: HTMLElement, spec: LabPropSpec, value: unknown): void {
-  if (spec.kind === 'prop') {
-    // Массив/объект/контролируемое значение — только JS-свойством.
-    if (value !== undefined) (el as unknown as Record<string, unknown>)[spec.name] = value;
-  } else if (spec.kind === 'boolean') {
-    if (value !== undefined) (el as unknown as Record<string, unknown>)[spec.name] = Boolean(value);
-  } else if (value === undefined || value === null) {
-    el.removeAttribute(spec.attr);
-  } else {
-    el.setAttribute(spec.attr, String(value));
-  }
 }
 
 /**
@@ -96,12 +85,20 @@ export function createLabComponent<Props, Events extends string>(
     const all = props as Record<string, unknown>;
     // Разделяем: объявленные пропы + обработчики + дети форвардим сами, остальное
     // (нативные атрибуты) спредим на элемент.
-    const [, rest] = splitProps(all, [...propNames, ...handlerNames, 'children']);
-    // Реактивный проброс объявленных пропов.
-    createRenderEffect(() => {
-      const node = el();
-      if (!node) return;
-      for (const s of spec.specs) applyProp(node, s, all[s.name]);
+    const [, owner, rest] = splitProps(
+      all,
+      [...propNames, ...handlerNames, 'children'],
+      ['form', 'attr:form'],
+    );
+    const form = () => owner['attr:form'] ?? owner.form;
+    const server = renderElementParts(tag, {
+      specs: spec.specs,
+      props: all,
+      attributes: mergeProps(rest, {
+        get form() {
+          return form();
+        },
+      }),
     });
     // Проброс кастом-событий: вешаем только заданные обработчики, снимаем при смене.
     createEffect(() => {
@@ -111,8 +108,9 @@ export function createLabComponent<Props, Events extends string>(
       for (const event of spec.events) {
         const handler = all[handlerName(event)];
         if (typeof handler === 'function') {
-          node.addEventListener(event, handler as EventListener);
-          attached.push([event, handler as EventListener]);
+          const listener = ownComponentEvent(handler as (event: CustomEvent) => void);
+          node.addEventListener(event, listener);
+          attached.push([event, listener]);
         }
       }
       onCleanup(() => {
@@ -121,11 +119,37 @@ export function createLabComponent<Props, Events extends string>(
     });
     return createComponent(
       Dynamic,
-      mergeProps({ component: tag, ref: setEl }, rest, {
+      mergeProps({ component: tag, ref: setEl }, server?.attributes ?? {}, rest, {
+        // Solid's default custom-element path would write the read-only form property,
+        // or create an expando instead of asking the browser to associate the field.
+        get 'attr:form'() {
+          return server ? undefined : form();
+        },
+        get [`prop:${LAB_INPUTS_PROPERTY}`]() {
+          if (server) return undefined;
+          // Read under Solid's property effect before a setter can untrack work.
+          const inputs: Record<string, unknown> = {};
+          for (const input of spec.specs) inputs[input.name] = all[input.name];
+          return { specs: spec.specs, props: inputs };
+        },
         get children() {
-          return (all as { children?: JSX.Element }).children;
+          const children = (all as { children?: JSX.Element }).children;
+          return server ? [ssr(server.shadowHtml), children] : children;
         },
       }) as Parameters<typeof Dynamic>[0],
     );
   };
+}
+
+// Core returns HTML attributes. Solid's Dynamic treats an empty string as false
+// for boolean props, so pass true for a present reflected flag. This also
+// works with older Dynamic implementations that do not support attr: in SSR.
+function renderElementParts(tag: string, inputs: ElementSsrInputs) {
+  const rendered = renderCoreElementParts(tag, inputs);
+  if (!rendered) return undefined;
+  const attributes: Record<string, string | boolean> = { ...rendered.attributes };
+  for (const { attr, kind } of inputs.specs) {
+    if (kind === 'boolean' && attributes[attr] === '') attributes[attr] = true;
+  }
+  return { ...rendered, attributes };
 }

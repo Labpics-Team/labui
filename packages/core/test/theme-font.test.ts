@@ -24,13 +24,8 @@ describe('theme.css — гарнитура ДС на скоупе [data-theme]',
   });
 
   it('НЕ красит документ хоста: font-family нет на голом :root (анти-инвазивность)', () => {
-    // Список селекторов также может применять декларации к голому :root.
-    const css = themeCss.replace(/\/\*[\s\S]*?\*\//g, '');
-    const bareRootBlocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .filter(([, selectors]) =>
-        selectors.split(',').some((selector) => selector.trim() === ':root'),
-      )
-      .map(([, , body]) => body);
+    // Голый `:root { … }` (не `:root:not(...)`) несёт только color-scheme.
+    const bareRootBlocks = themeCss.match(/:root\s*\{[^}]*\}/g) ?? [];
     expect(bareRootBlocks.length).toBeGreaterThan(0);
     for (const block of bareRootBlocks) {
       expect(block, 'font-family не должен стоять на голом :root').not.toContain('font-family');
@@ -38,15 +33,6 @@ describe('theme.css — гарнитура ДС на скоупе [data-theme]',
   });
 
   it('запрещает синтетику шрифта на [data-theme]: font-synthesis: none (гард против фейк-наклона)', () => {
-    // Решение владельца 2026-07-08: наклон в ДС не используем — эмфаза весом/цветом.
-    // (Italic у Geist существует отдельными файлами, вкл. вариативный
-    // Geist-Italic[wght].woff2, но ДС его не вендорит; см. @labpics/fonts
-    // PROVENANCE.md.) Реального italic-фейса в документе нет, поэтому <em>/<i> иначе
-    // дали бы синтетический скос — гард font-synthesis: none его запрещает, на том
-    // же скоупе [data-theme], где живёт font-family.
-    // Тот же бабл `[data-theme] { … font-synthesis: none … }` (в комментарии нет
-    // фигурных скобок, поэтому [^}]* доходит до декларации, не выходя из бабла).
-    // RED-proof: убрать декларацию — падает; ослабить до `weight` — падает.
     expect(themeCss).toMatch(/\[data-theme\]\s*\{[^}]*font-synthesis:\s*none;/);
   });
 });

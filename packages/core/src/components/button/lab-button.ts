@@ -21,7 +21,7 @@
  * carries the correct role, keyboard activation (Enter/Space), and focus. Wiring
  * a Zag machine here would add a dependency and a render cycle to reflect state
  * the platform already owns — machinery for a checkbox the platform ships. So
- * this element extends `LabElement` (for `delegatesFocus` + the shared base
+ * this element extends `LabFormElement` (for `delegatesFocus` + the shared base
  * conventions) but does NOT call `runMachine`. The seam stays available for
  * components that need it; Button honestly opts out. (craft-arch: do not build
  * an onion for a button.)
@@ -38,35 +38,58 @@
 import { type TemplateResult, css, html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { litVar } from '../../css.js';
-import { LabElement } from '../../lit/lab-element.js';
+import { LabFormElement } from '../../lit/lab-form-element.js';
+import { registerButtonIcon } from './button-icon.js';
 
 /** Semantic intent of the action. */
 export type LabButtonType = 'accent' | 'neutral' | 'danger';
-/** Surface treatment. Separation is by surface, never by a border on top. */
+/** Surface treatment; the border kind paints a stroke without affecting layout. */
 export type LabButtonKind = 'fill' | 'tinted' | 'border' | 'ghost';
 /** Control size. */
 export type LabButtonSize = 's' | 'm' | 'l';
-/** Native button behaviour inside a form. */
+/** HTML type of the internal button in Shadow DOM. */
 export type LabButtonHtmlType = 'button' | 'submit' | 'reset';
 
-export class LabButton extends LabElement {
+interface LabButtonInteractionTarget {
+  readonly current: HTMLButtonElement | null;
+  readonly subscribe: (listener: (target: HTMLButtonElement | null) => void) => () => void;
+}
+
+interface FormActivation {
+  click: MouseEvent;
+  form: HTMLFormElement;
+  type: 'submit' | 'reset';
+  enclosing?: FormActivation;
+}
+
+export class LabButton extends LabFormElement {
+  /** Adapter-created icon containers use the same Core box on client and SSR. */
+  static readonly slotWrappers = {
+    icon: 'lab-button-icon',
+    'icon-end': 'lab-button-icon',
+  } as const;
+
   static override properties = {
     type: { reflect: true },
     kind: { reflect: true },
     size: { reflect: true },
-    description: {},
     icon: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     htmlType: { attribute: 'html-type' },
+    name: {},
+    value: {},
+    formAction: { attribute: 'formaction' },
+    formMethod: { attribute: 'formmethod' },
+    formEnctype: { attribute: 'formenctype' },
+    formTarget: { attribute: 'formtarget' },
+    formNoValidate: { type: Boolean, attribute: 'formnovalidate' },
     /**
-     * Accessible name (WCAG 4.1.2). A consumer's
-     * `aria-label` on the host does NOT cross the shadow boundary onto the inner
-     * `<button>`, so without this property an icon-only button (empty default
-     * slot, decorative icon) would render with NO accessible name. Declaring it
-     * here lets Lit capture the host attribute and `render()` forward it. Not
-     * reflected — the source of truth is the inner button's attribute, set in
-     * `render()`; reflecting it back would duplicate the name onto the host.
+     * A consumer's `aria-label` does not cross the shadow boundary. Forward it
+     * to the native button, where the platform applies its usual precedence
+     * over the caption. It is required in icon mode, which has no visible label.
+     * Not reflected: reflecting it would duplicate the inner button's name
+     * onto the host.
      * Parity with the React twin, whose `aria-label` reaches the native button
      * via `{...rest}` (ADR-0001 — one prop, both renderers).
      */
@@ -76,60 +99,295 @@ export class LabButton extends LabElement {
   declare type: LabButtonType;
   declare kind: LabButtonKind;
   declare size: LabButtonSize;
-  declare description: string;
   declare icon: boolean;
   declare loading: boolean;
   declare disabled: boolean;
   declare htmlType: LabButtonHtmlType;
+  declare name: string;
+  declare value: string;
+  declare formAction: string;
+  declare formMethod: string;
+  declare formEnctype: string;
+  declare formTarget: string;
+  declare formNoValidate: boolean;
   declare ariaLabel: string | null;
+
+  private nativeTarget: HTMLButtonElement | null = null;
+  private activationForm?: HTMLFormElement;
+  private activation?: FormActivation;
+  private submitter?: HTMLButtonElement;
+  private submitterContents?: MutationObserver;
+  private readonly targetListeners = new Set<(target: HTMLButtonElement | null) => void>();
+  /** Компоненты используют настоящий control без знания устройства Shadow DOM. */
+  readonly interactionTarget: LabButtonInteractionTarget;
 
   constructor() {
     super();
     this.type = 'accent';
     this.kind = 'fill';
     this.size = 'm';
-    this.description = '';
     this.icon = false;
     this.loading = false;
     this.disabled = false;
     this.htmlType = 'button';
+    this.name = '';
+    this.value = '';
+    this.formAction = '';
+    this.formMethod = '';
+    this.formEnctype = '';
+    this.formTarget = '';
+    this.formNoValidate = false;
     this.ariaLabel = null;
+    const owner = this;
+    this.interactionTarget = Object.freeze({
+      get current(): HTMLButtonElement | null {
+        return owner.nativeTarget;
+      },
+      subscribe(listener: (target: HTMLButtonElement | null) => void): () => void {
+        owner.targetListeners.add(listener);
+        try {
+          listener(owner.nativeTarget);
+        } catch (error) {
+          owner.targetListeners.delete(listener);
+          throw error;
+        }
+        return () => owner.targetListeners.delete(listener);
+      },
+    });
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.requestUpdate();
+  }
+  override updated(): void {
+    if (!this.isConnected) return;
+    const button = this.renderRoot.querySelector('button');
+    this.syncActivationForm(button);
+    this.publishInteractionTarget(button);
+    this.syncSubmitter();
+  }
+  formAssociatedCallback(): void {
+    this.syncActivationForm(this.nativeTarget);
+    this.syncSubmitter();
+  }
+  override formDisabledCallback(disabled: boolean): void {
+    super.formDisabledCallback(disabled);
+    this.syncSubmitter();
+  }
+  override disconnectedCallback(): void {
+    try {
+      this.activation = undefined;
+      this.activationForm?.remove();
+      this.activationForm = undefined;
+      this.removeSubmitter();
+      this.publishInteractionTarget(null);
+    } finally {
+      super.disconnectedCallback();
+    }
+  }
+  protected override restoreFormState(): void {
+    // A button contributes its value only when it is the submitter.
+  }
+  override click(): void {
+    this.nativeTarget?.click();
+  }
+  private removeSubmitter(): void {
+    this.submitterContents?.disconnect();
+    this.submitterContents = undefined;
+    this.submitter?.removeEventListener('click', this.activateSubmitter);
+    this.submitter?.remove();
+    this.submitter = undefined;
+  }
+  private configureSubmitter(submitter: HTMLButtonElement): void {
+    submitter.name = this.name;
+    submitter.value = this.value;
+    submitter.formNoValidate = this.formNoValidate;
+    for (const [attribute, value] of [
+      ['formaction', this.formAction],
+      ['formmethod', this.formMethod],
+      ['formenctype', this.formEnctype],
+      ['formtarget', this.formTarget],
+    ] as const)
+      if (value) submitter.setAttribute(attribute, value);
+      else submitter.removeAttribute(attribute);
+  }
+  private readonly activateSubmitter = (event: MouseEvent): void => {
+    const submitter = this.submitter;
+    if (
+      !submitter ||
+      !this.form ||
+      submitter.form !== this.form ||
+      this.htmlType !== 'submit' ||
+      this.disabled ||
+      this.disabledByForm ||
+      this.loading
+    ) {
+      event.preventDefault();
+      return;
+    }
+    if (event.defaultPrevented) return;
+    // This is the browser's default click. Let it bubble and submit once.
+    this.configureSubmitter(submitter);
+    setTimeout(() => {
+      // The idle button must not mask named controls in form.elements.
+      submitter.removeAttribute('name');
+      submitter.removeAttribute('value');
+    }, 0);
+  };
+  private syncSubmitter(): void {
+    const form = this.form;
+    if (!this.isConnected || !this.nativeTarget || this.htmlType !== 'submit' || !form) {
+      this.removeSubmitter();
+      return;
+    }
+    let submitter = this.submitter;
+    if (!submitter) {
+      submitter = this.ownerDocument.createElement('button');
+      submitter.type = 'submit';
+      submitter.hidden = true;
+      submitter.tabIndex = -1;
+      submitter.style.display = 'none';
+      submitter.slot = 'lab-submit-proxy';
+      submitter.addEventListener('click', this.activateSubmitter);
+      this.submitter = submitter;
+      const button = submitter;
+      // The unassigned light-DOM button follows the host's tree order and
+      // does not occupy a visible slot or its text.
+      this.submitterContents = new MutationObserver(() => {
+        if (button.parentNode !== this) this.append(button);
+      });
+      this.submitterContents.observe(this, { childList: true });
+    }
+    submitter.disabled = this.disabled || this.disabledByForm || this.loading;
+    // A native child already shares the nearest form. Only an external owner
+    // needs an explicit association, so removing form= on the host cannot stale it.
+    if (this.closest('form') === form) submitter.removeAttribute('form');
+    else submitter.setAttribute('form', form.id);
+    if (submitter.parentNode !== this) this.append(submitter);
+  }
+  private syncActivationForm(button: HTMLButtonElement | null): void {
+    if (!button || !this.isConnected || !this.form || this.htmlType === 'button') {
+      button?.removeAttribute('form');
+      return;
+    }
+    // A native button can only associate within its tree. Its private form
+    // relays the browser's default action after the composed click settles.
+    if (!this.activationForm) {
+      const relay = this.ownerDocument.createElement('form');
+      relay.id = 'lab-button-activation';
+      relay.hidden = true;
+      relay.addEventListener('submit', this.forwardFormAction);
+      relay.addEventListener('reset', this.forwardFormAction);
+      this.renderRoot.append(relay);
+      this.activationForm = relay;
+    }
+    if (button.getAttribute('form') !== this.activationForm.id)
+      button.setAttribute('form', this.activationForm.id);
+  }
+  private readonly armFormAction = (click: MouseEvent): void => {
+    const form = this.form;
+    const type = this.htmlType;
+    if (!form || type === 'button') return;
+    // Keep an enclosing click only while a consumer is dispatching another
+    // click from it. A canceled or otherwise completed click owns no action.
+    let enclosing = this.activation;
+    while (enclosing?.click.eventPhase === Event.NONE) enclosing = enclosing.enclosing;
+    this.activation = { click, form, type, enclosing };
+  };
+  private readonly forwardFormAction = (event: Event): void => {
+    event.preventDefault();
+    let action = this.activation;
+    while (action?.click.defaultPrevented) action = action.enclosing;
+    if (!action || action.click.eventPhase !== Event.NONE) return;
+    this.activation = action.enclosing;
+    const { form, type } = action;
+    if (
+      event.type !== type ||
+      !this.isConnected ||
+      this.form !== form ||
+      this.htmlType !== type ||
+      this.disabled ||
+      this.disabledByForm ||
+      this.loading
+    )
+      return;
+    if (type === 'reset') {
+      form.reset();
+      return;
+    }
+    if ((event as SubmitEvent).submitter !== this.nativeTarget) return;
+    const submitter = this.ownerDocument.createElement('button');
+    submitter.type = 'submit';
+    submitter.hidden = true;
+    submitter.tabIndex = -1;
+    this.configureSubmitter(submitter);
+    form.append(submitter);
+    try {
+      form.requestSubmit(submitter);
+    } finally {
+      submitter.remove();
+    }
+  };
+  private publishInteractionTarget(target: HTMLButtonElement | null): void {
+    this.nativeTarget = target;
+    const failures: unknown[] = [];
+    for (const listener of [...this.targetListeners]) {
+      if (!this.targetListeners.has(listener)) continue;
+      try {
+        listener(target);
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length === 1) throw failures[0];
+    if (failures.length) throw new AggregateError(failures, 'LabButton interaction target');
   }
 
   static override styles = css`
     :host {
-      /* Size knobs the size axis maps onto. Dimension tokens may carry a literal
-         fallback so the control is usable before tokens load (css.ts rule);
-         colour roles below never do. */
-      --_radius: ${litVar('--lab-radius-button', '1rem')};
-      --_font: ${litVar('--lab-font-size-button-label', '1rem')};
-      --_line: ${litVar('--lab-line-height-button-label', '1.5')};
-      --_tracking: ${litVar('--lab-letter-spacing-button-label', '0em')};
-      --_pad-x: ${litVar('--lab-space-button-inset', '0.75rem')};
-      --_pad-y: ${litVar('--lab-space-button-inset', '0.75rem')};
-      --_content: ${litVar('--lab-size-button-content', '1.5rem')};
-      --_min: ${litVar('--lab-size-button-h-m', '3rem')};
-      --_glow-x: ${litVar('--lab-space-none', '0rem')};
-
+      --_radius: ${litVar('--lab-radius-button-m')};
+      --_font: ${litVar('--lab-font-size-button-m')};
+      --_line: ${litVar('--lab-line-height-button-m')};
+      --_tracking: ${litVar('--lab-letter-spacing-button-m')};
+      --_pad-x: ${litVar('--lab-space-button-m-x')};
+      --_pad-y: ${litVar('--lab-space-button-m-y')};
+      --_min: ${litVar('--lab-size-button-m')};
+      --_icon: ${litVar('--lab-size-button-m-icon')};
+      --_description-weight: var(--lab-font-weight-button-m-description);
+      --_description-tracking: var(--lab-letter-spacing-button-m-description);
+      --_description-accent-plain: var(--lab-state-button-m-description-accent-plain-opacity);
       display: inline-flex;
+      max-inline-size: 100%;
       vertical-align: middle;
     }
 
     :host([size='s']) {
-      --_radius: ${litVar('--lab-radius-full', '9999px')};
-      --_font: ${litVar('--lab-font-size-button-label-s', '0.875rem')};
-      --_line: ${litVar('--lab-line-height-button-label-s', '0.8571')};
-      --_tracking: ${litVar('--lab-letter-spacing-button-label-s', '0em')};
-      --_pad-y: ${litVar('--lab-space-sm', '0.5rem')};
-      --_content: ${litVar('--lab-size-button-content-s', '1.25rem')};
-      --_min: ${litVar('--lab-size-button-h-s', '2.25rem')};
-      --_glow-x: calc(-1 * ${litVar('--lab-size-button-glow-shift-s', '0.0625rem')});
+      --_radius: ${litVar('--lab-radius-button-s')};
+      --_font: ${litVar('--lab-font-size-button-s')};
+      --_line: ${litVar('--lab-line-height-button-s')};
+      --_tracking: ${litVar('--lab-letter-spacing-button-s')};
+      --_pad-x: ${litVar('--lab-space-button-s-x')};
+      --_pad-y: ${litVar('--lab-space-button-s-y')};
+      --_min: ${litVar('--lab-size-button-s')};
+      --_icon: ${litVar('--lab-size-button-s-icon')};
+      --_description-weight: var(--lab-font-weight-button-s-description);
+      --_description-tracking: var(--lab-letter-spacing-button-s-description);
+      --_description-accent-plain: var(--lab-state-button-s-description-accent-plain-opacity);
     }
+
     :host([size='l']) {
-      --_pad-x: ${litVar('--lab-space-md', '1rem')};
-      --_pad-y: ${litVar('--lab-space-md', '1rem')};
-      --_min: ${litVar('--lab-size-button-h-l', '3.5rem')};
-      --_glow-x: ${litVar('--lab-size-button-glow-shift-l', '0.1875rem')};
+      --_radius: ${litVar('--lab-radius-button-l')};
+      --_font: ${litVar('--lab-font-size-button-l')};
+      --_line: ${litVar('--lab-line-height-button-l')};
+      --_tracking: ${litVar('--lab-letter-spacing-button-l')};
+      --_pad-x: ${litVar('--lab-space-button-l-x')};
+      --_pad-y: ${litVar('--lab-space-button-l-y')};
+      --_min: ${litVar('--lab-size-button-l')};
+      --_icon: ${litVar('--lab-size-button-l-icon')};
+      --_description-weight: var(--lab-font-weight-button-l-description);
+      --_description-tracking: var(--lab-letter-spacing-button-l-description);
+      --_description-accent-plain: var(--lab-state-button-l-description-accent-plain-opacity);
     }
 
     button {
@@ -138,16 +396,21 @@ export class LabButton extends LabElement {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: var(--lab-space-button-label-x);
       width: 100%;
-      min-height: var(--_min);
-      padding: var(--_pad-y) var(--_pad-x);
-      border-radius: var(--_radius);
+      max-inline-size: 100%;
+      --_lab-optical-height: max(var(--_min), calc(max(calc(var(--_font) * var(--_line)), var(--_icon)) + 2 * var(--_pad-y)));
+      --_lab-optical-radius: var(--_radius);
+      --_lab-optical-inset: calc(var(--_pad-x) + var(--lab-space-button-label-x));
+      --_lab-optical-icon: var(--_icon);
+      padding-block: var(--_pad-y);
       border: 0 solid transparent;
       font: inherit;
       font-size: var(--_font);
       line-height: var(--_line);
       letter-spacing: var(--_tracking);
-      font-weight: ${litVar('--lab-font-weight-medium', '500')};
+      font-weight: ${litVar('--lab-font-weight-button')};
+      overflow-wrap: anywhere;
       cursor: pointer;
       transition:
         background-color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing),
@@ -162,8 +425,8 @@ export class LabButton extends LabElement {
       border-color: transparent;
     }
 
-    /* Border округляется браузером до device px. Отдельная обводка сохраняет
-       rem-inset при любом масштабе и наследует цвет настоящего состояния. */
+    /* The stroke is paint. Fractional border rounding cannot change the row
+       height, icon centres or insets at 125% / 150% scale. */
     button::before {
       content: '';
       position: absolute;
@@ -186,64 +449,14 @@ export class LabButton extends LabElement {
       background-color: ${litVar('--lab-fill-accent')};
       color: ${litVar('--lab-label-on-accent')};
     }
-
-    /* Отдельный clip ограничивает только эффект, сохраняя glyph и focus. */
-    .effects {
-      display: none;
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      overflow: hidden;
-      pointer-events: none;
-    }
-    :host([type='accent'][kind='fill']) .effects {
-      display: block;
-    }
-    .effects::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      color: var(--_lab-button-sheen-color, ${litVar('--lab-bg-static-light')});
-      background-image: linear-gradient(180deg, currentColor, transparent);
-      opacity: var(--_lab-button-sheen-opacity, ${litVar('--lab-opacity-button-sheen', '0.2')});
-      transition: opacity var(--lab-motion-transition-duration) var(--lab-motion-transition-easing),
-        color var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
-    }
-    .effects::after {
-      content: '';
-      position: absolute;
-      left: calc(50% + var(--_glow-x));
-      top: 50%;
-      width: ${litVar('--lab-size-button-glow', '6rem')};
-      height: ${litVar('--lab-size-button-glow', '6rem')};
-      transform: translate(-50%, -50%);
-      border-radius: ${litVar('--lab-radius-full', '9999px')};
-      background-color: ${litVar('--lab-bg-static-light')};
-      filter: blur(${litVar('--lab-size-button-glow-blur', '1.125rem')});
-      opacity: 0;
-      transition: opacity var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
-    }
-    :host([type='accent'][kind='fill']) button::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      box-shadow: ${litVar('--lab-shadow-button')};
-      transition: box-shadow var(--lab-motion-transition-duration) var(--lab-motion-transition-easing);
-    }
-    :host([type='accent'][kind='fill']) button:hover:not(:disabled) .effects::before {
-      opacity: var(--_lab-button-sheen-hover-opacity, ${litVar('--lab-opacity-button-sheen-hover', '0.32')});
-    }
-    :host([type='accent'][kind='fill']) button:active:not(:disabled) .effects::before {
-      color: ${litVar('--lab-bg-static-dark')};
-      opacity: ${litVar('--lab-opacity-button-shade-pressed', '0.12')};
-    }
-    :host([type='accent'][kind='fill']) button:active:not(:disabled) .effects::after {
-      opacity: var(--_lab-button-glow-pressed-opacity, calc(${litVar('--lab-opacity-button-glow', '0.32')} * ${litVar('--lab-opacity-button-glow-fill', '0.52')}));
-    }
-    :host([type='accent'][kind='fill']) button:active:not(:disabled)::after {
-      box-shadow: ${litVar('--lab-shadow-button-pressed')};
+    @supports (background-color: oklch(from white min(l, 0.5) c h)) {
+      /* Keep the brand hue under the white label rather than washing it out with a white sheen. */
+      :host([type='accent'][kind='fill']) button {
+        background-color: oklch(from var(--lab-fill-accent) min(l, 0.525) c h);
+      }
+      :host([type='accent'][kind='fill']) button:not(:active) {
+        --_light: var(--lab-fill-accent);
+      }
     }
     :host([type='accent'][kind='tinted']) button {
       background-color: ${litVar('--lab-fill-accent-tinted')};
@@ -291,174 +504,94 @@ export class LabButton extends LabElement {
       color: ${litVar('--lab-label-danger')};
     }
 
-    /* ── interactive states (hover / active / focus) ───────────────────── */
-    /* Паттерн стейт-оверлеев #109 — см. button.css (React-близнец): роль
-       покоя + color-mix к тинту рецепта D под @supports; fallback ниже. */
-    @supports (color: color-mix(in oklab, red, blue)) {
-    :host([type='accent'][kind='tinted']) button:hover:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-accent-tinted')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
+    :host([kind='fill']) button {
+      --_highlight: var(--lab-state-button-highlight);
+      --_light: var(--lab-label-static-light-primary);
+      background-image: linear-gradient(to bottom, color-mix(in srgb, var(--_light) var(--_highlight), transparent), transparent);
+      box-shadow: inset var(--lab-space-button-inner-x) var(--lab-space-button-inner-y) var(--lab-space-button-inner-blur) var(--lab-fx-control-inner);
     }
-    :host([type='accent'][kind='tinted']) button:active:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-accent-tinted')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
+    :host([kind='fill']) button:hover:not(:disabled) {
+      --_highlight: var(--lab-state-button-hover-highlight);
     }
-    :host([type='accent'][kind='border']) button:hover:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-accent')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-      border-color: color-mix(in oklab, ${litVar('--lab-border-accent')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
+    :host([kind='fill']) button:active:not(:disabled) {
+      --_light: var(--lab-label-static-dark-primary);
+      --_highlight: var(--lab-state-button-pressed-shade);
     }
-    :host([type='accent'][kind='border']) button:active:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-accent')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-      border-color: color-mix(in oklab, ${litVar('--lab-border-accent')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
+
+    .label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--lab-space-button-label-gap);
+      min-height: var(--_icon);
+      min-width: 0;
     }
-    :host([type='accent'][kind='ghost']) button:hover:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-accent')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
+    :host([icon]) .label { display: none; }
+    slot[name='description'] {
+      color: color-mix(in srgb, currentColor var(--lab-state-button-description-opacity), transparent);
+      font-weight: var(--_description-weight);
+      letter-spacing: var(--_description-tracking);
     }
-    :host([type='accent'][kind='ghost']) button:active:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-accent')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
+    :host([type='accent'][kind='border']) slot[name='description'],
+    :host([type='accent'][kind='ghost']) slot[name='description'] {
+      color: color-mix(in srgb, currentColor var(--_description-accent-plain), transparent);
     }
-    :host([type='neutral'][kind='fill']) button:hover:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-neutral')}, black ${litVar('--lab-state-hover', '8%')});
+    ::slotted([slot='icon']) { margin-inline-start: var(--_lab-optical-icon-shift); }
+    ::slotted([slot='icon-end']) { margin-inline-end: var(--_lab-optical-icon-shift); }
+    :host([icon]) ::slotted([slot='icon']),
+    :host([icon]) ::slotted([slot='icon-end']) { margin-inline: 0; }
+    ::slotted([slot='icon']), ::slotted([slot='icon-end']) {
+      width: var(--_icon);
+      height: var(--_icon);
+      flex: none;
     }
-    :host([type='neutral'][kind='fill']) button:active:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-neutral')}, black ${litVar('--lab-state-pressed', '14%')});
-    }
-    :host([type='neutral'][kind='tinted']) button:hover:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-primary')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-    }
-    :host([type='neutral'][kind='tinted']) button:active:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-primary')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-    }
-    :host([type='neutral'][kind='border']) button:hover:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-primary')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-      border-color: color-mix(in oklab, ${litVar('--lab-border-base')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-    }
-    :host([type='neutral'][kind='border']) button:active:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-primary')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-      border-color: color-mix(in oklab, ${litVar('--lab-border-base')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-    }
-    :host([type='neutral'][kind='ghost']) button:hover:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-primary')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-    }
-    :host([type='neutral'][kind='ghost']) button:active:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-primary')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-    }
-    :host([type='danger'][kind='fill']) button:hover:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-danger')}, black ${litVar('--lab-state-hover', '8%')});
-    }
-    :host([type='danger'][kind='fill']) button:active:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-danger')}, black ${litVar('--lab-state-pressed', '14%')});
-    }
-    :host([type='danger'][kind='tinted']) button:hover:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-danger-tinted')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-    }
-    :host([type='danger'][kind='tinted']) button:active:not(:disabled) {
-      background-color: color-mix(in oklab, ${litVar('--lab-fill-danger-tinted')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-    }
-    :host([type='danger'][kind='border']) button:hover:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-danger')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-      border-color: color-mix(in oklab, ${litVar('--lab-border-danger')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-    }
-    :host([type='danger'][kind='border']) button:active:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-danger')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-      border-color: color-mix(in oklab, ${litVar('--lab-border-danger')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-    }
-    :host([type='danger'][kind='ghost']) button:hover:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-danger')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-hover', '8%')});
-    }
-    :host([type='danger'][kind='ghost']) button:active:not(:disabled) {
-      color: color-mix(in oklab, ${litVar('--lab-label-danger')}, ${litVar('--lab-label-primary')} ${litVar('--lab-state-pressed', '14%')});
-    }
-    }
-    /* Fallback без мёртвого hover: k = (1−p)^3 — ΔL-эквивалент микса к
-       чёрному (вывод — в button.css React-близнеца). Disabled гасится ниже
-       каскадом (filter: none). */
-    @supports not (color: color-mix(in oklab, red, blue)) {
-      :host(:not([type='accent'][kind='fill'])) button:hover {
-        filter: brightness(0.7787);
-      }
-      :host(:not([type='accent'][kind='fill'])) button:active {
-        filter: brightness(0.6361);
-      }
-    }
+
+:host([type='accent']) { --_hover-fill: var(--lab-fill-brand-tertiary); --_pressed-fill: var(--lab-fill-brand-primary); --_rest-border: var(--lab-border-brand-soft); --_pressed-border: var(--lab-border-brand-base); }
+:host([type='neutral']) { --_hover-fill: var(--lab-fill-quaternary); --_pressed-fill: var(--lab-fill-tertiary); --_rest-border: var(--lab-border-soft); --_pressed-border: var(--lab-border-base); }
+:host([type='danger']) { --_hover-fill: var(--lab-fill-danger-tertiary); --_pressed-fill: var(--lab-fill-danger-primary); --_rest-border: var(--lab-border-danger-soft); --_pressed-border: var(--lab-border-danger-base); }
+:host([type][kind='border']) button { border-color: var(--_rest-border); }
+:host([kind='tinted']) button:hover:not(:disabled),
+:host([kind='border']) button:hover:not(:disabled),
+:host([kind='ghost']) button:hover:not(:disabled) { background-color: var(--_hover-fill); }
+:host([kind='tinted']) button:active:not(:disabled) { background-color: var(--_pressed-fill); }
+:host([kind='border']) button:active:not(:disabled),
+:host([kind='ghost']) button:active:not(:disabled) { background-color: transparent; }
+:host([kind='border']) button:active:not(:disabled) { border-color: var(--_pressed-border); }
     button:focus-visible {
       outline: ${litVar('--lab-focus-ring-width')} solid ${litVar('--lab-border-focus')};
       outline-offset: ${litVar('--lab-focus-ring-offset')};
     }
 
     /* ── disabled ──────────────────────────────────────────────────────── */
-    :host([disabled]) button,
-    button[disabled] {
+    :host([type][kind]) button:disabled {
       cursor: not-allowed;
-      opacity: 0.45;
+      background-color: var(--lab-fill-quaternary);
+      background-image: none;
+      box-shadow: none;
+      color: var(--lab-label-quaternary);
+      opacity: 1;
       filter: none;
+    }
+
+
+    :host([type][kind='border']) button:disabled,
+    :host([type][kind='ghost']) button:disabled { background-color: transparent; }
+    :host([type][kind='border']) button:disabled { border-color: var(--lab-border-soft); }
+    :host([type='neutral']:not([kind='fill'])) slot[name='description'] { color: var(--lab-label-secondary); }
+    :host([type][kind]) button:disabled slot[name='description'] { color: inherit; }
+    :host([kind='fill']) button:active:not(:disabled) {
+      box-shadow: inset var(--lab-space-button-inner-x) calc(-1 * var(--lab-space-button-inner-y)) var(--lab-space-button-inner-blur) var(--lab-fx-control-inner);
     }
 
     /* ── loading: spinner replaces the label without collapsing layout ──── */
     :host([loading]) button {
       cursor: progress;
     }
-    .content {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      min-width: 0;
+    :host([loading]) slot[name='icon'], :host([loading]) slot[name='icon-end'] {
+      visibility: hidden;
     }
-    slot[name='icon'],
-    slot[name='end'] {
-      /* Неявная ячейка появляется вместе с рисунком; пустой slot не занимает место. */
-      display: inline-grid;
-      grid-auto-flow: column;
-      grid-auto-columns: var(--_content);
-      grid-auto-rows: var(--_content);
-      place-items: center;
-      flex: 0 0 auto;
-      line-height: 0;
-    }
-    .label {
-      display: inline-flex;
-      align-items: center;
-      min-height: var(--_content);
-      padding-inline: ${litVar('--lab-space-sm', '0.5rem')};
-      gap: ${litVar('--lab-space-sm', '0.5rem')};
-    }
-    .description {
-      font-size: ${litVar('--lab-font-size-button-description', '1rem')};
-      line-height: ${litVar('--lab-line-height-button-description', '1.5')};
-      letter-spacing: ${litVar('--lab-letter-spacing-button-description', '-0.015625em')};
-      font-weight: ${litVar('--lab-font-weight-regular', '400')};
-      color: ${litVar('--lab-label-secondary')};
-    }
-    :host([size='s']) .description {
-      font-size: inherit;
-      line-height: inherit;
-      letter-spacing: inherit;
-      font-weight: var(--_lab-button-description-small-weight, inherit);
-    }
-    :host([type='accent']) .description {
-      color: ${litVar('--lab-label-brand-secondary')};
-    }
-    :host([type='danger']) .description {
-      color: ${litVar('--lab-label-danger-secondary')};
-    }
-    :host([type='accent'][kind='fill']) .description,
-    :host([type='danger'][kind='fill']) .description {
-      color: ${litVar('--lab-label-static-light-secondary')};
-    }
-    :host([icon]) slot[name='end'] {
-      display: none;
-    }
-    :host([icon]) .label {
-      /* Подпись не занимает место, но остаётся источником доступного имени. */
-      position: absolute;
-      width: ${litVar('--lab-stroke-hairline')};
-      height: ${litVar('--lab-stroke-hairline')};
-      min-height: 0;
-      padding: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    :host([loading]) .content,
-    :host([loading]) .content .description {
+    .main { display: inline-flex; align-items: center; justify-content: center; position: relative; min-width: var(--_icon); }
+    :host([loading]) .main {
       /* color: transparent — see button.css (React twin) for the full WCAG
          4.1.2 rationale: neither visibility:hidden NOR opacity:0 is safe here
          (WebKit drops opacity:0 content from its a11y tree too), so only a
@@ -466,24 +599,21 @@ export class LabButton extends LabElement {
          while keeping it the button's accessible name on every engine. */
       color: transparent;
     }
-    :host([loading]) slot[name='icon'],
-    :host([loading]) slot[name='end'] {
-      /* Скрываем и фиксированную заливку glyph, сохраняя его размер и имя. */
-      clip-path: inset(50%);
-    }
     .spinner {
       display: none;
       position: absolute;
-      width: 1em;
-      height: 1em;
-      border: ${litVar('--lab-stroke-thick')} solid currentColor;
-      border-right-color: transparent;
-      border-radius: ${litVar('--lab-radius-full', '9999px')};
-      animation: spin 0.7s linear infinite;
+      width: var(--_icon);
+      height: var(--_icon);
+      color: var(--lab-label-quaternary);
+      background: currentColor;
+      mask: var(--lab-shape-loader) center / contain no-repeat;
+      animation: spin var(--lab-motion-loader-period) var(--lab-motion-loader-steps) infinite;
     }
     :host([loading]) .spinner {
       display: block;
     }
+    .icon-spinner { display: none !important; }
+    :host([icon][loading]) .icon-spinner { display: block !important; }
 
     @media (prefers-reduced-motion: reduce) {
       .spinner {
@@ -500,26 +630,30 @@ export class LabButton extends LabElement {
   override render(): TemplateResult {
     // Loading OR disabled blocks interaction. SSR-safe: ifDefined keeps absent
     // attributes out of the attribute position (no bare `nothing`), and the
-    // spinner is always present and does not change the content's layout.
-    const inactive = this.disabled || this.loading;
-    // Явное имя имеет native-приоритет, как у React. Без него имя даёт default
-    // slot, в том числе визуально скрытая icon-подпись. SSR не исследует light DOM.
-    const innerAriaLabel = this.ariaLabel || undefined;
+    // spinner is always present (CSS hides it) so @lit-labs/ssr never sees a
+    // conditional child template.
+    const inactive = this.disabled || this.disabledByForm || this.loading;
+    // Ordinary captions always participate in layout and the accessible name,
+    // including text nodes whose data arrives after the first render. Only the
+    // explicit icon mode hides them. Forward aria-label like a native button
+    // (and the React renderer); its meaning must not depend on slot inspection.
     return html`
       <button
+        data-lab-optical
         type=${this.htmlType}
+        @click=${this.armFormAction}
         ?disabled=${inactive}
-        aria-label=${ifDefined(innerAriaLabel)}
+        aria-label=${ifDefined(this.ariaLabel ?? undefined)}
         aria-busy=${ifDefined(this.loading ? 'true' : undefined)}
         aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
       >
-        <span class="effects" aria-hidden="true"></span>
-        <span class="spinner" aria-hidden="true"></span>
-        <span class="content">
-          <slot name="icon" aria-hidden=${ifDefined(innerAriaLabel ? 'true' : undefined)}></slot>
-          <span class="label"><slot></slot>${this.description ? html` <span class="description">${this.description}</span>` : null}</span>
-          <slot name="end" aria-hidden=${ifDefined(innerAriaLabel ? 'true' : undefined)}></slot>
+        <span class="spinner icon-spinner" aria-hidden="true"></span>
+        <slot name="icon" aria-hidden="true"></slot>
+        <span class="label" aria-hidden=${ifDefined(this.icon ? 'true' : undefined)}>
+          <span class="main"><slot></slot><span class="spinner" aria-hidden="true"></span></span>
+          <slot name="description"></slot>
         </span>
+        <slot name="icon-end" aria-hidden="true"></slot>
       </button>
     `;
   }
@@ -529,4 +663,12 @@ declare global {
   interface HTMLElementTagNameMap {
     'lab-button': LabButton;
   }
+}
+
+// The explicit dependency call keeps the private helper in the bundle without
+// a separate side-effect import or a public entry. Both registrations are
+// idempotent, so repeated client / SSR imports are safe.
+registerButtonIcon();
+if (typeof customElements !== 'undefined' && !customElements.get('lab-button')) {
+  customElements.define('lab-button', LabButton);
 }

@@ -1,29 +1,39 @@
-/** Нативная React-анатомия Badge; типы и семантические роли общие с Core. */
 'use client';
 
-import type { LabBadgeColor, LabBadgeType } from '@labpics/ui-core';
+import {
+  type LabBadgeColor,
+  type LabBadgeType,
+  badgeColor,
+  badgeDefaultColor,
+} from '@labpics/ui-core/badge/contract';
 import { type HTMLAttributes, type ReactNode, forwardRef } from 'react';
-import './badge.css';
+import '@labpics/ui-core/control-geometry.css';
+import '@labpics/ui-core/badge.css';
 
 export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'> {
-  /** Семейство семантического цвета. */
   color?: LabBadgeColor;
-  /** Непрозрачная или полупрозрачная поверхность. */
   type?: LabBadgeType;
-  /** Приглушённое неинтерактивное состояние. */
   disabled?: boolean;
-  /** Декоративная иконка перед текстом; заменяет dot. */
-  leading?: ReactNode;
-  /** Декоративная иконка после текста. */
-  trailing?: ReactNode;
-  /** Прежний индикатор, когда leading не передан. */
+  /** Decorative leading sign, painted and sized by Badge. */
+  icon?: ReactNode;
+  /** Decorative trailing sign. */
+  iconEnd?: ReactNode;
+  /** Legacy dot content; use icon for an author sign. */
   dot?: ReactNode;
-  /** Текст метки. */
   children?: ReactNode;
 }
 
 export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
-  { color = 'neutral', type = 'fill', disabled = false, leading, trailing, dot, children, ...rest },
+  {
+    color = badgeDefaultColor,
+    type = 'fill',
+    disabled = false,
+    icon,
+    iconEnd,
+    dot,
+    children,
+    ...rest
+  },
   ref,
 ) {
   return (
@@ -31,25 +41,27 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
       {...rest}
       ref={ref}
       data-lab-badge=""
-      data-color={color}
+      data-lab-optical=""
+      data-color={badgeColor(color)}
       data-type={type}
       data-disabled={disabled || undefined}
     >
-      {leading != null ? (
+      {icon != null && (
         <span className="lab-badge-icon" aria-hidden="true">
-          {leading}
+          {icon}
         </span>
-      ) : dot != null ? (
+      )}
+      {dot != null && (
         <span className="lab-badge-dot" aria-hidden="true">
-          {dot}
+          <span>{dot}</span>
         </span>
-      ) : null}
-      {children}
-      {trailing != null ? (
+      )}
+      <span className="lab-badge-label">{children}</span>
+      {iconEnd != null && (
         <span className="lab-badge-icon" aria-hidden="true">
-          {trailing}
+          {iconEnd}
         </span>
-      ) : null}
+      )}
     </span>
   );
 });

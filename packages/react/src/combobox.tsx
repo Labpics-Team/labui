@@ -1,57 +1,30 @@
-/**
- * <Combobox> — the native-React twin of the Lit `<lab-combobox>` (ADR-0001).
- *
- * A text input with a filterable listbox (autocomplete / typeahead). Same axes, same
- * `@zag-js/combobox` machine through the SAME Behaviors seam (here via `useZag`), and
- * the SAME shared `field-a11y` helper for the label / helper / error association — so
- * BOTH seams are one source of truth across renderers, not a second implementation.
- *
- * It FUSES the two established React canons:
- *   1. The COMPOUND + POSITIONED listbox (`<Select>`): the machine owns the control,
- *      the positioned listbox, single / multiple selection, Arrow/Home/End navigation,
- *      typeahead, Escape / outside-click dismiss, focus restoration, and
- *      role="combobox"/listbox/option + aria. The listbox renders into a `createPortal`
- *      at <body> (`portalled:true`) — the idiomatic React escape from clipping /
- *      stacking ancestors (the guarantee the Lit twin gets from `strategy:'fixed'`).
- *   2. The FORM-FIELD a11y (`<Input>`): `fieldControlAria` adds aria-describedby
- *      (helper + error) / aria-invalid / aria-errormessage / aria-required on top of
- *      what the machine already wires onto the input — merged, never overwritten.
- *
- * Filtering is the consumer's responsibility (Zag does not filter for you): the machine
- * fires `onInputValueChange`; this component narrows the visible items with the SHARED
- * `filterComboboxItems` from core (so narrowing is ONE rule, identical to the Lit
- * element) and rebuilds the collection. The machine owns highlight/selection over the
- * filtered set.
- *
- * Client Component: a combobox is interactive (input value, open state, selection,
- * positioning, keyboard). It is a leaf under a Server Component shell — never a
- * `'use client'` page (dive-next P1).
- *
- * The axis types and the item shape come from @labpics/ui-core/combobox (type-only —
- * no Lit runtime), so the Lit and React APIs share ONE source of truth.
- */
+/** Combobox retains its listbox in the caller’s DOM and native top layer. */
 'use client';
 
+import {
+  type MachineModule,
+  type PropTypes,
+  type SchemaOf,
+  comboboxCollection,
+  comboboxValueText,
+  fieldControlAria,
+  fieldControlAriaProps,
+  fieldErrorIsActive,
+  fieldPartIds,
+  filterComboboxItems,
+} from '@labpics/ui-core';
 import type {
   LabComboboxItem,
   LabComboboxPlacement,
   LabComboboxSize,
   LabComboboxType,
 } from '@labpics/ui-core/combobox';
-import {
-  type MachineModule,
-  type PropTypes,
-  type SchemaOf,
-  fieldControlAria,
-  fieldControlAriaProps,
-  fieldErrorIsActive,
-  fieldPartIds,
-  filterComboboxItems,
-} from '@labpics/ui-core/shared';
 import * as comboboxMachine from '@zag-js/combobox';
-import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
+import { useNativePopover } from './components/native-overlay.js';
+import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
+import '@labpics/ui-core/control-geometry.css';
 import './combobox.css';
 
 type ComboboxSchema = SchemaOf<comboboxMachine.Service<LabComboboxItem>>;
@@ -78,8 +51,10 @@ export interface ComboboxProps {
   required?: boolean;
   /** Invalid — drives aria-invalid / aria-errormessage and the danger styling. */
   invalid?: boolean;
-  /** Native form field name for the combobox input. */
+  /** Selected values submitted under this name; the search query is separate. */
   name?: string;
+  /** Associate with a form outside this component subtree. */
+  form?: string;
   /** Placeholder shown in the input when empty. */
   placeholder?: string;
   /** Visible label text — rendered into a real `<label htmlFor>` (accessible name). */
@@ -113,6 +88,7 @@ export function Combobox({
   required = false,
   invalid = false,
   name,
+  form,
   placeholder,
   label,
   labelHidden = false,
@@ -124,6 +100,13 @@ export function Combobox({
   onInputValueChange,
   onOpenChange,
 }: ComboboxProps): ReactNode {
+  const nativeInput = useRef<HTMLInputElement>(null);
+  const formSelect = useRef<HTMLSelectElement>(null);
+  const resettingForm = useRef(false);
+  const pendingSelection = useRef(false);
+  const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
+  const [, refreshForm] = useState(0);
+  const initialValue = useRef(defaultValue ?? []);
   const baseId = useId();
   const ids = fieldPartIds(baseId);
 
@@ -134,18 +117,7 @@ export function Combobox({
   const [query, setQuery] = useState('');
   const visibleItems = useMemo(() => filterComboboxItems(items, query), [items, query]);
 
-  // The collection the machine resolves over — built from the VISIBLE items, memoised on
-  // them so a stable visible list yields a stable collection (no needless resets).
-  const collection = useMemo(
-    () =>
-      comboboxMachine.collection<LabComboboxItem>({
-        items: [...visibleItems],
-        itemToValue: (item) => item.value,
-        itemToString: (item) => item.label,
-        isItemDisabled: (item) => item.disabled ?? false,
-      }),
-    [visibleItems],
-  );
+  const collection = useMemo(() => comboboxCollection(items, visibleItems), [items, visibleItems]);
 
   const api = useZag(comboboxModule, {
     id: baseId,
@@ -154,11 +126,12 @@ export function Combobox({
     ids: { input: ids.control, label: ids.label },
     collection,
     multiple,
-    disabled,
+    disabled: disabled || fieldsetDisabled,
     readOnly,
     required,
     invalid,
     name,
+    form,
     placeholder,
     value,
     defaultValue,
@@ -169,10 +142,64 @@ export function Combobox({
     positioning: { placement, strategy: 'fixed' },
     onInputValueChange: (details) => {
       setQuery(details.inputValue);
-      onInputValueChange?.(details.inputValue);
+      if (!resettingForm.current) onInputValueChange?.(details.inputValue);
     },
-    onValueChange: onValueChange ? (details) => onValueChange(details.value) : undefined,
+    onValueChange: (details) => {
+      if (!resettingForm.current) {
+        pendingSelection.current = true;
+        onValueChange?.(details.value);
+      }
+      refreshForm((revision) => revision + 1);
+    },
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
+  });
+
+  const selected = api.value.filter(
+    (entry) => !items.find((item) => item.value === entry)?.disabled,
+  );
+
+  useNativeForm(
+    nativeInput,
+    () => {
+      resettingForm.current = true;
+      try {
+        if (value === undefined) {
+          api.setValue(initialValue.current);
+          api.setInputValue(comboboxValueText(items, initialValue.current, multiple));
+        }
+      } finally {
+        queueMicrotask(() =>
+          queueMicrotask(() => {
+            resettingForm.current = false;
+          }),
+        );
+      }
+      refreshForm((revision) => revision + 1);
+    },
+    setFieldsetDisabled,
+  );
+  useClientLayoutEffect(() => {
+    const native = nativeInput.current;
+    if (!native) return;
+    if (pendingSelection.current) {
+      pendingSelection.current = false;
+      if (value !== undefined) {
+        const text = comboboxValueText(items, api.value, multiple);
+        native.value = text;
+        if (api.inputValue !== text) api.setInputValue(text);
+      }
+    }
+    const select = formSelect.current;
+    if (!select) return;
+    // The form carrier contains only accepted options. Preserve their order and
+    // selectedness across updates; the editable search never supplies a value.
+    for (const option of select.options) {
+      option.defaultSelected = true;
+      option.selected = true;
+    }
+    select.setCustomValidity(
+      invalid && !readOnly ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
+    );
   });
 
   // The field a11y the machine does NOT own — merged onto the machine's input props.
@@ -181,13 +208,15 @@ export function Combobox({
   const a11y = fieldControlAria({ id: baseId, invalid, required, hasHelper, hasError });
   const showError = fieldErrorIsActive({ invalid, hasError });
 
-  // Overlays are client-only: gate the body portal on mount so SSR/first hydration emit
-  // nothing for the floating listbox.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const positionerRef = useNativePopover(api.open, () => api.setOpen(false), true);
 
   const listbox = (
-    <div {...api.getPositionerProps()} className="lab-combobox-positioner">
+    <div
+      {...api.getPositionerProps()}
+      {...{ popover: 'manual' }}
+      ref={positionerRef}
+      className="lab-combobox-positioner lab-native-popover"
+    >
       <ul {...api.getContentProps()} className="lab-combobox-content" data-size={size}>
         {visibleItems.length === 0 ? (
           <li className="lab-combobox-empty" aria-hidden="true">
@@ -225,7 +254,7 @@ export function Combobox({
       data-size={size}
       data-label-hidden={labelHidden || undefined}
       data-readonly={readOnly || undefined}
-      data-disabled={disabled || undefined}
+      data-disabled={disabled || fieldsetDisabled || undefined}
       data-required={required || undefined}
       data-invalid={invalid || undefined}
     >
@@ -242,17 +271,50 @@ export function Combobox({
       </label>
       <div {...api.getControlProps()} className="lab-combobox-control">
         <input
+          ref={nativeInput}
           {...api.getInputProps()}
           {...fieldControlAriaProps(a11y)}
+          name={undefined}
+          required={false}
           className="lab-combobox-input"
+          data-lab-optical=""
         />
         {/* The machine's getTriggerProps sets aria-label ("Toggle suggestions"),
             aria-haspopup/expanded/controls and tabIndex=-1, so the caret button is an
             accessible, non-tab-stop toggle — no aria-hidden (it owns a real name). */}
         <button {...api.getTriggerProps()} className="lab-combobox-trigger">
-          ▾
+          <span className="lab-combobox-trigger-icon" aria-hidden="true">
+            ▾
+          </span>
         </button>
       </div>
+      {/* Native submission and validity share a control, including before JS. */}
+      <select
+        ref={formSelect}
+        name={name}
+        form={form}
+        multiple
+        required={required && !readOnly}
+        disabled={disabled || fieldsetDisabled}
+        defaultValue={selected}
+        tabIndex={-1}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          width: 1,
+          height: 1,
+          overflow: 'hidden',
+          clipPath: 'inset(50%)',
+          pointerEvents: 'none',
+        }}
+        onFocus={() => nativeInput.current?.focus({ preventScroll: true })}
+      >
+        {selected.map((entry) => (
+          <option key={entry} value={entry}>
+            {entry}
+          </option>
+        ))}
+      </select>
       {hasHelper ? (
         <span id={ids.helper} className="lab-combobox-helper">
           {helper}
@@ -263,7 +325,7 @@ export function Combobox({
           {error}
         </span>
       ) : null}
-      {mounted && createPortal(listbox, document.body)}
+      {listbox}
     </div>
   );
 }

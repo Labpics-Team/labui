@@ -1,51 +1,24 @@
+import {
+  LAB_INPUTS_PROPERTY,
+  type LabPropSpec,
+  ownComponentEvent,
+} from '@labpics/ui-core/adapter-runtime';
 /**
  * Фабрика тонких Vue-обёрток над Lit web-components (ADR-0001, A-prime).
  *
- * ЕДИНАЯ точка проброса для всех 27 компонентов: генерируемые файлы в
- * `src/generated/*` лишь передают сюда тег, спеки пропов и имена событий — сама
- * логика (атрибут vs свойство, булев флаг, слоты, форвардинг натива и событий)
- * живёт здесь один раз. Это «по образцу Button»: ту же семантику, что вручную
- * несла старая `button.ts`, теперь несёт фабрика для всего корпуса — чинит КЛАСС,
- * а не пишет 27 заплаток.
- *
- * Проброс пропов (обоснование `^`/`.` — из источника vuejs/core):
- *   - 'string'  → ключ `^attr`: Vue форсирует АТРИБУТ (иначе для upgraded-элемента
- *     сработало бы `key in el` и значение ушло бы свойством — незаметный дрейф
- *     между SSR и клиентом). Атрибут SSR-безопасен и до upgrade.
- *   - 'boolean' → JS-свойство перед вставкой и обновлением VNode. Явный false
- *     доходит до элемента; undefined ничего не присваивает и не сбрасывает
- *     текущее состояние при удалении пропа из родительского render.
- *   - 'prop'    → ключ `.name`: Vue форсирует JS-СВОЙСТВО. Единственный корректный
- *     путь для массивов/объектов (items, value-списки): атрибут из массива стал бы
- *     "[object Object]".
- * Дефолты осей НЕ дублируем — их несёт конструктор элемента (ноль дрейфа).
+ * Генератор передаёт тег, спеки и события. SSR добавляет только shadow root;
+ * host, слоты и нативные события остаются узлами Vue. Общий forwardDeclared
+ * применяет входы через DOM property до connection и при реактивных изменениях.
+ * Он не повторяет начальную SSR-запись поверх восстановленного ввода пользователя.
  *
  * Регистрация: генерируемый файл делает side-effect импорт
  * `@labpics/ui-core/<subpath>`, поэтому обёртка приносит элемент с собой.
  */
-import {
-  type DefineComponent,
-  type VNode,
-  defineComponent,
-  h,
-  inject,
-  mergeProps,
-  ssrContextKey,
-} from 'vue';
-import { slotFillCss } from './slot-projection.js';
+import { renderElementParts } from '@labpics/ui-core/element-ssr';
+import { type DefineComponent, type VNode, camelize, defineComponent, h, toHandlerKey } from 'vue';
 
 /** Способ проброса одного пропа — зеркалит PropKind манифеста. */
-export type LabPropKind = 'boolean' | 'prop' | 'string';
-
-/** Спека проброса одного пропа. */
-export interface LabPropSpec {
-  /** Имя свойства (camelCase). */
-  readonly name: string;
-  /** Имя входного атрибута на хосте. */
-  readonly attr: string;
-  /** Способ проброса. */
-  readonly kind: LabPropKind;
-}
+export type { LabPropKind, LabPropSpec } from '@labpics/ui-core/adapter-runtime';
 
 /** Описание компонента для фабрики. */
 export interface LabComponentSpec {
@@ -53,8 +26,8 @@ export interface LabComponentSpec {
   readonly specs: readonly LabPropSpec[];
   /** Имена кастом-событий (kebab) — для типизации обработчиков. */
   readonly events: readonly string[];
-  /** Слоты, коробку которых задаёт ядро; содержимое заполняет только эту коробку. */
-  readonly fillSlots?: readonly string[];
+  /** Optional slot boxes declared by Core; their geometry stays in the element. */
+  readonly slotWrappers?: Readonly<Record<string, string>>;
 }
 
 /** kebab → PascalCase на уровне типов: 'value-change' → 'ValueChange'. */
@@ -86,66 +59,74 @@ export function createLabComponent<Props, Events extends string>(
 ): LabComponent<Props, Events> {
   // Имена объявленных пропов — из спек (одна точка правды, без дубля в манифесте).
   const propNames = spec.specs.map((s) => s.name);
-  const booleanSpecs = spec.specs.filter((s) => s.kind === 'boolean');
   const component = defineComponent({
     name: `Lab_${tag}`,
     // Натив (aria-label, id, class, data-*, слушатели событий) пробрасываем вручную
     // ниже — отключаем авто-наследование, чтобы не применить дважды.
     inheritAttrs: false,
     props: propNames,
-    setup(props: Record<string, unknown>, { slots, attrs }) {
-      const serverRendering = inject(ssrContextKey, null) !== null;
-      const applyBooleans = (vnode: VNode): void => {
-        if (!vnode.el) return;
-        for (const s of booleanSpecs) {
-          const value = props[s.name];
-          if (value !== undefined) {
-            vnode.el[s.name] = Boolean(value);
-          }
-        }
-      };
+    emits: [...spec.events],
+    setup(props: Record<string, unknown>, { slots, attrs, emit }) {
+      const listeners = Object.fromEntries(
+        spec.events.map((name) => [
+          toHandlerKey(camelize(name)),
+          ownComponentEvent((event) => emit(name, event)),
+        ]),
+      );
       return () => {
-        // Натив и слушатели событий (onValueChange → 'value-change') — сначала,
-        // объявленные пропы форсируем ниже своими ключами (пересечений нет: Vue
-        // изымает объявленные пропы из attrs).
-        const bindings: Record<string, unknown> =
-          booleanSpecs.length && !serverRendering
-            ? mergeProps(
-                { onVnodeBeforeMount: applyBooleans, onVnodeBeforeUpdate: applyBooleans },
-                attrs,
-              )
-            : { ...attrs };
-        for (const s of spec.specs) {
-          const value = props[s.name];
-          if (s.kind === 'prop') {
-            if (value !== undefined) bindings[`.${s.name}`] = value;
-          } else if (s.kind === 'string') {
-            bindings[`^${s.attr}`] = value;
-          } else if (serverRendering) {
-            // Vue native SSR не вызывает DOM hooks. Сохраняем его прежнюю
-            // presence-семантику; deep SSR принадлежит отдельному /ssr entry.
-            bindings[s.attr] = value ? '' : undefined;
-          }
-        }
-        // Слоты: default → дети; именованные (в т.ч. динамические content/icon/…)
-        // оборачиваем в элемент с slot=<name>. Обычно он display:contents; у
-        // размерного слота сохраняем коробку, которую оформляет ::slotted ядра.
+        // Reading the declared inputs during render tracks Vue's reactive props;
+        // the shared forwarder owns their initial adoption and subsequent changes.
+        const inputs: Record<string, unknown> = {};
+        for (const s of spec.specs) inputs[s.name] = props[s.name];
+        const server = renderElementParts(tag, {
+          specs: spec.specs,
+          props: inputs,
+          attributes: attrs,
+        });
+        // Vue leaves native fallthrough attributes and excludes declared handlers.
+        // Forward the element's own event through Vue, including its .once rules.
+        const bindings: Record<string, unknown> = {
+          ...server?.attributes,
+          ...attrs,
+          ...listeners,
+          ...(!server && { [`.${LAB_INPUTS_PROPERTY}`]: { specs: spec.specs, props: inputs } }),
+        };
+        // Named content needs an assignable light-DOM element. Core declares a
+        // box only where the slot owns geometry; other slots remain transparent.
         const children: unknown[] = [];
-        if (spec.fillSlots?.some((name) => slots[name])) {
-          children.push(h('style', { slot: '_lab-style' }, slotFillCss));
-        }
+        if (server?.shadowRoot)
+          children.push(
+            h('template', {
+              ...server.shadowRoot.attributes,
+              innerHTML: server.shadowRoot.contents,
+            }),
+          );
         for (const [name, slotFn] of Object.entries(slots)) {
           if (!slotFn) continue;
           if (name === 'default') children.push(slotFn());
-          else if (spec.fillSlots?.includes(name)) {
+          else {
+            const wrapper = spec.slotWrappers?.[name];
+            const wrapperServer = wrapper
+              ? renderElementParts(wrapper, { specs: [], props: {} })
+              : undefined;
+            const content = slotFn();
+            const wrapperChildren = wrapperServer?.shadowRoot
+              ? [
+                  h('template', {
+                    ...wrapperServer.shadowRoot.attributes,
+                    innerHTML: wrapperServer.shadowRoot.contents,
+                  }),
+                  ...content,
+                ]
+              : content;
             children.push(
               h(
-                'span',
-                { slot: name, 'data-lab-slot-fill': '', style: 'display:inline-flex' },
-                slotFn(),
+                wrapper ?? 'div',
+                { slot: name, ...(wrapper ? {} : { style: 'display:contents' }) },
+                wrapperChildren,
               ),
             );
-          } else children.push(h('div', { slot: name, style: 'display:contents' }, slotFn()));
+          }
         }
         return h(tag, bindings, children as VNode[]);
       };
