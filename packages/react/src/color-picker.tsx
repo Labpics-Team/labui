@@ -113,11 +113,13 @@ function NumberField({
   onCommit: (value: number) => void;
 }): ReactNode {
   const [draft, setDraft] = useColorDraft(colorNumber(value), revision);
+  // This edits a channel locally; only the composite color owns the parent form.
   return (
     <input
       id={id}
       className="lab-color-field"
       type="number"
+      form=""
       aria-label={label}
       min={0}
       max={max}
@@ -151,6 +153,7 @@ function CssField({
   label,
   disabled,
   readOnly,
+  errorId,
   onCommit,
 }: {
   value: string;
@@ -158,6 +161,7 @@ function CssField({
   label: string;
   disabled: boolean;
   readOnly: boolean;
+  errorId?: string;
   onCommit: (value: string) => void;
 }): ReactNode {
   const [draft, setDraft] = useColorDraft(value, revision);
@@ -165,6 +169,8 @@ function CssField({
     <input
       className="lab-color-field lab-color-css"
       aria-label={label}
+      aria-invalid={Boolean(errorId) || undefined}
+      aria-describedby={errorId}
       value={draft}
       disabled={disabled}
       readOnly={readOnly}
@@ -282,6 +288,7 @@ export function ColorPicker({
   const [revision, setRevision] = useState(0);
   const currentValue = value ?? localValue;
   const error = errorState?.value === currentValue ? errorState.message : '';
+  const errorId = `${machineId}:error`;
   const setError = (message: string) =>
     setErrorState(message ? { value: currentValue, message } : null);
   const parsed = useMemo(() => readColor(currentValue), [currentValue]);
@@ -426,7 +433,9 @@ export function ColorPicker({
         readOnly={readOnly}
         disabled={effectiveDisabled}
         onChange={() => {}}
-        onFocus={() => root.current?.querySelector<HTMLElement>('.lab-color-field')?.focus()}
+        onFocus={() =>
+          root.current?.querySelector<HTMLElement>('.lab-color-fields .lab-color-field')?.focus()
+        }
       />
       <header className="lab-color-header">
         <button
@@ -576,6 +585,7 @@ export function ColorPicker({
             label={currentFormat.toUpperCase()}
             disabled={effectiveDisabled}
             readOnly={readOnly}
+            errorId={error ? errorId : undefined}
             onCommit={(text) => change(colorEditorChange(state, text))}
           />
         ) : (
@@ -616,7 +626,7 @@ export function ColorPicker({
       {!colorInGamut(state) && <output className="lab-color-message">{text.outsideSrgb}</output>}
       {notice && <output className="lab-color-message">{notice}</output>}
       {(error || invalid || (currentValue && !parsed)) && (
-        <p className="lab-color-message lab-color-error" role="alert">
+        <p id={errorId} className="lab-color-message lab-color-error" role="alert">
           {error || text.invalid}
         </p>
       )}

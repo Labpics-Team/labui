@@ -121,6 +121,52 @@ for (const renderer of ['lit', 'react'])
           .evaluate((node) => (node as HTMLFormElement).checkValidity()),
       ).toBe(true);
     });
+    test('Save submits an accepted wide-gamut color and returns to invalid CSS', async ({
+      page,
+    }) => {
+      const writes: string[][] = [];
+      await page.route('**/save-color', async (route) => {
+        const body = new URLSearchParams(route.request().postData() ?? '');
+        await route.fulfill({ status: 204 });
+        writes.push(body.getAll('color'));
+      });
+      const form = page.getByTestId(`${renderer}-wide`);
+      await form.evaluate((node) => {
+        const form = node as HTMLFormElement;
+        form.action = '/save-color';
+        form.method = 'post';
+        const save = document.createElement('button');
+        save.type = 'submit';
+        save.textContent = 'Save color';
+        form.prepend(save);
+        form.addEventListener(
+          'invalid',
+          () => {
+            form.dataset.invalid = 'true';
+          },
+          true,
+        );
+      });
+      const save = form.getByRole('button', { name: 'Save color' });
+      const text = form.getByRole('textbox', { name: 'LCH', exact: true });
+      const preset = 'color(display-p3 1 0 0 / 0.5)';
+      await save.click();
+      await expect.poll(() => writes).toEqual([[preset]]);
+
+      await text.fill('bad color');
+      await text.press('Tab');
+      await expect(form.getByRole('alert')).toContainText('Enter a valid color');
+      await save.click();
+      await expect(form).toHaveAttribute('data-invalid', 'true');
+      await expect(text).toBeFocused();
+      await expect(text).toHaveValue('bad color');
+      await expect(text).toHaveAccessibleDescription('Enter a valid color.');
+      expect(writes).toEqual([[preset]]);
+
+      await text.fill('lch(60 75 90 / .25)');
+      await save.click();
+      await expect.poll(() => writes).toEqual([[preset], ['lch(60% 75 90 / 0.25)']]);
+    });
     test('text edits preserve opacity and unedited precision; invalid drafts remain correctable', async ({
       page,
     }) => {
