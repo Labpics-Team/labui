@@ -38,6 +38,14 @@ test('мобильная панель: тема, положение, Escape и �
   await page.goto('/experience.html');
   const dark = page.getByRole('switch', { name: 'Тёмная тема' });
   await expect(dark).toBeEnabled();
+  const trailingGap = await dark.evaluate((input: HTMLInputElement) => {
+    const row = input.labels?.[0];
+    const track = row?.querySelector('.lab-switch-control');
+    return row && track
+      ? Math.abs(row.getBoundingClientRect().right - track.getBoundingClientRect().right)
+      : Number.POSITIVE_INFINITY;
+  });
+  expect(trailingGap).toBeLessThan(1);
   await dark.focus();
   await dark.press('Space');
   await expect(dark).toBeChecked();

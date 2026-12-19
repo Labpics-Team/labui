@@ -89,7 +89,9 @@ export function Switch({
   });
   const hasStart = labelStart != null && labelStart !== false && labelStart !== '';
   const hasEnd = children != null && children !== false && children !== '';
-  const labels = hasStart || hasEnd ? `${id}-label` : undefined;
+  const labels = [hasStart ? `${id}-start` : '', hasEnd ? `${id}-label` : '']
+    .filter(Boolean)
+    .join(' ');
   return (
     <label
       ref={root}
@@ -103,15 +105,16 @@ export function Switch({
       data-custom-on={iconOn != null || undefined}
       data-custom-off={iconOff != null || undefined}
     >
-      <span id={`${id}-label`} className="lab-switch-body">
-        {hasStart && <span className="lab-switch-label">{labelStart}</span>}
-        <span className="lab-switch-control" aria-hidden="true">
-          <span className="lab-switch-thumb">
-            <span className="lab-switch-icon lab-switch-icon-on">{iconOn}</span>
-            <span className="lab-switch-icon lab-switch-icon-off">{iconOff}</span>
-          </span>
+      {hasStart && (
+        <span id={`${id}-start`} className="lab-switch-label">
+          {labelStart}
         </span>
-        {hasEnd && <span className="lab-switch-label">{children}</span>}
+      )}
+      <span className="lab-switch-control" aria-hidden="true">
+        <span className="lab-switch-thumb">
+          <span className="lab-switch-icon lab-switch-icon-on">{iconOn}</span>
+          <span className="lab-switch-icon lab-switch-icon-off">{iconOff}</span>
+        </span>
       </span>
       <input
         ref={input}
@@ -125,7 +128,7 @@ export function Switch({
         name={name}
         value={value}
         form={form}
-        aria-labelledby={labels}
+        aria-labelledby={labels || undefined}
         aria-label={ariaLabel}
         onChange={(event) => {
           const next = event.currentTarget.checked;
@@ -138,6 +141,11 @@ export function Switch({
           onCheckedChange?.(next);
         }}
       />
+      {hasEnd && (
+        <span id={`${id}-label`} className="lab-switch-label">
+          {children}
+        </span>
+      )}
     </label>
   );
 }
