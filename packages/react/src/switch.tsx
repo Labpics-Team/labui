@@ -73,15 +73,18 @@ export function Switch({
     };
   }, [form]);
   useClientLayoutEffect(() => {
-    controlled.current = checked !== undefined;
     const native = input.current;
     if (!native) return;
-    const currentChecked = checked ?? native.checked;
+    // Removing an override restores the prior local selection.
+    const currentChecked =
+      checked ?? (controlled.current ? localChecked : undefined) ?? native.checked;
+    controlled.current = checked !== undefined;
     const resetChecked = checked ?? defaultChecked;
     // Keep the live value while changing the browser's reset target.
     if (native.defaultChecked !== resetChecked) native.defaultChecked = resetChecked;
     if (native.checked !== currentChecked) native.checked = currentChecked;
-    if (localChecked === undefined) setLocalChecked(currentChecked);
+    if (localChecked === undefined)
+      setLocalChecked(checked === undefined ? currentChecked : defaultChecked);
     motion.current?.update();
   });
   const hasStart = labelStart != null && labelStart !== false && labelStart !== '';

@@ -70,6 +70,7 @@ function ChangingDefaults() {
 function ResetAndSave({ resetOnEdit = false }: { resetOnEdit?: boolean }) {
   const form = useRef<HTMLFormElement>(null);
   const [revision, setRevision] = useState(0);
+  const [override, setOverride] = useState<boolean>();
   const reset = () => {
     const native = form.current;
     native?.reset();
@@ -81,15 +82,24 @@ function ResetAndSave({ resetOnEdit = false }: { resetOnEdit?: boolean }) {
       <Switch
         name="alerts"
         value="yes"
+        checked={override}
         onCheckedChange={resetOnEdit ? reset : () => flushSync(() => setRevision((v) => v + 1))}
       >
         Напоминания
       </Switch>
       <output aria-label="Версия настроек">{revision}</output>
       {!resetOnEdit && (
-        <button className="demo-action" type="button" onClick={reset}>
-          Сбросить и сохранить
-        </button>
+        <>
+          <button className="demo-action" type="button" onClick={reset}>
+            Сбросить и сохранить
+          </button>
+          <button className="demo-action" type="button" onClick={() => setOverride(true)}>
+            Загрузить настройку
+          </button>
+          <button className="demo-action" type="button" onClick={() => setOverride(undefined)}>
+            Вернуть локальную настройку
+          </button>
+        </>
       )}
       <button className="demo-action" type="submit">
         Сохранить

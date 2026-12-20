@@ -507,6 +507,7 @@ test('Reset and save honors the switch state', async ({ page }) => {
     ['rerendering', ['yes']],
     ['rerendering', []],
     ['rerendering', []],
+    ['rerendering', []],
   ].map(([suffix, alerts]) => ({ path: `/save-reset-switch-${suffix}`, alerts }));
   const changing = page.getByTestId('react-changing-default');
   const required = page.getByTestId('react-controlled-form');
@@ -576,6 +577,13 @@ test('Reset and save honors the switch state', async ({ page }) => {
   await expect.poll(() => posts).toEqual(expected.slice(0, 7));
   await expect(liveToggle).not.toBeChecked();
   await expect(liveToggle).toHaveAttribute('aria-checked', 'false');
+  await save.click();
+  await expect.poll(() => posts).toEqual(expected.slice(0, 8));
+
+  await rerendering.getByRole('button', { name: 'Загрузить настройку' }).click();
+  await expect(liveToggle).toBeChecked();
+  await rerendering.getByRole('button', { name: 'Вернуть локальную настройку' }).click();
+  await expect(liveToggle).not.toBeChecked();
   await save.click();
   await expect.poll(() => posts).toEqual(expected);
 });
