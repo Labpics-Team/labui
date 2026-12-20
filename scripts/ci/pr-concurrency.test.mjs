@@ -76,12 +76,15 @@ test('Checks follow their inputs, including earlier changes in the merge queue',
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const gitEnv = { PATH: process.env.PATH, HOME: cwd, GIT_CONFIG_NOSYSTEM: '1' };
   const git = (...args) => execFileSync('git', args, { cwd, env: gitEnv, encoding: 'utf8' }).trim();
-  const commit = (path) => {
-    mkdirSync(dirname(join(cwd, path)), { recursive: true });
-    writeFileSync(join(cwd, path), path);
-    git('add', path);
-    git('-c', 'user.name=CI', '-c', 'user.email=ci@example.invalid', 'commit', '-qm', path);
+  const commitStaged = (message) => {
+    git('-c', 'user.name=CI', '-c', 'user.email=ci@example.invalid', 'commit', '-qm', message);
     return git('rev-parse', 'HEAD');
+  };
+  const commit = (path, contents = path) => {
+    mkdirSync(dirname(join(cwd, path)), { recursive: true });
+    writeFileSync(join(cwd, path), contents);
+    git('add', path);
+    return commitStaged(path);
   };
   git('init', '-q');
   const base = commit('README.md');
@@ -178,6 +181,51 @@ test('Checks follow their inputs, including earlier changes in the merge queue',
   const dependency = commit('pnpm-lock.yaml');
   assert.equal(browser(head, dependency), 42);
   assert.equal(browser(webContract, dependency), 42);
+
+  const iosDirectory = 'native/compose/consumer/iosApp/Tests/Fixtures';
+  const fixture = `${iosDirectory}/settings.json`;
+  const renamedFixture = `${iosDirectory}/settings-reset.json`;
+  const iosOnly = (previous, current) => {
+    assert.equal(browser(previous, current), 0);
+    assert.equal(scope(previous, { GITHUB_SHA: current, GROUP_HEAD: current }), 'scope=required');
+  };
+  const iosAdded = commit(fixture);
+  iosOnly(dependency, iosAdded);
+  assert.equal(browser(dependency, iosAdded, 'web', 'pull_request'), 0);
+  assert.equal(browser(dependency, iosAdded, 'full', 'workflow_dispatch'), 42);
+  assert.equal(icons(dependency, iosAdded), 42);
+  const unrelated = git(
+    '-c',
+    'user.name=CI',
+    '-c',
+    'user.email=ci@example.invalid',
+    'commit-tree',
+    `${dependency}^{tree}`,
+    '-m',
+    'Unrelated history with identical inputs',
+  );
+  assert.equal(browser(unrelated, iosAdded), 42);
+
+  git('mv', fixture, renamedFixture);
+  const iosRenamed = commitStaged('Rename iOS fixture');
+  iosOnly(iosAdded, iosRenamed);
+  git('rm', renamedFixture);
+  iosOnly(iosRenamed, commitStaged('Delete iOS fixture'));
+
+  for (const other of [
+    'apps/docs/src/template/render-page.ts',
+    'docs/README.md',
+    '.github/workflows/native-compose.yml',
+    '.github/workflows/native-release.yml',
+  ]) {
+    git('checkout', '-q', '--detach', iosAdded);
+    assert.equal(browser(dependency, commit(other, 'Changed outside the iOS target')), 42);
+  }
+
+  git('checkout', '-q', '--detach', webContract);
+  mkdirSync(join(cwd, iosDirectory), { recursive: true });
+  git('mv', 'apps/docs/tests/machine-contract.mjs', `${iosDirectory}/moved.mjs`);
+  assert.equal(browser(webContract, commitStaged('Move a Web input into iOS tests')), 42);
 });
 
 test('CI stops with the workflow and rejects incomplete prerequisite results', () => {

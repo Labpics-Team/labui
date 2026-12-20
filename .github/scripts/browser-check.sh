@@ -20,18 +20,18 @@ printf '::stop-commands::%s\n' "$resume_token"
 
 repo=(git -c "safe.directory=$root")
 # Root guidance and docs/ Markdown are not part of either browser input.
+repository_prose=(':(top,exclude)AGENTS.md' ':(top,exclude,glob)docs/**/*.md')
 browser_inputs_unchanged() {
   local base=$1
   shift
   [[ "$base" =~ ^[a-f0-9]{40}$ && "$base" != "${GITHUB_SHA:-}" &&
      "${GITHUB_SHA:-}" == "$("${repo[@]}" rev-parse HEAD)" ]] &&
     "${repo[@]}" merge-base --is-ancestor "$base" HEAD &&
-    "${repo[@]}" diff --quiet --no-renames "$base" HEAD -- . \
-      ':(top,exclude)AGENTS.md' ':(top,exclude,glob)docs/**/*.md' "$@"
+    "${repo[@]}" diff --quiet --no-renames "$base" HEAD -- . "$@"
 }
 
 if [[ "$#" -ne 0 && "${GITHUB_ACTIONS:-}" == true && "${GITHUB_EVENT_NAME:-}" == merge_group ]] &&
-   browser_inputs_unchanged "${E2E_BASE:-}"; then
+   browser_inputs_unchanged "${E2E_BASE:-}" "${repository_prose[@]}"; then
   echo 'Installed Icons browser not run: only repository prose changed.'
   exit 0
 fi
@@ -42,9 +42,13 @@ if [[ "${E2E_SMOKE:-}" == 1 && "${GITHUB_ACTIONS:-}" == true ]]; then
   if ! "${repo[@]}" cat-file -e "$E2E_BASE^{tree}" 2>/dev/null; then
     "${repo[@]}" fetch --no-tags --no-recurse-submodules --depth=1 origin "$E2E_BASE"
   fi
-  # The separate Compose workflow does not provide any inputs to Web.
-  if [[ "$#" -eq 0 ]] && browser_inputs_unchanged "$E2E_BASE" \
-    ':(top,exclude,literal).github/workflows/native-compose.yml'; then
+  # Xcode's UI test target is independent of Web; keep changes outside it visible.
+  if [[ "$#" -eq 0 ]] && {
+    browser_inputs_unchanged "$E2E_BASE" "${repository_prose[@]}" \
+      ':(top,exclude,literal).github/workflows/native-compose.yml' ||
+    browser_inputs_unchanged "$E2E_BASE" \
+      ':(top,exclude,glob)native/compose/consumer/iosApp/Tests/**';
+  }; then
     echo 'No web or package inputs changed.'
     exit 0
   fi
