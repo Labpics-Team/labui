@@ -5,7 +5,7 @@ import '@labpics/ui-core/dock';
 import '@labpics/ui-core/button';
 import '../foundation.css';
 import '../theme-switch.js';
-import type { LabMenuCheckedChange } from '@labpics/ui-core';
+import type { LabMenuCheckedChange, LabMenuGroup } from '@labpics/ui-core';
 import { Button } from '@labpics/ui-react/button';
 import { ContextMenu } from '@labpics/ui-react/context-menu';
 import { Dock } from '@labpics/ui-react/dock';
@@ -82,10 +82,19 @@ for (const host of [menu, context, menubar]) {
 dock.addEventListener('activate', (event) => {
   output.textContent = JSON.stringify((event as CustomEvent).detail);
 });
+type FixtureAvailability = { renderer: 'lit' | 'react'; disabled: boolean; menuGroup?: string };
+
+function menuAvailability(groups: readonly LabMenuGroup[], value: string, disabled: boolean) {
+  return groups.map((group) => (group.value === value ? { ...group, disabled } : group));
+}
+
 window.addEventListener('lab-fixture-disabled', (event) => {
-  if ((event as CustomEvent).detail.renderer === 'lit') {
-    menu.disabled = (event as CustomEvent).detail.disabled;
-    context.disabled = menu.disabled;
+  const { renderer, disabled, menuGroup } = (event as CustomEvent<FixtureAvailability>).detail;
+  if (renderer !== 'lit') return;
+  if (menuGroup) menubar.menus = menuAvailability(menubar.menus, menuGroup, disabled);
+  else {
+    menu.disabled = disabled;
+    context.disabled = disabled;
   }
 });
 
@@ -97,8 +106,10 @@ function ReactNavigation() {
   const [request, setRequest] = useState('');
   useEffect(() => {
     const listener = (event: Event) => {
-      const detail = (event as CustomEvent).detail;
-      if (detail.renderer === 'react') setDisabled(detail.disabled);
+      const { renderer, disabled, menuGroup } = (event as CustomEvent<FixtureAvailability>).detail;
+      if (renderer !== 'react') return;
+      if (menuGroup) setGroups((previous) => menuAvailability(previous, menuGroup, disabled));
+      else setDisabled(disabled);
     };
     window.addEventListener('lab-fixture-disabled', listener);
     return () => window.removeEventListener('lab-fixture-disabled', listener);
