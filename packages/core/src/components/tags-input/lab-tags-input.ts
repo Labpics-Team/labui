@@ -378,7 +378,6 @@ export class LabTagsInput extends LabFormElement {
         --_lab-optical-radius: ${litVar('--lab-radius-xs', '0.25rem')};
         --_lab-optical-inset: ${litVar('--lab-space-sm', '0.5rem')};
 
-        position: relative;
         box-sizing: border-box;
         display: inline-flex;
         align-items: center;
@@ -403,25 +402,18 @@ export class LabTagsInput extends LabFormElement {
         max-width: 100%;
       }
 
-      .item-preview[aria-hidden="true"] { visibility: hidden; }
-
       .item-text {
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
       }
 
-      /* The preview sizes the chip in both modes. Overlay only the live input. */
-      .item-input:not([hidden]) {
-        position: absolute;
-        inset-inline: 0;
-        inset-block: var(--_chip-pad-y);
-        box-sizing: border-box;
-        width: 100%;
-        min-width: 0;
+      /* The edit-in-place input — hidden by the machine (hidden attr) unless this chip is
+         being edited; then it replaces the preview. Inherits the chip's text band. */
+      .item-input {
+        min-width: 4ch;
         margin: 0;
         padding: 0;
-        padding-inline: inherit;
         font: inherit;
         font-size: var(--_field-label-font);
         letter-spacing: var(--_field-label-tracking);
@@ -562,10 +554,10 @@ export class LabTagsInput extends LabFormElement {
       this.syncNativeValidity(hidden, this.invalid ? this.error || 'Invalid value.' : '', anchor);
   }
 
-  private readonly renderTag = ({ value, text }: TagItem) => html`
+  private readonly renderTag = ({ value }: TagItem) => html`
     <span class="item" part="item" data-value=${value} data-lab-optical>
       <span class="item-preview" part="item-preview">
-        <span class="item-text" part="item-text">${text}</span>
+        <span class="item-text" part="item-text">${value}</span>
         <button class="item-delete" part="item-delete" type="button" aria-label=${`Delete ${value}`} ?disabled=${this.disabled || this.disabledByForm || this.readonly}>×</button>
       </span>
       <input class="item-input" part="item-input" hidden .value=${value} ?disabled=${this.disabled || this.disabledByForm} ?readonly=${this.readonly} />

@@ -660,6 +660,7 @@ try {
         }
         results.push(`${engine} ${renderer} TagsInput: Save commits edits; Escape cancels`);
         const tagPage = await browser.newPage({ viewport: { width: 390, height: 780 } });
+        tagPage.setDefaultTimeout(5000);
         await tagPage.goto(`http://127.0.0.1:${server.address().port}`);
         await tagPage.waitForFunction(() => window.ready);
         await tagPage.addStyleTag({
@@ -669,16 +670,17 @@ try {
             fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }`,
         });
         tagPage.on('pageerror', (error) => errors.push(error.message));
-        for (const [received, continues, saved] of [
-          [['urgent', 'docs', 'release', 'design'], true, 'urgent, docs, production, design'],
-          [['docs', 'design'], false, 'docs, design'],
+        for (const [received, continues, accepts, saved] of [
+          [['urgent', 'docs', 'release', 'design'], true, true, 'urgent, docs, production, design'],
+          [['docs', 'design'], false, true, 'docs, design'],
+          [['design', 'release', 'docs', 'urgent'], true, false, 'design, release, docs, urgent'],
         ]) {
           await mount(tagPage, renderer, 'tags-input', {
             value: ['design', 'release', 'docs', 'urgent'],
           });
           const form = tagPage.locator('#form');
-          await form.evaluate((node) => {
-            window.acceptTagEdits = true;
+          await form.evaluate((node, accepts) => {
+            window.acceptTagEdits = accepts;
             window.savedTags = [];
             document.documentElement.classList.add('lab-scope');
             document.documentElement.dataset.theme = 'light';
@@ -691,7 +693,7 @@ try {
               event.preventDefault();
               window.savedTags.push(new FormData(node).get('field'));
             });
-          });
+          }, accepts);
           await form.getByText('release', { exact: true }).dblclick();
           const editor = form.getByRole('textbox', { name: /Editing tag release/ });
           await expect(editor).toBeFocused();
@@ -737,9 +739,15 @@ try {
           await expect(save).toBeVisible();
           const box = await save.boundingBox();
           const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+          const control = form.locator('[data-scope="tags-input"][data-part="control"]');
+          const inlineSize = () =>
+            control.evaluate((node) => [node.style.inlineSize, node.style.blockSize]);
+          const naturalSize = await inlineSize();
           await tagPage.mouse.move(point.x, point.y);
           await tagPage.mouse.down();
           try {
+            if (continues)
+              await expect.poll(() => tagPage.evaluate(() => window.requests.length)).toBe(1);
             await expect
               .poll(() => form.evaluate((node) => new FormData(node).get('field')))
               .toBe(saved);
@@ -755,9 +763,10 @@ try {
             await tagPage.mouse.up();
           }
           await expect.poll(() => tagPage.evaluate(() => window.savedTags)).toEqual([saved]);
+          await expect.poll(inlineSize).toEqual(naturalSize);
           assert.deepEqual(
             await tagPage.evaluate(() => window.requests),
-            continues ? [saved.split(', ')] : [],
+            continues ? [received.map((tag) => (tag === 'release' ? 'production' : tag))] : [],
           );
         }
         await tagPage.close();

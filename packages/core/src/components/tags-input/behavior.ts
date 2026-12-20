@@ -4,8 +4,7 @@ import { rendererOwnedForm } from '../../behaviors/native-form.js';
 import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 
 export type TagsInputSchema = SchemaOf<tagsInput.Service>;
-export type TagItem = { key: string; value: string; index: number; text: string };
-type EditorView = { index: number; openingIndex: number; draft: string };
+export type TagItem = { key: string; value: string; index: number };
 export type TagsLayout = { before: TagItem[]; editor?: TagItem; after: TagItem[] };
 export type TagsInputApi = tagsInput.Api & { tags: TagsLayout };
 
@@ -32,8 +31,11 @@ function position({ context, refs, prop, computed }: Position): number {
   return i === tags.lastIndexOf(origin.value) ? i : -1;
 }
 
-export function layoutTags(tags: readonly string[], edit?: EditorView): TagsLayout {
-  const editor = edit?.index ?? -1;
+export function layoutTags(
+  tags: readonly string[],
+  editor = -1,
+  originalIndex = editor,
+): TagsLayout {
   const seen = new Map<string, number>();
   const items = tags.map((value, index) => {
     const occurrence = seen.get(value) ?? 0;
@@ -43,8 +45,7 @@ export function layoutTags(tags: readonly string[], edit?: EditorView): TagsLayo
     return {
       key: `${occurrence}:${value}`,
       value,
-      index: edit?.index === index ? edit.openingIndex : index,
-      text: edit?.index === index ? edit.draft : value,
+      index: index === editor ? originalIndex : index,
     };
   });
   return editor < 0
@@ -68,6 +69,108 @@ function formValue(tags: readonly string[]): string {
 }
 
 const editing = form.machine.states['editing:tag'];
+const editEffects = editing.effects;
+const footprints = new WeakMap<HTMLElement, VoidFunction>();
+
+function keepFootprintWhilePressed({ context, scope }: Params<TagsInputSchema>): VoidFunction {
+  const doc = scope.getDoc();
+  const view = scope.getWin();
+  const onDown = (event: PointerEvent) => {
+    if (!event.isTrusted || !event.isPrimary || event.button !== 0) return;
+    const editor = scope.getActiveElement();
+    const id = context.get('editedTagId');
+    if (!id || editor?.id !== `${id}:input`) return;
+    const control = editor.closest<HTMLElement>('[data-scope="tags-input"][data-part="control"]');
+    if (!control || event.composedPath().includes(control)) return;
+
+    footprints.get(control)?.();
+    const { inlineSize, blockSize } = view.getComputedStyle(control);
+    const rules = [
+      ['inline-size', inlineSize],
+      ['block-size', blockSize],
+      ['overflow-x', 'clip'],
+      ['overflow-y', 'clip'],
+    ] as const;
+    const hold = () => {
+      const previous = rules.map(([name, value]) => ({
+        name,
+        value,
+        old: control.style.getPropertyValue(name),
+        priority: control.style.getPropertyPriority(name),
+      }));
+      for (const [name, value] of rules) control.style.setProperty(name, value);
+      return () => {
+        for (const { name, value, old, priority } of previous) {
+          if (
+            control.style.getPropertyValue(name) === value &&
+            !control.style.getPropertyPriority(name)
+          )
+            control.style.setProperty(name, old, priority);
+        }
+      };
+    };
+    let restore: VoidFunction | undefined = hold();
+    const suspend = () => {
+      restore?.();
+      restore = undefined;
+    };
+    const events = new AbortController();
+    let frame = 0;
+    const release = () => {
+      events.abort();
+      view.cancelAnimationFrame(frame);
+      suspend();
+      footprints.delete(control);
+    };
+    footprints.set(control, release);
+
+    // Blur can accept or reject a proposal, but neither should move the form
+    // under an already pressed pointer. The browser still owns every click.
+    const options = { capture: true, passive: true, signal: events.signal };
+    doc.addEventListener(
+      'pointerup',
+      (up) => {
+        if (up.isTrusted && up.pointerId === event.pointerId)
+          frame = view.requestAnimationFrame(release);
+      },
+      options,
+    );
+    doc.addEventListener(
+      'pointercancel',
+      (cancel) => {
+        if (cancel.isTrusted && cancel.pointerId === event.pointerId) release();
+      },
+      options,
+    );
+    doc.addEventListener(
+      'pointerover',
+      (over) => {
+        if (!over.isTrusted || over.pointerId !== event.pointerId) return;
+        if ((over.buttons & 1) === 0 || !control.isConnected) {
+          release();
+          return;
+        }
+        // A child document can end the press without notifying this one. Stop
+        // holding the layout there, but resume if the same press returns.
+        const target = over.composedPath()[0] as Element | undefined;
+        if (target?.tagName === 'IFRAME') suspend();
+        else restore ??= hold();
+      },
+      options,
+    );
+    doc.addEventListener(
+      'pointerdown',
+      (next) => {
+        if (!restore && next.isTrusted && next.isPrimary && next.pointerType === event.pointerType)
+          release();
+      },
+      options,
+    );
+    view.addEventListener('blur', release, { signal: events.signal });
+  };
+  doc.addEventListener('pointerdown', onDown, { capture: true, passive: true });
+  return () => doc.removeEventListener('pointerdown', onDown, true);
+}
 
 export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
   formValue: typeof formValue;
@@ -94,10 +197,10 @@ export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
       ...form.machine.states,
       'editing:tag': {
         ...editing,
-        // The real preview now defines chip size, including while its text is being edited.
-        effects: Array.isArray(editing.effects)
-          ? editing.effects.filter((effect) => effect !== 'autoResize')
-          : editing.effects,
+        effects:
+          typeof editEffects === 'function'
+            ? (args) => [...(editEffects(args) ?? []), 'keepFootprintWhilePressed']
+            : [...(editEffects ?? []), 'keepFootprintWhilePressed'],
         on: {
           ...editing.on,
           EDIT_TARGET_LOST: {
@@ -110,6 +213,7 @@ export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
     },
     implementations: {
       ...form.machine.implementations,
+      effects: { ...form.machine.implementations?.effects, keepFootprintWhilePressed },
       actions: {
         ...actions,
         setEditedId(args) {
@@ -182,21 +286,9 @@ export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
   connect(service, normalize) {
     const api = form.connect(service, normalize);
     const origin = service.state.matches('editing:tag') ? opened.get(service.refs) : undefined;
-    const index = origin ? position(service) : -1;
     return {
       ...api,
-      tags: layoutTags(
-        api.value,
-        origin && index >= 0
-          ? { index, openingIndex: origin.index, draft: service.context.get('editedTagValue') }
-          : undefined,
-      ),
-      getItemPreviewProps(item) {
-        const props = api.getItemPreviewProps(item);
-        // Keep the preview in layout with its normal type and delete affordance;
-        // it is neither visible nor focusable while the input is in its place.
-        return props.hidden ? { ...props, hidden: false, 'aria-hidden': true } : props;
-      },
+      tags: layoutTags(api.value, origin ? position(service) : -1, origin?.index),
     };
   },
 };

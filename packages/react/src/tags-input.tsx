@@ -237,7 +237,7 @@ export function TagsInput({
     >
       <span {...api.getItemPreviewProps(item)} className="lab-tags-input-item-preview">
         <span {...api.getItemTextProps(item)} className="lab-tags-input-item-text">
-          {item.text}
+          {item.value}
         </span>
         <button {...api.getItemDeleteTriggerProps(item)} className="lab-tags-input-item-delete">
           ×

@@ -148,7 +148,6 @@
   --_lab-optical-radius: var(--lab-radius-xs, 0.25rem);
   --_lab-optical-inset: var(--lab-space-sm, 0.5rem);
 
-  position: relative;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -173,27 +172,17 @@
   max-width: 100%;
 }
 
-[data-lab-tags-input] .lab-tags-input-item-preview[aria-hidden="true"] {
-  visibility: hidden;
-}
-
 [data-lab-tags-input] .lab-tags-input-item-text {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-/* The preview sizes the chip in both modes. Overlay only the live input. */
-[data-lab-tags-input] .lab-tags-input-item-input:not([hidden]) {
-  position: absolute;
-  inset-inline: 0;
-  inset-block: var(--_lab-chip-pad-y);
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
+/* The edit-in-place input — the machine sets `hidden` unless this chip is editing. */
+[data-lab-tags-input] .lab-tags-input-item-input {
+  min-width: 4ch;
   margin: 0;
   padding: 0;
-  padding-inline: inherit;
   font: inherit;
   font-size: var(--_lab-field-label-font);
   letter-spacing: var(--_lab-field-label-tracking);
