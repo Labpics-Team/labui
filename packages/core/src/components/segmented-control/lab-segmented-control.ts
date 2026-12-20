@@ -100,15 +100,19 @@ export class LabSegmentedControl extends LabElement {
   private readonly onChange = (event: Event): void => {
     const input = event.target as HTMLInputElement;
     if (!input.checked || input.disabled) return;
-    if (this.value === undefined) this.localValue = input.value;
+    const proposal = input.value;
+    if (this.value === undefined) this.localValue = proposal;
+    // A listener can submit synchronously. Project only the accepted choice.
+    this.syncForm();
     this.dispatchEvent(
       new CustomEvent<{ value: string }>('value-change', {
-        detail: { value: input.value },
+        detail: { value: proposal },
         bubbles: true,
         composed: true,
       }),
     );
-    this.syncForm();
+    // The listener can also change the selection or form configuration.
+    if (this.isConnected) this.syncForm();
     this.requestUpdate();
   };
   formDisabledCallback(disabled: boolean): void {

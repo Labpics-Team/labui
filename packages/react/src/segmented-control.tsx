@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { syncRadioForm } from './use-native-form.js';
 import '@labpics/ui-core/segmented-control.css';
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -66,23 +67,20 @@ export function SegmentedControl({
     const inputs = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input') ?? []);
     const next =
       !mounted.current && value === undefined
-        ? (inputs.find((input) => input.checked)?.value ?? null)
+        ? (inputs.find((input) => input.checked)?.value ??
+          (inputs.some((input) => input.value === defaultValue && input.disabled)
+            ? defaultValue
+            : null))
         : selected;
     if (!mounted.current && value === undefined) setLocalValue(next);
     const tabStop =
       inputs.find((input) => !input.disabled && input.value === next) ??
       inputs.find((input) => !input.disabled);
     // Keep the server radios native until this commit can follow the live selection.
-    for (const input of inputs) {
-      input.checked = input.value === next;
-      input.tabIndex = input === tabStop ? 0 : -1;
-    }
+    syncRadioForm(inputs, next, required);
+    for (const input of inputs) input.tabIndex = input === tabStop ? 0 : -1;
     mounted.current = true;
     motion.current?.update();
-    const enabled = inputs.filter((input) => !input.matches(':disabled'));
-    const missing = required && !enabled.some((input) => input.checked);
-    for (const input of inputs)
-      input.setCustomValidity(missing && enabled.includes(input) ? 'Выберите один вариант.' : '');
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: topology or form association can change the first input.
   useEffect(() => {
@@ -144,17 +142,23 @@ export function SegmentedControl({
             name={name || `${id}-segmented`}
             form={name ? form : ''}
             value={item.value}
-            defaultChecked={item.value === (value === undefined ? defaultValue : value)}
+            // A disabled radio can't make a required form valid after native Reset.
+            defaultChecked={
+              (!required || !item.disabled) &&
+              item.value === (value === undefined ? defaultValue : value)
+            }
             disabled={disabled || item.disabled}
             required={required}
             onInput={(event) => {
               if (!event.currentTarget.checked) return;
-              if (value === undefined) setLocalValue(item.value);
-              onValueChange?.(item.value);
               const committed = current.current.value;
-              if (committed !== undefined)
-                for (const input of root.current?.querySelectorAll<HTMLInputElement>('input') ?? [])
-                  input.checked = input.value === committed;
+              if (committed === undefined) setLocalValue(item.value);
+              syncRadioForm(
+                Array.from(root.current?.querySelectorAll<HTMLInputElement>('input') ?? []),
+                committed === undefined ? item.value : committed,
+                required,
+              );
+              onValueChange?.(item.value);
             }}
           />
         </label>

@@ -2,6 +2,7 @@ import '@lit-labs/ssr-client/lit-element-hydrate-support.js';
 import '@labpics/ui-core/checkbox';
 import '@labpics/ui-core/radio-group';
 import '@labpics/ui-core/choicebox';
+import '@labpics/ui-core/segmented-control';
 import '@labpics/ui-core/selection-controls.css';
 import '@labpics/ui-core/theme.css';
 import '@labpics/ui-tokens/tokens.css';
@@ -10,6 +11,7 @@ import '../theme-switch.js';
 import { Checkbox } from '@labpics/ui-react/checkbox';
 import { Choicebox } from '@labpics/ui-react/choicebox';
 import { Radio, RadioGroup } from '@labpics/ui-react/radio-group';
+import { SegmentedControl } from '@labpics/ui-react/segmented-control';
 import { StrictMode, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, hydrateRoot } from 'react-dom/client';
@@ -59,6 +61,41 @@ function ManagedTerms() {
           saveSelection(name);
         }}
       />
+    </form>
+  );
+}
+
+function ReportInterval({ managed = false }: { managed?: boolean }) {
+  const name = managed ? 'report-managed' : 'report-local';
+  const [available, setAvailable] = useState(managed);
+  const [accepted, setAccepted] = useState('week');
+  const [editable, setEditable] = useState(false);
+  return (
+    <form name={name} data-testid={name}>
+      <SegmentedControl
+        name="interval"
+        label="Период отчёта"
+        required
+        value={managed ? accepted : undefined}
+        defaultValue="day"
+        items={[
+          { value: 'day', label: 'День', disabled: available },
+          { value: 'week', label: 'Неделя' },
+          { value: 'month', label: 'Месяц', disabled: !available },
+        ]}
+        onValueChange={(next) => {
+          if (managed && editable) flushSync(() => setAccepted(next));
+          saveSelection(name);
+        }}
+      />
+      <button type="button" onClick={() => setAvailable(true)}>
+        Обновить доступность
+      </button>
+      {managed && (
+        <button type="button" onClick={() => setEditable(true)}>
+          Разрешить изменение
+        </button>
+      )}
     </form>
   );
 }
@@ -151,6 +188,12 @@ createRoot(node).render(
       </RadioGroup>
     </form>
     <ManagedTerms />
+    {new URLSearchParams(location.search).has('report') && (
+      <>
+        <ReportInterval />
+        <ReportInterval managed />
+      </>
+    )}
     <div className="long" data-testid="react-long">
       <Checkbox size="l" labelStart="Включить">
         Отправлять уведомления о завершении обработки фотографий автоматически
