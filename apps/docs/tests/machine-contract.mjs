@@ -666,7 +666,7 @@ try {
         await tagPage.addStyleTag({
           content: `${tagsPaint}
             body { margin: 0; padding: 16px; font: 16px system-ui; }
-            button { margin: 8px 3px; }
+            form > button { margin: 8px 3px; }
             fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }`,
         });
         tagPage.on('pageerror', (error) => errors.push(error.message));
@@ -769,10 +769,54 @@ try {
             continues ? [received.map((tag) => (tag === 'release' ? 'production' : tag))] : [],
           );
         }
-        await tagPage.close();
         results.push(
           `${engine} ${renderer} TagsInput: Save follows the edited tag through a refresh`,
         );
+
+        await mount(tagPage, renderer, 'tags-input', { value: ['design', 'release', 'docs'] });
+        const tagForm = tagPage.locator('#form');
+        await tagForm.evaluate((node) => {
+          window.acceptTagEdits = true;
+          window.savedTags = [];
+          const save = document.createElement('button');
+          save.textContent = 'Save tags';
+          node.append(save);
+          node.addEventListener('submit', (event) => {
+            event.preventDefault();
+            window.savedTags.push(new FormData(node).get('field'));
+          });
+        });
+        await tagForm.getByText('release', { exact: true }).dblclick();
+        const inlineTag = tagForm.getByRole('textbox', { name: /Editing tag release/ });
+        await expect(inlineTag).toBeFocused();
+        const originalWidth = (await inlineTag.boundingBox()).width;
+        await inlineTag.press('Control+a');
+        await tagPage.keyboard.type('retirement');
+        await expect(inlineTag).toHaveValue('retirement');
+        await expect
+          .poll(async () => (await inlineTag.boundingBox()).width)
+          .toBeGreaterThan(originalWidth);
+        const removeDocs = tagForm.getByRole('button', { name: 'Delete docs' });
+        const removeBox = await removeDocs.boundingBox();
+        await tagPage.mouse.move(
+          removeBox.x + removeBox.width / 2,
+          removeBox.y + removeBox.height / 2,
+        );
+        await tagPage.mouse.down();
+        try {
+          await expect(inlineTag).toHaveCount(0);
+        } finally {
+          await tagPage.mouse.up();
+        }
+        await expect(removeDocs).toHaveCount(0);
+        assert.deepEqual(await tagPage.evaluate(() => window.savedTags), []);
+        assert.deepEqual(await tagPage.evaluate(() => window.requests), [['design', 'release']]);
+        await tagForm.getByRole('button', { name: 'Save tags' }).click();
+        await expect
+          .poll(() => tagPage.evaluate(() => window.savedTags))
+          .toEqual(['design, release']);
+        await tagPage.close();
+        results.push(`${engine} ${renderer} TagsInput: first Delete after an inline edit`);
       }
 
       for (const renderer of ['lit', 'react']) {

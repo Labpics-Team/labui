@@ -19,10 +19,8 @@
  * error) / aria-errormessage / aria-required over the machine's input getter — merged,
  * never overwritten (disjoint from the machine's aria-invalid).
  *
- * Идентичность чипа — ИНДЕКС в машинном списке (исключение из канона value-key:
- * allow-duplicates делает значение неуникальным, дубль-ключи ломали бы реконсиляцию).
- * Список целиком машинный и строится заново из api.value; пропсы машины несут
- * {index, value} — чип никогда не получает чужие геттеры.
+ * The shared layout keeps the edited input and its surrounding chip nodes in
+ * place during a refresh. Zag still owns the accepted list and its DOM props.
  *
  * Client Component: a tags input is interactive (tag array + input + keyboard). It renders
  * as a leaf under a Server Component shell — never a `'use client'` page (dive-next P1).
@@ -270,7 +268,7 @@ export function TagsInput({
       </label>
       <div {...api.getControlProps()} className="lab-tags-input-control">
         <Fragment key="before">{api.tags.before.map(renderTag)}</Fragment>
-        {api.tags.editor ? renderTag(api.tags.editor) : null}
+        {api.tags.anchor ? renderTag(api.tags.anchor) : null}
         <Fragment key="after">{api.tags.after.map(renderTag)}</Fragment>
         <input
           {...api.getInputProps()}

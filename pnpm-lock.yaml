@@ -210,6 +210,9 @@ importers:
       '@zag-js/accordion':
         specifier: 1.49.3
         version: 1.49.3
+      '@zag-js/auto-resize':
+        specifier: 1.49.3
+        version: 1.49.3
       '@zag-js/color-picker':
         specifier: 1.49.3
         version: 1.49.3

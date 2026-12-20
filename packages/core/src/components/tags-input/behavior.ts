@@ -1,20 +1,24 @@
+import { autoResizeInput } from '@zag-js/auto-resize';
 import type { Params } from '@zag-js/core';
+import { whenNode } from '@zag-js/dom-query';
 import * as tagsInput from '@zag-js/tags-input';
 import { rendererOwnedForm } from '../../behaviors/native-form.js';
 import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 
 export type TagsInputSchema = SchemaOf<tagsInput.Service>;
 export type TagItem = { key: string; value: string; index: number };
-export type TagsLayout = { before: TagItem[]; editor?: TagItem; after: TagItem[] };
+export type TagsLayout = { before: TagItem[]; anchor?: TagItem; after: TagItem[] };
 export type TagsInputApi = tagsInput.Api & { tags: TagsLayout };
 
-type EditOrigin = { value: string; index: number; ambiguous?: readonly string[] };
+type TagSlot = { value: string; index: number };
+type EditOrigin = TagSlot & { ambiguous?: readonly string[] };
 type Position = Pick<Params<TagsInputSchema>, 'context' | 'refs' | 'prop' | 'computed'>;
 
 const form = rendererOwnedForm(tagsInput);
 const actions = form.machine.implementations?.actions;
 // Zag still owns the draft and transitions. Remember only what was opened.
 const opened = new WeakMap<Position['refs'], EditOrigin>();
+const settledSlots = new WeakMap<Position['refs'], TagSlot>();
 
 function position({ context, refs, prop, computed }: Position): number {
   const origin = opened.get(refs);
@@ -31,11 +35,7 @@ function position({ context, refs, prop, computed }: Position): number {
   return i === tags.lastIndexOf(origin.value) ? i : -1;
 }
 
-export function layoutTags(
-  tags: readonly string[],
-  editor = -1,
-  originalIndex = editor,
-): TagsLayout {
+export function layoutTags(tags: readonly string[], slot = -1, originalIndex = slot): TagsLayout {
   const seen = new Map<string, number>();
   const items = tags.map((value, index) => {
     const occurrence = seen.get(value) ?? 0;
@@ -45,12 +45,12 @@ export function layoutTags(
     return {
       key: `${occurrence}:${value}`,
       value,
-      index: index === editor ? originalIndex : index,
+      index: index === slot ? originalIndex : index,
     };
   });
-  return editor < 0
+  return slot < 0
     ? { before: items, after: [] }
-    : { before: items.slice(0, editor), editor: items[editor], after: items.slice(editor + 1) };
+    : { before: items.slice(0, slot), anchor: items[slot], after: items.slice(slot + 1) };
 }
 
 function submit(args: Params<TagsInputSchema>) {
@@ -70,7 +70,22 @@ function formValue(tags: readonly string[]): string {
 
 const editing = form.machine.states['editing:tag'];
 const editEffects = editing.effects;
+const editExit = editing.exit;
 const footprints = new WeakMap<HTMLElement, VoidFunction>();
+
+function resizeLiveTagInput({ context, scope }: Params<TagsInputSchema>) {
+  const id = context.get('editedTagId');
+  if (!id) return;
+  // The slot can mount a new input on entry; don't bind sizing to its hidden predecessor.
+  return whenNode(
+    () => {
+      const input = scope.getById<HTMLInputElement>(`${id}:input`);
+      return input?.isConnected && !input.hidden ? input : null;
+    },
+    autoResizeInput,
+    { defer: true, getRootNode: () => scope.getRootNode() },
+  );
+}
 
 function keepFootprintWhilePressed({ context, scope }: Params<TagsInputSchema>): VoidFunction {
   const doc = scope.getDoc();
@@ -201,6 +216,10 @@ export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
           typeof editEffects === 'function'
             ? (args) => [...(editEffects(args) ?? []), 'keepFootprintWhilePressed']
             : [...(editEffects ?? []), 'keepFootprintWhilePressed'],
+        exit: (args) => [
+          ...(typeof editExit === 'function' ? (editExit(args) ?? []) : (editExit ?? [])),
+          'retainTagSlot',
+        ],
         on: {
           ...editing.on,
           EDIT_TARGET_LOST: {
@@ -213,9 +232,18 @@ export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
     },
     implementations: {
       ...form.machine.implementations,
-      effects: { ...form.machine.implementations?.effects, keepFootprintWhilePressed },
+      effects: {
+        ...form.machine.implementations?.effects,
+        autoResize: resizeLiveTagInput,
+        keepFootprintWhilePressed,
+      },
       actions: {
         ...actions,
+        retainTagSlot(args) {
+          const index = position(args);
+          const value = args.context.get('value')[index];
+          if (value !== undefined) settledSlots.set(args.refs, { index, value });
+        },
         setEditedId(args) {
           actions?.setEditedId?.(args);
           const { context, refs, scope, send } = args;
@@ -286,9 +314,16 @@ export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
   connect(service, normalize) {
     const api = form.connect(service, normalize);
     const origin = service.state.matches('editing:tag') ? opened.get(service.refs) : undefined;
+    const edit = origin ? position(service) : -1;
+    const slot = settledSlots.get(service.refs);
+    const index = slot ? api.value.indexOf(slot.value) : -1;
+    // Keep neighboring buttons on the same side of the layout when the editor
+    // becomes a preview. The pointer that closed it can still be down on one.
+    const settled =
+      slot && index >= 0 && index === api.value.lastIndexOf(slot.value) ? index : slot?.index;
     return {
       ...api,
-      tags: layoutTags(api.value, origin ? position(service) : -1, origin?.index),
+      tags: edit >= 0 ? layoutTags(api.value, edit, origin?.index) : layoutTags(api.value, settled),
     };
   },
 };
