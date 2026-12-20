@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { colorEditorText, defaultColorState } from '@labpics/ui-core/color-picker/contract';
 import { expect, test } from '@playwright/test';
 for (const renderer of ['lit', 'react'])
   test.describe(`${renderer} color picker`, () => {
@@ -166,6 +167,128 @@ for (const renderer of ['lit', 'react'])
       await text.fill('lch(60 75 90 / .25)');
       await save.click();
       await expect.poll(() => writes).toEqual([[preset], ['lch(60% 75 90 / 0.25)']]);
+    });
+    test('the first Save click sends the corrected color', async ({ page }) => {
+      await page.setViewportSize({ width: 1100, height: 1200 });
+      const writes: string[][] = [];
+      await page.route('**/save-edited-color', async (route) => {
+        expect(route.request().method()).toBe('POST');
+        writes.push(new URLSearchParams(route.request().postData() ?? '').getAll('color'));
+        await route.fulfill({ status: 204 });
+      });
+      const form = page.getByTestId(`${renderer}-color`);
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      await form.getByRole('combobox', { name: 'Color model' }).selectOption('lch');
+      const field = form.getByRole('textbox', { name: 'LCH', exact: true });
+      const accepted = () =>
+        form.evaluate((node) => new FormData(node as HTMLFormElement).get('color'));
+      const original = 'color(display-p3 1 0 0 / 0.5)';
+      const corrected = 'color(display-p3 0.45 0.45 0.45 / 0.35)';
+      await field.fill(original);
+      await field.press('Tab');
+      await expect.poll(accepted).toBe(original);
+      await field.fill('bad color');
+      await field.press('Tab');
+      await expect(form.getByRole('alert')).toHaveText('Enter a valid color.');
+      await field.fill(corrected);
+      expect(await accepted()).toBe(original);
+
+      const save = form.getByRole('button', { name: 'Save color', exact: true });
+      await save.scrollIntoViewIfNeeded();
+      const bounds = await save.boundingBox();
+      if (!bounds) throw new Error('Save color is outside the viewport');
+      const point = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.down();
+      try {
+        await expect.poll(accepted).toBe(corrected);
+        const stillUnderPointer = await save.evaluate(
+          (node, { x, y }) => node.contains(document.elementFromPoint(x, y)),
+          point,
+        );
+        expect(stillUnderPointer, 'Save stays under the pointer').toBe(true);
+      } finally {
+        await page.mouse.up();
+      }
+      await expect.poll(() => writes).toEqual([[corrected]]);
+    });
+    test('an empty required picker saves a manually entered default color', async ({ page }) => {
+      await page.goto('/_fixtures/color-picker.html?empty-required');
+      const writes: string[][] = [];
+      await page.route('**/save-edited-color', async (route) => {
+        expect(route.request().method()).toBe('POST');
+        writes.push(new URLSearchParams(route.request().postData() ?? '').getAll('color'));
+        await route.fulfill({ status: 204 });
+      });
+      const form = page.getByTestId(`${renderer}-local`);
+      const save = form.getByRole('button', { name: 'Save color', exact: true });
+      const accepted = () =>
+        form.evaluate((node) => new FormData(node as HTMLFormElement).get('color'));
+      await form.getByRole('combobox', { name: 'Color model' }).selectOption('hex');
+      const field = form.getByRole('textbox', { name: 'HEX', exact: true });
+      await field.press('Tab');
+      expect(await accepted()).toBeNull();
+      await save.click();
+      await expect(field).toBeFocused();
+      expect(writes).toHaveLength(0);
+
+      await field.fill('bad color');
+      await field.press('Tab');
+      await expect(form.getByRole('alert')).toHaveText('Enter a valid color.');
+      const fallbackHex = colorEditorText(defaultColorState, 'hex');
+      await field.fill(fallbackHex);
+      expect(await accepted()).toBeNull();
+      await save.click();
+      await expect
+        .poll(accepted, { message: 'The explicitly entered color is accepted' })
+        .not.toBeNull();
+      await expect
+        .poll(() => writes, { message: 'Save submits the manually entered color' })
+        .toHaveLength(1);
+      expect(writes[0]).toHaveLength(1);
+      const canvasColor = await page.evaluate(
+        ({ submitted, fallback }) => {
+          const pixel = document.createElement('canvas').getContext('2d');
+          if (!pixel) throw new Error('Canvas 2D is unavailable');
+          pixel.fillStyle = fallback;
+          const expected = pixel.fillStyle;
+          pixel.fillStyle = 'transparent';
+          pixel.fillStyle = submitted;
+          return pixel.fillStyle === expected;
+        },
+        { submitted: writes[0]?.[0] ?? '', fallback: fallbackHex },
+      );
+      expect(canvasColor).toBe(true);
+    });
+    test('changing an empty picker model clears its invalid draft without accepting a color', async ({
+      page,
+    }) => {
+      await page.goto('/_fixtures/color-picker.html?empty-required');
+      const writes: string[][] = [];
+      await page.route('**/save-edited-color', async (route) => {
+        expect(route.request().method()).toBe('POST');
+        writes.push(new URLSearchParams(route.request().postData() ?? '').getAll('color'));
+        await route.fulfill({ status: 204 });
+      });
+      const form = page.getByTestId(`${renderer}-local`);
+      const model = form.getByRole('combobox', { name: 'Color model' });
+      await model.selectOption('hex');
+      const hex = form.getByRole('textbox', { name: 'HEX', exact: true });
+      await hex.fill('bad color');
+      await hex.press('Tab');
+      await expect(form.getByRole('alert')).toHaveText('Enter a valid color.');
+
+      await model.selectOption('lch');
+      const lch = form.getByRole('textbox', { name: 'LCH', exact: true });
+      await expect(lch).toHaveValue('');
+      await expect(form.getByRole('alert')).toHaveCount(0);
+      expect(
+        await form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')),
+      ).toBeNull();
+
+      await form.getByRole('button', { name: 'Save color', exact: true }).click();
+      await expect(lch).toBeFocused();
+      expect(writes).toHaveLength(0);
     });
     test('text edits preserve opacity and unedited precision; invalid drafts remain correctable', async ({
       page,
