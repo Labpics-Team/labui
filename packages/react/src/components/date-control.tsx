@@ -137,13 +137,10 @@ export function DateControl({
   }>();
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const effectiveDisabled = disabled || fieldsetDisabled || !calendarBoundsValid(bounds);
-  const acceptedValue = value ?? internal;
-  const selected = calendarSelection(acceptedValue, selectionMode, bounds);
+  const accepted = calendarSelection(value ?? internal, selectionMode);
+  const selected = calendarSelection(accepted, selectionMode, bounds);
   // Availability changes the validation of this edit, not its starting value.
-  const selectedKey = JSON.stringify([
-    selectionMode,
-    ...calendarSelection(acceptedValue, selectionMode),
-  ]);
+  const selectedKey = JSON.stringify([selectionMode, ...accepted]);
   const currentEdit = editing?.key === selectedKey ? editing : undefined;
   const draft = currentEdit?.draft;
   const issue =
@@ -152,7 +149,11 @@ export function DateControl({
       : currentEdit?.feedback === 'draft' && draft
         ? calendarDraftSelection(draft, selectionMode, bounds).issue
         : undefined;
-  const selectionError = issue ? text[issue] : '';
+  const selectionError = issue
+    ? text[issue]
+    : !draft && !readOnly && !effectiveDisabled && accepted.length > selected.length
+      ? text.invalid
+      : '';
   const setDraft = (draft: readonly string[] | undefined, feedback?: 'draft' | 'selection') =>
     setEditing(draft || feedback ? { key: selectedKey, draft, feedback } : undefined);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -194,7 +195,7 @@ export function DateControl({
     }
     // A blur may precede the same native Save action. Do not present an
     // unaccepted edit as the form's previous committed date.
-    setDraft(value !== undefined && !dateSelectionsEqual(selected, next) ? edited : undefined);
+    setDraft(value !== undefined && !dateSelectionsEqual(accepted, next) ? edited : undefined);
     if (value === undefined) setInternal(next);
     onValueChange?.({ value: next, complete: dateSelectionComplete(next, selectionMode) });
   };
@@ -251,7 +252,7 @@ export function DateControl({
     setFieldsetDisabled,
   );
   const formSelection = calendarFormSelection({
-    selected,
+    selected: accepted,
     draft,
     mode: selectionMode,
     bounds,
@@ -415,7 +416,7 @@ export function DateControl({
               inputs.current[index] = input;
               if (index === 0) formInput.current = input;
             }}
-            value={draft?.[index] ?? selected[index] ?? ''}
+            value={draft?.[index] ?? (readOnly ? selected : accepted)[index] ?? ''}
             placeholder={placeholder}
             disabled={effectiveDisabled}
             readOnly={readOnly}
@@ -502,7 +503,7 @@ export function DateControl({
             <button
               type="button"
               className="lab-date-picker-clear"
-              disabled={effectiveDisabled || readOnly || !selected.length}
+              disabled={effectiveDisabled || readOnly || !accepted.length}
               onClick={() => accept([])}
             >
               {text.clear}

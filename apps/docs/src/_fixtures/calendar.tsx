@@ -13,7 +13,9 @@ const bounds = {
   unavailableDates: ['2025-05-18'],
   defaultFocusedValue: '2025-05-15',
 };
-const controlledPicker = new URLSearchParams(location.search).has('controlled-picker');
+const query = new URLSearchParams(location.search);
+const controlledPicker = query.has('controlled-picker');
+const requiredPicker = !query.has('optional-picker');
 const initialDate = ['2025-05-15'];
 type AppointmentUpdate = {
   max?: string;
@@ -56,7 +58,7 @@ Object.assign(picker, bounds, {
   defaultValue: initialDate,
   value: controlledPicker ? initialDate : null,
   name: 'date',
-  required: true,
+  required: requiredPicker,
   label: 'Appointment date',
 });
 requiredElement('fieldset', root).append(picker);
@@ -151,7 +153,7 @@ function Harness() {
             {...appointment}
             defaultValue={initialDate}
             name="date"
-            required
+            required={requiredPicker}
             label="Appointment date"
           />
         </fieldset>

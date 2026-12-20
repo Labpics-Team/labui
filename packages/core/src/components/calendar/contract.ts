@@ -154,7 +154,7 @@ export function calendarDraftSelection(
 
 /** The next submission must describe the editor, not an earlier accepted selection. */
 export function calendarFormSelection({
-  selected,
+  selected: accepted,
   draft,
   mode,
   bounds,
@@ -173,10 +173,13 @@ export function calendarFormSelection({
   messages: LabCalendarMessages;
 }): { value: string[]; error: string } {
   const edited = draft && !readOnly ? calendarDraftSelection(draft, mode, bounds) : undefined;
-  const value = edited?.value ?? selected;
   if (edited?.issue) return { value: [], error: messages[edited.issue] };
+  const value = edited?.value ?? calendarSelection(accepted, mode, bounds);
+  // An unavailable accepted date is not the same choice as leaving the field empty.
+  if (!edited && value.length !== accepted.length)
+    return { value: [], error: readOnly ? '' : messages.invalid };
   if (!readOnly && required && !value.length) return { value: [], error: messages.required };
-  if (controlled && edited && !dateSelectionsEqual(value, selected))
+  if (controlled && edited && !dateSelectionsEqual(value, accepted))
     return { value: [], error: messages.confirm || messages.choose };
   if (dateSelectionComplete(value, mode)) return { value: [...value], error: '' };
   return { value: [], error: !readOnly && value.length ? messages.incomplete : '' };

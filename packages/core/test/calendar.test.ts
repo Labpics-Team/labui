@@ -76,6 +76,25 @@ describe('date-only selection contract', () => {
       }),
     ).toEqual({ value: [], error: messages.incomplete });
   });
+  it('does not treat an unavailable accepted date as an optional empty field', () => {
+    const messages = calendarMessages();
+    const options = {
+      selected: ['2025-05-15'],
+      mode: 'single',
+      bounds: { max: '2025-05-14' },
+      controlled: true,
+      readOnly: false,
+      required: false,
+      messages,
+    } as const;
+    expect(calendarFormSelection(options)).toEqual({ value: [], error: messages.invalid });
+    expect(calendarFormSelection({ ...options, draft: [''] })).toEqual({
+      value: [],
+      error: messages.confirm,
+    });
+    expect(calendarFormSelection({ ...options, selected: [] })).toEqual({ value: [], error: '' });
+    expect(calendarFormSelection({ ...options, readOnly: true })).toEqual({ value: [], error: '' });
+  });
   it('fails closed for reversed or malformed bounds', () => {
     expect(calendarBoundsValid({ min: 'bad' })).toBe(false);
     expect(calendarBoundsValid({ min: '2025-05-18', max: '2025-05-10' })).toBe(false);
