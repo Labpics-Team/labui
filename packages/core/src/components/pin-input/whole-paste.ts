@@ -47,18 +47,34 @@ export function wholePinPaste(module: typeof zagPinInput): typeof zagPinInput {
         setPastedValue(args) {
           const { event, context, computed, refs } = args;
           // The form may lock after Paste, while either kind of paste waits for its frame.
-          const flush = (commit: VoidFunction) => {
-            if (canEdit(args)) args.flush(commit);
-          };
+          const flush = (commit: VoidFunction) =>
+            args.flush(() => {
+              if (canEdit(args)) commit();
+            });
           const value = event.value;
           if (typeof value !== 'string' || value.length !== computed('valueLength')) {
             paste({ ...args, flush });
             return;
           }
           refs.get('pasteFrame').request(() => {
-            if (value.length === computed('valueLength')) {
-              flush(() => context.set('value', value.split('')));
-            }
+            flush(() => {
+              if (value.length !== computed('valueLength')) return;
+              const replacesComplete =
+                computed('isValueComplete') && computed('valueAsString') !== value;
+              context.set('value', value.split(''));
+              if (!replacesComplete) return;
+              // Zag reports incomplete to complete. A different whole paste also
+              // completes an edit, but only if this commit accepted the new code.
+              queueMicrotask(() => {
+                if (
+                  canEdit(args) &&
+                  computed('isValueComplete') &&
+                  computed('valueAsString') === value
+                ) {
+                  args.action(['invokeOnComplete']);
+                }
+              });
+            });
           });
         },
       },

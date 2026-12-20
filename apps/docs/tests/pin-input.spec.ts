@@ -364,7 +364,9 @@ test('masking: the masked specimen renders password boxes (both renderers)', asy
   await expect(reactSegment(page, 'react-masked', 0)).toHaveAttribute('type', 'password');
 });
 
-test('completion can immediately submit the full verification code', async ({ page }) => {
+test('Verification submits a different complete code pasted after the first attempt', async ({
+  page,
+}) => {
   const lit = litHost(page, 'lit-neutral');
   await lit.evaluate((host) => {
     const form = document.createElement('form');
@@ -386,20 +388,34 @@ test('completion can immediately submit the full verification code', async ({ pa
       form.requestSubmit();
     });
   });
-  const litReceipt = page.getByRole('form', { name: 'Lit verification' }).locator('output');
-  const reactReceipt = page.getByTestId('react-pin-event-value');
-  for (const [first, receipt] of [
-    [litSegment(page, 'lit-neutral', 0), litReceipt],
-    [page.getByTestId('react-pin-event').locator('.lab-pin-input-segment').first(), reactReceipt],
-  ] as const) {
-    await first.focus();
+  const litForm = page.getByRole('form', { name: 'Lit verification' });
+  const reactForm = page.getByTestId('react-pin-event');
+  for (const form of [litForm, reactForm]) {
+    const digits = form.getByRole('textbox', { name: /Verification code, digit/ });
+    const receipt = form.locator('output');
+    const last = digits.nth(3);
+    await digits.first().focus();
     await page.keyboard.type('12');
     await expect(receipt).toBeEmpty();
     await page.keyboard.type('86');
     await expect(receipt).toHaveText('1286');
+
+    await pasteCode(last, '7359');
+    await expect(receipt).toHaveText('1286, 7359');
+    await pasteCode(last, '7359');
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await last.press('Control+a');
+    await last.press('7');
+    await expect(last).toHaveValue('7');
+    await expect(receipt).toHaveText('1286, 7359');
   }
-  await expect(litReceipt).toHaveAttribute('data-completed', '1286');
-  await expect(page.getByTestId('react-pin-event')).toHaveAttribute('data-completed', '1286');
+  await expect(litForm.locator('output')).toHaveAttribute('data-completed', '7359');
+  await expect(reactForm).toHaveAttribute('data-completed', '7359');
 });
 
 test('disabled: the segments are non-interactive on both renderers', async ({ page }) => {
