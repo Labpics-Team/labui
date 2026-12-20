@@ -133,7 +133,7 @@ createRoot(mount).render(
       <ControlledSwitch />
     </div>
     <ChangingDefaults />
-    <ResetOnEdit />
+    {new URLSearchParams(location.search).has('reset-on-edit') && <ResetOnEdit />}
     <span data-testid="react-long">
       <Switch size="l" icon labelStart="Включить">
         Отправлять уведомления о завершении обработки фотографий автоматически

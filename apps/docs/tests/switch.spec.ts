@@ -481,6 +481,12 @@ test('updating defaultChecked preserves the edit and changes the next form reset
 });
 
 test('Reset and save honors the switch state', async ({ page }) => {
+  await expect(page.getByTestId('react-changing-default').getByRole('switch')).toBeVisible();
+  const reentrant = page.getByTestId('react-reset-on-edit');
+  await expect(reentrant).toHaveCount(0);
+  await page.goto('/switch.html?reset-on-edit');
+  await expect(reentrant.getByRole('switch')).toBeVisible();
+
   const posts: Array<{ path: string; alerts: string[] }> = [];
   await page.route('**/save-reset-switch-*', async (route) => {
     const request = route.request();
@@ -546,7 +552,6 @@ test('Reset and save honors the switch state', async ({ page }) => {
   await required.getByRole('button', { name: 'Сбросить и сохранить' }).click();
   await expect.poll(() => posts).toEqual(expected.slice(0, 3));
 
-  const reentrant = page.getByTestId('react-reset-on-edit');
   const editable = reentrant.getByRole('switch');
   await editable.press('Space');
   await expect.poll(() => posts).toEqual(expected.slice(0, 4));
