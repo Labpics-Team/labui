@@ -22,6 +22,7 @@ if (!mount) throw new Error('Missing #react-root mount node in switch.html');
 
 function ControlledSwitch() {
   const [value, setValue] = useState(false);
+  const [savedAlerts, setSavedAlerts] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   return (
     <>
@@ -33,13 +34,16 @@ function ControlledSwitch() {
           name="alerts"
           value="yes"
           required
-          checked={false}
+          checked={savedAlerts}
           onCheckedChange={(proposed) => {
             if (proposed && form.current?.hasAttribute('action')) form.current.requestSubmit();
           }}
         >
           Закреплённое значение
         </Switch>
+        <button className="demo-action" type="button" onClick={() => setSavedAlerts(true)}>
+          Загрузить сохранённое значение
+        </button>
       </form>
     </>
   );
@@ -49,12 +53,36 @@ function ChangingDefaults() {
   const [initial, setInitial] = useState(true);
   return (
     <form data-testid="react-changing-default">
-      <Switch defaultChecked={initial}>Значение по умолчанию</Switch>
+      <Switch name="alerts" value="yes" defaultChecked={initial}>
+        Значение по умолчанию
+      </Switch>
       <button className="demo-action" type="button" onClick={() => setInitial(false)}>
         Обновить исходное значение
       </button>
       <button className="demo-action" type="reset">
         Сбросить
+      </button>
+    </form>
+  );
+}
+
+function ResetOnEdit() {
+  const form = useRef<HTMLFormElement>(null);
+  return (
+    <form ref={form} data-testid="react-reset-on-edit">
+      <Switch
+        name="alerts"
+        value="yes"
+        onCheckedChange={() => {
+          const native = form.current;
+          native?.reset();
+          native?.requestSubmit();
+        }}
+      >
+        Напоминания
+      </Switch>
+      <button className="demo-action" type="submit">
+        Сохранить
       </button>
     </form>
   );
@@ -105,6 +133,7 @@ createRoot(mount).render(
       <ControlledSwitch />
     </div>
     <ChangingDefaults />
+    <ResetOnEdit />
     <span data-testid="react-long">
       <Switch size="l" icon labelStart="Включить">
         Отправлять уведомления о завершении обработки фотографий автоматически

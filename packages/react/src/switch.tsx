@@ -1,12 +1,14 @@
 'use client';
 
 import type { LabSwitchSize, LabSwitchType } from '@labpics/ui-core';
+import { listenSelectionReset } from '@labpics/ui-core/selection/runtime';
 import {
   type SwitchMotion,
   mountSwitchMotion,
   switchAppearance,
 } from '@labpics/ui-core/switch/runtime';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { useClientLayoutEffect } from './use-native-form.js';
 import '@labpics/ui-core/switch.css';
 
 export interface SwitchProps {
@@ -54,37 +56,31 @@ export function Switch({
   const motion = useRef<SwitchMotion>();
   const [localChecked, setLocalChecked] = useState(defaultChecked);
   const effectiveChecked = checked ?? localChecked;
-  const current = useRef({ checked, defaultChecked });
-  current.current = { checked, defaultChecked };
+  const controlled = useRef(checked !== undefined);
   // biome-ignore lint/correctness/useExhaustiveDependencies: changing the form attribute re-associates the native input; rebind the reset listener.
   useEffect(() => {
     if (!root.current || !input.current) return;
-    motion.current = mountSwitchMotion(root.current, input.current);
     const native = input.current;
-    const ownerForm = native.form;
-    const pendingResets = new Set<ReturnType<typeof setTimeout>>();
-    const reset = (event: Event): void => {
-      // A trusted click can run microtasks before the native reset default action.
-      // Reconcile in the following task, after that action and ancestor cancellation.
-      const task = setTimeout(() => {
-        pendingResets.delete(task);
-        if (event.defaultPrevented || !native.isConnected) return;
-        const next = current.current.checked ?? current.current.defaultChecked;
-        native.checked = next;
-        if (current.current.checked === undefined) setLocalChecked(next);
-        motion.current?.update();
-      }, 0);
-      pendingResets.add(task);
-    };
-    ownerForm?.addEventListener('reset', reset);
+    motion.current = mountSwitchMotion(root.current, native);
+    const disposeReset = listenSelectionReset(native, () => {
+      if (!controlled.current) setLocalChecked(native.checked);
+      motion.current?.update();
+    });
     return () => {
-      for (const task of pendingResets) clearTimeout(task);
-      ownerForm?.removeEventListener('reset', reset);
+      disposeReset();
       motion.current?.dispose();
       motion.current = undefined;
     };
   }, [form]);
-  useEffect(() => {
+  useClientLayoutEffect(() => {
+    controlled.current = checked !== undefined;
+    const native = input.current;
+    const resetChecked = checked ?? defaultChecked;
+    // The browser must know the reset target before the caller can submit.
+    if (native && native.defaultChecked !== resetChecked) {
+      native.defaultChecked = resetChecked;
+      native.checked = effectiveChecked;
+    }
     motion.current?.update();
   });
   const hasStart = labelStart != null && labelStart !== false && labelStart !== '';
@@ -131,14 +127,15 @@ export function Switch({
         aria-labelledby={labels || undefined}
         aria-label={ariaLabel}
         onChange={(event) => {
-          const next = event.currentTarget.checked;
+          const native = event.currentTarget;
+          const next = native.checked;
           if (checked !== undefined) {
             // The callback can submit the form before React restores a controlled input.
-            event.currentTarget.checked = checked;
-          } else {
-            setLocalChecked(next);
+            native.checked = checked;
           }
           onCheckedChange?.(next);
+          // A synchronous reset in the callback supersedes the proposed value.
+          if (!controlled.current) setLocalChecked(native.checked);
         }}
       />
       {hasEnd && (
