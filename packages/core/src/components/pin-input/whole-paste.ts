@@ -4,7 +4,7 @@ import type { SchemaOf } from '../../behaviors/types.js';
 
 type PinInputSchema = SchemaOf<Service>;
 type EditTransition = Transition<PinInputSchema, 'focused'>;
-type PasteObservation = { complete: boolean; replacement?: { code: string } };
+type PasteObservation = { length: number; complete: boolean; replacement?: { code: string } };
 
 const canEdit: GuardFn<PinInputSchema> = ({ prop }) => !prop('disabled') && !prop('readOnly');
 
@@ -20,33 +20,73 @@ function editable(transition: EditTransition | EditTransition[] | undefined) {
 
 /** User edits respect form state; a complete paste replaces the code from any box. */
 export function wholePinPaste(module: typeof zagPinInput): typeof zagPinInput {
-  const { implementations, states } = module;
+  const { context: initialize, implementations, states } = module;
   const paste = implementations?.actions?.setPastedValue;
-  if (!paste) return module;
+  if (!initialize || !paste) return module;
   const input = states.focused.on;
   const observed = new WeakMap<object, PasteObservation>();
   return {
     ...module,
+    context(args) {
+      const initial = initialize(args);
+      return {
+        ...initial,
+        // An explicit code length belongs to the form, not the machine's initial defaults.
+        count: args.bindable(() => {
+          const count = args.prop('count');
+          return { value: count || undefined, defaultValue: count };
+        }),
+      };
+    },
     watch(args) {
-      module.watch?.(args);
-      const { computed, refs, track } = args;
-      const committed = observed.get(refs) ?? { complete: computed('isValueComplete') };
+      const { computed, context, refs, track } = args;
+      const committed = observed.get(refs) ?? {
+        length: computed('valueLength'),
+        complete: computed('isValueComplete'),
+      };
       observed.set(refs, committed);
-      track([() => computed('valueAsString'), () => computed('isValueComplete')], () => {
-        const { complete: wasComplete, replacement } = committed;
-        committed.complete = computed('isValueComplete');
-        committed.replacement = undefined;
-        // Zag owns incomplete-to-complete, including a controlled field that
-        // briefly cleared. Only a complete-to-complete paste is new here.
-        if (
-          wasComplete &&
-          committed.complete &&
-          replacement?.code === computed('valueAsString') &&
-          canEdit(args)
-        ) {
-          args.action(['invokeOnComplete']);
-        }
+      module.watch?.({
+        ...args,
+        action(actions) {
+          // A new code format is not a request to verify the retained prefix.
+          if (committed.length !== computed('valueLength') && actions.includes('invokeOnComplete'))
+            return;
+          args.action(actions);
+        },
       });
+      track(
+        [
+          () => computed('valueLength'),
+          () => computed('valueAsString'),
+          () => computed('isValueComplete'),
+        ],
+        () => {
+          const { length: previousLength, complete: wasComplete, replacement } = committed;
+          committed.length = computed('valueLength');
+          committed.complete = computed('isValueComplete');
+          committed.replacement = undefined;
+          if (previousLength !== committed.length) {
+            if (context.get('focusedIndex') >= committed.length) {
+              // The focus binding flushes synchronously in React; clear it after the commit.
+              queueMicrotask(() => {
+                if (context.get('focusedIndex') >= computed('valueLength'))
+                  args.action(['clearFocusedIndex']);
+              });
+            }
+            return;
+          }
+          // Zag owns incomplete-to-complete. Only a whole replacement of an
+          // already complete code is new here.
+          if (
+            wasComplete &&
+            committed.complete &&
+            replacement?.code === computed('valueAsString') &&
+            canEdit(args)
+          ) {
+            args.action(['invokeOnComplete']);
+          }
+        },
+      );
     },
     states: {
       ...states,

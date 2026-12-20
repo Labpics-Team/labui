@@ -57,6 +57,7 @@ const pinInputModule: MachineModule<PinInputSchema, PinInputApi> = {
   connect(service, normalize) {
     return {
       ...pinInputMachine.connect(service, normalize),
+      value: service.computed('_value'),
       connectFocus(index) {
         service.send({ type: 'INPUT.FOCUS', index });
       },

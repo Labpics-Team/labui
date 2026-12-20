@@ -72,6 +72,10 @@ type PinInputApi = pinInputMachine.Api;
 const pinInputModule: MachineModule<PinInputSchema, PinInputApi> = {
   ...pinInputMachine,
   machine: wholePinPaste(pinInputMachine.machine),
+  connect: (service, normalize) => ({
+    ...pinInputMachine.connect(service, normalize),
+    value: service.computed('_value'),
+  }),
 };
 
 /** Per-instance machine id source — keeps the input/label/control ids deterministic and
