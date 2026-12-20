@@ -19,10 +19,8 @@
  * error) / aria-errormessage / aria-required over the machine's input getter — merged,
  * never overwritten (disjoint from the machine's aria-invalid).
  *
- * Идентичность чипа — ИНДЕКС в машинном списке (исключение из канона value-key:
- * allow-duplicates делает значение неуникальным, дубль-ключи ломали бы реконсиляцию).
- * Список целиком машинный и строится заново из api.value; пропсы машины несут
- * {index, value} — чип никогда не получает чужие геттеры.
+ * The shared layout keeps the edited input and its surrounding chip nodes in
+ * place during a refresh. Zag still owns the accepted list and its DOM props.
  *
  * Client Component: a tags input is interactive (tag array + input + keyboard). It renders
  * as a leaf under a Server Component shell — never a `'use client'` page (dive-next P1).
@@ -43,7 +41,7 @@ import {
 } from '@labpics/ui-core';
 import { tagsInputModule, tagsInputTranslations } from '@labpics/ui-core/tags-input';
 import type * as tagsInputMachine from '@zag-js/tags-input';
-import { type ReactNode, useId, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useId, useRef, useState } from 'react';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/control-geometry.css';
@@ -228,6 +226,25 @@ export function TagsInput({
     syncAcceptedForm(api.value);
   });
 
+  const renderTag = (item: (typeof api.tags.before)[number]) => (
+    <span
+      key={item.key}
+      {...api.getItemProps(item)}
+      className="lab-tags-input-item"
+      data-lab-optical=""
+    >
+      <span {...api.getItemPreviewProps(item)} className="lab-tags-input-item-preview">
+        <span {...api.getItemTextProps(item)} className="lab-tags-input-item-text">
+          {item.value}
+        </span>
+        <button {...api.getItemDeleteTriggerProps(item)} className="lab-tags-input-item-delete">
+          ×
+        </button>
+      </span>
+      <input {...api.getItemInputProps(item)} className="lab-tags-input-item-input" />
+    </span>
+  );
+
   return (
     <div
       {...api.getRootProps()}
@@ -250,37 +267,9 @@ export function TagsInput({
         ) : null}
       </label>
       <div {...api.getControlProps()} className="lab-tags-input-control">
-        {api.value.map((tagValue, index) => {
-          const itemProps = { index, value: tagValue };
-          return (
-            // Ключ — ИНДЕКС, не значение: при allow-duplicates одинаковые значения дали
-            // бы дубль-ключи React (глючная реконсиляция при удалении/переупорядочке),
-            // а иной стабильной идентичности у тега нет (api.value — голые строки).
-            // Индекс здесь честен: список целиком машинный, строится заново из
-            // api.value; чипы без локального состояния; пропсы машины несут
-            // {index, value} независимо от key.
-            <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: значение не уникально при allow-duplicates — индекс единственный корректный ключ
-              key={index}
-              {...api.getItemProps(itemProps)}
-              className="lab-tags-input-item"
-              data-lab-optical=""
-            >
-              <span {...api.getItemPreviewProps(itemProps)} className="lab-tags-input-item-preview">
-                <span {...api.getItemTextProps(itemProps)} className="lab-tags-input-item-text">
-                  {tagValue}
-                </span>
-                <button
-                  {...api.getItemDeleteTriggerProps(itemProps)}
-                  className="lab-tags-input-item-delete"
-                >
-                  ×
-                </button>
-              </span>
-              <input {...api.getItemInputProps(itemProps)} className="lab-tags-input-item-input" />
-            </span>
-          );
-        })}
+        <Fragment key="before">{api.tags.before.map(renderTag)}</Fragment>
+        {api.tags.editor ? renderTag(api.tags.editor) : null}
+        <Fragment key="after">{api.tags.after.map(renderTag)}</Fragment>
         <input
           {...api.getInputProps()}
           form={form}

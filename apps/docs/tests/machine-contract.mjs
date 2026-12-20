@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -10,6 +11,15 @@ const require = createRequire(import.meta.url);
 const viteRequire = createRequire(require.resolve('vite/package.json'));
 const { build } = await import(pathToFileURL(viteRequire.resolve('esbuild')).href);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const tagsPaint = (
+  await Promise.all(
+    [
+      require.resolve('@labpics/ui-core/theme.css'),
+      require.resolve('@labpics/ui-core/control-geometry.css'),
+      resolve(root, 'packages/react/src/tags-input.css'),
+    ].map((path) => readFile(path, 'utf8')),
+  )
+).join('\n');
 const pinDraftProps = { label: 'Code', name: 'pin', required: true, count: 4 };
 const { createElement } = require('react');
 const { renderToString } = require('react-dom/server');
@@ -105,6 +115,7 @@ function Fixture({family,props}) {
       onValueChange={value=>{
         window.requests.push(value);
         if(family==='combobox') window.saveRecipient?.(value);
+        if(family==='tags-input'&&window.acceptTagEdits)setCurrent(current=>({...current,value}));
         const submitMode=family==='slider'?window.submitSliderChange:
           family==='number-input'?window.submitNumberChange:undefined;
         if(submitMode) {
@@ -115,7 +126,7 @@ function Fixture({family,props}) {
   return <form id="form"><fieldset id="fieldset">{control}</fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>;
 }
 window.mountReact=(family,props,inShadow)=>{
-  window.requests=[];window.pinCompletions=[];window.submitCompletedPin=false;if(reactRoot)flushSync(()=>reactRoot.unmount());
+  window.requests=[];window.pinCompletions=[];window.submitCompletedPin=false;window.acceptTagEdits=false;if(reactRoot)flushSync(()=>reactRoot.unmount());
   const mount=document.getElementById('mount');mount.replaceChildren();
   const shadow=inShadow?mount.appendChild(document.createElement('div')).attachShadow({mode:'open'}):null;
   const target=shadow?.appendChild(document.createElement('div'))??mount;
@@ -123,12 +134,13 @@ window.mountReact=(family,props,inShadow)=>{
   flushSync(()=>reactRoot.render(<Fixture key={++generation} family={family} props={props}/>));
 };
 window.mountLit=(family,props)=>{
-  window.requests=[];window.pinCompletions=[];window.submitCompletedPin=false;if(reactRoot){flushSync(()=>reactRoot.unmount());reactRoot=undefined;}
+  window.requests=[];window.pinCompletions=[];window.submitCompletedPin=false;window.acceptTagEdits=false;if(reactRoot){flushSync(()=>reactRoot.unmount());reactRoot=undefined;}
   const mount=document.getElementById('mount');mount.innerHTML='<form id="form"><fieldset id="fieldset"></fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>';
   const element=document.createElement('lab-'+family);element.id='field';element.label='Field';element.name='field';element.count=2;element.items=items;
   Object.assign(element,props);element.addEventListener('value-change',event=>{
     window.requests.push(event.detail.value);
     if(family==='combobox') window.saveRecipient?.(event.detail.value);
+    if(family==='tags-input'&&window.acceptTagEdits)element.value=event.detail.value;
   });
   element.addEventListener('open-change',event=>window.requests.push(event.detail.open));
   element.addEventListener('value-complete',event=>completePin(event.detail.valueAsString));
@@ -647,6 +659,177 @@ try {
             .toEqual(expected.split(','));
         }
         results.push(`${engine} ${renderer} TagsInput: Save commits edits; Escape cancels`);
+        const tagPage = await browser.newPage({
+          viewport: { width: 390, height: 780 },
+          hasTouch: true,
+        });
+        tagPage.setDefaultTimeout(5000);
+        await tagPage.goto(`http://127.0.0.1:${server.address().port}`);
+        await tagPage.waitForFunction(() => window.ready);
+        await tagPage.addStyleTag({
+          content: `${tagsPaint}
+            body { margin: 0; padding: 16px; font: 16px system-ui; }
+            form > button { margin: 8px 3px; }
+            fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }`,
+        });
+        tagPage.on('pageerror', (error) => errors.push(error.message));
+        for (const [received, continues, accepts, saved] of [
+          [['urgent', 'docs', 'release', 'design'], true, true, 'urgent, docs, production, design'],
+          [['docs', 'design'], false, true, 'docs, design'],
+          [['design', 'release', 'docs', 'urgent'], true, false, 'design, release, docs, urgent'],
+        ]) {
+          await mount(tagPage, renderer, 'tags-input', {
+            value: ['design', 'release', 'docs', 'urgent'],
+          });
+          const form = tagPage.locator('#form');
+          await form.evaluate((node, accepts) => {
+            window.acceptTagEdits = accepts;
+            window.savedTags = [];
+            document.documentElement.classList.add('lab-scope');
+            document.documentElement.dataset.theme = 'light';
+            node.querySelector('button[type="reset"]').remove();
+            node.querySelector('#outside').remove();
+            const save = document.createElement('button');
+            save.textContent = 'Save tags';
+            node.append(save);
+            node.addEventListener('submit', (event) => {
+              event.preventDefault();
+              window.savedTags.push(new FormData(node).get('field'));
+            });
+          }, accepts);
+          await form.getByText('release', { exact: true }).dblclick();
+          const editor = form.getByRole('textbox', { name: /Editing tag release/ });
+          await expect(editor).toBeFocused();
+          await editor.press('Control+a');
+          await tagPage.keyboard.type('productn');
+          await tagPage.keyboard.press('ArrowLeft');
+          await expect(editor).toHaveValue('productn');
+          assert.deepEqual(
+            await editor.evaluate((input) => {
+              window.tagEditor = input;
+              return [input.selectionStart, input.selectionEnd];
+            }),
+            [7, 7],
+          );
+          await tagPage.evaluate(
+            ({ renderer, received }) => {
+              if (renderer === 'react') window.patchReact({ value: received });
+              else window.field.value = received;
+            },
+            { renderer, received },
+          );
+          await expect
+            .poll(() => form.evaluate((node) => new FormData(node).get('field')))
+            .toBe(received.join(', '));
+          assert.deepEqual(await tagPage.evaluate(() => window.requests), []);
+          if (continues) {
+            await expect(editor).toBeFocused();
+            assert.deepEqual(
+              await editor.evaluate((input) => [
+                input === window.tagEditor,
+                input.value,
+                input.selectionStart,
+                input.selectionEnd,
+              ]),
+              [true, 'productn', 7, 7],
+            );
+            await tagPage.keyboard.type('io');
+            await expect(editor).toHaveValue('production');
+          } else {
+            await expect(form.getByRole('textbox', { name: /Editing tag/ })).toHaveCount(0);
+          }
+          const save = form.getByRole('button', { name: 'Save tags' });
+          await expect(save).toBeVisible();
+          const box = await save.boundingBox();
+          const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+          const control = form.locator('[data-scope="tags-input"][data-part="control"]');
+          const inlineSize = () =>
+            control.evaluate((node) => [node.style.inlineSize, node.style.blockSize]);
+          const naturalSize = await inlineSize();
+          await tagPage.mouse.move(point.x, point.y);
+          await tagPage.mouse.down();
+          try {
+            if (continues)
+              await expect.poll(() => tagPage.evaluate(() => window.requests.length)).toBe(1);
+            await expect
+              .poll(() => form.evaluate((node) => new FormData(node).get('field')))
+              .toBe(saved);
+            assert.equal(
+              await save.evaluate(
+                (node, at) => document.elementFromPoint(at.x, at.y) === node,
+                point,
+              ),
+              true,
+              'Save stayed under the pointer while blur committed the tag',
+            );
+          } finally {
+            await tagPage.mouse.up();
+          }
+          await expect.poll(() => tagPage.evaluate(() => window.savedTags)).toEqual([saved]);
+          await expect.poll(inlineSize).toEqual(naturalSize);
+          assert.deepEqual(
+            await tagPage.evaluate(() => window.requests),
+            continues ? [received.map((tag) => (tag === 'release' ? 'production' : tag))] : [],
+          );
+        }
+        results.push(
+          `${engine} ${renderer} TagsInput: Save follows the edited tag through a refresh`,
+        );
+
+        for (const pointer of ['mouse', 'touch']) {
+          await mount(tagPage, renderer, 'tags-input', { value: ['design', 'release', 'docs'] });
+          const tagForm = tagPage.locator('#form');
+          await tagForm.evaluate((node) => {
+            window.acceptTagEdits = true;
+            window.savedTags = [];
+            const save = document.createElement('button');
+            save.textContent = 'Save tags';
+            node.append(save);
+            node.addEventListener('submit', (event) => {
+              event.preventDefault();
+              window.savedTags.push(new FormData(node).get('field'));
+            });
+          });
+          await tagForm.getByText('release', { exact: true }).dblclick();
+          const inlineTag = tagForm.getByRole('textbox', { name: /Editing tag release/ });
+          await expect(inlineTag).toBeFocused();
+          const originalWidth = (await inlineTag.boundingBox()).width;
+          await inlineTag.press('Control+a');
+          await tagPage.keyboard.type('retirement');
+          await expect(inlineTag).toHaveValue('retirement');
+          await expect
+            .poll(async () => (await inlineTag.boundingBox()).width)
+            .toBeGreaterThan(originalWidth);
+          const removeDocs = tagForm.getByRole('button', { name: 'Delete docs' });
+          const removeBox = await removeDocs.boundingBox();
+          const x = removeBox.x + removeBox.width / 2;
+          const y = removeBox.y + removeBox.height / 2;
+          if (pointer === 'touch') {
+            await tagPage.touchscreen.tap(x, y);
+          } else {
+            await tagPage.mouse.move(x, y);
+            await tagPage.mouse.down();
+            try {
+              await expect(inlineTag).toBeFocused();
+              await expect(removeDocs).toBeVisible();
+            } finally {
+              await tagPage.mouse.up();
+            }
+          }
+          await expect(removeDocs).toHaveCount(0);
+          await expect(inlineTag).toBeFocused();
+          await expect(inlineTag).toHaveValue('retirement');
+          assert.deepEqual(await tagPage.evaluate(() => window.savedTags), []);
+          assert.deepEqual(await tagPage.evaluate(() => window.requests), [['design', 'release']]);
+          const save = tagForm.getByRole('button', { name: 'Save tags' });
+          if (pointer === 'touch') await save.tap();
+          else await save.click();
+          await expect
+            .poll(() => tagPage.evaluate(() => window.savedTags))
+            .toEqual(['design, retirement']);
+        }
+        await tagPage.close();
+        results.push(`${engine} ${renderer} TagsInput: Delete a neighbor without losing the edit`);
       }
 
       for (const renderer of ['lit', 'react']) {
