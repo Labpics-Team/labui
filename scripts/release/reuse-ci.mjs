@@ -8,7 +8,7 @@ const shaPattern = /^[a-f0-9]{40}$/u;
 const positive = (value) => Number.isSafeInteger(value) && value > 0;
 const success = (row) => row.status === 'completed' && row.conclusion === 'success';
 
-export async function selectArchive(read, sha, repositoryId) {
+async function selectCiAttempt(read, sha, repositoryId, requiredJobs) {
   if (!shaPattern.test(sha) || !positive(repositoryId)) return null;
   const runs = await read('actions/workflows/ci.yml/runs', {
     head_sha: sha,
@@ -32,7 +32,7 @@ export async function selectArchive(read, sha, repositoryId) {
     per_page: 50,
   });
   if (attempt.total_count !== attempt.jobs.length) return null;
-  for (const name of ['CI', 'Public API and package installation']) {
+  for (const name of ['CI', ...requiredJobs]) {
     const jobs = attempt.jobs.filter((job) => job.name === name);
     if (jobs.length !== 1) return null;
     const [job] = jobs;
@@ -45,6 +45,15 @@ export async function selectArchive(read, sha, repositoryId) {
       return null;
   }
 
+  return { run, jobs: attempt.jobs };
+}
+
+export async function selectArchive(read, sha, repositoryId) {
+  const ci = await selectCiAttempt(read, sha, repositoryId, [
+    'Public API and package installation',
+  ]);
+  if (!ci) return null;
+  const { run } = ci;
   const name = `web-sdk-${sha}-attempt-${run.run_attempt}`;
   const result = await read(`actions/runs/${run.id}/artifacts`, { name });
   if (result.total_count !== 1 || result.artifacts.length !== 1) return null;
@@ -64,6 +73,24 @@ export async function selectArchive(read, sha, repositoryId) {
   return { run: run.id, artifact: artifact.id };
 }
 
+export async function selectDesktopSourceCheck(read, sha, repositoryId) {
+  const name = 'native / Desktop interaction (macos-15)';
+  const ci = await selectCiAttempt(read, sha, repositoryId, [name]);
+  if (!ci) return null;
+  const { run, jobs } = ci;
+  const refs = run.referenced_workflows?.filter(
+    (ref) =>
+      ref.path === `${run.repository.full_name}/.github/workflows/native-compose.yml@${sha}` &&
+      ref.sha === sha &&
+      ref.ref === `refs/heads/${run.head_branch}`,
+  );
+  if (refs?.length !== 1) return null;
+  const job = jobs.find((entry) => entry.name === name);
+  const steps = job.steps?.filter((step) => step.name === 'Compile and verify component behavior');
+  if (!job.labels?.includes('macos-15') || steps?.length !== 1 || !success(steps[0])) return null;
+  return { run: run.id, attempt: run.run_attempt };
+}
+
 export async function checkArchive(directory, source) {
   assert(shaPattern.test(source), 'Expected the release source revision');
   const release = await loadVerifiedRelease(directory);
@@ -81,7 +108,8 @@ async function main() {
   const { GITHUB_REPOSITORY, GITHUB_REPOSITORY_ID, GITHUB_SHA, GITHUB_OUTPUT, GH_TOKEN } =
     process.env;
   const [directory] = process.argv.slice(2);
-  if (directory) {
+  const desktop = directory === '--desktop-source';
+  if (directory && !desktop) {
     await checkArchive(directory, GITHUB_SHA);
     return;
   }
@@ -98,15 +126,21 @@ async function main() {
     if (!response.ok) throw new Error(`GitHub API ${response.status}`);
     return response.json();
   };
-  let archive;
+  let result;
   try {
-    archive = await selectArchive(read, GITHUB_SHA, Number(GITHUB_REPOSITORY_ID));
+    const select = desktop ? selectDesktopSourceCheck : selectArchive;
+    result = await select(read, GITHUB_SHA, Number(GITHUB_REPOSITORY_ID));
   } catch {
-    // Missing Actions access or incomplete metadata keeps the ordinary build.
-    console.info('Verified CI archives unavailable; the release will build normally.');
+    // Missing Actions access or incomplete metadata keeps the ordinary checks.
+    console.info('Verified CI result unavailable; the release will run the local checks.');
   }
-  if (archive)
-    await appendFile(GITHUB_OUTPUT, `run=${archive.run}\nartifact=${archive.artifact}\n`);
+  if (!result) return;
+  if (desktop) {
+    console.info(`Desktop source tests passed in CI run ${result.run}, attempt ${result.attempt}.`);
+    await appendFile(GITHUB_OUTPUT, `run=${result.run}\n`);
+  } else {
+    await appendFile(GITHUB_OUTPUT, `run=${result.run}\nartifact=${result.artifact}\n`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

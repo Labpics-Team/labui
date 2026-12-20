@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { selectArchive } from './reuse-ci.mjs';
+import { selectArchive, selectDesktopSourceCheck } from './reuse-ci.mjs';
 
 const sha = 'a'.repeat(40);
 const repositoryId = 1266781991;
@@ -115,5 +115,67 @@ test('wrong revision, failed attempt, missing and stale archive leave the normal
     const data = fixture();
     change(data);
     assert.equal(await selectArchive(get(data, []), sha, repositoryId), null);
+  }
+});
+
+function desktopFixture() {
+  const data = fixture();
+  data.run.repository = { ...repo, full_name: 'Labpics-Team/labui' };
+  data.run.referenced_workflows = [
+    {
+      path: `Labpics-Team/labui/.github/workflows/native-compose.yml@${sha}`,
+      sha,
+      ref: `refs/heads/${data.run.head_branch}`,
+    },
+  ];
+  data.jobs[1] = {
+    ...data.jobs[1],
+    name: 'native / Desktop interaction (macos-15)',
+    labels: ['macos-15'],
+    steps: [{ ...success, name: 'Compile and verify component behavior' }],
+  };
+  return data;
+}
+
+test('reuses executed Mac desktop source checks without a package artifact', async () => {
+  const reads = [];
+  assert.deepEqual(
+    await selectDesktopSourceCheck(get(desktopFixture(), reads), sha, repositoryId),
+    {
+      run: id,
+      attempt: 2,
+    },
+  );
+  assert.equal(reads.length, 2);
+});
+
+test('native skips, other runners or revisions, and unrun desktop steps still verify the source', async () => {
+  for (const mutate of [
+    (f) => {
+      f.jobs[1].name = 'native';
+      f.jobs[1].conclusion = 'skipped';
+    },
+    (f) => {
+      f.jobs[1].labels = ['windows-latest'];
+    },
+    (f) => {
+      f.jobs[1].steps[0].conclusion = 'skipped';
+    },
+    (f) => {
+      f.jobs[1].run_attempt--;
+    },
+    (f) => {
+      f.jobs[1].steps.push(f.jobs[1].steps[0]);
+    },
+    (f) => {
+      f.run.referenced_workflows[0].sha = 'd'.repeat(40);
+    },
+    (f) => {
+      f.run.head_branch = 'main';
+    },
+  ]) {
+    const data = desktopFixture();
+    mutate(data);
+    assert.equal(await selectDesktopSourceCheck(get(data, []), sha, repositoryId), null);
   }
 });
