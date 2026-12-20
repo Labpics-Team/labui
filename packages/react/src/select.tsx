@@ -82,6 +82,7 @@ export function Select({
   );
 
   const hiddenSelect = useRef<HTMLSelectElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const committed = useRef({ value, onValueChange });
   const [, refresh] = useState(0);
   const id = useId();
@@ -109,7 +110,12 @@ export function Select({
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
   });
 
-  const positionerRef = useNativePopover(api.open, () => api.setOpen(false), true);
+  const positionerRef = useNativePopover(
+    api.open,
+    (restoreFocus) => api.setOpen(false, restoreFocus),
+    true,
+    trigger,
+  );
   const nativeProps = api.getHiddenSelectProps();
   const nativeDefault =
     multiple || items.some((item) => item.value === api.value[0])
@@ -179,6 +185,7 @@ export function Select({
         {multiple && caption}
         <button
           {...triggerProps}
+          ref={trigger}
           className="lab-select-trigger"
           data-lab-optical={multiple ? undefined : ''}
           aria-label={label == null ? placeholder : undefined}

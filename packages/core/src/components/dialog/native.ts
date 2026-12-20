@@ -511,11 +511,13 @@ export function mountNativeDialog(
 /** Hints and lists share the stack; their component retains its focus behavior. */
 export function mountNativePopover(
   element: HTMLElement,
-  onDismiss: () => void,
-  options: { interactive?: boolean } = {},
+  onDismiss: (restoreFocus?: false) => void,
+  options: { interactive?: boolean; anchor?: () => HTMLElement | null } = {},
 ): NativePopover {
   let disposed = false;
   let requestedOpen = false;
+  let watchedAnchor: HTMLElement | null = null;
+  let anchorObserver: IntersectionObserver | undefined;
   const boundary: Boundary = {
     element,
     interactive: options.interactive ?? false,
@@ -531,7 +533,35 @@ export function mountNativePopover(
   };
   const registration = register(boundary);
   element.popover = 'manual';
+  function observeAnchor(anchor: HTMLElement | null): void {
+    if (anchor === watchedAnchor) return;
+    watchedAnchor = anchor;
+    anchorObserver?.disconnect();
+    anchorObserver = undefined;
+    const Observer = anchor?.ownerDocument.defaultView?.IntersectionObserver;
+    if (!anchor || !Observer) return;
+    anchorObserver = new Observer(
+      (entries, observer) => {
+        if (observer !== anchorObserver || entries.at(-1)?.intersectionRatio !== 0) return;
+        // A detached menu must not take over scrolling or reclaim focus already moved elsewhere.
+        if (!element.matches(':focus-within') && !anchor.matches(':focus')) return;
+        observer.disconnect();
+        onDismiss(false);
+        // A synchronous consumer handoff owns focus; otherwise keep the control's tab position.
+        const active = anchor.ownerDocument.activeElement;
+        if (
+          anchor.isConnected &&
+          (!active || active === anchor.ownerDocument.body || element.matches(':focus-within'))
+        )
+          anchor.focus({ preventScroll: true });
+      },
+      // A shared edge can remain intersecting at zero area.
+      { threshold: Number.EPSILON },
+    );
+    anchorObserver.observe(anchor);
+  }
   function hide(): void {
+    observeAnchor(null);
     boundary.order = 0;
     if (element.matches(':popover-open')) element.hidePopover();
   }
@@ -541,9 +571,12 @@ export function mountNativePopover(
       hide();
       return;
     }
-    if (!element.isConnected || element.matches(':popover-open')) return;
-    element.showPopover();
-    boundary.order = ++registration.scope.nextOrder;
+    if (!element.isConnected) return;
+    if (!element.matches(':popover-open')) {
+      element.showPopover();
+      boundary.order = ++registration.scope.nextOrder;
+    }
+    observeAnchor(options.anchor?.() ?? null);
   }
   return {
     update(open) {
