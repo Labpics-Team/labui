@@ -4,6 +4,7 @@ import type { SchemaOf } from '../../behaviors/types.js';
 
 type PinInputSchema = SchemaOf<Service>;
 type EditTransition = Transition<PinInputSchema, 'focused'>;
+type PasteObservation = { complete: boolean; replacement?: { code: string } };
 
 const canEdit: GuardFn<PinInputSchema> = ({ prop }) => !prop('disabled') && !prop('readOnly');
 
@@ -23,8 +24,30 @@ export function wholePinPaste(module: typeof zagPinInput): typeof zagPinInput {
   const paste = implementations?.actions?.setPastedValue;
   if (!paste) return module;
   const input = states.focused.on;
+  const observed = new WeakMap<object, PasteObservation>();
   return {
     ...module,
+    watch(args) {
+      module.watch?.(args);
+      const { computed, refs, track } = args;
+      const committed = observed.get(refs) ?? { complete: computed('isValueComplete') };
+      observed.set(refs, committed);
+      track([() => computed('valueAsString'), () => computed('isValueComplete')], () => {
+        const { complete: wasComplete, replacement } = committed;
+        committed.complete = computed('isValueComplete');
+        committed.replacement = undefined;
+        // Zag owns incomplete-to-complete, including a controlled field that
+        // briefly cleared. Only a complete-to-complete paste is new here.
+        if (
+          wasComplete &&
+          committed.complete &&
+          replacement?.code === computed('valueAsString') &&
+          canEdit(args)
+        ) {
+          args.action(['invokeOnComplete']);
+        }
+      });
+    },
     states: {
       ...states,
       focused: {
@@ -47,18 +70,37 @@ export function wholePinPaste(module: typeof zagPinInput): typeof zagPinInput {
         setPastedValue(args) {
           const { event, context, computed, refs } = args;
           // The form may lock after Paste, while either kind of paste waits for its frame.
-          const flush = (commit: VoidFunction) => {
-            if (canEdit(args)) args.flush(commit);
-          };
+          const flush = (commit: VoidFunction) =>
+            args.flush(() => {
+              if (canEdit(args)) commit();
+            });
           const value = event.value;
           if (typeof value !== 'string' || value.length !== computed('valueLength')) {
             paste({ ...args, flush });
             return;
           }
           refs.get('pasteFrame').request(() => {
-            if (value.length === computed('valueLength')) {
-              flush(() => context.set('value', value.split('')));
-            }
+            flush(() => {
+              if (value.length !== computed('valueLength')) return;
+              const committed = observed.get(refs);
+              const replacement =
+                committed && computed('isValueComplete') && computed('valueAsString') !== value
+                  ? { code: value }
+                  : undefined;
+              if (committed) committed.replacement = replacement;
+              context.set('value', value.split(''));
+              if (committed && replacement) {
+                // A declined proposal does not own a later programmatic update.
+                queueMicrotask(() => {
+                  if (
+                    committed.replacement === replacement &&
+                    computed('valueAsString') !== value
+                  ) {
+                    committed.replacement = undefined;
+                  }
+                });
+              }
+            });
           });
         },
       },
