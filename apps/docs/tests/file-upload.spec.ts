@@ -215,7 +215,7 @@ for (const renderer of ['lit', 'react'])
       for (const [path, content] of [
         [first, 'old'],
         [replacement, 'new'],
-      ]) {
+      ] as const) {
         mkdirSync(dirname(path), { recursive: true });
         writeFileSync(path, content);
         utimesSync(path, 1700000000, 1700000000);
