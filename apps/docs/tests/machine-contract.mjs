@@ -801,13 +801,11 @@ try {
             .poll(async () => (await inlineTag.boundingBox()).width)
             .toBeGreaterThan(originalWidth);
           const removeDocs = tagForm.getByRole('button', { name: 'Delete docs' });
-          const removeBox = await removeDocs.boundingBox();
-          const x = removeBox.x + removeBox.width / 2;
-          const y = removeBox.y + removeBox.height / 2;
           if (pointer === 'touch') {
-            await tagPage.touchscreen.tap(x, y);
+            await removeDocs.tap();
           } else {
-            await tagPage.mouse.move(x, y);
+            // The editor can still grow on an animation frame after the first width change.
+            await removeDocs.hover();
             await tagPage.mouse.down();
             try {
               await expect(inlineTag).toBeFocused();
