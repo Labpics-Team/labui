@@ -1,3 +1,4 @@
+import type { LabPinInput } from '@labpics/ui-core/pin-input';
 import { type Locator, type Page, expect, test } from '@playwright/test';
 
 /**
@@ -381,7 +382,23 @@ test('Verification submits a different complete code pasted after the first atte
     host.setAttribute('name', 'code');
     host.setAttribute('required', '');
     form.append(host, output);
-    host.addEventListener('value-complete', (event) => {
+    const pin = host as LabPinInput;
+    pin.value = ['', '', '', ''];
+    pin.addEventListener('value-change', (event) => {
+      const { value, valueAsString } = (
+        event as CustomEvent<{ value: string[]; valueAsString: string }>
+      ).detail;
+      if (valueAsString === '7359') {
+        // The owner clears its rejected code before applying the replacement.
+        pin.value = ['', '', '', ''];
+        queueMicrotask(() => {
+          pin.value = value;
+        });
+      } else {
+        pin.value = value;
+      }
+    });
+    pin.addEventListener('value-complete', (event) => {
       output.dataset.completed = (
         event as CustomEvent<{ valueAsString: string }>
       ).detail.valueAsString;
