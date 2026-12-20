@@ -14,10 +14,10 @@ import {
   fileLimitsValid,
   fileUploadKey,
   fileUploadMessages,
+  fileUploadModule,
   refuseFileDrop,
   syncFileInput,
 } from '@labpics/ui-core/file-upload/contract';
-import * as fileUpload from '@zag-js/file-upload';
 import type { CSSProperties, HTMLAttributes, MutableRefObject, ReactNode } from 'react';
 import { Component, createRef, useId, useRef, useState } from 'react';
 import { Button } from './button.js';
@@ -98,7 +98,7 @@ export function FileUpload({
 }: FileUploadProps): ReactNode {
   const generated = useId();
   const machineId = id || generated;
-  const input = useRef<HTMLInputElement>(null);
+  const formInput = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const removalFocus = useRef<RemovalFocus>(null);
   const initial = useRef(defaultValue);
@@ -113,7 +113,7 @@ export function FileUpload({
   const labelId = `${machineId}:label`;
   const descriptionId = `${machineId}:description`;
   const syncAcceptedForm = (accepted: readonly File[]) => {
-    const native = input.current;
+    const native = formInput.current;
     if (!native) return;
     syncFileInput(native, accepted);
     if (accepted.length && name) native.name = name;
@@ -145,7 +145,7 @@ export function FileUpload({
       (detail) => latest.current.commit(detail),
     ),
   );
-  const api = useZag(fileUpload, {
+  const api = useZag(fileUploadModule, {
     id: machineId,
     ...limits,
     name,
@@ -160,7 +160,7 @@ export function FileUpload({
     ...changes,
   });
   useNativeForm(
-    input,
+    formInput,
     () => {
       if (value === undefined) setLocal(initial.current);
       setRejections([]);
@@ -177,11 +177,13 @@ export function FileUpload({
     applyFileRemovalFocus(focus);
   });
   const { role: _dropRole, ...dropProps } = api.getDropzoneProps({ disableClick: true });
+  const pickerProps = api.getHiddenInputProps();
   const canDrop = allowDrop && !effectiveDisabled && !readOnly;
   const names = files.map((file) => file.name).join(', ');
   const triggerLabel = `${text.choose}: ${label}${names ? `. ${names}` : ''}`;
   return (
     <FileUploadSurface
+      {...api.getRootProps()}
       removalFocus={removalFocus}
       id={id}
       className={className}
@@ -191,17 +193,20 @@ export function FileUpload({
       data-size={size}
       data-disabled={effectiveDisabled || undefined}
     >
+      <input {...pickerProps} name={undefined} required={false} className="lab-file-input" />
+      {/* Clearing the chooser allows the same path to be picked again. It must not
+          empty the accepted attachment that the native form will submit. */}
       <input
-        {...api.getHiddenInputProps()}
-        ref={input}
+        ref={formInput}
+        type="file"
         form={form}
-        name={undefined}
         className="lab-file-input"
+        style={pickerProps.style}
+        multiple={maxFiles > 1}
         disabled={effectiveDisabled}
-        onClick={(event) => {
-          event.stopPropagation();
-          if (readOnly) event.preventDefault();
-        }}
+        required={required && !readOnly}
+        aria-hidden="true"
+        tabIndex={-1}
         onFocus={() => trigger.current?.focus()}
       />
       <span className="lab-file-a11y" id={labelId}>

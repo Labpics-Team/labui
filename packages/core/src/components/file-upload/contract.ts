@@ -1,4 +1,6 @@
 import { getActiveElement, isShadowRoot } from '@zag-js/dom-query';
+import * as fileUpload from '@zag-js/file-upload';
+import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
 
 export type LabFileUploadVariant = 'dropzone' | 'input';
 export type LabFileUploadSize = 's' | 'm' | 'l';
@@ -101,6 +103,53 @@ export function fileChangeHandlers(
     },
   };
 }
+const fileActions = fileUpload.machine.implementations?.actions;
+
+/** @internal Shared chooser and drop behavior for renderer-owned file values. */
+export const fileUploadModule: MachineModule<SchemaOf<fileUpload.Service>, fileUpload.Api> = {
+  connect: fileUpload.connect,
+  machine: {
+    ...fileUpload.machine,
+    implementations: {
+      ...fileUpload.machine.implementations,
+      actions: {
+        ...fileActions,
+        // The form projection belongs to the renderer, not to the temporary picker.
+        syncInputElement() {},
+        setEventFiles(args) {
+          const { context, computed, event, prop } = args;
+          if (prop('disabled') || prop('readOnly')) return;
+          if (
+            !fileActions?.setFiles ||
+            computed('multiple') ||
+            context.get('acceptedFiles').length !== 1 ||
+            event.files?.length !== 1 ||
+            prop('transformFiles')
+          ) {
+            fileActions?.setEventFiles?.(args);
+            return;
+          }
+
+          // Validate the new choice as a fresh selection, not an addition to the slot.
+          // The renderer owns the accepted File, including after a rejected replacement.
+          fileActions.setFiles({
+            ...args,
+            context: {
+              ...context,
+              set(key, update) {
+                if (key !== 'acceptedFiles') return context.set(key, update);
+                const files = typeof update === 'function' ? update(context.get(key)) : update;
+                if (Array.isArray(files) && files.length)
+                  prop('onFileAccept')?.({ files: files as File[] });
+              },
+            },
+          });
+        },
+      },
+    },
+  },
+};
+
 export interface LabFileUploadMessages {
   choose: string;
   or: string;

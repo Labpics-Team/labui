@@ -355,9 +355,6 @@ importers:
       '@zag-js/dialog':
         specifier: 1.49.3
         version: 1.49.3
-      '@zag-js/file-upload':
-        specifier: 1.49.3
-        version: 1.49.3
       '@zag-js/menu':
         specifier: 1.49.3
         version: 1.49.3

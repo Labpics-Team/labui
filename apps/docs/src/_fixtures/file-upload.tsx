@@ -8,9 +8,10 @@ function submitOnChange(form: HTMLFormElement | null): void {
   if (form?.hasAttribute('data-submit-on-change')) form.requestSubmit();
 }
 
+const singleFile = new URLSearchParams(location.search).has('single-file');
 const limits = {
   accept: '.txt',
-  maxFiles: 2,
+  maxFiles: singleFile ? 1 : 2,
   maxFileSize: 8,
   minFileSize: 1,
   label: 'Attachments',
@@ -33,6 +34,7 @@ const output = requiredElement('[data-request]', root);
 element.addEventListener('value-change', (event) => {
   const d = (event as CustomEvent<LabFileChangeDetails>).detail;
   output.textContent = JSON.stringify(d.value.map((file) => file.name));
+  output.dataset.fileStamp = String(d.value[0]?.lastModified ?? '');
   if (checkbox.checked) element.value = d.value;
   submitOnChange(element.form);
 });
@@ -58,7 +60,7 @@ function PendingPreview(): never {
 function Harness() {
   const [value, setValue] = useState<File[]>([]);
   const [accept, setAccept] = useState(false);
-  const [request, setRequest] = useState<string[]>([]);
+  const [request, setRequest] = useState<{ names: string[]; stamp?: number }>({ names: [] });
   const [preview, setPreview] = useState(false);
   const [variant, setVariant] = useState<'dropzone' | 'input'>('dropzone');
   const [size, setSize] = useState<'s' | 'm' | 'l'>('m');
@@ -117,7 +119,10 @@ function Harness() {
               size={size}
               value={preview ? previewFiles : value}
               onValueChange={(detail) => {
-                setRequest(detail.value.map((file) => file.name));
+                setRequest({
+                  names: detail.value.map((file) => file.name),
+                  stamp: detail.value[0]?.lastModified,
+                });
                 if (accept) setValue(detail.value);
                 submitOnChange(controlledForm.current);
               }}
@@ -131,7 +136,9 @@ function Harness() {
           </button>
         )}
         <button type="reset">Reset form</button>
-        <output data-request="">{JSON.stringify(request)}</output>
+        <output data-request="" data-file-stamp={request.stamp}>
+          {JSON.stringify(request.names)}
+        </output>
       </form>
       <form data-testid="react-local" ref={localForm}>
         <FileUpload {...limits} onValueChange={() => submitOnChange(localForm.current)} />

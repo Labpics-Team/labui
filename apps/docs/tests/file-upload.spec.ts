@@ -1,5 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { type Locator, expect, test } from '@playwright/test';
 const artifactDirectory = process.env.LABUI_FILE_ARTIFACTS;
@@ -10,10 +10,12 @@ const file = (name: string, content = 'hello') => ({
   mimeType: name.endsWith('.txt') ? 'text/plain' : 'image/png',
   buffer: Buffer.from(content),
 });
-async function trackAutoSave(form: Locator): Promise<void> {
-  await form.evaluate((node: HTMLFormElement) => {
+// Only the native chooser has Zag's ID, not React's separate form value.
+const picker = (form: Locator) => form.locator('input[type="file"][id]');
+async function captureSubmissions(form: Locator, autoSave = true): Promise<void> {
+  await form.evaluate((node: HTMLFormElement, automatic) => {
     let count = 0;
-    node.setAttribute('data-submit-on-change', '');
+    if (automatic) node.setAttribute('data-submit-on-change', '');
     node.addEventListener('submit', async (event) => {
       event.preventDefault();
       node.setAttribute('data-submissions', String(++count));
@@ -21,7 +23,7 @@ async function trackAutoSave(form: Locator): Promise<void> {
       const sent = await Promise.all(files.map(async (file) => [file.name, await file.text()]));
       node.setAttribute('data-sent', JSON.stringify(sent));
     });
-  });
+  }, autoSave);
 }
 
 for (const renderer of ['lit', 'react'])
@@ -53,7 +55,7 @@ for (const renderer of ['lit', 'react'])
       await expect(form.locator('[data-request]')).toHaveText('["report.txt"]');
       await expect(button).toContainText('No files selected.');
       await form.getByRole('checkbox', { name: 'Accept changes' }).check();
-      await form.locator('input[type=file]').setInputFiles(file('report.txt'));
+      await picker(form).setInputFiles(file('report.txt'));
       await expect(button).toContainText('report.txt');
       await expect(button.locator('.lab-file-icon')).toHaveCSS('width', '24px');
       await form.getByRole('combobox', { name: 'Layout', exact: true }).selectOption('dropzone');
@@ -139,7 +141,7 @@ for (const renderer of ['lit', 'react'])
       page,
     }) => {
       const form = page.getByTestId(`${renderer}-upload`);
-      const input = form.locator('input[type=file]');
+      const input = picker(form);
       await input.setInputFiles(file('report.txt'));
       await expect(form.locator('[data-request]')).toHaveText('["report.txt"]');
       await expect(form.locator('.lab-file-item')).toHaveCount(0);
@@ -162,7 +164,7 @@ for (const renderer of ['lit', 'react'])
     });
     test('file type, size and total count are real selection constraints', async ({ page }) => {
       const form = page.getByTestId(`${renderer}-local`);
-      const input = form.locator('input[type=file]');
+      const input = picker(form);
       await input.setInputFiles(file('image.png'));
       await expect(form.getByRole('status')).toContainText('File type is not accepted');
       await input.setInputFiles(file('large.txt', '123456789'));
@@ -178,22 +180,22 @@ for (const renderer of ['lit', 'react'])
     test('submitting on file change only sends accepted files', async ({ page }) => {
       const autoSave = async (id: string) => {
         const form = page.getByTestId(`${renderer}-${id}`);
-        await trackAutoSave(form);
+        await captureSubmissions(form);
         return form;
       };
       const local = await autoSave('local');
-      await local.locator('input[type=file]').setInputFiles(file('new.txt', 'new'));
+      await picker(local).setInputFiles(file('new.txt', 'new'));
       await expect(local).toHaveAttribute('data-sent', JSON.stringify([['new.txt', 'new']]));
       await expect(local).toHaveAttribute('data-submissions', '1');
 
       const controlled = page.getByTestId(`${renderer}-upload`);
       const accept = controlled.getByRole('checkbox', { name: 'Accept changes' });
       await accept.check();
-      await controlled.locator('input[type=file]').setInputFiles(file('accepted.txt', 'previous'));
+      await picker(controlled).setInputFiles(file('accepted.txt', 'previous'));
       await expect(controlled.locator('.lab-file-name')).toHaveText('accepted.txt');
       await accept.uncheck();
       await autoSave('upload');
-      await controlled.locator('input[type=file]').setInputFiles(file('new.txt', 'new'));
+      await picker(controlled).setInputFiles(file('new.txt', 'new'));
       await expect(controlled).toHaveAttribute(
         'data-sent',
         JSON.stringify([['accepted.txt', 'previous']]),
@@ -201,9 +203,60 @@ for (const renderer of ['lit', 'react'])
       await expect(controlled).toHaveAttribute('data-submissions', '1');
       await expect(controlled.locator('.lab-file-name')).toHaveText('accepted.txt');
     });
+    test('one attachment can be replaced by a corrected file with the same name', async ({
+      page,
+    }, testInfo) => {
+      await page.goto('/_fixtures/file-upload.html?single-file');
+      const form = page.getByTestId(`${renderer}-upload`);
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      const picker = form.locator('[data-file-trigger]');
+      const first = testInfo.outputPath('previous', 'report.txt');
+      const replacement = testInfo.outputPath('corrected', 'report.txt');
+      for (const [path, content] of [
+        [first, 'old'],
+        [replacement, 'new'],
+      ]) {
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, content);
+        utimesSync(path, 1700000000, 1700000000);
+        const opened = page.waitForEvent('filechooser');
+        await picker.click();
+        await (await opened).setFiles(path);
+        await expect
+          .poll(() =>
+            form.evaluate((node: HTMLFormElement) =>
+              (new FormData(node).get('files') as File | null)?.text(),
+            ),
+          )
+          .toBe(content);
+      }
+
+      const revised = testInfo.outputPath('corrected', 'next.txt');
+      writeFileSync(revised, 'now');
+      utimesSync(revised, 1700000300, 1700000300);
+      renameSync(revised, replacement);
+      const reopened = page.waitForEvent('filechooser');
+      await picker.click();
+      await (await reopened).setFiles(replacement);
+      await expect(form.locator('[data-request]')).toHaveAttribute(
+        'data-file-stamp',
+        '1700000300000',
+      );
+
+      await captureSubmissions(form, false);
+      await form.evaluate((node) => {
+        const save = document.createElement('button');
+        save.textContent = 'Save attachment';
+        node.append(save);
+      });
+      await form.getByRole('button', { name: 'Save attachment' }).click();
+      await expect(form).toHaveAttribute('data-submissions', '1');
+      await expect(form).toHaveAttribute('data-sent', JSON.stringify([['report.txt', 'now']]));
+    });
+
     test('reset cancellation and fieldset disabling follow the native form', async ({ page }) => {
       const local = page.getByTestId(`${renderer}-local`);
-      await local.locator('input[type=file]').setInputFiles(file('one.txt'));
+      await picker(local).setInputFiles(file('one.txt'));
       await expect(local.locator('.lab-file-item')).toHaveCount(1);
       await local.evaluate((node) =>
         node.addEventListener('reset', (event) => event.preventDefault(), { once: true }),
@@ -302,7 +355,7 @@ for (const renderer of ['lit', 'react'])
       await form.locator('.lab-file-zone').dispatchEvent('drop', { dataTransfer: data });
       await data.dispose();
       await expect(form.locator('.lab-file-item')).toHaveCount(2);
-      await form.locator('input[type=file]').setInputFiles(file('image.png'));
+      await picker(form).setInputFiles(file('image.png'));
       await expect(form.getByRole('status')).toContainText('File type is not accepted');
       const report = await new AxeBuilder({ page })
         .include(`[data-testid="${renderer}-local"]`)
@@ -318,7 +371,7 @@ for (const renderer of ['lit', 'react'])
       const next = form.getByRole('button', { name: 'Remove two.txt', exact: true });
 
       await accept.check();
-      await form.locator('input[type=file]').setInputFiles([file('one.txt'), file('two.txt')]);
+      await picker(form).setInputFiles([file('one.txt'), file('two.txt')]);
       await expect(next).toBeVisible();
       await accept.uncheck();
       await first.press('Enter');
@@ -336,7 +389,7 @@ for (const renderer of ['lit', 'react'])
       await page.keyboard.press('Enter');
       await (await chooser).setFiles(file('replacement.txt', 'new'));
       await expect(form.locator('.lab-file-name')).toHaveText('replacement.txt');
-      await trackAutoSave(form);
+      await captureSubmissions(form);
       await form.evaluate((node: HTMLFormElement) => node.requestSubmit());
       await expect(form).toHaveAttribute('data-submissions', '1');
       await expect(form).toHaveAttribute('data-sent', JSON.stringify([['replacement.txt', 'new']]));
@@ -348,14 +401,14 @@ test('React submits the committed attachment during a pending preview', async ({
   const form = page.getByTestId('react-upload');
   const accept = form.getByRole('checkbox', { name: 'Accept changes' });
   await accept.check();
-  await form.locator('input[type=file]').setInputFiles(file('accepted.txt', 'previous'));
+  await picker(form).setInputFiles(file('accepted.txt', 'previous'));
   await expect(form.locator('.lab-file-name')).toHaveText('accepted.txt');
   await accept.uncheck();
-  await trackAutoSave(form);
+  await captureSubmissions(form);
   await form.getByRole('button', { name: 'Preview replacing files' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-file-preview-rendering', '');
   await expect(form.locator('.lab-file-name')).toHaveText('accepted.txt');
-  await form.locator('input[type=file]').setInputFiles(file('new.txt', 'new'));
+  await picker(form).setInputFiles(file('new.txt', 'new'));
   await expect(form.locator('[data-request]')).toHaveText('["accepted.txt","new.txt"]');
   await expect(form).toHaveAttribute('data-sent', JSON.stringify([['accepted.txt', 'previous']]));
   await expect(form).toHaveAttribute('data-submissions', '1');
