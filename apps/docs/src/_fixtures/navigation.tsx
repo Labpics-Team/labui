@@ -46,9 +46,10 @@ context.label = 'Design file';
 context.dataset.testid = 'context';
 const preview = document.createElement('div');
 preview.className = 'target-preview';
-preview.innerHTML =
-  'Design file · right click or Shift+F10 <label>File title <input value="Untitled"></label>';
-context.append(preview);
+preview.textContent = 'Design file · right click or Shift+F10';
+const fileTitle = document.createElement('label');
+fileTitle.innerHTML = 'File title <input value="Untitled">';
+context.append(preview, fileTitle);
 lit.append(context);
 const menubar = document.createElement('lab-menubar');
 menubar.menus = navigationGroups;
@@ -178,12 +179,10 @@ function ReactNavigation() {
           disabled={disabled}
           {...callbacks}
         >
-          <div className="target-preview">
-            Design file · right click or Shift+F10{' '}
-            <label>
-              File title <input defaultValue="Untitled" />
-            </label>
-          </div>
+          <div className="target-preview">Design file · right click or Shift+F10</div>
+          <label>
+            File title <input defaultValue="Untitled" />
+          </label>
         </ContextMenu>
       </div>
       <div data-testid="menubar">
