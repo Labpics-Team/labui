@@ -222,6 +222,57 @@ for (const renderer of ['lit', 'react'] as const) {
       await expect(input).toBeFocused();
     });
 
+    test('Keep a chosen optional date when it becomes unavailable', async ({ page }) => {
+      await page.goto('/_fixtures/calendar.html?optional-picker');
+      const form = page.getByTestId(`${renderer}-picker`);
+      const input = form.getByRole('textbox', { name: 'Appointment date' });
+      const save = form.getByRole('button', { name: 'Save appointment' });
+      const clear = form.getByRole('button', { name: 'Clear dates' });
+      await observeDateSubmissions(form);
+      await input.press('Alt+ArrowDown');
+      await expect(form.locator('.lab-calendar-day[data-value="2025-05-15"]')).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await expect(input).toHaveValue('2025-05-16');
+
+      const setMax = async (max: string) => {
+        await form.evaluate((node, value) => {
+          node.dispatchEvent(new CustomEvent('appointment-update', { detail: { max: value } }));
+        }, max);
+        await expect(form).toHaveAttribute('data-available-max', max);
+      };
+
+      await save.focus();
+      await setMax('2025-05-15');
+      await expect(save).toBeFocused();
+      await expect(input).toHaveValue('2025-05-16');
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      await expect(form.getByRole('alert')).toContainText('Choose an available date');
+      await expect(clear).toBeEnabled();
+      await save.press('Enter');
+      await expect(form).toHaveAttribute('data-submissions', '[]');
+      await expect(input).toBeFocused();
+
+      await setMax('2025-06-20');
+      await expect(input).toHaveValue('2025-05-16');
+      await expect(form.getByRole('alert')).toBeEmpty();
+      await save.press('Enter');
+      await expect(form).toHaveAttribute('data-submissions', '[["2025-05-16"]]');
+
+      await setMax('2025-05-15');
+      await clear.click();
+      await expect(input).toHaveValue('');
+      await save.press('Enter');
+      await expect(form).toHaveAttribute('data-submissions', '[["2025-05-16"],[]]');
+
+      await setMax('2025-05-14');
+      await form.getByRole('button', { name: 'Reset form' }).click();
+      await expect(input).toHaveValue('2025-05-15');
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      await save.press('Enter');
+      await expect(form).toHaveAttribute('data-submissions', '[["2025-05-16"],[]]');
+    });
+
     test('Save cannot submit the previous date while a typed proposal awaits acceptance', async ({
       page,
     }) => {

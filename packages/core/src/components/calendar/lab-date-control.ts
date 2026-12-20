@@ -159,17 +159,27 @@ export abstract class LabDateControl extends LabFormElement {
   private get effectiveDisabled(): boolean {
     return this.disabled || this.disabledByForm || !calendarBoundsValid(this.bounds);
   }
-  private get acceptedValue(): LabDateValue {
-    return this.value ?? this.localValue ?? this.initialValue ?? this.defaultValue;
+  private get acceptedDates(): string[] {
+    return calendarSelection(
+      this.value ?? this.localValue ?? this.initialValue ?? this.defaultValue,
+      this.selectionMode,
+    );
   }
   get currentValue(): string[] {
-    return calendarSelection(this.acceptedValue, this.selectionMode, this.bounds);
+    return calendarSelection(this.acceptedDates, this.selectionMode, this.bounds);
   }
   private get selectionError(): string {
     if (this.selectionFeedback === 'selection') return this.text.invalid;
-    if (this.selectionFeedback !== 'draft' || !this.draft) return '';
-    const { issue } = calendarDraftSelection(this.draft, this.selectionMode, this.bounds);
-    return issue ? this.text[issue] : '';
+    if (this.draft) {
+      if (this.selectionFeedback !== 'draft') return '';
+      const { issue } = calendarDraftSelection(this.draft, this.selectionMode, this.bounds);
+      return issue ? this.text[issue] : '';
+    }
+    return !this.readonly &&
+      !this.effectiveDisabled &&
+      this.acceptedDates.length > this.currentValue.length
+      ? this.text.invalid
+      : '';
   }
   get currentOpen(): boolean {
     return !this.inline && this.api.open;
@@ -189,7 +199,7 @@ export abstract class LabDateControl extends LabFormElement {
     // A blur may be the first part of clicking Save. A controlled proposal
     // remains an edit until the owner actually accepts a different value.
     this.draft =
-      this.value !== null && !dateSelectionsEqual(this.currentValue, value) ? edited : undefined;
+      this.value !== null && !dateSelectionsEqual(this.acceptedDates, value) ? edited : undefined;
     if (this.value === null) this.localValue = value;
     if (!this.restoringForm)
       this.dispatchEvent(
@@ -266,10 +276,7 @@ export abstract class LabDateControl extends LabFormElement {
   protected override willUpdate(): void {
     this.initialValue ??= [...this.defaultValue];
     // Availability changes the validation of this edit, not its starting value.
-    const key = JSON.stringify([
-      this.selectionMode,
-      ...calendarSelection(this.acceptedValue, this.selectionMode),
-    ]);
+    const key = JSON.stringify([this.selectionMode, ...this.acceptedDates]);
     if (key !== this.lastValue) {
       this.draft = undefined;
       this.selectionFeedback = undefined;
@@ -290,7 +297,7 @@ export abstract class LabDateControl extends LabFormElement {
         restored = [];
       }
     }
-    this.localValue = calendarSelection(restored, this.selectionMode, this.bounds);
+    this.localValue = calendarSelection(restored, this.selectionMode);
   }
   static override styles = [
     css`:host { display: block; min-inline-size: 0; }`,
@@ -361,12 +368,13 @@ export abstract class LabDateControl extends LabFormElement {
     const input = api.getInputProps({ index });
     const text =
       this.selectionMode === 'range' ? (index === 0 ? this.text.start : this.text.end) : this.label;
+    const dates = this.readonly ? this.currentValue : this.acceptedDates;
     return html`<div class="lab-date-picker-field" data-lab-input data-size=${this.size} ?data-disabled=${this.effectiveDisabled}
       ?data-readonly=${this.readonly} ?data-invalid=${this.invalid || !!this.selectionError}>
       <div class="lab-input-frame" data-lab-optical>
         <label class="lab-field-label" for=${input.id}>${text}${this.required ? html`<span class="lab-field-required-mark"> *</span>` : nothing}</label>
         <input class="lab-field-control lab-date-input" id=${input.id} type="text" inputmode="numeric" autocomplete="off"
-          .value=${this.draft?.[index] ?? this.currentValue[index] ?? ''} placeholder=${this.fieldOptions.placeholder}
+          .value=${this.draft?.[index] ?? dates[index] ?? ''} placeholder=${this.fieldOptions.placeholder}
           ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly} ?required=${this.required}
           aria-invalid=${this.invalid || !!this.selectionError ? 'true' : nothing}
           aria-describedby="lab-date-help" aria-errormessage=${this.selectionError || this.invalid ? 'lab-date-error' : nothing}
@@ -403,7 +411,7 @@ export abstract class LabDateControl extends LabFormElement {
         <button type="button" class="lab-date-picker-trigger" id=${api.getTriggerProps().id} aria-haspopup="dialog"
           aria-expanded=${String(api.open)} aria-controls="lab-date-plane" ?disabled=${this.effectiveDisabled || this.readonly}
           @click=${() => api.setOpen(!api.open)}>${this.text.choose}</button>
-        <button type="button" class="lab-date-picker-clear" ?disabled=${this.effectiveDisabled || this.readonly || !this.currentValue.length}
+        <button type="button" class="lab-date-picker-clear" ?disabled=${this.effectiveDisabled || this.readonly || !this.acceptedDates.length}
           @click=${() => this.clear()}>${this.text.clear}</button>
       </div>
       <div class="lab-field-helper" id="lab-date-help">${this.fieldOptions.helper || this.text.format}</div>
@@ -476,9 +484,9 @@ export abstract class LabDateControl extends LabFormElement {
     this.syncForm();
   }
   private syncForm(): void {
-    const current = this.currentValue;
+    const accepted = this.acceptedDates;
     const selection = calendarFormSelection({
-      selected: current,
+      selected: accepted,
       draft: this.draft,
       mode: this.selectionMode,
       bounds: this.bounds,
@@ -491,7 +499,7 @@ export abstract class LabDateControl extends LabFormElement {
     if (this.name) for (const value of selection.value) formData.append(this.name, value);
     this.internals?.setFormValue(
       this.effectiveDisabled || !selection.value.length ? null : formData,
-      JSON.stringify(current),
+      JSON.stringify(accepted),
     );
     const error =
       this.selectionError ||
