@@ -27,7 +27,7 @@ import {Combobox} from '@labpics/ui-react/combobox';
 import {Sheet} from '@labpics/ui-react/sheet';
 import {TagsInput} from '@labpics/ui-react/tags-input';
 
-import '@labpics/ui-core/dialog';import '@labpics/ui-core/popover';import '@labpics/ui-core/tooltip';import '@labpics/ui-core/select';import '@labpics/ui-core/combobox';import '@labpics/ui-core/tags-input';
+import '@labpics/ui-core/dialog';import '@labpics/ui-core/sheet';import '@labpics/ui-core/popover';import '@labpics/ui-core/tooltip';import '@labpics/ui-core/select';import '@labpics/ui-core/combobox';import '@labpics/ui-core/tags-input';
 let root;window.requests=[];window.actions=[];
 const onChange=(layer)=>open=>window.requests.push({layer,open});
 const realTrigger=label=>({props,ref})=><Button {...props} ref={ref}>{label}</Button>;
@@ -57,10 +57,14 @@ const body=state=>state.tags?<form onSubmit={event=>{
 function Fixture({initial}) {
  const [state,setState]=useState(initial);window.patch=patch=>flushSync(()=>setState(value=>({...value,...patch})));
  const Parent=state.sheet?Sheet:Dialog;
+ const changeParent=open=>{
+  onChange('parent')(open);
+  if(state.acceptParentOpen)setState(value=>({...value,parentOpen:open}));
+ };
  return <section id="theme" style={{'--lab-bg-secondary':state.background??'rgb(23, 45, 67)','--lab-label-primary':'rgb(240, 241, 242)',
  '--lab-bg-overlay-base':'rgba(0, 0, 0, 0.4)','--lab-bg-inverted':'rgb(89, 67, 45)','--lab-label-inverted-primary':'white',
  '--lab-stroke-hairline':'1px','--lab-border-soft':'transparent',fontFamily:'monospace'}}>
- <Parent heading="Parent panel" defaultOpen={true} open={state.parentOpen} onOpenChange={onChange('parent')} onMotionError={error=>window.motionErrors.push(String(error))}
+ <Parent heading="Parent panel" defaultOpen={true} open={state.parentOpen} onOpenChange={changeParent} onMotionError={error=>window.motionErrors.push(String(error))}
  trigger={realTrigger('Parent trigger')} content={body(state)}/></section>;
 }
 function MixedInitialFixture(){
@@ -81,6 +85,11 @@ window.mount=(kind,initial={})=>{
  if(root){flushSync(()=>root.unmount());root=undefined;}
  window.requests=[];window.actions=[];window.motionErrors=[];const mount=document.getElementById('mount');mount.replaceChildren();
  if(kind==='react'||kind==='sheet'){root=createRoot(mount);flushSync(()=>root.render(<Fixture initial={{...initial,sheet:kind==='sheet'}}/>));}
+ else if(kind==='lit-sheet'){
+  const host=document.createElement('lab-sheet');host.heading='Parent panel';host.closable=true;
+  host.innerHTML='<button type="button" slot="trigger">Parent trigger</button><p slot="content">Delivery address</p>';
+  mount.append(host);window.host=host;
+ }
  else if(kind==='mixed-initial'){root=createRoot(mount);root.render(<MixedInitialFixture/>);}
  else if(kind==='slider'){root=createRoot(mount);flushSync(()=>root.render(<SliderFixture/>));}
  else {
@@ -183,6 +192,50 @@ try {
       await page.goto(`http://127.0.0.1:${server.address().port}`);
       await page.waitForFunction(() => window.ready);
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const kind of ['sheet', 'lit-sheet']) {
+        await page.evaluate((kind) => {
+          window.mount(kind, { parentOpen: false, acceptParentOpen: true });
+          const form = document.createElement('form');
+          form.id = 'delivery-form';
+          form.innerHTML =
+            '<label>Delivery note<input name="note"></label><button>Save note</button>';
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            window.actions.push(new FormData(form).get('note'));
+          });
+          document.body.append(form);
+        }, kind);
+        const note = page.getByRole('textbox', { name: 'Delivery note' });
+        const panel = page.getByRole('dialog', { name: 'Parent panel', exact: true });
+        const trigger = page.getByRole('button', { name: 'Parent trigger', exact: true });
+        await note.fill('Call client');
+        for (let char = 0; char < 6; char++) await page.keyboard.press('Shift+ArrowLeft');
+        await page.evaluate((kind) => {
+          if (kind === 'sheet') window.patch({ parentOpen: true });
+          else window.host.open = true;
+        }, kind);
+        await expect(panel).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(note).toBeFocused();
+        await page.keyboard.type('today');
+        await page.getByRole('button', { name: 'Save note' }).click();
+        assert.deepEqual(await page.evaluate(() => window.actions), ['Call today']);
+
+        // An actual toolbar click can preserve the input's DOM focus.
+        await note.focus();
+        await trigger.evaluate((button) => {
+          button.addEventListener('mousedown', (event) => event.preventDefault(), { once: true });
+        });
+        await trigger.click();
+        await expect(panel).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await page.locator('#delivery-form').evaluate((form) => form.remove());
+        results.push(`${engine} ${kind}: Sheet returns to the context that opened it`);
+      }
+
       await page.evaluate(() => window.mount('mixed-initial'));
       const initialChild = page.getByRole('dialog', { name: 'Child panel', exact: true });
       await expect(initialChild).toBeVisible();

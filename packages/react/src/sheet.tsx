@@ -100,6 +100,7 @@ export function Sheet({
   const frame = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
+  const opening = useRef<{ trigger: HTMLButtonElement; requested: boolean }>();
   const panelContent = useRef<HTMLDivElement>(null);
   const motion = useRef<SheetMotion>();
   const disposeMaterial = useRef<() => void>();
@@ -121,6 +122,8 @@ export function Sheet({
   };
 
   function changeOpen(next: boolean): void {
+    if (next && opening.current) opening.current.requested = true;
+    else opening.current = undefined;
     if (next) {
       failedRef.current = false;
       setFailed(false);
@@ -168,6 +171,13 @@ export function Sheet({
       modal,
       content: () => frame.current?.querySelector('.lab-sheet-content') ?? null,
       trigger: triggerEl,
+      takeOpeningTrigger() {
+        const act = opening.current;
+        if (!act?.requested) return null;
+        // A veto still commits localOpen. It cannot lend the trigger to a later open.
+        opening.current = undefined;
+        return act.trigger;
+      },
       onDismiss: () => changeOpen(false),
     },
     contentRef,
@@ -327,9 +337,18 @@ export function Sheet({
     </dialog>
   );
 
+  const triggerProps = api.getTriggerProps();
   return (
     <>
-      {renderTrigger(api.getTriggerProps())}
+      {renderTrigger({
+        ...triggerProps,
+        onClick(event) {
+          if (!event.defaultPrevented) {
+            opening.current = { trigger: event.currentTarget, requested: false };
+          }
+          triggerProps.onClick?.(event);
+        },
+      })}
       {mounted && floating}
     </>
   );
