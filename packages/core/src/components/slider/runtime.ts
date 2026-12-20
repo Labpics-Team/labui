@@ -8,7 +8,6 @@ import {
   type LabSliderVariant,
   circularSliderDrag,
   circularSliderPercent,
-  sliderDensity,
 } from './contract.js';
 
 const formMachine = rendererOwnedForm(slider).machine;
@@ -61,41 +60,51 @@ export function bindSliderPointer(
     const rect = track.getBoundingClientRect();
     const rtl = getComputedStyle(control).direction === 'rtl';
     const horizontal = options.orientation === 'horizontal';
-    const percentAt = (point: PointerEvent): number | null => {
-      if (options.variant === 'circular')
+    const linear = options.variant === 'linear';
+    const circular = options.variant === 'circular';
+    const axisLength = (box: DOMRect) => (horizontal ? box.width : box.height);
+    const coordinate = (point: PointerEvent) =>
+      !horizontal ? -point.clientY : rtl ? -point.clientX : point.clientX;
+    const railStart = !horizontal ? -rect.bottom : rtl ? -rect.right : rect.left;
+    const clamp = (percent: number) => Math.max(0, Math.min(1, percent));
+    const percentAt = (point: PointerEvent) => {
+      if (circular)
         return circularSliderPercent(
           point.clientX - rect.left,
           point.clientY - rect.top,
           rect.width,
           rect.height,
         );
-      const length = horizontal ? rect.width : rect.height;
-      let position = horizontal ? point.clientX - rect.left : rect.bottom - point.clientY;
-      if (horizontal && rtl) position = length - position;
+      const position = coordinate(point) - railStart;
       const rem =
         Number.parseFloat(getComputedStyle(control.ownerDocument.documentElement).fontSize) || 16;
-      const radius =
-        ((options.variant === 'large'
-          ? p.large.paddingEnd + p.large.indicatorWidth / 2
-          : (p.thumb * sliderDensity(options.size)) / 2) *
-          rem) /
-        16;
-      return position <= radius
+      const inset = ((p.large.paddingEnd + p.large.indicatorWidth / 2) * rem) / 16;
+      const length = axisLength(rect);
+      return position <= inset
         ? 0
-        : position >= length - radius
+        : position >= length - inset
           ? 1
-          : Math.max(0, Math.min(1, (position + radius) / length));
+          : clamp((position + inset) / length);
     };
-    const raw = percentAt(event);
+    const target =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('.lab-slider-thumb')
+        : null;
+    const exemplar = linear
+      ? (target ?? track.querySelector<HTMLElement>('.lab-slider-thumb'))
+      : null;
+    const thumbSize = exemplar ? axisLength(exemplar.getBoundingClientRect()) : 0;
+    const span = axisLength(rect) - thumbSize;
+    const raw = linear
+      ? span > 0
+        ? clamp((coordinate(event) - railStart - thumbSize / 2) / span)
+        : null
+      : percentAt(event);
     if (raw === null) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
     }
-    const target =
-      event.target instanceof Element
-        ? event.target.closest<HTMLElement>('.lab-slider-thumb')
-        : null;
     const indices = options.api.value.map((_value, index) => index);
     const distance = (index: number) => {
       const delta = Math.abs(options.api.getThumbPercent(index) - raw);
@@ -108,17 +117,17 @@ export function bindSliderPointer(
     release?.();
     event.preventDefault();
     event.stopImmediatePropagation();
-    control
-      .querySelector<HTMLElement>(`.lab-slider-thumb[data-index="${index}"]`)
-      ?.focus({ preventScroll: true });
+    const thumb = control.querySelector<HTMLElement>(`.lab-slider-thumb[data-index="${index}"]`);
+    thumb?.focus({ preventScroll: true });
     const previous = options.api.getThumbPercent(index);
     let angle = raw;
-    let progress = target && options.variant === 'circular' ? previous : raw;
-    if (options.variant === 'circular' && !target && raw < 0.00001 && previous > 0.5) progress = 1;
+    let lastPointer = coordinate(event);
+    let progress = target && (linear || circular) ? previous : raw;
+    if (circular && !target && raw < 0.00001 && previous > 0.5) progress = 1;
     control.setAttribute('data-pointer-active', '');
     control.setPointerCapture(event.pointerId);
     const set = (percent: number) => read().api.setThumbPercent(index, percent);
-    if (!target || options.variant !== 'circular') set(progress);
+    if (!target || (!linear && !circular)) set(progress);
     const doc = control.ownerDocument;
     const move = (next: PointerEvent) => {
       if (next.pointerId !== event.pointerId) return;
@@ -126,12 +135,27 @@ export function bindSliderPointer(
         finish(false);
         return;
       }
-      const point = percentAt(next);
-      if (point === null) return;
-      progress =
-        options.variant === 'circular' ? circularSliderDrag(progress, angle, point) : point;
-      angle = point;
-      set(progress);
+      if (linear && thumb) {
+        const pointer = coordinate(next);
+        const delta = pointer - lastPointer;
+        lastPointer = pointer;
+        if (delta) {
+          const travel =
+            axisLength(track.getBoundingClientRect()) - axisLength(thumb.getBoundingClientRect());
+          // Layout is not input. Only new pointer motion moves the accepted fraction;
+          // clamping the output preserves the grab when returning from beyond an end.
+          if (travel > 0) {
+            progress += delta / travel;
+            set(clamp(progress));
+          }
+        }
+      } else {
+        const point = percentAt(next);
+        if (point === null) return;
+        progress = circular ? circularSliderDrag(progress, angle, point) : point;
+        angle = point;
+        set(progress);
+      }
       next.preventDefault();
     };
     const finish = (notify: boolean) => {
