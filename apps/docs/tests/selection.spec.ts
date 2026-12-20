@@ -78,6 +78,70 @@ test('delivery autosave submits the accepted radio selection exactly once', asyn
   await expectPosts(4);
 });
 
+test('late delivery options keep the saved default or the earlier choice', async ({ page }) => {
+  let showOptions!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    showOptions = resolve;
+  });
+  await page.route('**/available-delivery', async (route) => {
+    await ready;
+    await route.fulfill({
+      json: [
+        { value: 'north', label: 'Север' },
+        { value: 'west', label: 'Запад' },
+      ],
+    });
+  });
+  const posts: [string | null, string | null, string | null][] = [];
+  await page.route('**/save-deferred-delivery?case=*', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    const data = new URLSearchParams(request.postData() ?? '');
+    posts.push([
+      new URL(request.url()).searchParams.get('case'),
+      data.get('delivery'),
+      data.get('note'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto('/_fixtures/selection.html?deferred-delivery');
+  const field = (renderer: string, example: string) =>
+    page.getByTestId(`${renderer}-deferred-${example}`);
+  const notes = field('react', 'saved').getByRole('textbox', { name: 'Примечание' });
+  try {
+    for (const renderer of ['lit', 'react']) {
+      const option = field(renderer, 'chosen').getByRole('radio', { name: 'Запад' });
+      await option.press('Space');
+      await expect(option).toBeChecked();
+    }
+    await notes.fill('Оставьте у двери');
+    await expect(notes).toBeFocused();
+  } finally {
+    showOptions();
+  }
+  await expect(field('react', 'saved').getByRole('radio', { name: 'Север' })).toBeChecked();
+  await expect(notes).toBeFocused();
+  expect(posts).toEqual([]);
+  for (const renderer of ['lit', 'react']) {
+    for (const [example, label] of [
+      ['saved', 'Север'],
+      ['chosen', 'Запад'],
+    ] as const) {
+      const form = field(renderer, example);
+      await expect(form.getByRole('radio', { name: label })).toBeChecked();
+      await form.getByRole('button', { name: 'Сохранить доставку' }).click();
+    }
+  }
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      ['lit-saved', 'north', ''],
+      ['lit-chosen', 'west', ''],
+      ['react-saved', 'north', 'Оставьте у двери'],
+      ['react-chosen', 'west', ''],
+    ]);
+});
+
 test('report autosave uses the accepted available interval', async ({ page }) => {
   await page.goto('/_fixtures/selection.html?report');
   const posts: [string | null, string | null][] = [];

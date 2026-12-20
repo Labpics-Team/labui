@@ -88,11 +88,15 @@ export function RadioGroup({
   useClientLayoutEffect(() => {
     current.current = { value, defaultValue };
     const inputs = groupRadios(root.current);
-    const next =
-      !mounted.current && value === undefined
-        ? (inputs.find((input) => input.checked)?.value ?? null)
-        : selected;
-    if (!mounted.current && value === undefined) setLocalValue(next);
+    let next = selected;
+    if (!mounted.current && value === undefined) {
+      const checked = inputs.find((input) => input.checked);
+      // Adopt the live native choice, but an option that has not loaded yet
+      // has no checkedness to replace the group's initial value with.
+      if (checked || inputs.some((input) => input.value === selected))
+        next = checked?.value ?? null;
+      if (next !== selected) setLocalValue(next);
+    }
     mounted.current = true;
     const enabled = syncRadioForm(inputs, next, required);
     // Keep a tab stop ready while a fieldset temporarily disables the whole group.
