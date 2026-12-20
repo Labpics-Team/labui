@@ -1,3 +1,4 @@
+import type { Params } from '@zag-js/core';
 import { getNativeEvent, isInternalChangeEvent } from '@zag-js/dom-query';
 import * as select from '@zag-js/select';
 import type { MachineModule, PropTypes, SchemaOf } from '../../behaviors/types.js';
@@ -5,6 +6,25 @@ import type { LabSelectItem } from './lab-select.js';
 
 type Schema = SchemaOf<select.Service<LabSelectItem>>;
 type Api = select.Api<PropTypes, LabSelectItem>;
+const upstream = select.machine.implementations;
+
+function availableOption(prop: Params<Schema>['prop'], value: string | null | undefined) {
+  const collection = prop('collection');
+  const item = collection.find(value);
+  return item && !collection.getItemDisabled(item) ? item : null;
+}
+
+function requestedOption({ context, event, prop }: Params<Schema>) {
+  return availableOption(prop, event.value ?? context.get('highlightedValue'));
+}
+
+function syncHighlight({ context, prop }: Params<Schema>): void {
+  const value = context.get('highlightedValue');
+  const item = availableOption(prop, value);
+  // Refreshes can invalidate keyboard focus, but cannot choose a replacement.
+  if (value != null && !item) context.set('highlightedValue', null);
+  context.set('highlightedItem', item);
+}
 
 /** Project accepted values into the existing form control. Empty is not the
  * selected empty-string option; changing selection does not emit a DOM event.
@@ -34,9 +54,26 @@ export const selectBehavior: MachineModule<Schema, Api> = {
   machine: {
     ...select.machine,
     implementations: {
-      ...select.machine.implementations,
+      ...upstream,
+      guards: {
+        ...upstream?.guards,
+        closeOnSelect(params) {
+          return !!requestedOption(params) && !!upstream?.guards?.closeOnSelect?.(params);
+        },
+      },
+      actions: {
+        ...upstream?.actions,
+        syncCollection(params) {
+          syncHighlight(params);
+          upstream?.actions?.syncCollection?.(params);
+        },
+        syncHighlightedItem: syncHighlight,
+        selectHighlightedItem(params) {
+          if (requestedOption(params)) upstream?.actions?.selectHighlightedItem?.(params);
+        },
+      },
       effects: {
-        ...select.machine.implementations?.effects,
+        ...upstream?.effects,
         trackFormControlState({ context, scope, prop }) {
           const native = scope.getById<HTMLSelectElement>(scope.ids?.hiddenSelect);
           if (!native) return;

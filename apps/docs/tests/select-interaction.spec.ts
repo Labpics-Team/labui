@@ -1,6 +1,6 @@
 import type { LabSelect } from '@labpics/ui-core/select';
 import { expect, test } from '@playwright/test';
-import { selectList } from './support/combobox.js';
+import { expectPositionedCombobox, selectList } from './support/combobox.js';
 
 test('Select autosave submits accepted choices, not rejected requests', async ({ page }) => {
   await page.goto('/select.html');
@@ -102,6 +102,91 @@ for (const renderer of ['lit', 'react']) {
       await expect(host.locator('select')).toHaveValue(value);
       await expect(peer.locator('select')).toHaveValue('banana');
     }
+  });
+}
+
+for (const availability of ['moved', 'removed', 'disabled'] as const) {
+  test(`Select keeps keyboard intent when a choice is ${availability}`, async ({ page }) => {
+    await page.goto('/select.html');
+    const host = page.getByTestId('lit-select');
+    const trigger = host.getByRole('combobox');
+    const options: LabSelect['items'] = [
+      { value: 'apricot', label: 'Apricot' },
+      { value: 'banana', label: 'Banana' },
+    ];
+    if (availability === 'moved') options.unshift({ value: 'cherry', label: 'Cherry today' });
+    if (availability === 'disabled')
+      options.push({ value: 'cherry', label: 'Cherry today', disabled: true });
+    await page.route('**/available-fruit', (route) => route.fulfill({ json: options }));
+    const submitted: string[][] = [];
+    await page.route('**/submit-fruit', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      submitted.push(new URLSearchParams(route.request().postData() ?? '').getAll('fruit'));
+      await route.fulfill({ status: 204 });
+    });
+    await host.evaluate(async (el) => {
+      const select = el as LabSelect;
+      await customElements.whenDefined('lab-select');
+      const form = Object.assign(document.createElement('form'), {
+        method: 'post',
+        action: '/submit-fruit',
+      });
+      const save = Object.assign(document.createElement('button'), {
+        type: 'submit',
+        textContent: 'Save fruit',
+      });
+      select.before(form);
+      form.append(select, save);
+      select.name = 'fruit';
+      await select.updateComplete;
+    });
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    const list = await selectList(trigger);
+    await expectPositionedCombobox(list);
+    await page.keyboard.press('ArrowDown');
+    await expect(list.getByRole('option', { name: 'Cherry', exact: true })).toHaveAttribute(
+      'data-highlighted',
+      '',
+    );
+    await host.evaluate(async (el) => {
+      const select = el as LabSelect;
+      select.items = await (await fetch('/available-fruit')).json();
+      await select.updateComplete;
+    });
+    await expect(list).toBeFocused();
+    const chosen = availability === 'moved' ? ['cherry'] : ['banana'];
+    if (availability === 'moved') {
+      await expect(list.getByRole('option', { name: 'Cherry today' })).toHaveAttribute(
+        'data-highlighted',
+        '',
+      );
+      await page.keyboard.press('Enter');
+    } else {
+      await expect(list).not.toHaveAttribute('aria-activedescendant');
+      await page.keyboard.press('Enter');
+      await expect(list).toBeFocused();
+      expect(submitted).toEqual([]);
+      await page.keyboard.press('ArrowDown');
+      await expect(list.getByRole('option', { name: 'Apricot' })).toHaveAttribute(
+        'data-highlighted',
+        '',
+      );
+      await page.keyboard.press('Escape');
+    }
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(list.getByRole('option', { selected: true })).toHaveAttribute(
+      'data-highlighted',
+      '',
+    );
+    await expectPositionedCombobox(list);
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Save fruit' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => submitted).toEqual([chosen]);
   });
 }
 
