@@ -1,5 +1,6 @@
 import type { LabCheckbox } from '@labpics/ui-core/checkbox';
 import type { LabRadioGroup } from '@labpics/ui-core/radio-group';
+import type { LabSegmentedControl } from '@labpics/ui-core/segmented-control';
 import { type Locator, expect, test } from '@playwright/test';
 import components from '../../../packages/tokens/src/components.js';
 
@@ -74,6 +75,90 @@ test('delivery autosave submits the accepted radio selection exactly once', asyn
   await page.keyboard.press('ArrowRight');
   await expect(rejected).toBeFocused();
   await expect(accepted).toBeChecked();
+  await expectPosts(4);
+});
+
+test('report autosave uses the accepted available interval', async ({ page }) => {
+  await page.goto('/_fixtures/selection.html?report');
+  const posts: [string | null, string | null][] = [];
+  const expected: typeof posts = [
+    ['lit', 'week'],
+    ['react-local', 'week'],
+    ['react-managed', 'week'],
+    ['react-managed', 'month'],
+  ];
+  const expectPosts = (count: number) => expect.poll(() => posts).toEqual(expected.slice(0, count));
+  await page.route('**/save-report?case=*', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    posts.push([
+      new URL(request.url()).searchParams.get('case'),
+      new URLSearchParams(request.postData() ?? '').get('interval'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  const enableAutosave = (form: Locator, name: string) =>
+    form.evaluate((node: HTMLFormElement, name) => {
+      node.action = `/save-report?case=${name}`;
+      node.method = 'post';
+    }, name);
+
+  await page.evaluate(async () => {
+    await customElements.whenDefined('lab-segmented-control');
+    const form = document.createElement('form');
+    form.dataset.testid = 'report-lit';
+    const period = document.createElement('lab-segmented-control') as LabSegmentedControl;
+    period.name = 'interval';
+    period.label = 'Период отчёта';
+    period.required = true;
+    period.defaultValue = 'day';
+    period.items = [
+      { value: 'day', label: 'День' },
+      { value: 'week', label: 'Неделя' },
+    ];
+    form.append(period);
+    document.querySelector('#lit')?.append(form);
+    await period.updateComplete;
+    period.items = [
+      { value: 'day', label: 'День', disabled: true },
+      { value: 'week', label: 'Неделя' },
+    ];
+    await period.updateComplete;
+    period.addEventListener('value-change', () => form.requestSubmit());
+  });
+  const lit = page.getByTestId('report-lit');
+  await enableAutosave(lit, 'lit');
+  await lit.getByRole('radio', { name: 'Неделя', exact: true }).press('Space');
+  await expectPosts(1);
+
+  const local = page.getByTestId('report-local');
+  await enableAutosave(local, 'react-local');
+  await local.getByRole('button', { name: 'Обновить доступность' }).click();
+  await expect(local.getByRole('radio', { name: 'День', exact: true })).toBeDisabled();
+  await local.getByRole('radio', { name: 'Неделя', exact: true }).press('Space');
+  await expectPosts(2);
+  // If the app resets before saving, the now-unavailable default must not
+  // satisfy the browser's required radio group.
+  await local.evaluate((form) => {
+    form.setAttribute('data-reset-selection', '');
+    form.addEventListener('submit', () => {
+      form.setAttribute('data-submitted-after-reset', '');
+    });
+  });
+  await local.getByRole('radio', { name: 'Месяц', exact: true }).press('Space');
+  await expect(local.getByRole('radio', { name: 'День', exact: true })).toBeChecked();
+  await expect(local).not.toHaveAttribute('data-submitted-after-reset', '');
+  await expectPosts(2);
+
+  const managed = page.getByTestId('report-managed');
+  await enableAutosave(managed, 'react-managed');
+  const month = managed.getByRole('radio', { name: 'Месяц', exact: true });
+  await month.press('Space');
+  await expect(managed.getByRole('radio', { name: 'Неделя', exact: true })).toBeChecked();
+  await expectPosts(3);
+  await managed.getByRole('button', { name: 'Разрешить изменение' }).click();
+  await month.press('Space');
+  await expect(month).toBeChecked();
   await expectPosts(4);
 });
 

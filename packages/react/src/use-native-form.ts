@@ -88,4 +88,17 @@ export function useNativeForm(
   );
 }
 
+export function syncRadioForm(
+  inputs: HTMLInputElement[],
+  value: string | null,
+  required: boolean,
+): HTMLInputElement[] {
+  for (const input of inputs) input.checked = input.value === value;
+  const enabled = inputs.filter((input) => !input.matches(':disabled'));
+  const missing = required && !enabled.some((input) => input.checked);
+  for (const input of inputs)
+    input.setCustomValidity(missing && enabled.includes(input) ? 'Выберите один вариант.' : '');
+  return enabled;
+}
+
 export { useClientLayoutEffect };

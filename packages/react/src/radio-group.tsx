@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { syncRadioForm } from './use-native-form.js';
 import '@labpics/ui-core/selection-controls.css';
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -60,19 +61,6 @@ function groupRadios(root: HTMLElement | null): HTMLInputElement[] {
   return Array.from(
     root.querySelectorAll<HTMLInputElement>('[data-kind="radio"] > input[type="radio"]'),
   ).filter((input) => input.closest('[data-lab-radio-group]') === root);
-}
-
-function syncRadioForm(
-  inputs: HTMLInputElement[],
-  value: string | null,
-  required: boolean,
-): HTMLInputElement[] {
-  for (const input of inputs) input.checked = input.value === value;
-  const enabled = inputs.filter((input) => !input.matches(':disabled'));
-  const missing = required && !enabled.some((input) => input.checked);
-  for (const input of inputs)
-    input.setCustomValidity(missing && enabled.includes(input) ? 'Выберите один вариант.' : '');
-  return enabled;
 }
 
 export function RadioGroup({
