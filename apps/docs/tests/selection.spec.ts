@@ -377,6 +377,75 @@ test('required Choicebox autosave follows the actual choice and native reset', a
   }
 });
 
+test('Refreshing the contact options keeps the chosen channels unless the form is reset', async ({
+  page,
+}) => {
+  let responseReady: Promise<void>;
+  await page.route('**/available-contacts?renderer=*', async (route) => {
+    await responseReady;
+    await route.fulfill({
+      json: [
+        { value: 'sms', label: 'SMS' },
+        { value: 'email', label: 'Email' },
+        { value: 'phone', label: 'Звонок' },
+      ],
+    });
+  });
+  const posts: [string | null, string[], string | null][] = [];
+  await page.route('**/save-contacts?renderer=*', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    const data = new URLSearchParams(request.postData() ?? '');
+    posts.push([
+      new URL(request.url()).searchParams.get('renderer'),
+      data.getAll('contact'),
+      data.get('note'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto('/_fixtures/selection.html?refresh-contacts');
+
+  const expected: typeof posts = [];
+  for (const renderer of ['react', 'lit']) {
+    const form = page.getByTestId(`${renderer}-contact-preferences`);
+    const email = form.getByRole('checkbox', { name: 'Email', exact: true });
+    const sms = form.getByRole('checkbox', { name: 'SMS', exact: true });
+    await sms.press('Space');
+    await email.press('Space');
+    await expect.poll(() => values(form)).toContainEqual(['contact', 'sms']);
+
+    for (const reset of [false, true]) {
+      let deliver!: () => void;
+      responseReady = new Promise<void>((resolve) => {
+        deliver = resolve;
+      });
+      const notes = form.getByRole('textbox', { name: 'Примечание' });
+      try {
+        await form.getByRole('button', { name: 'Обновить каналы' }).click();
+        await expect(form.getByRole('checkbox')).toHaveCount(0);
+        await expect.poll(() => values(form)).toEqual([['note', reset ? 'После обеда' : '']]);
+        if (reset) await form.getByRole('button', { name: 'Сбросить каналы' }).click();
+        await notes.fill('После обеда');
+        expect(posts).toEqual(expected);
+      } finally {
+        deliver();
+      }
+      await expect(form.getByRole('checkbox', { name: 'Звонок' })).toBeVisible();
+      if (reset) {
+        await expect(email).toBeChecked();
+        await expect(sms).not.toBeChecked();
+      } else {
+        await expect(sms).toBeChecked();
+        await expect(email).not.toBeChecked();
+      }
+      await expect(notes).toBeFocused();
+      await form.getByRole('button', { name: 'Сохранить каналы' }).click();
+      expected.push([renderer, [reset ? 'email' : 'sms'], 'После обеда']);
+      await expect.poll(() => posts).toEqual(expected);
+    }
+  }
+});
+
 for (const renderer of ['lit', 'react'])
   for (const scale of [1, 2]) {
     test(`${renderer}: authored description preserves whole-string metrics at ${scale * 100}%`, async ({

@@ -12,7 +12,7 @@ import { Checkbox } from '@labpics/ui-react/checkbox';
 import { Choicebox } from '@labpics/ui-react/choicebox';
 import { Radio, RadioGroup } from '@labpics/ui-react/radio-group';
 import { SegmentedControl } from '@labpics/ui-react/segmented-control';
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, createElement, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import '@labpics/ui-colors/contract.css';
@@ -115,6 +115,56 @@ if (availableDelivery) {
       group.items = items;
     });
   }
+}
+
+const contacts = [
+  { value: 'email', label: 'Email' },
+  { value: 'sms', label: 'SMS' },
+];
+
+function ContactPreferences({ renderer }: { renderer: 'react' | 'lit' }) {
+  const [items, setItems] = useState(contacts);
+  async function reload() {
+    setItems([]);
+    const response = await fetch(`/available-contacts?renderer=${renderer}`);
+    setItems((await response.json()) as typeof contacts);
+  }
+  return (
+    <form
+      data-testid={`${renderer}-contact-preferences`}
+      method="post"
+      action={`/save-contacts?renderer=${renderer}`}
+    >
+      {renderer === 'react' ? (
+        <Choicebox
+          name="contact"
+          label="Каналы связи"
+          multiple
+          required
+          defaultValue={['email']}
+          items={items}
+        />
+      ) : (
+        createElement('lab-choicebox', {
+          name: 'contact',
+          label: 'Каналы связи',
+          required: '',
+          multiple: '',
+          'default-value': '["email"]',
+          items: JSON.stringify(items),
+        })
+      )}
+      <button type="button" onClick={() => void reload()}>
+        Обновить каналы
+      </button>
+      <label>
+        Примечание
+        <input name="note" />
+      </label>
+      <button type="reset">Сбросить каналы</button>
+      <button type="submit">Сохранить каналы</button>
+    </form>
+  );
 }
 
 function ReportInterval({ managed = false }: { managed?: boolean }) {
@@ -240,6 +290,12 @@ createRoot(node).render(
       </RadioGroup>
     </form>
     <ManagedTerms />
+    {new URLSearchParams(location.search).has('refresh-contacts') && (
+      <>
+        <ContactPreferences renderer="react" />
+        <ContactPreferences renderer="lit" />
+      </>
+    )}
     {availableDelivery && (
       <>
         <DeferredDelivery example="saved" />

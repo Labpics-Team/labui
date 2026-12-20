@@ -6,7 +6,16 @@ import {
   listenSelectionReset,
   mountSelectionMotion,
 } from '@labpics/ui-core/selection/runtime';
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { ChoiceboxInitialSelection } from './components/choicebox-initial-selection.js';
 import '@labpics/ui-core/selection-controls.css';
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -53,6 +62,7 @@ export function Checkbox({
   const input = useRef<HTMLInputElement>(null);
   const mounted = useRef(false);
   const motion = useRef<SelectionMotion>();
+  const initialChoice = useContext(ChoiceboxInitialSelection);
   const [localChecked, setLocalChecked] = useState(defaultChecked);
   const state = checked ?? localChecked;
   const mixed = state === 'indeterminate';
@@ -81,9 +91,10 @@ export function Checkbox({
     if (input.current) {
       const next =
         !mounted.current && checked === undefined
-          ? defaultChecked === 'indeterminate' && !input.current.checked
-            ? 'indeterminate'
-            : input.current.checked
+          ? (initialChoice?.(input.current) ??
+            (defaultChecked === 'indeterminate' && !input.current.checked
+              ? 'indeterminate'
+              : input.current.checked))
           : state;
       if (!mounted.current && checked === undefined) setLocalChecked(next);
       input.current.checked = next === true;

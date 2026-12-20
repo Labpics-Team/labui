@@ -12,13 +12,25 @@ import {
   useState,
 } from 'react';
 import { Checkbox } from './checkbox.js';
+import { ChoiceboxInitialSelection } from './components/choicebox-initial-selection.js';
 import { Radio, RadioGroup } from './radio-group.js';
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const multipleFields = 'lab-choicebox-fields';
 const missingChoice = 'Выберите вариант.';
-type ChoiceboxFields = HTMLElement & { refreshValidity?(): void };
+type ChoiceboxFields = HTMLElement & {
+  refreshValidity?(): void;
+  bindSelectionReset?(reset: () => void): () => void;
+};
+
+function choiceInputs(root: HTMLElement | null): HTMLInputElement[] {
+  return Array.from(
+    root?.querySelectorAll<HTMLInputElement>(
+      ':scope > fieldset > [data-lab-checkbox] > input[type="checkbox"]',
+    ) ?? [],
+  );
+}
 
 // One constraint for the group, with no form value of its own. Individual
 // checkboxes remain the native fields and keep their HTML reset behavior.
@@ -32,6 +44,14 @@ if (
     class extends HTMLElement {
       static formAssociated = true;
       readonly #internals = this.attachInternals();
+      #resetSelection?: () => void;
+
+      bindSelectionReset(reset: () => void): () => void {
+        this.#resetSelection = reset;
+        return () => {
+          if (this.#resetSelection === reset) this.#resetSelection = undefined;
+        };
+      }
 
       constructor() {
         super();
@@ -44,6 +64,7 @@ if (
         this.refreshValidity();
       }
       formResetCallback(): void {
+        this.#resetSelection?.();
         this.refreshValidity();
       }
       refreshValidity(): void {
@@ -52,11 +73,9 @@ if (
           this.#internals.setValidity({});
           return;
         }
-        const inputs = Array.from(
-          this.querySelectorAll<HTMLInputElement>(
-            ':scope > fieldset > [data-lab-checkbox] > input[type="checkbox"]',
-          ),
-        ).filter((input) => input.form === form && !input.matches(':disabled'));
+        const inputs = choiceInputs(this).filter(
+          (input) => input.form === form && !input.matches(':disabled'),
+        );
         if (inputs.length && !inputs.some((input) => input.checked))
           this.#internals.setValidity({ valueMissing: true }, missingChoice, inputs[0]);
         else this.#internals.setValidity({});
@@ -109,11 +128,14 @@ export function Choicebox({
   const [localValue, setLocalValue] = useState<readonly string[]>(defaultValue);
   const selected = value ?? localValue;
   const current = useRef({ value, defaultValue });
-  const nativeSelection = (): string[] =>
-    Array.from(
-      root.current?.querySelectorAll<HTMLInputElement>('input:checked') ?? [],
-      (input) => input.value,
-    );
+  const nativeSelection = (): string[] => {
+    const inputs = choiceInputs(root.current);
+    const mountedValues = new Set(inputs.map((input) => input.value));
+    return [
+      ...inputs.filter((input) => input.checked).map((input) => input.value),
+      ...localValue.filter((key) => !mountedValues.has(key)),
+    ];
+  };
   useClientLayoutEffect(() => {
     current.current = { value, defaultValue };
     // The group accepts the same early native choice preserved by its uncontrolled inputs.
@@ -128,21 +150,23 @@ export function Choicebox({
     mounted.current = true;
     root.current?.refreshValidity?.();
   });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rebind when the renderer or form changes.
+  const resetSelection = useCallback(() => {
+    const next = current.current.value ?? current.current.defaultValue;
+    for (const item of choiceInputs(root.current)) item.checked = next.includes(item.value);
+    if (current.current.value === undefined) setLocalValue(next);
+  }, []);
+  // The form-associated group remains mounted while its options reload.
+  useClientLayoutEffect(() => {
+    if (!multiple) return;
+    return root.current?.bindSelectionReset?.(resetSelection);
+  }, [multiple, resetSelection]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rebind the fallback when the native input/form changes.
   useEffect(() => {
-    const input = root.current?.querySelector<HTMLInputElement>('input');
-    if (!input) return;
-    return listenSelectionReset(
-      input,
-      () => {
-        const next = current.current.value ?? current.current.defaultValue;
-        for (const item of root.current?.querySelectorAll<HTMLInputElement>('input') ?? [])
-          item.checked = next.includes(item.value);
-        if (current.current.value === undefined) setLocalValue(next);
-      },
-      root.current ?? input,
-    );
-  }, [multiple, form, name, items]);
+    const fields = root.current;
+    if (!fields || fields.bindSelectionReset) return;
+    const input = choiceInputs(fields)[0];
+    if (input) return listenSelectionReset(input, resetSelection, fields);
+  }, [multiple, form, name, items, resetSelection]);
   useEffect(() => {
     if (!multiple || root.current?.refreshValidity) return;
     const inputs = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input') ?? []);
@@ -170,6 +194,11 @@ export function Choicebox({
             .filter((item) => (item.value === key ? checked : accepted.includes(item.value)))
             .map((item) => item.value),
     );
+  };
+  const initialChoice = (input: HTMLInputElement): boolean | undefined => {
+    const group = root.current;
+    if (group && input.parentElement?.parentElement?.parentElement === group)
+      return selected.includes(input.value);
   };
   if (!multiple)
     return (
@@ -219,23 +248,27 @@ export function Choicebox({
           {label}
         </legend>
       )}
-      {items.map((item) => (
-        <Checkbox
-          key={item.value}
-          variant={layout}
-          checked={value === undefined ? undefined : selected.includes(item.value)}
-          defaultChecked={defaultValue.includes(item.value)}
-          disabled={disabled || item.disabled}
-          name={name}
-          value={item.value}
-          form={name ? form : ''}
-          icon={item.icon}
-          description={item.description}
-          onCheckedChange={(next) => proposeCheckbox(item.value, next === true)}
-        >
-          {item.label}
-        </Checkbox>
-      ))}
+      <ChoiceboxInitialSelection.Provider
+        value={value === undefined && mounted.current ? initialChoice : undefined}
+      >
+        {items.map((item) => (
+          <Checkbox
+            key={item.value}
+            variant={layout}
+            checked={value === undefined ? undefined : selected.includes(item.value)}
+            defaultChecked={defaultValue.includes(item.value)}
+            disabled={disabled || item.disabled}
+            name={name}
+            value={item.value}
+            form={name ? form : ''}
+            icon={item.icon}
+            description={item.description}
+            onCheckedChange={(next) => proposeCheckbox(item.value, next === true)}
+          >
+            {item.label}
+          </Checkbox>
+        ))}
+      </ChoiceboxInitialSelection.Provider>
     </fieldset>,
   );
 }
