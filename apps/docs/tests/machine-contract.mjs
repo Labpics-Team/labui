@@ -91,13 +91,17 @@ window.hydrateNumberDraft=()=>{
     {identifierPrefix:'number-draft-'});
 };
 let reactRoot;let generation=0;window.requests=[];
+const completePin=code=>{
+  window.pinCompletions.push(code);
+  if(window.submitCompletedPin)document.getElementById('form').requestSubmit();
+};
 function Fixture({family,props}) {
   const [current,setCurrent]=useState(props);window.patchReact=patch=>flushSync(()=>setCurrent(value=>({...value,...patch})));
   const Component=components[family];const overlay=['dialog','popover','tooltip'].includes(family);
   const control=overlay?<Component {...current} heading="Heading" content={<button type="button" data-body>Body</button>}
     onOpenChange={open=>window.requests.push(open)} trigger={({props,ref})=><Button {...props} ref={ref}>Open</Button>}/>:
     <Component label="Field" name="field" count={2} items={items} {...current}
-      onValueComplete={family==='pin-input'?(_,code)=>window.pinCompletions.push(code):undefined}
+      onValueComplete={family==='pin-input'?(_,code)=>completePin(code):undefined}
       onValueChange={value=>{
         window.requests.push(value);
         if(family==='combobox') window.saveRecipient?.(value);
@@ -111,7 +115,7 @@ function Fixture({family,props}) {
   return <form id="form"><fieldset id="fieldset">{control}</fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>;
 }
 window.mountReact=(family,props,inShadow)=>{
-  window.requests=[];window.pinCompletions=[];if(reactRoot)flushSync(()=>reactRoot.unmount());
+  window.requests=[];window.pinCompletions=[];window.submitCompletedPin=false;if(reactRoot)flushSync(()=>reactRoot.unmount());
   const mount=document.getElementById('mount');mount.replaceChildren();
   const shadow=inShadow?mount.appendChild(document.createElement('div')).attachShadow({mode:'open'}):null;
   const target=shadow?.appendChild(document.createElement('div'))??mount;
@@ -119,7 +123,7 @@ window.mountReact=(family,props,inShadow)=>{
   flushSync(()=>reactRoot.render(<Fixture key={++generation} family={family} props={props}/>));
 };
 window.mountLit=(family,props)=>{
-  window.requests=[];window.pinCompletions=[];if(reactRoot){flushSync(()=>reactRoot.unmount());reactRoot=undefined;}
+  window.requests=[];window.pinCompletions=[];window.submitCompletedPin=false;if(reactRoot){flushSync(()=>reactRoot.unmount());reactRoot=undefined;}
   const mount=document.getElementById('mount');mount.innerHTML='<form id="form"><fieldset id="fieldset"></fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>';
   const element=document.createElement('lab-'+family);element.id='field';element.label='Field';element.name='field';element.count=2;element.items=items;
   Object.assign(element,props);element.addEventListener('value-change',event=>{
@@ -127,7 +131,7 @@ window.mountLit=(family,props)=>{
     if(family==='combobox') window.saveRecipient?.(event.detail.value);
   });
   element.addEventListener('open-change',event=>window.requests.push(event.detail.open));
-  element.addEventListener('value-complete',event=>window.pinCompletions.push(event.detail.valueAsString));
+  element.addEventListener('value-complete',event=>completePin(event.detail.valueAsString));
   document.getElementById('fieldset').append(element);window.field=element;
 };
 window.mountRouteTabs=(renderer)=>{
@@ -425,7 +429,7 @@ try {
         }
       for (const renderer of ['lit', 'react']) {
         for (const controlled of [false, true]) {
-          const props = { count: 6, required: true, defaultValue: ['7', '3'] };
+          const props = { count: controlled ? 6 : 4, required: true, defaultValue: ['7', '3'] };
           await mount(
             page,
             renderer,
@@ -434,17 +438,48 @@ try {
           );
           const boxes = page.locator(selector(renderer, 'pin-input', 'segment'));
           const firstBox = await boxes.first().elementHandle();
+          const changeLength = (count) =>
+            page.evaluate(
+              ({ renderer, count }) => {
+                if (renderer === 'lit') window.field.count = count;
+                else window.patchReact({ count });
+              },
+              { renderer, count },
+            );
           if (controlled) await boxes.last().focus();
           else {
-            await boxes.nth(2).focus();
-            for (const digit of '592') await page.keyboard.press(digit);
+            await expect(boxes).toHaveCount(4);
+            await boxes.nth(1).press('4');
+            await accepted(page, '74');
+            await changeLength(6);
+            await expect(boxes).toHaveCount(6);
+            await accepted(page, '74');
+
+            await page.locator('#form').evaluate((form) => {
+              window.submitCompletedPin = true;
+              window.pinSubmissions = [];
+              form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                window.pinSubmissions.push(new FormData(form).get('field'));
+              });
+              const text = document.createElement('textarea');
+              text.setAttribute('aria-label', 'Code from email');
+              text.value = '735921';
+              form.after(text);
+            });
+            const copiedCode = page.getByRole('textbox', { name: 'Code from email' });
+            await copiedCode.press('Control+a');
+            await copiedCode.press('Control+c');
+            await boxes.last().press('Control+v');
+            await expect.poll(() => page.evaluate(() => window.pinSubmissions)).toEqual(['735921']);
+            await accepted(page, '735921');
+            await copiedCode.evaluate((node) => node.remove());
+            await boxes.last().press('Backspace');
+            await boxes.last().focus();
           }
           await expect(boxes.last()).toBeFocused();
           await accepted(page, '73592');
-          await page.evaluate((renderer) => {
-            if (renderer === 'lit') window.field.count = 4;
-            else window.patchReact({ count: 4 });
-          }, renderer);
+          await changeLength(4);
           await expect(boxes).toHaveCount(4);
           await accepted(page, '7359');
           assert.equal(await boxes.first().evaluate((box, first) => box === first, firstBox), true);
@@ -464,10 +499,15 @@ try {
           await reset.press('Enter');
           await accepted(page, controlled ? '7359' : '73');
           await expect(page.locator('#outside')).toBeFocused();
-          assert.deepEqual(await page.evaluate(() => window.pinCompletions), []);
+          assert.deepEqual(
+            await page.evaluate(() => window.pinCompletions),
+            controlled ? [] : ['735921'],
+          );
+          if (!controlled)
+            assert.deepEqual(await page.evaluate(() => window.pinSubmissions), ['735921']);
         }
         results.push(
-          `${engine} ${renderer} PinInput: code length changes without completion or remount`,
+          `${engine} ${renderer} PinInput: code length, complete paste and silent reset`,
         );
       }
 
