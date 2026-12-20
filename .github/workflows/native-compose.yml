@@ -18,9 +18,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15]
+        include:
+          - { os: ubuntu-latest, installer: deb }
+          - { os: windows-latest, installer: msi }
+          - { os: macos-15, installer: dmg }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      DESKTOP_INSTALLER_DIR: native/compose/consumer/build/compose/binaries/main/${{ matrix.installer }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,6 +59,15 @@ jobs:
             find native/compose/consumer/build/compose/logs -name '*-err.txt' -print -exec cat {} \;
             exit 1
           fi
+          shopt -s nullglob
+          installers=("$DESKTOP_INSTALLER_DIR"/*.${{ matrix.installer }})
+          if (( ${#installers[@]} == 0 )); then
+            echo "Missing desktop installer in $DESKTOP_INSTALLER_DIR" >&2
+            exit 1
+          fi
+          for installer in "${installers[@]}"; do
+            test -f "$installer" && test -s "$installer" || exit 1
+          done
       - name: Verify the packaged desktop application through Java Accessibility
         shell: bash
         run: |
@@ -73,13 +87,11 @@ jobs:
         if: runner.os == 'Linux'
         run: dbus-run-session -- xvfb-run -a /usr/bin/python3 native/compose/scripts/verify-linux-accessibility.py
       - name: Preserve the desktop installer
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: native-desktop-${{ matrix.os }}
-          path: |
-            native/compose/consumer/build/compose/binaries/main/msi/*.msi
-            native/compose/consumer/build/compose/binaries/main/dmg/*.dmg
-            native/compose/consumer/build/compose/binaries/main/deb/*.deb
+          path: ${{ env.DESKTOP_INSTALLER_DIR }}/*.${{ matrix.installer }}
           if-no-files-found: error
           retention-days: 5
       - name: Preserve interaction evidence
