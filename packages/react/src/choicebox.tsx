@@ -121,6 +121,7 @@ export function Choicebox({
 }: ChoiceboxProps): ReactNode {
   const id = useId();
   const root = useRef<ChoiceboxFields | null>(null);
+  const fieldset = useRef<HTMLFieldSetElement>(null);
   const bindRoot = useCallback((element: ChoiceboxFields | null) => {
     root.current = element;
   }, []);
@@ -160,13 +161,13 @@ export function Choicebox({
     if (!multiple) return;
     return root.current?.bindSelectionReset?.(resetSelection);
   }, [multiple, resetSelection]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rebind the fallback when the native input/form changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: multiple switches the group root.
   useEffect(() => {
     const fields = root.current;
-    if (!fields || fields.bindSelectionReset) return;
-    const input = choiceInputs(fields)[0];
-    if (input) return listenSelectionReset(input, resetSelection, fields);
-  }, [multiple, form, name, items, resetSelection]);
+    const native = fieldset.current;
+    if (!fields || !native || fields.bindSelectionReset) return;
+    return listenSelectionReset(native, resetSelection, fields);
+  }, [multiple, resetSelection]);
   useEffect(() => {
     if (!multiple || root.current?.refreshValidity) return;
     const inputs = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input') ?? []);
@@ -238,6 +239,8 @@ export function Choicebox({
       style: { display: 'block' },
     },
     <fieldset
+      ref={fieldset}
+      form={name ? form : ''}
       data-lab-radio-group=""
       disabled={disabled}
       aria-labelledby={label != null ? `${id}-label` : undefined}

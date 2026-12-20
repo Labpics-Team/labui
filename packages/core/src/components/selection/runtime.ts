@@ -48,28 +48,37 @@ export function mountSelectionMotion(root: HTMLElement, input: HTMLInputElement)
 
 /** Reconcile reset after default handling; a later native input supersedes it. */
 export function listenSelectionReset(
-  input: HTMLInputElement,
+  control: HTMLInputElement | HTMLFieldSetElement,
   reset: () => void,
-  selection: EventTarget = input,
+  selection: EventTarget = control,
 ): () => void {
-  const form = input.form;
+  // A fieldset survives an option reload and its native form owner can change.
+  const followsOwner = control.localName === 'fieldset';
+  const resetTarget = followsOwner ? control.getRootNode() : control.form;
   const tasks = new Set<ReturnType<typeof setTimeout>>();
   const cancelPending = (): void => {
     for (const task of tasks) clearTimeout(task);
     tasks.clear();
   };
   const onReset = (event: Event): void => {
+    const owner = control.form;
+    if (followsOwner && owner !== event.target) return;
     const task = setTimeout(() => {
       tasks.delete(task);
-      if (!event.defaultPrevented && input.isConnected) reset();
+      if (
+        !event.defaultPrevented &&
+        control.isConnected &&
+        (!followsOwner || control.form === owner)
+      )
+        reset();
     }, 0);
     tasks.add(task);
   };
-  form?.addEventListener('reset', onReset);
+  resetTarget?.addEventListener('reset', onReset, followsOwner);
   selection.addEventListener('input', cancelPending, true);
   return () => {
     cancelPending();
-    form?.removeEventListener('reset', onReset);
+    resetTarget?.removeEventListener('reset', onReset, followsOwner);
     selection.removeEventListener('input', cancelPending, true);
   };
 }
