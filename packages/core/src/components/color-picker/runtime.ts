@@ -104,3 +104,27 @@ export async function pickScreenColor(
     throw error;
   }
 }
+
+/** @internal Release a transient gamut row after the native form acts, not on focus loss. */
+export function releaseColorFeedbackAfterFormAction(
+  form: HTMLFormElement,
+  release: () => void,
+): () => void {
+  const events = new AbortController();
+  const finish = () => {
+    events.abort();
+    release();
+  };
+  for (const type of ['submit', 'reset']) {
+    form.addEventListener(type, finish, { capture: true, signal: events.signal });
+  }
+  // Let the field receive the native draft before an update can restore its value.
+  form.getRootNode().addEventListener(
+    'input',
+    (event) => {
+      if (event.isTrusted && event.composedPath().includes(form)) finish();
+    },
+    { signal: events.signal },
+  );
+  return () => events.abort();
+}

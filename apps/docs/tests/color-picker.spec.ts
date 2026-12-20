@@ -167,6 +167,50 @@ for (const renderer of ['lit', 'react'])
       await save.click();
       await expect.poll(() => writes).toEqual([[preset], ['lch(60% 75 90 / 0.25)']]);
     });
+    test('the first Save click sends the corrected color', async ({ page }) => {
+      await page.setViewportSize({ width: 1100, height: 1200 });
+      const writes: string[][] = [];
+      await page.route('**/save-edited-color', async (route) => {
+        expect(route.request().method()).toBe('POST');
+        writes.push(new URLSearchParams(route.request().postData() ?? '').getAll('color'));
+        await route.fulfill({ status: 204 });
+      });
+      const form = page.getByTestId(`${renderer}-color`);
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      await form.getByRole('combobox', { name: 'Color model' }).selectOption('lch');
+      const field = form.getByRole('textbox', { name: 'LCH', exact: true });
+      const accepted = () =>
+        form.evaluate((node) => new FormData(node as HTMLFormElement).get('color'));
+      const original = 'color(display-p3 1 0 0 / 0.5)';
+      const corrected = 'color(display-p3 0.45 0.45 0.45 / 0.35)';
+      await field.fill(original);
+      await field.press('Tab');
+      await expect.poll(accepted).toBe(original);
+      await field.fill('bad color');
+      await field.press('Tab');
+      await expect(form.getByRole('alert')).toHaveText('Enter a valid color.');
+      await field.fill(corrected);
+      expect(await accepted()).toBe(original);
+
+      const save = form.getByRole('button', { name: 'Save color', exact: true });
+      await save.scrollIntoViewIfNeeded();
+      const bounds = await save.boundingBox();
+      if (!bounds) throw new Error('Save color is outside the viewport');
+      const point = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.down();
+      try {
+        await expect.poll(accepted).toBe(corrected);
+        const stillUnderPointer = await save.evaluate(
+          (node, { x, y }) => node.contains(document.elementFromPoint(x, y)),
+          point,
+        );
+        expect(stillUnderPointer, 'Save stays under the pointer').toBe(true);
+      } finally {
+        await page.mouse.up();
+      }
+      await expect.poll(() => writes).toEqual([[corrected]]);
+    });
     test('text edits preserve opacity and unedited precision; invalid drafts remain correctable', async ({
       page,
     }) => {

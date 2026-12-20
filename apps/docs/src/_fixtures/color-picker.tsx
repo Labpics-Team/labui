@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 const root = requiredElement('#lit-root');
 root.innerHTML =
-  '<h2>Core</h2><form data-testid="lit-color"><label><input type="checkbox" data-accept> Accept changes</label><fieldset><legend>Brand</legend></fieldset><button type="reset">Reset form</button><output data-request></output></form>';
+  '<h2>Core</h2><form data-testid="lit-color" method="post" action="/save-edited-color"><label><input type="checkbox" data-accept> Accept changes</label><fieldset><legend>Brand</legend></fieldset><button type="reset">Reset form</button><button type="submit">Save color</button><output data-request></output></form>';
 const color = document.createElement('lab-color-picker');
 color.value = '#1f6ded';
 color.label = 'Brand color';
@@ -45,7 +45,7 @@ function Harness() {
   return (
     <>
       <h2>React</h2>
-      <form data-testid="react-color">
+      <form data-testid="react-color" method="post" action="/save-edited-color">
         <label>
           <input
             type="checkbox"
@@ -67,6 +67,7 @@ function Harness() {
           />
         </fieldset>
         <button type="reset">Reset form</button>
+        <button type="submit">Save color</button>
         <output data-request="">{request}</output>
       </form>
       <form data-testid="react-local">
