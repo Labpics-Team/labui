@@ -276,7 +276,6 @@ export function ColorPicker({
   const [localValue, setLocalValue] = useState(defaultValue);
   const [localFormat, setLocalFormat] = useState(defaultFormat);
   const [localView, setLocalView] = useState(defaultView);
-  const [errorState, setErrorState] = useState<{ value: string; message: string } | null>(null);
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [notice, setNotice] = useState('');
   const [showP3, setShowP3] = useState(false);
@@ -284,10 +283,7 @@ export function ColorPicker({
   const [eyeAvailable, setEyeAvailable] = useState(false);
   const [revision, setRevision] = useState(0);
   const currentValue = value ?? localValue;
-  const error = errorState?.value === currentValue ? errorState.message : '';
   const errorId = `${machineId}:error`;
-  const setError = (message: string) =>
-    setErrorState(message ? { value: currentValue, message } : null);
   const parsed = useMemo(() => readColor(currentValue), [currentValue]);
   const state = parsed ?? defaultColorState;
   const currentFormat = colorFormats.includes(format ?? localFormat)
@@ -303,7 +299,24 @@ export function ColorPicker({
         ? colorEditorText(parsed, currentFormat)
         : currentValue
       : undefined;
-  const [cssDraft, setCssDraft] = useColorDraft(cssValue ?? '', revision);
+  // A draft and its error belong to the accepted color and model.
+  const cleanCssEdit = {
+    color: currentValue,
+    format: currentFormat,
+    revision,
+    draft: cssValue ?? '',
+    error: '',
+  };
+  const [storedCssEdit, setCssEdit] = useState(cleanCssEdit);
+  const cssEdit =
+    storedCssEdit.color === currentValue &&
+    storedCssEdit.format === currentFormat &&
+    storedCssEdit.revision === revision
+      ? storedCssEdit
+      : cleanCssEdit;
+  if (cssEdit !== storedCssEdit) setCssEdit(cssEdit);
+  const { draft: cssDraft, error } = cssEdit;
+  const setError = (error: string) => setCssEdit({ ...cssEdit, error });
   // Settle feedback during the edit; blur still owns the proposal and form value.
   const preview = useMemo(
     () =>
@@ -326,7 +339,6 @@ export function ColorPicker({
       setError(text.invalid);
       return;
     }
-    setError('');
     setNotice('');
     if (value === undefined) setLocalValue(accepted.css);
     setRevision((revision) => revision + 1);
@@ -391,7 +403,6 @@ export function ColorPicker({
     () => {
       if (value === undefined) setLocalValue(initial.current);
       releaseGamutHold();
-      setError('');
       setRevision((revision) => revision + 1);
     },
     setFieldsetDisabled,
@@ -602,7 +613,6 @@ export function ColorPicker({
           disabled={effectiveDisabled}
           onChange={(event) => {
             const next = event.currentTarget.value as LabColorFormat;
-            setError('');
             if (format === undefined) setLocalFormat(next);
             onFormatChange?.(next);
           }}
@@ -620,7 +630,7 @@ export function ColorPicker({
             disabled={effectiveDisabled}
             readOnly={readOnly}
             errorId={visibleError ? errorId : undefined}
-            onDraft={setCssDraft}
+            onDraft={(draft) => setCssEdit({ ...cssEdit, draft })}
             onCommit={commitCss}
           />
         ) : (

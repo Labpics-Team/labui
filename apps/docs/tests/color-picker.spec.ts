@@ -260,6 +260,36 @@ for (const renderer of ['lit', 'react'])
       );
       expect(canvasColor).toBe(true);
     });
+    test('changing an empty picker model clears its invalid draft without accepting a color', async ({
+      page,
+    }) => {
+      await page.goto('/_fixtures/color-picker.html?empty-required');
+      const writes: string[][] = [];
+      await page.route('**/save-edited-color', async (route) => {
+        expect(route.request().method()).toBe('POST');
+        writes.push(new URLSearchParams(route.request().postData() ?? '').getAll('color'));
+        await route.fulfill({ status: 204 });
+      });
+      const form = page.getByTestId(`${renderer}-local`);
+      const model = form.getByRole('combobox', { name: 'Color model' });
+      await model.selectOption('hex');
+      const hex = form.getByRole('textbox', { name: 'HEX', exact: true });
+      await hex.fill('bad color');
+      await hex.press('Tab');
+      await expect(form.getByRole('alert')).toHaveText('Enter a valid color.');
+
+      await model.selectOption('lch');
+      const lch = form.getByRole('textbox', { name: 'LCH', exact: true });
+      await expect(lch).toHaveValue('');
+      await expect(form.getByRole('alert')).toHaveCount(0);
+      expect(
+        await form.evaluate((node) => new FormData(node as HTMLFormElement).get('color')),
+      ).toBeNull();
+
+      await form.getByRole('button', { name: 'Save color', exact: true }).click();
+      await expect(lch).toBeFocused();
+      expect(writes).toHaveLength(0);
+    });
     test('text edits preserve opacity and unedited precision; invalid drafts remain correctable', async ({
       page,
     }) => {
