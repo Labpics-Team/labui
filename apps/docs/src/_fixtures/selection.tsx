@@ -12,7 +12,7 @@ import { Checkbox } from '@labpics/ui-react/checkbox';
 import { Choicebox } from '@labpics/ui-react/choicebox';
 import { Radio, RadioGroup } from '@labpics/ui-react/radio-group';
 import { SegmentedControl } from '@labpics/ui-react/segmented-control';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import '@labpics/ui-colors/contract.css';
@@ -63,6 +63,58 @@ function ManagedTerms() {
       />
     </form>
   );
+}
+
+const initialDeliveryItems = [{ value: 'west', label: 'Запад' }];
+const availableDelivery = new URLSearchParams(location.search).has('deferred-delivery')
+  ? fetch('/available-delivery').then(
+      (response) => response.json() as Promise<typeof initialDeliveryItems>,
+    )
+  : undefined;
+
+function DeferredDelivery({ example }: { example: 'saved' | 'chosen' }) {
+  const [items, setItems] = useState(initialDeliveryItems);
+  useEffect(() => {
+    void availableDelivery?.then(setItems);
+  }, []);
+  return (
+    <form
+      data-testid={`react-deferred-${example}`}
+      method="post"
+      action={`/save-deferred-delivery?case=react-${example}`}
+    >
+      <RadioGroup label="Доставка" name="delivery" required defaultValue="north">
+        {items.map((item) => (
+          <Radio key={item.value} value={item.value}>
+            {item.label}
+          </Radio>
+        ))}
+      </RadioGroup>
+      <label>
+        Примечание
+        <input name="note" />
+      </label>
+      <button type="submit">Сохранить доставку</button>
+    </form>
+  );
+}
+
+if (availableDelivery) {
+  for (const example of ['saved', 'chosen']) {
+    const form = document.createElement('form');
+    form.dataset.testid = `lit-deferred-${example}`;
+    form.method = 'post';
+    form.action = `/save-deferred-delivery?case=lit-${example}`;
+    form.innerHTML =
+      '<lab-radio-group label="Доставка" name="delivery" required default-value="north"></lab-radio-group><label>Примечание<input name="note"></label><button>Сохранить доставку</button>';
+    const group = form.querySelector('lab-radio-group');
+    if (!group) throw new Error('Missing deferred RadioGroup');
+    group.items = initialDeliveryItems;
+    document.querySelector('#lit')?.append(form);
+    void availableDelivery.then((items) => {
+      group.items = items;
+    });
+  }
 }
 
 function ReportInterval({ managed = false }: { managed?: boolean }) {
@@ -188,6 +240,12 @@ createRoot(node).render(
       </RadioGroup>
     </form>
     <ManagedTerms />
+    {availableDelivery && (
+      <>
+        <DeferredDelivery example="saved" />
+        <DeferredDelivery example="chosen" />
+      </>
+    )}
     {new URLSearchParams(location.search).has('report') && (
       <>
         <ReportInterval />
