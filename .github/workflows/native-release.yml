@@ -21,6 +21,9 @@ concurrency:
 
 jobs:
   qualify:
+    permissions:
+      contents: read
+      actions: read
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -36,6 +39,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Find the tested desktop source on main
+        id: desktop_ci
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/reuse-ci.mjs --desktop-source
       - name: Publish every target into one isolated Maven repository
         id: sdk
         uses: ./.github/actions/prepare-native-sdk
@@ -43,6 +53,9 @@ jobs:
           targets: all
           version: ${{ inputs.version }}
       - name: Verify SDK behavior
+        if: steps.desktop_ci.outcome != 'success' || steps.desktop_ci.outputs.run == ''
+        env:
+          SKIKO_RENDER_API: METAL
         run: bash native/compose/gradlew -p native/compose :desktopTest :ui-colors:desktopTest --console=plain
       - name: Build the real sample outside the producer checkout
         run: |
