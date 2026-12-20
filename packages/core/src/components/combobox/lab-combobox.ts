@@ -68,7 +68,7 @@
  */
 import * as comboboxMachine from '@zag-js/combobox';
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
-import type { MachineModule, PropTypes, SchemaOf } from '../../behaviors/types.js';
+import type { PropTypes, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
 import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
@@ -83,6 +83,7 @@ import {
   fieldPartIds,
 } from '../field/field-a11y.js';
 import { fieldStyles } from '../field/field-styles.js';
+import { comboboxBehavior } from './behavior.js';
 
 /** Field sentiment — the `type` axis, shared with the other form controls. */
 export type LabComboboxType = LabFieldType;
@@ -118,7 +119,6 @@ type ComboboxApi = comboboxMachine.Api<PropTypes, LabComboboxItem>;
  * The `@zag-js/combobox` package seen through the renderer-agnostic seam — the SAME
  * `MachineModule` shape the Lit base binds for every other component, no casts.
  */
-const comboboxModule: MachineModule<ComboboxSchema, ComboboxApi> = comboboxMachine;
 
 /** Per-instance machine id source. Overlays are client-only, so a client counter is
  * SSR-safe; an explicit id keeps the machine's element ids deterministic. */
@@ -282,7 +282,7 @@ export class LabCombobox extends LabFormElement {
     // collection there (Zag does not filter for you). `value` is passed only when the
     // consumer provided a non-null value (controlled); otherwise the machine owns it from
     // `defaultValue`.
-    this.machineCtl = this.runMachine(comboboxModule, () => ({
+    this.machineCtl = this.runMachine(comboboxBehavior, () => ({
       id: this.machineId,
       ids: {
         input: fieldPartIds(this.machineId).control,

@@ -292,6 +292,82 @@ test('the form shows the accepted choice even if the previous search excludes it
   }
 });
 
+test('A live pickup update never turns a lost suggestion into a selection or Save', async ({
+  page,
+}) => {
+  for (const renderer of ['react', 'lit']) {
+    for (const mode of ['disabled', 'removed']) {
+      const scenario = `${renderer}-${mode}`;
+      await test.step(scenario, async () => {
+        let deliver!: () => void;
+        const responseReady = new Promise<void>((resolve) => {
+          deliver = resolve;
+        });
+        const available = `/available-pickup?case=${scenario}`;
+        const save = `/save-pickup?case=${scenario}`;
+        const posts: [string | null, string | null][] = [];
+        await page.route(`**${available}`, async (route) => {
+          await responseReady;
+          await route.fulfill({
+            json: [
+              { value: 'north', label: 'North counter' },
+              { value: 'east', label: 'East counter' },
+              ...(mode === 'disabled'
+                ? [{ value: 'west', label: 'West counter', disabled: true }]
+                : []),
+            ],
+          });
+        });
+        await page.route(`**${save}`, async (route) => {
+          const request = route.request();
+          expect(request.method()).toBe('POST');
+          const body = new URLSearchParams(request.postData() ?? '');
+          posts.push([body.get('pickup'), body.get('order')]);
+          await route.fulfill({ status: 204 });
+        });
+        await page.goto(`/combobox.html?live-pickup=${renderer}&case=${scenario}`);
+        const input = page.getByRole('combobox', { name: 'Pickup counter' });
+        const west = page.getByRole('option', { name: 'West counter' });
+        const east = page.getByRole('option', { name: 'East counter' });
+        try {
+          await input.click();
+          await input.fill('counter');
+          await input.press('End');
+          await expect(west).toHaveAttribute('data-highlighted', '');
+        } finally {
+          deliver();
+        }
+        if (mode === 'disabled') await expect(west).toHaveAttribute('aria-disabled', 'true');
+        else await expect(west).toHaveCount(0);
+        await expect(input).not.toHaveAttribute('aria-activedescendant', /./);
+
+        await input.press('Enter');
+        await expect(input).toHaveValue('counter');
+        await expect(input).toHaveAttribute('aria-expanded', 'true');
+        await expect(input).toBeFocused();
+        expect(posts).toEqual([]);
+
+        if (mode === 'removed') {
+          await input.press('ArrowDown');
+          await input.press('ArrowDown');
+          await expect(east).toHaveAttribute('data-highlighted', '');
+          await input.press('Enter');
+          await expect(input).toHaveValue('East counter');
+          await expect(input).toHaveAttribute('aria-expanded', 'false');
+          if (renderer === 'react') await input.press('Enter');
+          else await page.getByRole('button', { name: 'Save pickup' }).click();
+        } else {
+          await input.press('Escape');
+          await page.getByRole('button', { name: 'Save pickup' }).click();
+        }
+        await expect.poll(() => posts).toEqual([[mode === 'disabled' ? 'north' : 'east', '42']]);
+        await page.unroute(`**${available}`);
+        await page.unroute(`**${save}`);
+      });
+    }
+  }
+});
+
 test('keyboard: ArrowDown highlights an option and aria-activedescendant follows it', async ({
   page,
 }) => {

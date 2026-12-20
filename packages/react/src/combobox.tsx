@@ -2,9 +2,6 @@
 'use client';
 
 import {
-  type MachineModule,
-  type PropTypes,
-  type SchemaOf,
   comboboxCollection,
   comboboxValueText,
   fieldControlAria,
@@ -19,18 +16,13 @@ import type {
   LabComboboxSize,
   LabComboboxType,
 } from '@labpics/ui-core/combobox';
-import * as comboboxMachine from '@zag-js/combobox';
+import { comboboxBehavior } from '@labpics/ui-core/combobox';
 import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { useNativePopover } from './components/native-overlay.js';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/control-geometry.css';
 import './combobox.css';
-
-type ComboboxSchema = SchemaOf<comboboxMachine.Service<LabComboboxItem>>;
-type ComboboxApi = comboboxMachine.Api<PropTypes, LabComboboxItem>;
-
-const comboboxModule: MachineModule<ComboboxSchema, ComboboxApi> = comboboxMachine;
 
 export interface ComboboxProps {
   /** The options. The machine resolves value/label/disabled through the collection. */
@@ -120,7 +112,7 @@ export function Combobox({
 
   const collection = useMemo(() => comboboxCollection(items, visibleItems), [items, visibleItems]);
 
-  const api = useZag(comboboxModule, {
+  const api = useZag(comboboxBehavior, {
     id: baseId,
     // Pin the input + label ids to the field-a11y part ids so the <label htmlFor> and
     // the aria-describedby target the SAME node the machine wires the combobox role onto.

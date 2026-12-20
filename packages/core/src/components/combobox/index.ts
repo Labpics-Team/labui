@@ -6,3 +6,4 @@
  * truth (and the SAME default filter, so narrowing is one rule across both renderers).
  */
 export * from './lab-combobox.js';
+export { comboboxBehavior } from './behavior.js';
