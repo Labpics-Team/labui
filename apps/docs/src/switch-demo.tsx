@@ -12,6 +12,7 @@
 import '@labpics/ui-core/switch';
 import { Switch } from '@labpics/ui-react/switch';
 import { StrictMode, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
@@ -66,21 +67,30 @@ function ChangingDefaults() {
   );
 }
 
-function ResetOnEdit() {
+function ResetAndSave({ resetOnEdit = false }: { resetOnEdit?: boolean }) {
   const form = useRef<HTMLFormElement>(null);
+  const [revision, setRevision] = useState(0);
+  const reset = () => {
+    const native = form.current;
+    native?.reset();
+    setRevision((value) => value + 1);
+    native?.requestSubmit();
+  };
   return (
-    <form ref={form} data-testid="react-reset-on-edit">
+    <form ref={form} data-testid={resetOnEdit ? 'react-reset-on-edit' : 'react-reset-and-render'}>
       <Switch
         name="alerts"
         value="yes"
-        onCheckedChange={() => {
-          const native = form.current;
-          native?.reset();
-          native?.requestSubmit();
-        }}
+        onCheckedChange={resetOnEdit ? reset : () => flushSync(() => setRevision((v) => v + 1))}
       >
         Напоминания
       </Switch>
+      <output aria-label="Версия настроек">{revision}</output>
+      {!resetOnEdit && (
+        <button className="demo-action" type="button" onClick={reset}>
+          Сбросить и сохранить
+        </button>
+      )}
       <button className="demo-action" type="submit">
         Сохранить
       </button>
@@ -133,7 +143,12 @@ createRoot(mount).render(
       <ControlledSwitch />
     </div>
     <ChangingDefaults />
-    {new URLSearchParams(location.search).has('reset-on-edit') && <ResetOnEdit />}
+    {new URLSearchParams(location.search).has('reset-on-edit') && (
+      <>
+        <ResetAndSave resetOnEdit />
+        <ResetAndSave />
+      </>
+    )}
     <span data-testid="react-long">
       <Switch size="l" icon labelStart="Включить">
         Отправлять уведомления о завершении обработки фотографий автоматически

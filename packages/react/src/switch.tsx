@@ -54,8 +54,8 @@ export function Switch({
   const root = useRef<HTMLLabelElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const motion = useRef<SwitchMotion>();
-  const [localChecked, setLocalChecked] = useState(defaultChecked);
-  const effectiveChecked = checked ?? localChecked;
+  const [localChecked, setLocalChecked] = useState<boolean>();
+  const effectiveChecked = checked ?? localChecked ?? defaultChecked;
   const controlled = useRef(checked !== undefined);
   // biome-ignore lint/correctness/useExhaustiveDependencies: changing the form attribute re-associates the native input; rebind the reset listener.
   useEffect(() => {
@@ -75,12 +75,13 @@ export function Switch({
   useClientLayoutEffect(() => {
     controlled.current = checked !== undefined;
     const native = input.current;
+    if (!native) return;
+    const currentChecked = checked ?? native.checked;
     const resetChecked = checked ?? defaultChecked;
-    // The browser must know the reset target before the caller can submit.
-    if (native && native.defaultChecked !== resetChecked) {
-      native.defaultChecked = resetChecked;
-      native.checked = effectiveChecked;
-    }
+    // Keep the live value while changing the browser's reset target.
+    if (native.defaultChecked !== resetChecked) native.defaultChecked = resetChecked;
+    if (native.checked !== currentChecked) native.checked = currentChecked;
+    if (localChecked === undefined) setLocalChecked(currentChecked);
     motion.current?.update();
   });
   const hasStart = labelStart != null && labelStart !== false && labelStart !== '';
@@ -118,7 +119,9 @@ export function Switch({
         type="checkbox"
         role="switch"
         aria-checked={effectiveChecked}
-        checked={effectiveChecked}
+        // The markup seeds the checkbox once. After mounting only the native
+        // input owns uncontrolled checkedness, even across a React commit.
+        defaultChecked={localChecked === undefined ? effectiveChecked : undefined}
         disabled={disabled}
         required={required}
         name={name}
