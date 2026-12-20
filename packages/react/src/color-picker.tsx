@@ -13,10 +13,9 @@ import {
   colorChannelGradient,
   colorChannels,
   colorEditorChange,
-  colorEditorText,
+  colorEditorView,
   colorFormats,
   colorFromChannels,
-  colorHex,
   colorInGamut,
   colorNumber,
   colorPickerMessages,
@@ -168,6 +167,7 @@ function CssField({
   return (
     <input
       className="lab-color-field lab-color-css"
+      data-exact-css={label === 'CSS' ? '' : undefined}
       aria-label={label}
       aria-invalid={Boolean(errorId) || undefined}
       aria-describedby={errorId}
@@ -293,12 +293,8 @@ export function ColorPicker({
   const text = colorPickerMessages(locale, messages);
   const effectiveDisabled = disabled || fieldsetDisabled;
   const blocked = effectiveDisabled || readOnly;
-  const cssValue =
-    currentFormat === 'hex' || currentFormat === 'lch'
-      ? parsed
-        ? colorEditorText(parsed, currentFormat)
-        : currentValue
-      : undefined;
+  const { field, swatch: selectedSwatch } = colorEditorView(parsed, currentFormat, currentValue);
+  const cssValue = field?.value;
   // A draft and its error belong to the accepted color and model.
   const cleanCssEdit = {
     color: currentValue,
@@ -532,7 +528,7 @@ export function ColorPicker({
               className="lab-color-swatch"
               style={{ '--_color-swatch': swatch } as CSSProperties}
               aria-label={swatch}
-              aria-pressed={colorHex(state, false).toLowerCase() === swatch}
+              aria-pressed={selectedSwatch === swatch}
               disabled={blocked}
               onClick={() => change(colorAlphaChange(requireColor(swatch), state.alpha))}
             />
@@ -623,10 +619,10 @@ export function ColorPicker({
             </option>
           ))}
         </select>
-        {currentFormat === 'hex' || currentFormat === 'lch' ? (
+        {field ? (
           <CssField
             value={cssDraft}
-            label={currentFormat.toUpperCase()}
+            label={field.label}
             disabled={effectiveDisabled}
             readOnly={readOnly}
             errorId={visibleError ? errorId : undefined}

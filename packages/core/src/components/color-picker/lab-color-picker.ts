@@ -32,10 +32,9 @@ import {
   colorChannelGradient,
   colorChannels,
   colorEditorChange,
-  colorEditorText,
+  colorEditorView,
   colorFormats,
   colorFromChannels,
-  colorHex,
   colorInGamut,
   colorNumber,
   colorPickerMessages,
@@ -361,12 +360,8 @@ export class LabColorPicker extends LabFormElement {
     const format = this.currentFormat;
     const view = this.currentView;
     const blocked = this.effectiveDisabled || this.readonly;
-    const cssValue =
-      format === 'hex' || format === 'lch'
-        ? this.parsed
-          ? colorEditorText(this.parsed, format)
-          : this.currentValue
-        : undefined;
+    const { field, swatch } = colorEditorView(this.parsed ?? null, format, this.currentValue);
+    const cssValue = field?.value;
     // The correction settles its feedback while the user types. Leaving the
     // field commits the color without moving the next action under the pointer.
     const preview =
@@ -391,7 +386,7 @@ export class LabColorPicker extends LabFormElement {
         view === 'grid'
           ? html`<div class="lab-color-grid" role="group" aria-label=${text.grid}>${colorPickerProfile.palette.map(
               (value) => html`<button type="button" class="lab-color-swatch"
-        style=${`--_color-swatch:${value}`} aria-label=${value} aria-pressed=${colorHex(state, false).toLowerCase() === value} ?disabled=${blocked} @click=${() => this.change(colorAlphaChange(requireColor(value), state.alpha))}></button>`,
+        style=${`--_color-swatch:${value}`} aria-label=${value} aria-pressed=${swatch === value} ?disabled=${blocked} @click=${() => this.change(colorAlphaChange(requireColor(value), state.alpha))}></button>`,
             )}</div>`
           : nothing
       }
@@ -445,13 +440,14 @@ export class LabColorPicker extends LabFormElement {
       <div class="lab-color-fields"><select class="lab-color-model" aria-label=${text.model} .value=${live(format)} ?disabled=${this.effectiveDisabled} @change=${this.chooseFormat}>
         ${colorFormats.map((value) => html`<option value=${value} ?selected=${value === format}>${value.toUpperCase()}</option>`)}</select>
         ${
-          format === 'hex' || format === 'lch'
-            ? html`<input class="lab-color-field lab-color-css" aria-label=${format.toUpperCase()} .value=${live(this.cssDraft ?? cssValue ?? '')}
+          field
+            ? html`<input class="lab-color-field lab-color-css" aria-label=${field.label}
+          ?data-exact-css=${field.label === 'CSS'} .value=${live(this.cssDraft ?? field.value)}
           ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly} aria-invalid=${error ? 'true' : nothing} aria-describedby=${error ? 'color-error' : nothing}
           @input=${(event: Event) => {
             this.cssDraft = (event.target as HTMLInputElement).value;
           }}
-          @change=${(event: Event) => this.commitCss(state, (event.target as HTMLInputElement).value, cssValue ?? '')}>`
+          @change=${(event: Event) => this.commitCss(state, (event.target as HTMLInputElement).value, field.value)}>`
             : channels.map(
                 (channel) => html`<label>${text[channel.key]}
           <input class="lab-color-field" type="number" min="0" max=${channel.max} step=${channel.step} .value=${live(colorNumber(channel.value))} ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly}

@@ -122,6 +122,28 @@ for (const renderer of ['lit', 'react'])
           .evaluate((node) => (node as HTMLFormElement).checkValidity()),
       ).toBe(true);
     });
+    test('offers exact CSS until an sRGB swatch is chosen', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const form = page.getByTestId(`${renderer}-color`);
+      await form.getByRole('checkbox', { name: 'Accept changes' }).check();
+      await form.getByRole('radio', { name: 'Grid', exact: true }).check();
+      await form.getByRole('combobox', { name: 'Color model' }).selectOption('hex');
+      const hex = form.getByRole('textbox', { name: 'HEX', exact: true });
+      await hex.fill('color(display-p3 1 0.46 0)');
+      await hex.press('Tab');
+      const css = form.getByRole('textbox', { name: 'CSS', exact: true });
+      await expect(css).toHaveValue('color(display-p3 1 0.46 0 / 1)');
+      const accepted = () =>
+        form.evaluate((node) => new FormData(node as HTMLFormElement).get('color'));
+      expect(await accepted()).toBe('color(display-p3 1 0.46 0)');
+
+      const swatch = form.getByRole('button', { name: '#ff6a00', exact: true });
+      await expect(swatch).toHaveAttribute('aria-pressed', 'false');
+      await swatch.press('Space');
+      await expect(swatch).toHaveAttribute('aria-pressed', 'true');
+      await expect(hex).toHaveValue('#ff6a00');
+      expect(await accepted()).toBe('rgb(100% 41.568627% 0%)');
+    });
     test('Save submits an accepted wide-gamut color and returns to invalid CSS', async ({
       page,
     }) => {
