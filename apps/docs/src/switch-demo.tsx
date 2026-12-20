@@ -12,6 +12,7 @@
 import '@labpics/ui-core/switch';
 import { Switch } from '@labpics/ui-react/switch';
 import { StrictMode, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
@@ -22,6 +23,7 @@ if (!mount) throw new Error('Missing #react-root mount node in switch.html');
 
 function ControlledSwitch() {
   const [value, setValue] = useState(false);
+  const [savedAlerts, setSavedAlerts] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   return (
     <>
@@ -33,13 +35,16 @@ function ControlledSwitch() {
           name="alerts"
           value="yes"
           required
-          checked={false}
+          checked={savedAlerts}
           onCheckedChange={(proposed) => {
             if (proposed && form.current?.hasAttribute('action')) form.current.requestSubmit();
           }}
         >
           Закреплённое значение
         </Switch>
+        <button className="demo-action" type="button" onClick={() => setSavedAlerts(true)}>
+          Загрузить сохранённое значение
+        </button>
       </form>
     </>
   );
@@ -49,12 +54,55 @@ function ChangingDefaults() {
   const [initial, setInitial] = useState(true);
   return (
     <form data-testid="react-changing-default">
-      <Switch defaultChecked={initial}>Значение по умолчанию</Switch>
+      <Switch name="alerts" value="yes" defaultChecked={initial}>
+        Значение по умолчанию
+      </Switch>
       <button className="demo-action" type="button" onClick={() => setInitial(false)}>
         Обновить исходное значение
       </button>
       <button className="demo-action" type="reset">
         Сбросить
+      </button>
+    </form>
+  );
+}
+
+function ResetAndSave({ resetOnEdit = false }: { resetOnEdit?: boolean }) {
+  const form = useRef<HTMLFormElement>(null);
+  const [revision, setRevision] = useState(0);
+  const [override, setOverride] = useState<boolean>();
+  const reset = () => {
+    const native = form.current;
+    native?.reset();
+    setRevision((value) => value + 1);
+    native?.requestSubmit();
+  };
+  return (
+    <form ref={form} data-testid={resetOnEdit ? 'react-reset-on-edit' : 'react-reset-and-render'}>
+      <Switch
+        name="alerts"
+        value="yes"
+        checked={override}
+        onCheckedChange={resetOnEdit ? reset : () => flushSync(() => setRevision((v) => v + 1))}
+      >
+        Напоминания
+      </Switch>
+      <output aria-label="Версия настроек">{revision}</output>
+      {!resetOnEdit && (
+        <>
+          <button className="demo-action" type="button" onClick={reset}>
+            Сбросить и сохранить
+          </button>
+          <button className="demo-action" type="button" onClick={() => setOverride(true)}>
+            Загрузить настройку
+          </button>
+          <button className="demo-action" type="button" onClick={() => setOverride(undefined)}>
+            Вернуть локальную настройку
+          </button>
+        </>
+      )}
+      <button className="demo-action" type="submit">
+        Сохранить
       </button>
     </form>
   );
@@ -105,6 +153,12 @@ createRoot(mount).render(
       <ControlledSwitch />
     </div>
     <ChangingDefaults />
+    {new URLSearchParams(location.search).has('reset-on-edit') && (
+      <>
+        <ResetAndSave resetOnEdit />
+        <ResetAndSave />
+      </>
+    )}
     <span data-testid="react-long">
       <Switch size="l" icon labelStart="Включить">
         Отправлять уведомления о завершении обработки фотографий автоматически

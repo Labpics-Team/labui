@@ -480,6 +480,114 @@ test('updating defaultChecked preserves the edit and changes the next form reset
   await expect(reactForm.locator('input')).not.toBeChecked();
 });
 
+test('Reset and save honors the switch state', async ({ page }) => {
+  await expect(page.getByTestId('react-changing-default').getByRole('switch')).toBeVisible();
+  const reentrant = page.getByTestId('react-reset-on-edit');
+  const rerendering = page.getByTestId('react-reset-and-render');
+  await expect(reentrant.or(rerendering)).toHaveCount(0);
+  await page.goto('/switch.html?reset-on-edit');
+  await expect(reentrant.getByRole('switch')).toBeVisible();
+
+  const posts: Array<{ path: string; alerts: string[] }> = [];
+  await page.route('**/save-reset-switch-*', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    posts.push({
+      path: new URL(request.url()).pathname,
+      alerts: new URLSearchParams(request.postData() ?? '').getAll('alerts'),
+    });
+    await route.fulfill({ status: 200, body: 'Saved' });
+  });
+  const expected = [
+    ['changed', ['yes']],
+    ['changed', []],
+    ['controlled', ['yes']],
+    ['reentrant', []],
+    ['reentrant', []],
+    ['rerendering', ['yes']],
+    ['rerendering', []],
+    ['rerendering', []],
+    ['rerendering', []],
+  ].map(([suffix, alerts]) => ({ path: `/save-reset-switch-${suffix}`, alerts }));
+  const changing = page.getByTestId('react-changing-default');
+  const required = page.getByTestId('react-controlled-form');
+  await page.evaluate(() => {
+    const receipt = document.createElement('iframe');
+    receipt.name = 'switch-reset-receipt';
+    receipt.hidden = true;
+    document.body.append(receipt);
+    for (const [testId, suffix] of [
+      ['react-changing-default', 'changed'],
+      ['react-controlled-form', 'controlled'],
+      ['react-reset-on-edit', 'reentrant'],
+      ['react-reset-and-render', 'rerendering'],
+    ]) {
+      const form = document.querySelector<HTMLFormElement>(`[data-testid="${testId}"]`);
+      if (!form) throw new Error('Missing Switch form');
+      form.action = `/save-reset-switch-${suffix}`;
+      form.method = 'post';
+      form.target = receipt.name;
+      if (suffix === 'reentrant' || suffix === 'rerendering') continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Сбросить и сохранить';
+      button.addEventListener('click', () => {
+        form.reset();
+        form.requestSubmit();
+      });
+      form.append(button);
+    }
+  });
+
+  await changing.getByRole('button', { name: 'Обновить исходное значение' }).click();
+  const toggle = changing.getByRole('switch');
+  await expect(toggle).toBeChecked();
+  const reset = changing.getByRole('button', { name: 'Сбросить и сохранить' });
+  await changing.evaluate((form) =>
+    form.addEventListener('reset', (event) => event.preventDefault(), { once: true }),
+  );
+  await reset.click();
+  await expect.poll(() => posts).toEqual(expected.slice(0, 1));
+  await expect(toggle).toBeChecked();
+  await reset.click();
+  await expect.poll(() => posts).toEqual(expected.slice(0, 2));
+  await expect(toggle).not.toBeChecked();
+
+  await required.getByRole('button', { name: 'Загрузить сохранённое значение' }).click();
+  await expect(required.getByRole('switch')).toBeChecked();
+  await required.getByRole('button', { name: 'Сбросить и сохранить' }).click();
+  await expect.poll(() => posts).toEqual(expected.slice(0, 3));
+
+  const editable = reentrant.getByRole('switch');
+  await editable.press('Space');
+  await expect.poll(() => posts).toEqual(expected.slice(0, 4));
+  await expect(editable).not.toBeChecked();
+  await reentrant.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect.poll(() => posts).toEqual(expected.slice(0, 5));
+
+  const liveToggle = rerendering.getByRole('switch');
+  const save = rerendering.getByRole('button', { name: 'Сохранить', exact: true });
+  await liveToggle.press('Space');
+  await expect(rerendering.getByRole('status')).toHaveText('1');
+  await expect(liveToggle).toBeChecked();
+  await save.click();
+  await expect.poll(() => posts).toEqual(expected.slice(0, 6));
+  await rerendering.getByRole('button', { name: 'Сбросить и сохранить' }).click();
+  await expect(rerendering.getByRole('status')).toHaveText('2');
+  await expect.poll(() => posts).toEqual(expected.slice(0, 7));
+  await expect(liveToggle).not.toBeChecked();
+  await expect(liveToggle).toHaveAttribute('aria-checked', 'false');
+  await save.click();
+  await expect.poll(() => posts).toEqual(expected.slice(0, 8));
+
+  await rerendering.getByRole('button', { name: 'Загрузить настройку' }).click();
+  await expect(liveToggle).toBeChecked();
+  await rerendering.getByRole('button', { name: 'Вернуть локальную настройку' }).click();
+  await expect(liveToggle).not.toBeChecked();
+  await save.click();
+  await expect.poll(() => posts).toEqual(expected);
+});
+
 test('Motion retargets from the visible pose and reduced motion settles immediately', async ({
   page,
 }) => {
