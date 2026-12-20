@@ -42,7 +42,7 @@ export function sliderThumbStyle(
   percent: number,
   variant: LabSliderVariant,
   orientation: LabSliderOrientation,
-  size: LabSliderSize = 'm',
+  _size: LabSliderSize = 'm',
 ): Record<string, string> {
   if (variant === 'circular') {
     const point = circularSliderPoint(percent);
@@ -55,11 +55,13 @@ export function sliderThumbStyle(
       transform: 'translate(-50%, -50%)',
     };
   }
-  const radius =
-    variant === 'large'
-      ? p.large.paddingEnd + p.large.indicatorWidth / 2
-      : (p.thumb * sliderDensity(size)) / 2;
-  const at = `clamp(${radius / 16}rem, calc(${percent * 100}% - ${radius / 16}rem), calc(100% - ${radius / 16}rem))`;
+  const linear = variant === 'linear';
+  const inset = (p.large.paddingEnd + p.large.indicatorWidth / 2) / 16;
+  const at = linear
+    ? `${percent * 100}%`
+    : `clamp(${inset}rem, calc(${percent * 100}% - ${inset}rem), calc(100% - ${inset}rem))`;
+  // Linear moves the thumb's start along the track, less the same fraction of
+  // its own size, so its center travels between the two fully inlaid ends.
   return orientation === 'vertical'
     ? {
         insetInlineStart: 'auto',
@@ -67,13 +69,15 @@ export function sliderThumbStyle(
         top: 'auto',
         right: 'auto',
         left: '50%',
-        transform: 'translate(-50%, 50%)',
+        transform: `translate(-50%, ${linear ? at : '50%'})`,
       }
     : {
         insetInlineStart: at,
         top: '50%',
         bottom: 'auto',
-        transform: 'translate(var(--_slider-x), -50%)',
+        transform: linear
+          ? `translate(calc(${percent * 2} * var(--_slider-x)), -50%)`
+          : 'translate(var(--_slider-x), -50%)',
       };
 }
 
