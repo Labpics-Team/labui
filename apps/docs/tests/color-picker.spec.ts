@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { colorEditorText, defaultColorState } from '@labpics/ui-core/color-picker/contract';
 import { expect, test } from '@playwright/test';
 for (const renderer of ['lit', 'react'])
   test.describe(`${renderer} color picker`, () => {
@@ -210,6 +211,54 @@ for (const renderer of ['lit', 'react'])
         await page.mouse.up();
       }
       await expect.poll(() => writes).toEqual([[corrected]]);
+    });
+    test('an empty required picker saves a manually entered default color', async ({ page }) => {
+      await page.goto('/_fixtures/color-picker.html?empty-required');
+      const writes: string[][] = [];
+      await page.route('**/save-edited-color', async (route) => {
+        expect(route.request().method()).toBe('POST');
+        writes.push(new URLSearchParams(route.request().postData() ?? '').getAll('color'));
+        await route.fulfill({ status: 204 });
+      });
+      const form = page.getByTestId(`${renderer}-local`);
+      const save = form.getByRole('button', { name: 'Save color', exact: true });
+      const accepted = () =>
+        form.evaluate((node) => new FormData(node as HTMLFormElement).get('color'));
+      await form.getByRole('combobox', { name: 'Color model' }).selectOption('hex');
+      const field = form.getByRole('textbox', { name: 'HEX', exact: true });
+      await field.press('Tab');
+      expect(await accepted()).toBeNull();
+      await save.click();
+      await expect(field).toBeFocused();
+      expect(writes).toHaveLength(0);
+
+      await field.fill('bad color');
+      await field.press('Tab');
+      await expect(form.getByRole('alert')).toHaveText('Enter a valid color.');
+      const fallbackHex = colorEditorText(defaultColorState, 'hex');
+      await field.fill(fallbackHex);
+      expect(await accepted()).toBeNull();
+      await save.click();
+      await expect
+        .poll(accepted, { message: 'The explicitly entered color is accepted' })
+        .not.toBeNull();
+      await expect
+        .poll(() => writes, { message: 'Save submits the manually entered color' })
+        .toHaveLength(1);
+      expect(writes[0]).toHaveLength(1);
+      const canvasColor = await page.evaluate(
+        ({ submitted, fallback }) => {
+          const pixel = document.createElement('canvas').getContext('2d');
+          if (!pixel) throw new Error('Canvas 2D is unavailable');
+          pixel.fillStyle = fallback;
+          const expected = pixel.fillStyle;
+          pixel.fillStyle = 'transparent';
+          pixel.fillStyle = submitted;
+          return pixel.fillStyle === expected;
+        },
+        { submitted: writes[0]?.[0] ?? '', fallback: fallbackHex },
+      );
+      expect(canvasColor).toBe(true);
     });
     test('text edits preserve opacity and unedited precision; invalid drafts remain correctable', async ({
       page,

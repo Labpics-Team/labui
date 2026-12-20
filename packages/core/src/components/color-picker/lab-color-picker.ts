@@ -362,7 +362,11 @@ export class LabColorPicker extends LabFormElement {
     const view = this.currentView;
     const blocked = this.effectiveDisabled || this.readonly;
     const cssValue =
-      format === 'hex' || format === 'lch' ? colorEditorText(state, format) : undefined;
+      format === 'hex' || format === 'lch'
+        ? this.parsed
+          ? colorEditorText(this.parsed, format)
+          : this.currentValue
+        : undefined;
     // The correction settles its feedback while the user types. Leaving the
     // field commits the color without moving the next action under the pointer.
     const preview =

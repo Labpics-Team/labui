@@ -299,7 +299,9 @@ export function ColorPicker({
   const blocked = effectiveDisabled || readOnly;
   const cssValue =
     currentFormat === 'hex' || currentFormat === 'lch'
-      ? colorEditorText(state, currentFormat)
+      ? parsed
+        ? colorEditorText(parsed, currentFormat)
+        : currentValue
       : undefined;
   const [cssDraft, setCssDraft] = useColorDraft(cssValue ?? '', revision);
   // Settle feedback during the edit; blur still owns the proposal and form value.
