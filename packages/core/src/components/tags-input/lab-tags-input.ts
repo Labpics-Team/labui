@@ -1,4 +1,4 @@
-import * as tagsInputMachine from '@zag-js/tags-input';
+import type * as tagsInputMachine from '@zag-js/tags-input';
 /**
  * `<lab-tags-input>` — a tokenized text field: a text input plus a row of removable tag
  * chips. Enter adds a tag, Backspace removes the last, each chip has a delete button and
@@ -25,12 +25,8 @@ import * as tagsInputMachine from '@zag-js/tags-input';
  * ADDS the input's description wiring — the same split the other fields use, so neither
  * layer re-implements the other. Visual surface reuses the shared `field-styles`.
  *
- * Идентичность чипа — ПОЗИЦИЯ в машинном списке (осознанное исключение из канона
- * value-lookup core-CONTRACT §1): tags-input допускает allow-duplicates, где значение
- * НЕ уникально — лукап по data-value отдавал бы первый матч, оставляя второй дубль
- * немым. Узлы маппятся позиционно (render() рисует .item из того же массива в том же
- * цикле — соответствие 1:1), а ключи МАШИНЫ остаются {index, value}, как ждёт zag
- * (id чипа = value+index, удаление резолвится по DOM-позиции).
+ * The chip being edited stays between two lists of neighbors, so a change in
+ * their order never moves the live input out of the DOM.
  *
  * Axes (the form-field model — Type × Size × State, plus the tag policy):
  *   - type:        neutral | danger | warning | success   (sentiment of the field)
@@ -51,8 +47,7 @@ import * as tagsInputMachine from '@zag-js/tags-input';
  * any JS upgrades it.
  */
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
-import { rendererOwnedForm } from '../../behaviors/native-form.js';
-import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
+import { repeat } from 'lit/directives/repeat.js';
 import { litVar } from '../../css.js';
 import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
@@ -65,48 +60,17 @@ import {
   fieldPartIds,
 } from '../field/field-a11y.js';
 import { fieldStyles } from '../field/field-styles.js';
+import {
+  type TagItem,
+  type TagsInputApi,
+  type TagsInputSchema,
+  layoutTags,
+  tagsInputModule,
+} from './behavior.js';
+
+export { tagsInputModule } from './behavior.js';
 
 export type { LabFieldSize as LabTagsInputSize, LabFieldType as LabTagsInputType };
-
-type TagsInputSchema = SchemaOf<tagsInputMachine.Service>;
-type TagsInputApi = tagsInputMachine.Api;
-
-/**
- * The `@zag-js/tags-input` package seen through the renderer-agnostic seam — the SAME
- * `MachineModule` shape the Lit base binds for every machine-driven component, no casts.
- */
-const tagsInputForm = rendererOwnedForm(tagsInputMachine);
-
-/** The committed native form format, also used before a renderer's next render. */
-function formValue(tags: readonly string[]): string {
-  return tags.join(', ');
-}
-
-export const tagsInputModule: MachineModule<TagsInputSchema, TagsInputApi> & {
-  formValue: typeof formValue;
-} = {
-  ...tagsInputForm,
-  formValue,
-  machine: {
-    ...tagsInputForm.machine,
-    implementations: {
-      ...tagsInputForm.machine.implementations,
-      actions: {
-        ...tagsInputForm.machine.implementations?.actions,
-        clearEditedTagValue(args) {
-          // Leaving the editor commits a valid rename; Escape still discards it.
-          if (
-            args.event.type === 'TAG_INPUT_BLUR' &&
-            args.prop('sanitizeValue')(args.context.get('editedTagValue')) !== ''
-          ) {
-            tagsInputForm.machine.implementations?.actions?.submitEditedTagValue?.(args);
-          }
-          tagsInputForm.machine.implementations?.actions?.clearEditedTagValue?.(args);
-        },
-      },
-    },
-  },
-};
 
 /** Per-instance machine id source — keeps the input/label/chip ids deterministic and the
  * derived helper/error ids collision-free across instances. */
@@ -203,12 +167,8 @@ export class LabTagsInput extends LabFormElement {
   /** Stable machine id — the input/label/chip ids and the derived helper/error ids all
    * key off this, so nothing collides across instances. */
   private fieldId = `lab-tags-input-${++tagsInputSeq}`;
-  /** Значения чипов, отрисованные этим проходом, — per-chip геттеры маппятся на узлы
-   * ПОЗИЦИОННО по этому массиву (тот же массив рисует .item в render() того же цикла,
-   * поэтому соответствие 1:1 — в том числе при allow-duplicates, где значение не
-   * уникально). Зеркалит машинный список: удалённый/переставленный тег не оставляет
-   * узла с протухшими геттерами. */
-  private renderedTags: string[] = [];
+  // Keep the item props in the DOM order that this render painted.
+  private renderedItems: TagItem[] = [];
 
   private initialValue?: string[];
   private resumeValue?: string[];
@@ -294,13 +254,11 @@ export class LabTagsInput extends LabFormElement {
     }));
   }
 
-  /** The current tag values as the machine sees them (empty before the machine starts).
-   * The render reads this so the drawn chips always match the machine's value. */
-  private currentTags(): string[] {
+  private tagLayout() {
     try {
-      return this.machineCtl.api.value;
+      return this.machineCtl.api.tags;
     } catch {
-      return this.value ?? this.resumeValue ?? this.defaultValue;
+      return layoutTags(this.value ?? this.resumeValue ?? this.defaultValue);
     }
   }
 
@@ -420,6 +378,7 @@ export class LabTagsInput extends LabFormElement {
         --_lab-optical-radius: ${litVar('--lab-radius-xs', '0.25rem')};
         --_lab-optical-inset: ${litVar('--lab-space-sm', '0.5rem')};
 
+        position: relative;
         box-sizing: border-box;
         display: inline-flex;
         align-items: center;
@@ -444,18 +403,25 @@ export class LabTagsInput extends LabFormElement {
         max-width: 100%;
       }
 
+      .item-preview[aria-hidden="true"] { visibility: hidden; }
+
       .item-text {
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
       }
 
-      /* The edit-in-place input — hidden by the machine (hidden attr) unless this chip is
-         being edited; then it replaces the preview. Inherits the chip's text band. */
-      .item-input {
-        min-width: 4ch;
+      /* The preview sizes the chip in both modes. Overlay only the live input. */
+      .item-input:not([hidden]) {
+        position: absolute;
+        inset-inline: 0;
+        inset-block: var(--_chip-pad-y);
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
         margin: 0;
         padding: 0;
+        padding-inline: inherit;
         font: inherit;
         font-size: var(--_field-label-font);
         letter-spacing: var(--_field-label-tracking);
@@ -563,15 +529,8 @@ export class LabTagsInput extends LabFormElement {
       setOrRemove(inputEl, 'aria-required', aria['aria-required']);
     }
 
-    // Узел каждого чипа ищется ПО ПОЗИЦИИ в отрендеренном списке: render() рисует
-    // .item из того же массива renderedTags в том же цикле обновления, поэтому
-    // соответствие 1:1 гарантировано — в том числе при allow-duplicates, где лукап
-    // по data-value отдавал бы первый матч (второй дубль оставался немым: его ×
-    // мёртв, а первый чип получал чужой индекс). Ключи МАШИНЫ при этом остаются
-    // {index, value} — как их ждёт zag.
     const itemEls = root.querySelectorAll<HTMLElement>('.item');
-    this.renderedTags.forEach((tagValue, index) => {
-      const props = { index, value: tagValue };
+    this.renderedItems.forEach((props, index) => {
       const itemEl = itemEls[index];
       if (!itemEl) return;
       this.machineCtl.spread(itemEl, api.getItemProps(props));
@@ -603,13 +562,21 @@ export class LabTagsInput extends LabFormElement {
       this.syncNativeValidity(hidden, this.invalid ? this.error || 'Invalid value.' : '', anchor);
   }
 
+  private readonly renderTag = ({ value, text }: TagItem) => html`
+    <span class="item" part="item" data-value=${value} data-lab-optical>
+      <span class="item-preview" part="item-preview">
+        <span class="item-text" part="item-text">${text}</span>
+        <button class="item-delete" part="item-delete" type="button" aria-label=${`Delete ${value}`} ?disabled=${this.disabled || this.disabledByForm || this.readonly}>×</button>
+      </span>
+      <input class="item-input" part="item-input" hidden .value=${value} ?disabled=${this.disabled || this.disabledByForm} ?readonly=${this.readonly} />
+    </span>
+  `;
+
   override render(): TemplateResult {
     const ids = fieldPartIds(this.fieldId);
     const showError = fieldErrorIsActive(this.a11yInput());
-    // Read the machine's value so the drawn chips always match it (the machine is the
-    // source of truth — add/remove/edit happen there). Cache it for updated() to map the
-    // per-chip getters by value.
-    this.renderedTags = this.currentTags();
+    const { before, editor, after } = this.tagLayout();
+    this.renderedItems = editor ? [...before, editor, ...after] : before;
     // Structure only; behaviour (chip roles, add/remove/edit, navigation, the input
     // value) is spread in updated() from the machine. The label / helper / error
     // association is the shared field-a11y contract. SSR emits this real markup so first
@@ -621,17 +588,9 @@ export class LabTagsInput extends LabFormElement {
           >${this.required ? html`<span class="required-mark" aria-hidden="true"> *</span>` : nothing}
         </label>
         <div class="control" part="control">
-          ${this.renderedTags.map(
-            (tagValue) => html`
-              <span class="item" part="item" data-value=${tagValue} data-lab-optical>
-                <span class="item-preview" part="item-preview">
-                  <span class="item-text" part="item-text">${tagValue}</span>
-                  <button class="item-delete" part="item-delete" type="button" aria-label=${`Delete ${tagValue}`} ?disabled=${this.disabled || this.disabledByForm || this.readonly}>×</button>
-                </span>
-                <input class="item-input" part="item-input" hidden .value=${tagValue} ?disabled=${this.disabled || this.disabledByForm} ?readonly=${this.readonly} />
-              </span>
-            `,
-          )}
+          ${repeat(before, (tag) => tag.key, this.renderTag)}
+          ${editor ? this.renderTag(editor) : nothing}
+          ${repeat(after, (tag) => tag.key, this.renderTag)}
           <input id=${ids.control} class="input" part="input" ?disabled=${this.disabled || this.disabledByForm}
             ?readonly=${this.readonly} aria-required=${this.required ? 'true' : nothing}
             placeholder=${this.placeholder || nothing} />
