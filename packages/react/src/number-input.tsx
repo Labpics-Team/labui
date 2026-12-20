@@ -113,6 +113,11 @@ export function NumberInput({
   const resettingForm = useRef(false);
   const mounted = useRef(false);
   const adoptedDraft = useRef<string>();
+  const reportProposal = useRef<(details: numberInputMachine.ValueChangeDetails) => void>();
+  const editSelection = useRef<{
+    value: string;
+    range: Parameters<HTMLInputElement['setSelectionRange']>;
+  }>();
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [, refreshForm] = useState(0);
   const initialValue = useRef(defaultValue ?? '');
@@ -148,14 +153,7 @@ export function NumberInput({
     form,
     allowMouseWheel,
     onValueChange: (details) => {
-      // An autosave can call requestSubmit() inside onValueChange.
-      const native = nativeInput.current;
-      if (value === undefined && native) {
-        if (native.value !== details.value) native.value = details.value;
-        native.setCustomValidity(validationMessage(details.value, details.valueAsNumber));
-      }
-      if (!resettingForm.current && adoptedDraft.current !== details.value)
-        onValueChange?.(details.value, details.valueAsNumber);
+      reportProposal.current?.(details);
       adoptedDraft.current = undefined;
       refreshForm((revision) => revision + 1);
     },
@@ -184,6 +182,37 @@ export function NumberInput({
   useClientLayoutEffect(() => {
     const native = nativeInput.current;
     if (!native) return;
+    const committed = value === undefined ? undefined : api.value;
+    const validity = validationMessage(committed ?? api.draftValue, api.valueAsNumber);
+    // The text box is also the form entry. Project this commit before a consumer
+    // can submit from the proposal callback.
+    reportProposal.current = (details) => {
+      const accepted = committed ?? details.value;
+      editSelection.current = undefined;
+      if (native.value !== accepted) {
+        const { selectionStart, selectionEnd, selectionDirection } = native;
+        if (
+          committed !== undefined &&
+          native.value === details.value &&
+          native.matches(':focus') &&
+          selectionStart !== null &&
+          selectionEnd !== null
+        ) {
+          editSelection.current = {
+            value: details.value,
+            range: [selectionStart, selectionEnd, selectionDirection ?? undefined],
+          };
+        }
+        native.value = accepted;
+      }
+      native.setCustomValidity(
+        committed === undefined
+          ? validationMessage(details.value, details.valueAsNumber)
+          : validity,
+      );
+      if (!resettingForm.current && adoptedDraft.current !== details.value)
+        onValueChange?.(details.value, details.valueAsNumber);
+    };
     if (!mounted.current) {
       // The server-rendered field may already be edited and focused before React starts.
       mounted.current = true;
@@ -191,10 +220,15 @@ export function NumberInput({
         adoptedDraft.current = native.value;
       api.resumeInput(native, value === undefined);
     }
-    if (value !== undefined && native.value !== api.value) native.value = api.value;
-    native.setCustomValidity(
-      validationMessage(value === undefined ? api.draftValue : api.value, api.valueAsNumber),
-    );
+    const selection = editSelection.current;
+    editSelection.current = undefined;
+    if (committed !== undefined && native.value !== committed) {
+      native.value = committed;
+      // Only a commit accepting this exact edit can resume its caret.
+      if (selection?.value === committed && native.matches(':focus'))
+        native.setSelectionRange(...selection.range);
+    }
+    native.setCustomValidity(validity);
   });
 
   return (
