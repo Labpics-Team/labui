@@ -104,6 +104,7 @@ export function Combobox({
   const formSelect = useRef<HTMLSelectElement>(null);
   const resettingForm = useRef(false);
   const pendingSelection = useRef(false);
+  const notifyValueChange = useRef<(accepted: string[]) => void>();
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [, refreshForm] = useState(0);
   const initialValue = useRef(defaultValue ?? []);
@@ -147,16 +148,59 @@ export function Combobox({
     onValueChange: (details) => {
       if (!resettingForm.current) {
         pendingSelection.current = true;
-        onValueChange?.(details.value);
+        notifyValueChange.current?.(details.value);
       }
       refreshForm((revision) => revision + 1);
     },
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
   });
 
-  const selected = api.value.filter(
-    (entry) => !items.find((item) => item.value === entry)?.disabled,
-  );
+  const submittedValues = (accepted: readonly string[]) =>
+    accepted.filter((entry) => !items.find((item) => item.value === entry)?.disabled);
+  // SSR gives the native select its first options. The DOM projection owns their
+  // updates after hydration, including when a callback submits before React renders.
+  const [initialSelection] = useState(() => {
+    const values = submittedValues(api.value);
+    return {
+      values,
+      options: values.map((entry) => (
+        <option key={entry} value={entry}>
+          {entry}
+        </option>
+      )),
+    };
+  });
+
+  const syncAcceptedForm = (accepted: readonly string[]) => {
+    const select = formSelect.current;
+    if (!select) return;
+    const selected = submittedValues(accepted);
+    const defaults = value === undefined ? submittedValues(initialValue.current) : selected;
+    const same =
+      selected.length === defaults.length && selected.every((entry, i) => entry === defaults[i]);
+    let index = 0;
+    const project = (values: readonly string[], selected: boolean, defaultSelected: boolean) => {
+      for (const entry of values) {
+        const option =
+          select.options[index++] ??
+          select.appendChild(select.ownerDocument.createElement('option'));
+        if (option.value !== entry) {
+          option.value = entry;
+          option.text = entry;
+        }
+        option.defaultSelected = defaultSelected;
+        option.selected = selected;
+      }
+    };
+    // Only selected entries submit. Keep a distinct reset order when needed, so
+    // the native action restores its defaults even inside the change callback.
+    project(selected, true, same);
+    if (!same) project(defaults, false, true);
+    select.length = index;
+    select.setCustomValidity(
+      invalid && !readOnly ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
+    );
+  };
 
   useNativeForm(
     nativeInput,
@@ -189,17 +233,13 @@ export function Combobox({
         if (api.inputValue !== text) api.setInputValue(text);
       }
     }
-    const select = formSelect.current;
-    if (!select) return;
-    // The form carrier contains only accepted options. Preserve their order and
-    // selectedness across updates; the editable search never supplies a value.
-    for (const option of select.options) {
-      option.defaultSelected = true;
-      option.selected = true;
-    }
-    select.setCustomValidity(
-      invalid && !readOnly ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
-    );
+    // Only the committed field may write to the native form. A controlled
+    // request leaves it alone until the application commits a value.
+    notifyValueChange.current = (proposed) => {
+      if (value === undefined) syncAcceptedForm(proposed);
+      onValueChange?.(proposed);
+    };
+    syncAcceptedForm(api.value);
   });
 
   // The field a11y the machine does NOT own — merged onto the machine's input props.
@@ -296,7 +336,7 @@ export function Combobox({
         multiple
         required={required && !readOnly}
         disabled={disabled || fieldsetDisabled}
-        defaultValue={selected}
+        defaultValue={initialSelection.values}
         tabIndex={-1}
         aria-hidden="true"
         style={{
@@ -309,11 +349,7 @@ export function Combobox({
         }}
         onFocus={() => nativeInput.current?.focus({ preventScroll: true })}
       >
-        {selected.map((entry) => (
-          <option key={entry} value={entry}>
-            {entry}
-          </option>
-        ))}
+        {initialSelection.options}
       </select>
       {hasHelper ? (
         <span id={ids.helper} className="lab-combobox-helper">
