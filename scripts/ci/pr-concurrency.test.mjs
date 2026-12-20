@@ -70,7 +70,7 @@ test('PR checks stay independent when an older attempt joins after the current o
   }
 });
 
-test('Repository prose alone avoids unchanged runtimes; a mixed queue still tests the application', (t) => {
+test('Checks follow their inputs, including earlier changes in the merge queue', (t) => {
   const step = workflow.jobs.security.steps.find((item) => item.id === 'native');
   const cwd = mkdtempSync(join(tmpdir(), 'labui-queue-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -162,6 +162,22 @@ test('Repository prose alone avoids unchanged runtimes; a mixed queue still test
   assert.equal(icons(''), 42); // Unknown merge-group base must keep the proof.
   assert.equal(icons(app, first), 42);
   assert.equal(icons(app, head, 'pull_request'), 42); // Explicit PR requests are not suppressed.
+
+  const nativeWorkflow = commit('.github/workflows/native-compose.yml');
+  assert.equal(browser(head, nativeWorkflow, 'web', 'pull_request'), 0);
+  assert.equal(browser(head, nativeWorkflow), 0);
+  assert.equal(icons(head, nativeWorkflow), 42);
+  assert.equal(browser(head, nativeWorkflow, 'full', 'workflow_dispatch'), 42);
+  assert.equal(
+    scope(head, { GITHUB_SHA: nativeWorkflow, GROUP_HEAD: nativeWorkflow }),
+    'scope=required',
+  );
+
+  const webContract = commit('apps/docs/tests/machine-contract.mjs');
+  assert.equal(browser(head, webContract), 42); // Compose plus a Web input in the merge group.
+  const dependency = commit('pnpm-lock.yaml');
+  assert.equal(browser(head, dependency), 42);
+  assert.equal(browser(webContract, dependency), 42);
 });
 
 test('CI stops with the workflow and rejects incomplete prerequisite results', () => {
