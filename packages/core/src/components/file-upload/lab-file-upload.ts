@@ -1,4 +1,4 @@
-import * as fileUpload from '@zag-js/file-upload';
+import type * as fileUpload from '@zag-js/file-upload';
 import { VanillaMachine, normalizeProps } from '@zag-js/vanilla';
 import { type TemplateResult, css, html, isServer, nothing, unsafeCSS } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
@@ -24,8 +24,8 @@ import {
   fileLimitsValid,
   fileUploadKey,
   fileUploadMessages,
+  fileUploadModule,
   refuseFileDrop,
-  syncFileInput,
 } from './contract.js';
 import { fileUploadCss } from './styles.js';
 const artwork = fileArtworkSvg('lab-file');
@@ -109,7 +109,7 @@ export class LabFileUpload extends LabFormElement {
     this.error = '';
     this.localValue = undefined;
     this.rejections = [];
-    this.controller = this.runMachine(fileUpload, () => this.machineProps());
+    this.controller = this.runMachine(fileUploadModule, () => this.machineProps());
   }
   static override styles = [
     css`:host { display: block; min-inline-size: 0; }`,
@@ -139,8 +139,7 @@ export class LabFileUpload extends LabFormElement {
     if (this.effectiveDisabled || this.readonly) return;
     this.rejections = detail.rejectedFiles;
     if (this.value === null) this.localValue = detail.value;
-    const input = this.renderRoot?.querySelector<HTMLInputElement>('input');
-    if (input) this.syncAcceptedForm(input);
+    this.syncAcceptedForm();
     if (!this.restoringForm)
       this.dispatchEvent(
         new CustomEvent<LabFileChangeDetails>('value-change', {
@@ -172,8 +171,8 @@ export class LabFileUpload extends LabFormElement {
   }
   private get api(): fileUpload.Api {
     return isServer || !this.isConnected
-      ? fileUpload.connect(
-          new VanillaMachine(fileUpload.machine, () => this.machineProps()).service,
+      ? fileUploadModule.connect(
+          new VanillaMachine(fileUploadModule.machine, () => this.machineProps()).service,
           normalizeProps,
         )
       : this.controller.api;
@@ -212,7 +211,7 @@ export class LabFileUpload extends LabFormElement {
     const triggerLabel = `${text.choose}: ${this.label}${names ? `. ${names}` : ''}`;
     return html`<div data-lab-file-upload data-variant=${this.variant} data-size=${this.size} ?data-disabled=${disabled}>
       <input id="lab-file-input" class="lab-file-input" type="file" tabindex="-1" aria-hidden="true"
-        accept=${this.accept} ?multiple=${this.maxFiles > 1} ?disabled=${disabled} ?required=${this.required && !this.readonly}>
+        accept=${this.accept} ?multiple=${this.maxFiles > 1} ?disabled=${disabled || this.readonly}>
       <span class="lab-file-a11y" id="lab-file-label">${this.label}${this.required ? ' *' : ''}</span>
       <p class=${this.description ? 'lab-file-description' : 'lab-file-a11y'} id="lab-file-description">${this.description || text.drop}</p>
       <div class="lab-file-zone" data-file-focus-fallback tabindex="-1" role="group" aria-labelledby="lab-file-label" aria-describedby="lab-file-description" ?data-invalid=${this.invalid}
@@ -257,11 +256,7 @@ export class LabFileUpload extends LabFormElement {
       ...api.getHiddenInputProps(),
       id: 'lab-file-input',
       name: undefined,
-      disabled: this.effectiveDisabled,
-      onClick: (event: MouseEvent) => {
-        event.stopPropagation();
-        if (this.readonly) event.preventDefault();
-      },
+      required: false,
       onFocus: () => this.renderRoot.querySelector<HTMLElement>('[data-file-trigger]')?.focus(),
     });
     const dropProps = api.getDropzoneProps({ disableClick: true });
@@ -289,15 +284,14 @@ export class LabFileUpload extends LabFormElement {
       'aria-describedby': 'lab-file-description',
       tabIndex: -1,
     });
-    this.syncAcceptedForm(input);
+    this.syncAcceptedForm();
     const focus = this.removalFocus;
     this.removalFocus = null;
     // The empty dropzone can have just mounted a new LabButton.
     if (focus && !focus.control.isConnected) queueMicrotask(() => applyFileRemovalFocus(focus));
   }
-  private syncAcceptedForm(input: HTMLInputElement): void {
+  private syncAcceptedForm(): void {
     const files = this.currentValue;
-    syncFileInput(input, files);
     const data = new FormData();
     if (this.name) for (const file of files) data.append(this.name, file, file.name);
     this.internals?.setFormValue(this.effectiveDisabled || !files.length ? null : data, data);
@@ -306,7 +300,7 @@ export class LabFileUpload extends LabFormElement {
       : !this.readonly && this.required && !files.length
         ? this.text.required
         : '';
-    const trigger = this.renderRoot.querySelector<HTMLElement>('[data-file-trigger]');
+    const trigger = this.renderRoot?.querySelector<HTMLElement>('[data-file-trigger]');
     this.internals?.setValidity(
       error && !this.effectiveDisabled && !this.readonly ? { customError: true } : {},
       error,
