@@ -15,17 +15,14 @@ export type LabDialogRole = 'dialog' | 'alertdialog';
 export const dialogFloatingStyles = css`
   :host {
     --_pad: ${litVar('--lab-space-lg', '1.5rem')};
-    --_min-width: ${litVar('--lab-size-overlay-18', '18rem')};
     --_max-width: ${litVar('--lab-size-overlay-32', '32rem')};
   }
   :host([size='s']) {
     --_pad: ${litVar('--lab-space-md', '1rem')};
-    --_min-width: ${litVar('--lab-size-overlay-16', '16rem')};
     --_max-width: ${litVar('--lab-size-overlay-24', '24rem')};
   }
   :host([size='l']) {
     --_pad: ${litVar('--lab-space-xl', '2rem')};
-    --_min-width: ${litVar('--lab-size-overlay-22', '22rem')};
     --_max-width: ${litVar('--lab-size-overlay-40', '40rem')};
   }
 
@@ -47,7 +44,8 @@ export const dialogFloatingStyles = css`
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: ${litVar('--lab-space-lg', '1.5rem')};
+    --_dialog-inline-cap: 5vw;
+    padding: ${litVar('--lab-space-lg', '1.5rem')} min(${litVar('--lab-space-lg', '1.5rem')}, var(--_dialog-inline-cap));
     z-index: ${litVar('--lab-z-modal', '1200')};
   }
   .positioner[hidden] {
@@ -63,11 +61,11 @@ export const dialogFloatingStyles = css`
     box-sizing: border-box;
     position: relative;
     width: 100%;
-    min-width: var(--_min-width);
     max-width: var(--_max-width);
     max-height: calc(100vh - 2 * ${litVar('--lab-space-lg', '1.5rem')});
     overflow: auto;
-    padding: var(--_pad);
+    padding: var(--_pad) min(var(--_pad), var(--_dialog-inline-cap));
+    overflow-wrap: anywhere;
     border-radius: ${litVar('--lab-radius-m', '0.5rem')};
     background-color: ${litVar('--lab-bg-secondary')};
     color: ${litVar('--lab-label-primary')};
@@ -107,7 +105,7 @@ export const dialogFloatingStyles = css`
   .close {
     position: absolute;
     top: ${litVar('--lab-space-md', '1rem')};
-    right: ${litVar('--lab-space-md', '1rem')};
+    right: min(${litVar('--lab-space-md', '1rem')}, var(--_dialog-inline-cap));
     display: inline-flex;
     align-items: center;
     justify-content: center;
