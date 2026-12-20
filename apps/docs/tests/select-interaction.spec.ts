@@ -1,5 +1,5 @@
 import type { LabSelect } from '@labpics/ui-core/select';
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { expectPositionedCombobox, selectList } from './support/combobox.js';
 
 test('Select autosave submits accepted choices, not rejected requests', async ({ page }) => {
@@ -296,4 +296,147 @@ test('a table Select keeps long choices on screen and restores focus', async ({ 
   await expect.poll(pageFits).toBe(true);
   await save.click();
   await expect(form).toHaveAttribute('data-saved', 'local');
+});
+
+async function mountScrollableRoutes(page: Page, focusNotes = false): Promise<void> {
+  await page.goto('/select.html');
+  await page.evaluate(async (focusNotes) => {
+    await customElements.whenDefined('lab-select');
+    const main = document.querySelector('main');
+    if (!main) throw new Error('Missing routes fixture');
+    const rows = Array.from(
+      { length: 10 },
+      (_, i) => `<tr style="height:44px"><th>A-${i + 105}</th><td>Scheduled</td></tr>`,
+    ).join('');
+    main.innerHTML = `<form method="post" action="/save-scrolled-route">
+      <div role="region" aria-label="Routes" style="height:172px;overflow:auto">
+        <table style="width:100%;table-layout:fixed;border-spacing:0"><tbody>
+          <tr style="height:52px"><th style="width:25%">A-104</th><td><lab-select name="pickup" label="Pickup for A-104" default-value='["north"]'></lab-select></td></tr>
+          ${rows}
+        </tbody></table>
+      </div>
+      <label>Notes <input name="notes"></label>
+      <button type="submit">Save pickup</button>
+    </form>`;
+    const select = main.querySelector<LabSelect>('lab-select');
+    if (!select) throw new Error('Missing route Select');
+    select.items = [
+      { value: 'north', label: 'North hub' },
+      ...Array.from({ length: 9 }, (_, i) => ({
+        value: `hub-${i}`,
+        label: `Freight terminal ${i} for warehouse collection and overnight parcels`,
+      })),
+    ];
+    if (focusNotes)
+      select.addEventListener('open-change', (event) => {
+        if (!(event as CustomEvent<{ open: boolean }>).detail.open)
+          main.querySelector<HTMLInputElement>('input[name="notes"]')?.focus();
+      });
+    await select.updateComplete;
+  }, focusNotes);
+}
+
+test('a Select scrolled out of its table releases wheel input without changing the order', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 460, height: 640 });
+  await mountScrollableRoutes(page, true);
+  const posts: string[] = [];
+  await page.route('**/save-scrolled-route', async (route) => {
+    posts.push(route.request().postData() ?? '');
+    await route.fulfill({ status: 204 });
+  });
+  const panel = page.getByRole('region', { name: 'Routes' });
+  const trigger = panel.getByRole('combobox', { name: 'Pickup for A-104' });
+  await trigger.focus();
+  await page.keyboard.press('ArrowDown');
+  const list = await selectList(trigger);
+  await page.setViewportSize({ width: 315, height: 640 });
+  await expect(list).toBeFocused();
+  const point = await panel.boundingBox();
+  if (!point) throw new Error('Missing scrollable routes');
+  const scrollTop = () => panel.evaluate((node) => node.scrollTop);
+  await page.mouse.move(point.x + 5, point.y + 8);
+  await page.mouse.wheel(0, 115);
+  await expect.poll(scrollTop).toBeGreaterThan(80);
+  await expect(list).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Notes' })).toBeFocused();
+  const previous = await scrollTop();
+  expect(await panel.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(
+    previous + 55,
+  );
+  await page.mouse.wheel(0, 55);
+  await expect.poll(scrollTop).toBeGreaterThan(previous + 25);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(315);
+  await expect(page.getByRole('textbox', { name: 'Notes' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Save pickup' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => posts).toEqual(['pickup=north&notes=']);
+});
+
+test.describe('mobile Select', () => {
+  test.skip(
+    ({ browserName }) => browserName !== 'chromium',
+    'Browser-level touch gestures use CDP.',
+  );
+  test.use({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true });
+
+  test('a visible Select list can be swiped until the pickup row is clipped', async ({ page }) => {
+    await mountScrollableRoutes(page);
+    const panel = page.getByRole('region', { name: 'Routes' });
+    const trigger = panel.getByRole('combobox', { name: 'Pickup for A-104' });
+    const scrollTop = () => panel.evaluate((node) => node.scrollTop);
+    const moveRoutes = (top: number) => panel.evaluate((node, y) => node.scrollTo({ top: y }), top);
+    await trigger.tap();
+    const list = await selectList(trigger);
+    const anchor = await trigger.boundingBox();
+    if (!anchor) throw new Error('Missing pickup trigger');
+    const clipTop = await panel.evaluate(
+      (node) => node.getBoundingClientRect().top + node.clientTop,
+    );
+    const edge = anchor.y + anchor.height - clipTop;
+
+    const partlyVisible = edge - 20;
+    await moveRoutes(partlyVisible);
+    await expect.poll(scrollTop).toBe(partlyVisible);
+    await expect(list).toBeVisible();
+
+    const box = await list.boundingBox();
+    if (!box || box.height < 145) throw new Error('Missing scrollable pickup options');
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + 135);
+    const session = await page.context().newCDPSession(page);
+    const touch = (distance: number) => [{ x, y: y - distance, id: 0 }];
+    try {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touch(0) });
+      for (const distance of [15, 30, 45, 60, 75, 90, 105]) {
+        await page.evaluate(() => new Promise(requestAnimationFrame));
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: touch(distance),
+        });
+      }
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally {
+      await session.detach();
+    }
+    await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(40);
+    await expect(list).toBeVisible();
+    expect(await scrollTop()).toBe(partlyVisible);
+
+    await moveRoutes(edge);
+    await expect.poll(scrollTop).toBe(edge);
+    await expect(list).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(await scrollTop()).toBe(edge);
+
+    await moveRoutes(0);
+    await page.keyboard.press('ArrowDown');
+    const north = list.getByRole('option', { name: 'North hub' });
+    await expect(north).toHaveAttribute('data-highlighted', '');
+    await expect(north).toHaveAttribute('aria-selected', 'true');
+  });
 });

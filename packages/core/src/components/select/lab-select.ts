@@ -6,7 +6,7 @@
 import * as selectMachine from '@zag-js/select';
 import { type TemplateResult, css, html, isServer, nothing, unsafeCSS } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import type { PropTypes, SchemaOf } from '../../behaviors/types.js';
+import type { SchemaOf } from '../../behaviors/types.js';
 import { LabElement } from '../../lit/lab-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
 import type { LabPlacement } from '../../placement.js';
@@ -39,11 +39,10 @@ export interface LabSelectItem {
  * (whose `Service` is concrete), `@zag-js/select` parameterizes its schema by the
  * collection item, so we name `SelectSchema<LabSelectItem>` directly — `SchemaOf`
  * can't recover it because `Service<SelectSchema<V>>`'s outer infer is the schema,
- * not the item. `Api`'s first param is the normalize target (`PropTypes`, the
- * seam default), its second the item.
+ * not the item. The common behavior also owns its connected API.
  */
 type SelectSchema = SchemaOf<selectMachine.Service<LabSelectItem>>;
-type SelectApi = selectMachine.Api<PropTypes, LabSelectItem>;
+type SelectApi = ReturnType<typeof selectBehavior.connect>;
 
 /** Per-instance machine id source. Overlays are client-only, so a client counter
  * is SSR-safe; an explicit id keeps the machine's element ids deterministic. */
@@ -347,9 +346,11 @@ export class LabSelect extends LabElement {
       if (indicatorEl) this.machineCtl.spread(indicatorEl, api.getItemIndicatorProps({ item }));
     }
     if (positioner) {
-      this.boundary ??= mountNativePopover(positioner, () => this.machineCtl.api.setOpen(false), {
-        interactive: true,
-      });
+      this.boundary ??= mountNativePopover(
+        positioner,
+        (restoreFocus) => this.machineCtl.api.setOpen(false, restoreFocus),
+        { interactive: true, anchor: () => this.renderRoot.querySelector<HTMLElement>('.trigger') },
+      );
       this.boundary.update(api.open);
     }
   }

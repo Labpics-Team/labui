@@ -5,7 +5,9 @@ import type { MachineModule, PropTypes, SchemaOf } from '../../behaviors/types.j
 import type { LabSelectItem } from './lab-select.js';
 
 type Schema = SchemaOf<select.Service<LabSelectItem>>;
-type Api = select.Api<PropTypes, LabSelectItem>;
+type Api = select.Api<PropTypes, LabSelectItem> & {
+  setOpen(open: boolean, restoreFocus?: false): void;
+};
 const upstream = select.machine.implementations;
 
 function availableOption(prop: Params<Schema>['prop'], value: string | null | undefined) {
@@ -135,6 +137,11 @@ export const selectBehavior: MachineModule<Schema, Api> = {
     const api = select.connect(service, normalize);
     return {
       ...api,
+      setOpen(open: boolean, restoreFocus?: false) {
+        if (!open && restoreFocus === false)
+          service.send({ type: 'CLOSE', replaces: 'open', restoreFocus });
+        else api.setOpen(open);
+      },
       getHiddenSelectProps() {
         const change = (event: Event) => {
           if (isInternalChangeEvent(getNativeEvent(event))) return;
