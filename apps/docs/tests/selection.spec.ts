@@ -174,6 +174,60 @@ test('terms autosave sends only the accepted checkbox and delivery choices', asy
   await expect(lit).toHaveAttribute('data-submits', '2');
 });
 
+test('required Choicebox autosave follows the actual choice and native reset', async ({ page }) => {
+  const posts: [string | null, string[]][] = [];
+  await page.route('**/save-extras?renderer=*', async (route) => {
+    const incoming = route.request();
+    expect(incoming.method()).toBe('POST');
+    const data = new URLSearchParams(incoming.postData() ?? '');
+    posts.push([new URL(incoming.url()).searchParams.get('renderer'), data.getAll('multi')]);
+    await route.fulfill({ status: 204 });
+  });
+  const expected: typeof posts = [];
+  const expectPosts = () => expect.poll(() => posts).toEqual(expected);
+  for (const renderer of ['lit', 'react']) {
+    const form = page.getByTestId(`${renderer}-form`);
+    await form.evaluate((node, renderer) => {
+      const extras = node as HTMLFormElement;
+      extras.action = `/save-extras?renderer=${renderer}`;
+      extras.method = 'post';
+      extras.dataset.extraSaves = '0';
+      extras.addEventListener('submit', () => {
+        extras.dataset.extraSaves = String(Number(extras.dataset.extraSaves) + 1);
+      });
+      extras.querySelector('lab-choicebox[name="multi"]')?.addEventListener('value-change', () => {
+        if (extras.hasAttribute('data-reset-selection')) extras.reset();
+        extras.requestSubmit();
+      });
+    }, renderer);
+    const history = form.getByRole('checkbox', { name: 'История', exact: true });
+    const archive = form.getByRole('checkbox', { name: 'Архив', exact: true });
+
+    await history.press('Space');
+    await expect(history).not.toBeChecked();
+    await expect(form).toHaveAttribute('data-extra-saves', '0');
+    await archive.press('Space');
+    await expect(archive).toBeChecked();
+    expected.push([renderer, ['b']]);
+    await expectPosts();
+
+    await form.evaluate((node) => node.setAttribute('data-reset-selection', ''));
+    await archive.press('Space');
+    await expect(history).toBeChecked();
+    await expect(archive).not.toBeChecked();
+    expected.push([renderer, ['a']]);
+    await expectPosts();
+
+    await form.evaluate((node) =>
+      node.addEventListener('reset', (event) => event.preventDefault(), { once: true }),
+    );
+    await history.press('Space');
+    await expect(history).not.toBeChecked();
+    await expect(form).toHaveAttribute('data-extra-saves', '2');
+    await expectPosts();
+  }
+});
+
 for (const renderer of ['lit', 'react'])
   for (const scale of [1, 2]) {
     test(`${renderer}: authored description preserves whole-string metrics at ${scale * 100}%`, async ({
