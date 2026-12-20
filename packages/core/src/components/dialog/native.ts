@@ -12,7 +12,9 @@ export interface NativeDialogOptions {
 }
 
 export interface NativeDialog {
-  update(present: boolean, modal: boolean, open: boolean): void;
+  /** A known opener belongs to this opening, not to the configured button.
+   * Null leaves the browser's meaningful return focus alone; undefined keeps the default. */
+  update(present: boolean, modal: boolean, open: boolean, openedFrom?: HTMLElement | null): void;
   dispose(): void;
 }
 
@@ -193,6 +195,7 @@ export function mountNativeDialog(
   let outsidePointer: number | undefined;
   let externalFocus: HTMLElement | null = null;
   let exitFocus: HTMLElement | null = null;
+  let openingTrigger: HTMLElement | null | undefined;
   const listeners = new AbortController();
   const eventOptions = { signal: listeners.signal };
   const boundary: Boundary = {
@@ -403,7 +406,20 @@ export function mountNativeDialog(
     if (!restore || !wasPresent) return;
     const trigger = options.trigger();
     if (restoreFocus) {
-      if (trigger?.isConnected && isFocusable(trigger)) trigger.focus({ preventScroll: true });
+      const opener = openingTrigger === undefined ? trigger : openingTrigger;
+      if (opener?.isConnected && isFocusable(opener)) {
+        opener.focus({ preventScroll: true });
+      } else if (openingTrigger !== undefined && trigger?.isConnected && isFocusable(trigger)) {
+        // Keep the focus showModal restored. A replacement trigger is only a
+        // fallback when both the opener and the prior focus are unavailable.
+        const restored = activeElement();
+        if (
+          !restored ||
+          restored === dialog.ownerDocument.body ||
+          composedAncestors(restored).includes(dialog)
+        )
+          trigger.focus({ preventScroll: true });
+      }
     } else if (
       !currentModal &&
       active instanceof HTMLElement &&
@@ -464,7 +480,8 @@ export function mountNativeDialog(
   }
 
   return {
-    update(nextPresent, nextModal, open) {
+    update(nextPresent, nextModal, open, openedFrom) {
+      if (open && !requestedOpen && !dialog.open) openingTrigger = openedFrom;
       const wasExiting = present && !requestedOpen;
       present = nextPresent;
       modal = nextModal;

@@ -45,6 +45,7 @@ export class LabSheet extends LabElement {
   private disposeMaterial?: () => void;
   private triggerSource: HTMLElement | null = null;
   private trigger: HTMLButtonElement | null = null;
+  private openedFrom: HTMLButtonElement | null = null;
   private triggerGeneration = 0;
   private stopTriggerSubscription?: () => void;
   private restoreTrigger?: () => void;
@@ -150,6 +151,7 @@ export class LabSheet extends LabElement {
         return;
       if (hasInteractiveTriggerLabel(source.childNodes))
         throw new TypeError('LabSheet: подпись trigger не должна содержать другие controls');
+      if (!this.open) this.openedFrom = target;
       this.changeOpen(true);
     };
     target.addEventListener('click', open);
@@ -216,7 +218,9 @@ export class LabSheet extends LabElement {
       trigger: () => this.trigger,
       onDismiss: () => this.changeOpen(false),
     });
-    this.modalBoundary.update(this.open || this.present, this.modal, this.open);
+    const openedFrom = this.openedFrom;
+    this.openedFrom = null;
+    this.modalBoundary.update(this.open || this.present, this.modal, this.open, openedFrom);
     // A never-opened (or failed-to-mount) panel has no visible geometry to animate.
     // Wait for an actual open request instead of retrying setup after each failure.
     if (!this.motion && !this.open) return;
@@ -267,6 +271,7 @@ export class LabSheet extends LabElement {
         this.modalBoundary?.dispose();
         this.modalBoundary = undefined;
         this.present = false;
+        this.openedFrom = null;
         this.clearTrigger();
         super.disconnectedCallback();
       }

@@ -23,6 +23,7 @@ interface DialogOptions extends NativeDialogOptions {
   present: boolean;
   modal: boolean;
   open: boolean;
+  takeOpeningTrigger?(): HTMLElement | null;
 }
 
 /** React supplies DOM and accepted state; Core is the only focus/dismiss executor. */
@@ -59,7 +60,12 @@ export function useNativeDialog(
           }),
         };
     }
-    binding.current?.boundary.update(options.present, options.modal, options.open);
+    binding.current?.boundary.update(
+      options.present,
+      options.modal,
+      options.open,
+      options.takeOpeningTrigger?.(),
+    );
   });
   useClientLayoutEffect(
     () => () => {
