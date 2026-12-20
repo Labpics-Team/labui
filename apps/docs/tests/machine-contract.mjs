@@ -659,7 +659,10 @@ try {
             .toEqual(expected.split(','));
         }
         results.push(`${engine} ${renderer} TagsInput: Save commits edits; Escape cancels`);
-        const tagPage = await browser.newPage({ viewport: { width: 390, height: 780 } });
+        const tagPage = await browser.newPage({
+          viewport: { width: 390, height: 780 },
+          hasTouch: true,
+        });
         tagPage.setDefaultTimeout(5000);
         await tagPage.goto(`http://127.0.0.1:${server.address().port}`);
         await tagPage.waitForFunction(() => window.ready);
@@ -773,50 +776,60 @@ try {
           `${engine} ${renderer} TagsInput: Save follows the edited tag through a refresh`,
         );
 
-        await mount(tagPage, renderer, 'tags-input', { value: ['design', 'release', 'docs'] });
-        const tagForm = tagPage.locator('#form');
-        await tagForm.evaluate((node) => {
-          window.acceptTagEdits = true;
-          window.savedTags = [];
-          const save = document.createElement('button');
-          save.textContent = 'Save tags';
-          node.append(save);
-          node.addEventListener('submit', (event) => {
-            event.preventDefault();
-            window.savedTags.push(new FormData(node).get('field'));
+        for (const pointer of ['mouse', 'touch']) {
+          await mount(tagPage, renderer, 'tags-input', { value: ['design', 'release', 'docs'] });
+          const tagForm = tagPage.locator('#form');
+          await tagForm.evaluate((node) => {
+            window.acceptTagEdits = true;
+            window.savedTags = [];
+            const save = document.createElement('button');
+            save.textContent = 'Save tags';
+            node.append(save);
+            node.addEventListener('submit', (event) => {
+              event.preventDefault();
+              window.savedTags.push(new FormData(node).get('field'));
+            });
           });
-        });
-        await tagForm.getByText('release', { exact: true }).dblclick();
-        const inlineTag = tagForm.getByRole('textbox', { name: /Editing tag release/ });
-        await expect(inlineTag).toBeFocused();
-        const originalWidth = (await inlineTag.boundingBox()).width;
-        await inlineTag.press('Control+a');
-        await tagPage.keyboard.type('retirement');
-        await expect(inlineTag).toHaveValue('retirement');
-        await expect
-          .poll(async () => (await inlineTag.boundingBox()).width)
-          .toBeGreaterThan(originalWidth);
-        const removeDocs = tagForm.getByRole('button', { name: 'Delete docs' });
-        const removeBox = await removeDocs.boundingBox();
-        await tagPage.mouse.move(
-          removeBox.x + removeBox.width / 2,
-          removeBox.y + removeBox.height / 2,
-        );
-        await tagPage.mouse.down();
-        try {
-          await expect(inlineTag).toHaveCount(0);
-        } finally {
-          await tagPage.mouse.up();
+          await tagForm.getByText('release', { exact: true }).dblclick();
+          const inlineTag = tagForm.getByRole('textbox', { name: /Editing tag release/ });
+          await expect(inlineTag).toBeFocused();
+          const originalWidth = (await inlineTag.boundingBox()).width;
+          await inlineTag.press('Control+a');
+          await tagPage.keyboard.type('retirement');
+          await expect(inlineTag).toHaveValue('retirement');
+          await expect
+            .poll(async () => (await inlineTag.boundingBox()).width)
+            .toBeGreaterThan(originalWidth);
+          const removeDocs = tagForm.getByRole('button', { name: 'Delete docs' });
+          const removeBox = await removeDocs.boundingBox();
+          const x = removeBox.x + removeBox.width / 2;
+          const y = removeBox.y + removeBox.height / 2;
+          if (pointer === 'touch') {
+            await tagPage.touchscreen.tap(x, y);
+          } else {
+            await tagPage.mouse.move(x, y);
+            await tagPage.mouse.down();
+            try {
+              await expect(inlineTag).toBeFocused();
+              await expect(removeDocs).toBeVisible();
+            } finally {
+              await tagPage.mouse.up();
+            }
+          }
+          await expect(removeDocs).toHaveCount(0);
+          await expect(inlineTag).toBeFocused();
+          await expect(inlineTag).toHaveValue('retirement');
+          assert.deepEqual(await tagPage.evaluate(() => window.savedTags), []);
+          assert.deepEqual(await tagPage.evaluate(() => window.requests), [['design', 'release']]);
+          const save = tagForm.getByRole('button', { name: 'Save tags' });
+          if (pointer === 'touch') await save.tap();
+          else await save.click();
+          await expect
+            .poll(() => tagPage.evaluate(() => window.savedTags))
+            .toEqual(['design, retirement']);
         }
-        await expect(removeDocs).toHaveCount(0);
-        assert.deepEqual(await tagPage.evaluate(() => window.savedTags), []);
-        assert.deepEqual(await tagPage.evaluate(() => window.requests), [['design', 'release']]);
-        await tagForm.getByRole('button', { name: 'Save tags' }).click();
-        await expect
-          .poll(() => tagPage.evaluate(() => window.savedTags))
-          .toEqual(['design, release']);
         await tagPage.close();
-        results.push(`${engine} ${renderer} TagsInput: first Delete after an inline edit`);
+        results.push(`${engine} ${renderer} TagsInput: Delete a neighbor without losing the edit`);
       }
 
       for (const renderer of ['lit', 'react']) {

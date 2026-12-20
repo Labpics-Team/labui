@@ -567,8 +567,8 @@ export class LabTagsInput extends LabFormElement {
   override render(): TemplateResult {
     const ids = fieldPartIds(this.fieldId);
     const showError = fieldErrorIsActive(this.a11yInput());
-    const { before, anchor, after } = this.tagLayout();
-    this.renderedItems = anchor ? [...before, anchor, ...after] : before;
+    const { before, editor, after } = this.tagLayout();
+    this.renderedItems = editor ? [...before, editor, ...after] : before;
     // Structure only; behaviour (chip roles, add/remove/edit, navigation, the input
     // value) is spread in updated() from the machine. The label / helper / error
     // association is the shared field-a11y contract. SSR emits this real markup so first
@@ -581,7 +581,7 @@ export class LabTagsInput extends LabFormElement {
         </label>
         <div class="control" part="control">
           ${repeat(before, (tag) => tag.key, this.renderTag)}
-          ${anchor ? this.renderTag(anchor) : nothing}
+          ${editor ? this.renderTag(editor) : nothing}
           ${repeat(after, (tag) => tag.key, this.renderTag)}
           <input id=${ids.control} class="input" part="input" ?disabled=${this.disabled || this.disabledByForm}
             ?readonly=${this.readonly} aria-required=${this.required ? 'true' : nothing}

@@ -268,7 +268,7 @@ export function TagsInput({
       </label>
       <div {...api.getControlProps()} className="lab-tags-input-control">
         <Fragment key="before">{api.tags.before.map(renderTag)}</Fragment>
-        {api.tags.anchor ? renderTag(api.tags.anchor) : null}
+        {api.tags.editor ? renderTag(api.tags.editor) : null}
         <Fragment key="after">{api.tags.after.map(renderTag)}</Fragment>
         <input
           {...api.getInputProps()}
