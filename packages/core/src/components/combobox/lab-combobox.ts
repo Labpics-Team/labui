@@ -320,6 +320,10 @@ export class LabCombobox extends LabFormElement {
       },
       onValueChange: (details: comboboxMachine.ValueChangeDetails<LabComboboxItem>) => {
         if (this.restoringForm) return;
+        if (this.value === null) {
+          const input = this.renderRoot.querySelector<HTMLInputElement>('.input');
+          if (input) this.syncAcceptedForm(input, details.value);
+        }
         this.pendingSelection = true;
         this.requestUpdate();
         this.dispatchEvent(
@@ -387,6 +391,8 @@ export class LabCombobox extends LabFormElement {
     this.applyFilter('');
     if (this.value === null) {
       const value = state === undefined ? (this.initialValue ?? []) : parseValues(state);
+      const input = this.renderRoot?.querySelector<HTMLInputElement>('.input');
+      if (input) this.syncAcceptedForm(input, value);
       this.machineCtl.api.setValue(value);
       this.machineCtl.api.setInputValue(comboboxValueText(this.items, value, this.multiple));
     }
@@ -594,6 +600,23 @@ export class LabCombobox extends LabFormElement {
     };
   }
 
+  private syncAcceptedForm(input: HTMLInputElement, accepted: readonly string[]): void {
+    const data = new FormData();
+    const selected = accepted.filter(
+      (value) => !this.items.find((item) => item.value === value)?.disabled,
+    );
+    if (this.name) for (const value of selected) data.append(this.name, value);
+    this.internals?.setFormValue(input.disabled ? null : data, JSON.stringify(accepted));
+    this.syncNativeValidity(
+      input,
+      this.invalid
+        ? this.error || 'Invalid value.'
+        : this.required && !selected.length
+          ? 'Select a value.'
+          : '',
+    );
+  }
+
   override updated(): void {
     // Apply the machine's connect props onto the real shadow nodes, then MERGE the
     // field-a11y describedby/error/required onto the input. We do NOT clearSpreads()
@@ -635,20 +658,7 @@ export class LabCombobox extends LabFormElement {
       // Selection is the submitted value; the editable query has no form name.
       input.removeAttribute('name');
       input.required = false;
-      const data = new FormData();
-      const selected = api.value.filter(
-        (value) => !this.items.find((item) => item.value === value)?.disabled,
-      );
-      if (this.name) for (const value of selected) data.append(this.name, value);
-      this.internals?.setFormValue(input.disabled ? null : data, JSON.stringify(api.value));
-      this.syncNativeValidity(
-        input,
-        this.invalid
-          ? this.error || 'Invalid value.'
-          : this.required && !selected.length
-            ? 'Select a value.'
-            : '',
-      );
+      this.syncAcceptedForm(input, api.value);
     }
 
     const trigger = root.querySelector<HTMLElement>('.trigger');

@@ -99,6 +99,7 @@ function Fixture({family,props}) {
     <Component label="Field" name="field" count={2} items={items} {...current}
       onValueChange={value=>{
         window.requests.push(value);
+        if(family==='combobox') window.saveRecipient?.(value);
         const submitMode=family==='slider'?window.submitSliderChange:
           family==='number-input'?window.submitNumberChange:undefined;
         if(submitMode) {
@@ -120,7 +121,10 @@ window.mountLit=(family,props)=>{
   window.requests=[];if(reactRoot){flushSync(()=>reactRoot.unmount());reactRoot=undefined;}
   const mount=document.getElementById('mount');mount.innerHTML='<form id="form"><fieldset id="fieldset"></fieldset><button type="reset">Reset</button><button type="button" id="outside">Outside</button></form>';
   const element=document.createElement('lab-'+family);element.id='field';element.label='Field';element.name='field';element.count=2;element.items=items;
-  Object.assign(element,props);element.addEventListener('value-change',event=>window.requests.push(event.detail.value));
+  Object.assign(element,props);element.addEventListener('value-change',event=>{
+    window.requests.push(event.detail.value);
+    if(family==='combobox') window.saveRecipient?.(event.detail.value);
+  });
   element.addEventListener('open-change',event=>window.requests.push(event.detail.open));
   document.getElementById('fieldset').append(element);window.field=element;
 };
@@ -590,6 +594,54 @@ try {
           });
         }
         results.push(`${engine} ${renderer} Slider: synchronous submit reads only accepted values`);
+      }
+
+      for (const renderer of ['lit', 'react']) {
+        for (const { props, reset, proposal, accepts } of [
+          { props: {}, proposal: ['b'], accepts: ['b'] },
+          {
+            props: { multiple: true, defaultValue: ['a'] },
+            proposal: ['a', 'b'],
+            accepts: ['a', 'b'],
+          },
+          { props: { value: ['a'] }, proposal: ['b'], accepts: ['a'] },
+          { props: { defaultValue: ['a'] }, reset: true, proposal: ['b'], accepts: ['a'] },
+        ]) {
+          await mount(page, renderer, 'combobox', { required: true, ...props });
+          const form = page.locator('#form');
+          await form.evaluate((node, reset) => {
+            window.recipientProposals = [];
+            window.savedRecipients = [];
+            window.saveRecipient = (value) => {
+              window.recipientProposals.push(value);
+              if (reset) node.reset();
+              node.requestSubmit();
+            };
+            node.addEventListener('submit', (event) => {
+              event.preventDefault();
+              window.savedRecipients.push(new FormData(node).getAll('field'));
+            });
+          }, reset);
+          const input = form.getByRole('combobox', { name: 'Field' });
+          await input.fill('Beta');
+          await expect(form.getByRole('option', { name: 'Beta' })).toBeVisible();
+          await input.press('ArrowDown');
+          await expect(input).toHaveAttribute('aria-activedescendant', /.+/);
+          await input.press('Enter');
+          await expect
+            .poll(() => page.evaluate(() => window.recipientProposals))
+            .toEqual([proposal]);
+          await expect.poll(() => page.evaluate(() => window.savedRecipients)).toEqual([accepts]);
+          await expect
+            .poll(() => formValue(page))
+            .toEqual(accepts.map((value) => ['field', value]));
+          await page.evaluate(() => {
+            window.saveRecipient = undefined;
+          });
+        }
+        results.push(
+          `${engine} ${renderer} Combobox: save accepted choices from the selection callback`,
+        );
       }
 
       // A native reset bubbles inside a shadow tree but never reaches document.
