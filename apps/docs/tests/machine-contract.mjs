@@ -99,8 +99,10 @@ function Fixture({family,props}) {
     <Component label="Field" name="field" count={2} items={items} {...current}
       onValueChange={value=>{
         window.requests.push(value);
-        if(family==='slider' && window.submitSliderChange) {
-          if(window.submitSliderChange==='accept') window.patchReact({value});
+        const submitMode=family==='slider'?window.submitSliderChange:
+          family==='number-input'?window.submitNumberChange:undefined;
+        if(submitMode) {
+          if(submitMode==='accept') window.patchReact({value});
           document.getElementById('form').requestSubmit();
         }
       }}/>;
@@ -487,6 +489,39 @@ try {
         results.push(`${engine} ${renderer} NumberInput: continue a pre-hydration draft and reset`);
       }
       await pinPage.close();
+
+      for (const [value, mode, input, visible, saved] of [
+        ['3', 'refuse', '7', '3', ['3']],
+        ['', 'refuse', '7', '', []],
+        ['1234', 'accept', '76', '176234', ['17234', '176234']],
+      ]) {
+        await mount(page, 'react', 'number-input', { value, required: true });
+        const copies = page.getByRole('spinbutton', { name: 'Field' });
+        await page.locator('#form').evaluate((form, mode) => {
+          window.submitNumberChange = mode;
+          window.savedNumber = [];
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            window.savedNumber.push(new FormData(form).get('field'));
+          });
+        }, mode);
+        await copies.focus();
+        if (mode === 'accept') await copies.evaluate((input) => input.setSelectionRange(1, 1));
+        else await copies.selectText();
+        await page.keyboard.type(input);
+        await expect(copies).toHaveValue(visible);
+        assert.deepEqual(
+          await page.evaluate(() => window.requests),
+          mode === 'accept' ? saved : [input],
+        );
+        assert.deepEqual(await page.evaluate(() => window.savedNumber), saved);
+      }
+      await page.evaluate(() => {
+        window.submitNumberChange = undefined;
+      });
+      results.push(
+        `${engine} React NumberInput: submit the accepted number without moving the caret`,
+      );
 
       for (const renderer of ['lit', 'react']) {
         for (const [draft, cancel, expected] of [
