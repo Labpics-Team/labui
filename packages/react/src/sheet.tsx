@@ -14,6 +14,7 @@ import { mountMaterialRuntime } from '@labpics/ui-materials';
 import * as dialogMachine from '@zag-js/dialog';
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import '@labpics/ui-materials/material.css';
+import { inertAttribute } from './components/inert-attribute.js';
 import { type ModalTrigger, useModalTrigger } from './components/modal-trigger.js';
 import { useNativeDialog } from './components/native-overlay.js';
 import { useZag } from './use-zag.js';
@@ -295,7 +296,10 @@ export function Sheet({
               >
                 <span className="lab-sheet-indicator" />
               </button>
-              <div className="lab-sheet-panel-body" {...(!effectiveOpen ? { inert: '' } : {})}>
+              <div
+                className="lab-sheet-panel-body"
+                {...(effectiveOpen ? undefined : inertAttribute)}
+              >
                 <div ref={panelContent} className="lab-sheet-panel-content">
                   {(hasHeading || hasDescription) && (
                     <div className="lab-sheet-panel-heading">
@@ -319,7 +323,7 @@ export function Sheet({
                   {...api.getCloseTriggerProps()}
                   type="button"
                   className="lab-sheet-close"
-                  {...(!effectiveOpen ? { inert: '' } : {})}
+                  {...(effectiveOpen ? undefined : inertAttribute)}
                   aria-label="Закрыть"
                 >
                   ×
