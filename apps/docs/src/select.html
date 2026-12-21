@@ -23,10 +23,8 @@
         The machine owns open-on-click, single/multiple selection, Arrow/Home/End
         navigation + typeahead, Escape / outside-click dismiss, focus restoration,
         <code>role="combobox"/listbox/option</code> + aria, and dynamic positioning.
-        The Lit element keeps the listbox inside its shadow root
-        (<code>strategy:'fixed'</code>, <code>portalled:false</code>); the React twin
-        portals it to <code>&lt;body&gt;</code>. Both paint with the same
-        <code>--lab-*</code> roles.
+        Each combobox identifies its own listbox with <code>aria-controls</code>.
+        Both renderers use the same <code>--lab-*</code> roles.
       </p>
 
       <div class="row">

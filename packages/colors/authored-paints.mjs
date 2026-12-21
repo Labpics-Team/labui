@@ -1,145 +1,50 @@
-import { colorFamily, createColors } from '@labpics/colors';
 import components from '@labpics/ui-tokens/components.json' with { type: 'json' };
 
-/** The chromatic Tinted Badge has one pigment and one label across both Lab UI surfaces. */
-export function createBadgeTintColors(source, anchor, resolve, contrast, brandOnly = false) {
-  const members = Object.fromEntries(
-    Object.entries(components.badge.colors)
-      .filter(([name, definition]) => definition.anchor && (!brandOnly || name === 'brand'))
-      .map(([name, { anchor: pigment }]) => [
-        name,
-        { color: anchor(pigment), fixed: true, input: name === 'brand' },
-      ]),
-  );
-  const opacity = source.authoredPaints.onFill.tint;
-  const variants = {
-    'badge-tint-*': { on: 'canvas', as: 'surface', opacity },
-    'badge-label-*': {
-      on: 'badge-tint-*',
-      as: 'text',
-      // More uses more of the neutral label's tone and less of the pigment.
-      character: {
-        strength: contrast === 'more' ? 0.5 : 0.68,
-        at: resolve('label-primary').slice(0, 3),
-      },
-    },
-    'raised-tint-*': { paint: 'badge-tint-*', on: 'raised', opacity },
-    'raised-label-*': { paint: 'badge-label-*', on: 'raised-tint-*' },
-  };
-  // The default Fill keeps its Figma paint. A new pigment has no authored
-  // foreground: let Colors choose readable, same-polarity text and icons.
-  if (brandOnly) {
-    variants['badge-fill-*'] = { on: 'canvas', as: 'surface' };
-    variants['badge-label-on-*'] = {
-      on: 'badge-fill-*',
-      as: 'text',
-      character: { strength: 0.12, at: resolve('label-static-light-primary').slice(0, 3) },
-    };
-    variants['badge-icon-on-*'] = {
-      on: 'badge-fill-*',
-      as: 'graphic',
-      character: { strength: 0.32, at: source.authoredPaints.rebrandIconTone },
-    };
-  }
-  return createColors({
-    surfaces: {
-      canvas: resolve('bg-primary').slice(0, 3),
-      raised: resolve('bg-secondary').slice(0, 3),
-    },
-    palette: {},
-    tokens: {},
-    families: [
-      colorFamily(members, variants, {
-        hierarchy: brandOnly ? [['badge-label-on-*', 'badge-icon-on-*']] : [],
-      }),
-    ],
-  });
-}
-
-/** Only these outputs are public Badge roles; the other uses constrain the same paint. */
-export function badgePaints(values) {
-  return Object.fromEntries(
-    Object.entries(values)
-      .filter(([name]) => name.startsWith('badge-'))
-      .map(([name, { rgb, opacity }]) => [name, [...rgb, opacity]]),
-  );
-}
-
 /** Authored palettes share named anchors; components never duplicate colors. */
-function authoredPaletteRoles(palette, theme, contrast, source) {
+function authoredPaletteRoles(palette, anchorColor) {
   return Object.fromEntries(
-    Object.values(palette).map(({ anchor, role }) => {
-      const definition = source.anchors[anchor];
-      if (!definition) throw new TypeError(`Missing palette anchor: ${anchor}`);
-      const rgb =
-        contrast === 'more' && definition.increased
-          ? definition.increased[theme]
-          : definition[theme];
-      return [role, [...rgb, 1]];
-    }),
+    Object.values(palette).map(({ anchor, role }) => [role, [...anchorColor(anchor), 1]]),
   );
 }
-export function authoredAvatarRoles(theme, contrast, source) {
-  return authoredPaletteRoles(components.avatar.colors, theme, contrast, source);
+export function authoredAvatarRoles(anchorColor) {
+  return authoredPaletteRoles(components.avatar.colors, anchorColor);
 }
-export function authoredChartRoles(theme, contrast, source) {
-  return authoredPaletteRoles(components.charts.colors, theme, contrast, source);
+export function authoredChartRoles(anchorColor) {
+  return authoredPaletteRoles(components.charts.colors, anchorColor);
 }
 
-/** Keep the author's accent/tint separate from small readable text.
- * One shared source-over recipe preserves each hue on both bubble surfaces;
- * the public Colors evaluator verifies the resulting sRGB8 text contrast.
- */
-export function authoredChatRoles(theme, contrast, source, resolve) {
+export function authoredChatRoles(contrast, anchorColor, mediaPaint) {
   const profile = components.chatBubble;
-  const roles = authoredPaletteRoles(profile.colors, theme, contrast, source);
-  const opacity = profile.additional.labelPrimaryMix[contrast][theme];
-  const primary = resolve('label-primary');
-  for (const { role, labelRole } of Object.values(profile.colors)) {
-    roles[labelRole] = [
-      ...roles[role]
-        .slice(0, 3)
-        .map((value, index) => Math.round(primary[index] * opacity + value * (1 - opacity))),
-      1,
-    ];
-  }
+  const roles = authoredPaletteRoles(profile.colors, anchorColor);
   // Bound the brightest possible sRGB media behind the status. Both renderers
   // consume this RGBA role; no component selects its own contrast or opacity.
   roles[profile.status.roles.overlayFill] = [
-    ...resolve(profile.status.overlayPaint.baseRole).slice(0, 3),
+    ...mediaPaint(profile.status.overlayPaint.baseRole),
     profile.status.overlayPaint.opacity[contrast],
   ];
   // Sent and Delivered share the author's single check contour. Their paints
   // must remain distinct even when global secondary labels become fully opaque.
+  const lettering = mediaPaint(profile.status.overlayPaint.labelRole);
+  roles[profile.status.roles.overlay] = [...lettering, 1];
   roles[profile.status.roles.overlaySent] = [
-    ...resolve(profile.status.roles.overlay).slice(0, 3),
+    ...lettering,
     profile.status.overlayPaint.sentLabelOpacity,
   ];
   return roles;
 }
 
-/** Figma's solid stack has an exact two-valued result. W3C nonseparable Color
- * uses 0.30/0.59/0.11 luminosity (not WCAG luminance); Screen tints text and
- * Normal tints icons.
+/** Figma's authored stack is resolved before Program compilation, once per theme.
+ * The Color(gray) -> Difference(white) -> Dodge(gray) -> Burn(black) stack
+ * has an exact two-valued result. W3C nonseparable Color uses 0.30/0.59/0.11
+ * luminosity (not WCAG relative luminance). Screen tints text; Normal tints icons.
+ * This transfers an author paint recipe; contrast selection remains in Colors.
  * https://www.w3.org/TR/compositing-1/#blendingnonseparable
  */
-function solidBadgePaints(name, source, { dodge, tint }) {
-  const rgb = source.map((channel) => channel / 255);
-  const inverse = 1 - (rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11);
-  const base = inverse > 0 && inverse >= 1 - dodge ? 1 : 0;
-  const rgba = (channels) => [...channels.map((value) => Math.round(value * 255)), 1];
-  return {
-    [`badge-fill-${name}`]: [...source, 1],
-    [`badge-label-on-${name}`]: rgba(rgb.map((value) => base + (1 - base) * value * tint)),
-    [`badge-icon-on-${name}`]: rgba(rgb.map((value) => base * (1 - tint) + value * tint)),
-  };
-}
-
-export function authoredBadgeRoles(theme, contrast, source, anchor, tints) {
+export function authoredBadgeRoles(theme, contrast, paints, anchorColor) {
   const result = {};
-  const { onFill } = source.authoredPaints;
-  const rgba = (rgb, opacity = 1) => [...rgb, opacity];
-  const neutral = source.authoredPaints.neutral;
+  const { neutral, onFill, tinted } = paints;
+  const anchor = (name) => anchorColor(name).map((channel) => channel / 255);
+  const rgba = (rgb, opacity = 1) => [...rgb.map((value) => Math.round(value * 255)), opacity];
   result['badge-base-primary'] = rgba(anchor(neutral.primaryAnchor));
   result['badge-base-inverted'] = rgba(anchor(neutral.invertedAnchor));
   result['badge-base-secondary'] = rgba(
@@ -168,17 +73,34 @@ export function authoredBadgeRoles(theme, contrast, source, anchor, tints) {
       }
       continue;
     }
-    const solid = solidBadgePaints(color, anchor(definition.anchor), onFill);
-    const fill = `badge-fill-${color}`;
-    const tint = `badge-tint-${color}`;
-    const labelOn = `badge-label-on-${color}`;
-    const iconOn = `badge-icon-on-${color}`;
-    const label = `badge-label-${color}`;
-    result[fill] = solid[fill];
-    if (tints) result[tint] = tints[tint];
-    result[labelOn] = solid[labelOn];
-    result[iconOn] = solid[iconOn];
-    if (tints) result[label] = tints[label];
+    const rgb = anchor(definition.anchor);
+    const luminosity = rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11;
+    const inverse = 1 - luminosity;
+    const dodge = inverse === 0 ? 0 : Math.min(1, inverse / (1 - onFill.dodge));
+    const base = dodge === 1 ? 1 : 0;
+    const tint = onFill.tint;
+    result[`badge-fill-${color}`] = rgba(rgb);
+    result[`badge-tint-${color}`] = rgba(rgb, onFill.tint);
+    result[`badge-label-on-${color}`] = rgba(rgb.map((value) => base + (1 - base) * value * tint));
+    result[`badge-icon-on-${color}`] = rgba(rgb.map((value) => base * (1 - tint) + value * tint));
+    const labelRgb = anchor(
+      theme === 'light' && definition.lightLabelAnchor
+        ? definition.lightLabelAnchor
+        : definition.anchor,
+    );
+    const paint = tinted[theme];
+    // Figma's Tinted stack applies a partially opaque linear burn/dodge to its base.
+    result[`badge-label-${color}`] = rgba(
+      labelRgb.map((value) => {
+        const blend =
+          paint.blend === 'linear-burn'
+            ? Math.max(0, value + paint.gray - 1)
+            : Math.min(1, value + paint.gray);
+        return value * (1 - paint.opacity) + blend * paint.opacity;
+      }),
+    );
   }
+  // Keep the established sentiment spellings usable while the new renderer
+  // normalizes them. Existing --lab-badge-label-on-warning stays unchanged.
   return result;
 }

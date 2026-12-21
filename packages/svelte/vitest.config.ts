@@ -11,9 +11,5 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',
-    environmentMatchGlobs: [
-      ['**/mount.test.ts', 'happy-dom'],
-      ['**/coverage.test.ts', 'happy-dom'],
-    ],
   },
 });

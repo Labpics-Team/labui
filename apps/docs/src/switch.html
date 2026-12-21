@@ -6,6 +6,7 @@
     <title>LabUI — Switch parity (Lit ↔ React)</title>
     <link rel="stylesheet" href="./button-demo.css" />
     <style>main { min-width: 0; } .specimens > span { max-width: 100%; } [data-testid="react-matrix"] { display: grid; grid-template-columns: repeat(3, max-content); gap: 1.5rem; } @media(max-width: 600px) { body:has([data-testid="switch-title"]) { padding: 1rem; } .renderer[data-testid] { padding: .5rem; } h1 { font-size: 1.5rem; overflow-wrap: anywhere; } [data-testid="react-matrix"] { grid-template-columns: 1fr; } }</style>
+    <style>@media (max-width: 400px) { .switch-caption { display: none; } }</style>
   </head>
   <body>
     <main>
@@ -36,7 +37,13 @@
 
           </lab-switch>
         </div>
-        <form data-testid="lit-form"><lab-switch name="alerts" value="yes" required default-checked>Уведомления</lab-switch><button type="reset">Сбросить</button><fieldset disabled><lab-switch name="disabled" checked>Недоступно</lab-switch></fieldset></form>
+        <form data-testid="lit-form">
+          <lab-switch name="alerts" value="yes" aria-label="Уведомления" required default-checked>
+            <span class="switch-caption">Включить уведомления</span>
+          </lab-switch>
+          <button class="demo-action" type="reset">Сбросить</button>
+          <fieldset disabled><lab-switch name="disabled" checked>Недоступно</lab-switch></fieldset>
+        </form>
         <lab-switch data-testid="lit-controlled" controlled>Закреплённое значение</lab-switch>
         <lab-switch data-testid="lit-long" size="l" icon><span slot="label-start">Включить</span>Отправлять уведомления о завершении обработки фотографий автоматически</lab-switch>
       </section>

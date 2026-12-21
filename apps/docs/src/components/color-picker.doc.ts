@@ -26,9 +26,6 @@ export const colorPickerDoc: ComponentDoc = {
   slug: 'color-picker',
   tag: 'lab-color-picker',
   title: 'Color Picker',
-  summary:
-    'Авторские Grid, Spectrum и Sliders во всех пяти моделях: HSB, HSL, LCH, RGB и HEX. Цвет, охват и прозрачность сохраняются при смене редактора.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {
@@ -73,7 +70,7 @@ export const colorPickerDoc: ComponentDoc = {
   ],
   meaning: {
     purpose:
-      'Редактирование конкретного цвета в палитре, теме или оформлении продукта. На web состояние передаётся CSS-цветом; на native LabColorValue хранит исходные координаты без округления. RGB/HEX — редакторы sRGB: явное редактирование в них переводит цвет в sRGB.',
+      'Редактирование конкретного цвета в палитре, теме или оформлении продукта. На web состояние передаётся CSS-цветом; на native LabColorValue хранит исходные координаты без округления. Если HEX не сохраняет выбранный цвет, поле показывает точный CSS. Ввод HEX или выбор образца в палитре явно переводит цвет в sRGB.',
     dos: [
       'Храните значение из value-change, включая альфа-канал и исходное цветовое пространство.',
       'Для управляемого выбора принимайте запрос присвоением value.',

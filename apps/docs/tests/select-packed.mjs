@@ -10,7 +10,7 @@ import { chromium, expect, webkit } from '@playwright/test';
 import { runPnpm, writePackedConsumerProject } from './packed-consumer-project.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const output = join(root, 'docs/evidence/select-20261119');
+const output = join(root, 'test-results/select-packed');
 const consumer = await mkdtemp(join(tmpdir(), 'labui-select-'));
 const records = [];
 let server;
@@ -59,7 +59,9 @@ try {
     ['install', '--ignore-scripts', '--config.auto-install-peers=false', '--prefer-offline'],
     consumer,
   );
-  const { leading } = JSON.parse(await readFile(join(output, 'source.json'), 'utf8'));
+  const { leading } = JSON.parse(
+    await readFile(new URL('./fixtures/select-source.json', import.meta.url), 'utf8'),
+  );
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="currentColor" transform="translate(${leading.x} ${leading.y})" d="${leading.data}"/></svg>`;
   await writeFile(
     join(consumer, 'shared.mjs'),

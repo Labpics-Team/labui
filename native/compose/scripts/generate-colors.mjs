@@ -27,24 +27,23 @@ for (const theme of ['light', 'dark']) {
   for (const contrast of ['normal', 'more']) {
     const prepared = prepareThemeProgram(theme, contrast);
     const program = compileProgramWire(prepared.bytes, 1);
-    const colors = new Map();
+    const colorsBySlot = new Map();
     const snapshot = program.updateObserved(
       1n,
       Uint32Array.of(1),
       Uint8Array.from(prepared.background),
       1,
+      undefined,
+      'first-frame',
     );
     try {
       if (snapshot.state !== 'ready')
         throw new Error(`Baseline Colors output is ${snapshot.state}`);
-      const names = new Map(prepared.outputs.map(({ slot, name }) => [slot, name]));
       for (let index = 0; index < snapshot.outputCount(); index++) {
-        const name = names.get(snapshot.outputSlot(index));
-        if (!name) throw new Error('Unknown Colors output slot');
         const rgb = snapshot.outputRgb(index);
         const opacity = snapshot.outputOpacity(index);
-        colors.set(
-          name,
+        colorsBySlot.set(
+          snapshot.outputSlot(index),
           `Color(${rgb[0]} / 255f, ${rgb[1]} / 255f, ${rgb[2]} / 255f, ${opacity}f)`,
         );
       }
@@ -52,38 +51,23 @@ for (const theme of ['light', 'dark']) {
       snapshot.free();
       program.free();
     }
-    function color(role, seen = new Set()) {
-      if (colors.has(role)) return colors.get(role);
-      if (seen.has(role)) throw new Error(`Cyclic Colors output alias ${role}`);
-      seen.add(role);
-      const value = prepared.roles[role];
-      if (typeof value === 'string' && value.startsWith('@')) return color(value.slice(1), seen);
-      return null;
-    }
-    for (const role of Object.keys(prepared.roles)) {
-      const resolved = color(role);
-      if (resolved) colors.set(role, resolved);
-    }
-    const slots = new Map(prepared.outputs.map(({ slot, name }) => [name, slot]));
-    function slot(role, seen = new Set()) {
-      if (slots.has(role)) return slots.get(role);
-      if (seen.has(role)) throw new Error(`Cyclic Colors output alias ${role}`);
-      seen.add(role);
-      const value = prepared.roles[role];
-      return typeof value === 'string' && value.startsWith('@') ? slot(value.slice(1), seen) : null;
-    }
+    const roles = Object.entries(prepared.roleSlots).map(([name, slot]) => ({ name, slot }));
     const key = `${theme}${contrast}`;
     programs.push({
       key,
       background: [...prepared.background].map((value) => (value < 128 ? value : value - 256)),
-      roles: [...colors.keys()].map((name) => ({ name, slot: slot(name) })),
+      roles,
     });
     files.push([
       new URL(`../src/commonMain/composeResources/files/colors-${key}.bin`, import.meta.url),
       prepared.bytes,
     ]);
     lines.push(`    val ${theme}${contrast} = LabColorOutput(mapOf(`);
-    for (const [role, value] of colors) lines.push(`        "${role}" to ${value},`);
+    for (const { name, slot } of roles) {
+      const color = colorsBySlot.get(slot);
+      if (!color) throw new Error(`Missing native output for ${name}`);
+      lines.push(`        "${name}" to ${color},`);
+    }
     lines.push('    ))');
   }
 }

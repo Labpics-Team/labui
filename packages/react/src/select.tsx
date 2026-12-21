@@ -2,11 +2,12 @@
 'use client';
 
 import type { LabSelectItem, LabSelectPlacement, LabSelectSize } from '@labpics/ui-core/select';
-import { selectBehavior } from '@labpics/ui-core/select/behavior';
+import { selectBehavior, syncSelectOptions } from '@labpics/ui-core/select/behavior';
 import * as selectMachine from '@zag-js/select';
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { Chip } from './chip.js';
 import { useNativePopover } from './components/native-overlay.js';
+import { useClientLayoutEffect } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/control-geometry.css';
 import '@labpics/ui-core/select.css';
@@ -81,6 +82,8 @@ export function Select({
   );
 
   const hiddenSelect = useRef<HTMLSelectElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const committed = useRef({ value, onValueChange });
   const [, refresh] = useState(0);
   const id = useId();
   const api = useZag(selectBehavior, {
@@ -97,28 +100,34 @@ export function Select({
     defaultValue,
     positioning: { placement, strategy: 'fixed' },
     onValueChange: (details) => {
-      onValueChange?.(details.value);
+      const current = committed.current;
+      if (hiddenSelect.current)
+        syncSelectOptions(hiddenSelect.current, current.value ?? details.value);
+      current.onValueChange?.(details.value);
       // Rejected native/autofill requests must restore the accepted DOM selection.
       refresh((revision) => revision + 1);
     },
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
   });
 
-  const positionerRef = useNativePopover(api.open, () => api.setOpen(false), true);
+  const positionerRef = useNativePopover(
+    api.open,
+    (restoreFocus) => api.setOpen(false, restoreFocus),
+    true,
+    trigger,
+  );
+  const nativeProps = api.getHiddenSelectProps();
+  const nativeDefault =
+    multiple || items.some((item) => item.value === api.value[0])
+      ? nativeProps.defaultValue
+      : undefined;
 
   // The collection may change without a value-change effect. Always project the
   // accepted array, including [] and [''], instead of assigning it to scalar value.
-  useEffect(() => {
-    const select = hiddenSelect.current;
-    if (!select) return;
-    const selected = new Set(api.value);
-    let hasSelection = false;
-    for (const option of select.options) {
-      option.selected = selected.has(option.value);
-      if (value !== undefined) option.defaultSelected = option.selected;
-      hasSelection ||= option.selected;
-    }
-    if (!hasSelection) select.selectedIndex = -1;
+  useClientLayoutEffect(() => {
+    committed.current = { value, onValueChange };
+    if (hiddenSelect.current)
+      syncSelectOptions(hiddenSelect.current, api.value, value !== undefined);
   });
 
   const listbox = (
@@ -176,6 +185,7 @@ export function Select({
         {multiple && caption}
         <button
           {...triggerProps}
+          ref={trigger}
           className="lab-select-trigger"
           data-lab-optical={multiple ? undefined : ''}
           aria-label={label == null ? placeholder : undefined}
@@ -226,7 +236,15 @@ export function Select({
           </fieldset>
         )}
       </div>
-      <select {...api.getHiddenSelectProps()} ref={hiddenSelect} className="lab-select-hidden">
+      {/* A size-one native select picks its first option when parsing empty server
+          HTML. This hidden list can stay empty without becoming multiple. */}
+      <select
+        {...nativeProps}
+        defaultValue={nativeDefault}
+        size={multiple ? undefined : 2}
+        ref={hiddenSelect}
+        className="lab-select-hidden"
+      >
         {items.map((item) => (
           <option key={item.value} value={item.value} disabled={item.disabled}>
             {item.label}

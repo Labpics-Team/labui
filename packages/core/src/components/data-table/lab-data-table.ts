@@ -144,7 +144,7 @@ export class LabDataTable extends LabElement {
   }
 
   private requestSort(column: LabDataTableColumn): void {
-    if (!column.sortable || this.busy) return;
+    if (this.busy || !column.sortable) return;
     this.dispatchEvent(
       new CustomEvent<LabDataTableSort>('sort-change', {
         detail: nextDataTableSort(this.sort, column.key),
@@ -200,7 +200,7 @@ export class LabDataTable extends LabElement {
               data-align=${column.align ?? 'start'} aria-sort=${ifDefined(column.sortable && this.sort?.column === column.key ? this.sort.direction : undefined)}>
               ${
                 column.sortable
-                  ? html`<button type="button" class="lab-data-table-sort" ?disabled=${this.busy}
+                  ? html`<button type="button" class="lab-data-table-sort" aria-disabled=${ifDefined(this.busy ? 'true' : undefined)}
                 aria-label=${t.sort(column.label, nextDataTableSort(this.sort, column.key).direction)}
                 @click=${() => this.requestSort(column)}>${column.label}<span class="lab-data-table-sort-glyph" aria-hidden="true"></span></button>`
                   : column.label

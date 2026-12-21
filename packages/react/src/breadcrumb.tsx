@@ -53,6 +53,61 @@ export const Breadcrumb = forwardRef<HTMLElement, BreadcrumbProps>(function Brea
   }, [expanded]);
   const indices = breadcrumbIndices(items.length, breadcrumbLimit(maxItems), expanded);
   const keys = breadcrumbKeys(items);
+  const renderCrumb = (index: number) => {
+    const item = items[index];
+    return index === items.length - 1 ? (
+      <span className="lab-breadcrumb-current" aria-current="page">
+        {item?.label}
+      </span>
+    ) : item?.href != null ? (
+      <a className="lab-breadcrumb-link" href={item.href}>
+        {item.label}
+      </a>
+    ) : (
+      <span className="lab-breadcrumb-link" tabIndex={-1}>
+        {item?.label}
+      </span>
+    );
+  };
+  const renderItem = (index: number, divider: boolean, content = renderCrumb(index)) => (
+    <li
+      key={index === -1 ? 'disclosure' : keys[index]}
+      className="lab-breadcrumb-item"
+      data-breadcrumb-index={index}
+    >
+      {content}
+      {divider && (
+        <span className="lab-breadcrumb-separator" aria-hidden="true">
+          {separator ?? <span className="lab-breadcrumb-chevron" />}
+        </span>
+      )}
+    </li>
+  );
+  const renderDisclosure = () => {
+    const middle = items.slice(1, indices[2]).map((_, index) => index + 1);
+    return (
+      // The browser may add `open` before hydration. Preserve that live disclosure.
+      <details className="lab-breadcrumb-disclosure" suppressHydrationWarning>
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: Native summary synthesizes click for Enter and Space. */}
+        <summary
+          className="lab-breadcrumb-expand"
+          aria-label={expandLabel}
+          onClick={(event) => {
+            const details = event.currentTarget.parentElement as HTMLDetailsElement;
+            if (event.defaultPrevented || details.open) return;
+            event.preventDefault();
+            pendingFocus.current = true;
+            setExpanded(true);
+          }}
+        >
+          <span className="lab-breadcrumb-ellipsis" aria-hidden="true" />
+        </summary>
+        <ol className="lab-breadcrumb-middle">
+          {middle.map((index, position) => renderItem(index, position < middle.length - 1))}
+        </ol>
+      </details>
+    );
+  };
   return (
     <nav
       {...rest}
@@ -66,48 +121,13 @@ export const Breadcrumb = forwardRef<HTMLElement, BreadcrumbProps>(function Brea
       data-size={breadcrumbSize(size)}
     >
       <ol className="lab-breadcrumb-list">
-        {indices.map((index, position) => {
-          const current = index === items.length - 1;
-          const item = items[index];
-          return (
-            <li
-              key={index === -1 ? 'disclosure' : keys[index]}
-              className="lab-breadcrumb-item"
-              data-breadcrumb-index={index}
-            >
-              {index === -1 ? (
-                <button
-                  className="lab-breadcrumb-expand"
-                  type="button"
-                  aria-label={expandLabel}
-                  onClick={() => {
-                    pendingFocus.current = true;
-                    setExpanded(true);
-                  }}
-                >
-                  <span className="lab-breadcrumb-ellipsis" aria-hidden="true" />
-                </button>
-              ) : current ? (
-                <span className="lab-breadcrumb-current" aria-current="page">
-                  {item?.label}
-                </span>
-              ) : item?.href != null ? (
-                <a className="lab-breadcrumb-link" href={item.href}>
-                  {item.label}
-                </a>
-              ) : (
-                <span className="lab-breadcrumb-link" tabIndex={-1}>
-                  {item?.label}
-                </span>
-              )}
-              {position < indices.length - 1 && (
-                <span className="lab-breadcrumb-separator" aria-hidden="true">
-                  {separator ?? <span className="lab-breadcrumb-chevron" />}
-                </span>
-              )}
-            </li>
-          );
-        })}
+        {indices.map((index, position) =>
+          renderItem(
+            index,
+            position < indices.length - 1,
+            index === -1 ? renderDisclosure() : renderCrumb(index),
+          ),
+        )}
       </ol>
     </nav>
   );

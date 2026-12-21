@@ -11,6 +11,7 @@ import {
   paginationPageSize,
   paginationProgress,
   paginationSiblings,
+  restorePaginationFocus,
 } from '@labpics/ui-core/pagination/contract';
 import { mountMaterialRuntime } from '@labpics/ui-materials';
 import * as paginationMachine from '@zag-js/pagination';
@@ -59,28 +60,38 @@ export interface PaginationProps
 interface NavigationProps extends HTMLAttributes<HTMLElement> {
   rootRef: RefObject<HTMLElement>;
   selectedPage: number;
-  followPageFocus: boolean;
+  focusButtons: boolean;
+  compact: boolean;
 }
 
 /** Read focus in React's pre-mutation phase, before a page window removes it. */
-class PaginationNavigation extends Component<NavigationProps, object, boolean> {
-  override getSnapshotBeforeUpdate(previous: NavigationProps): boolean {
-    const { rootRef, selectedPage, followPageFocus } = this.props;
-    const nav = rootRef.current;
-    return !!(
-      followPageFocus &&
-      previous.selectedPage !== selectedPage &&
-      nav?.matches(':focus-within')
+class PaginationNavigation extends Component<NavigationProps, object, HTMLButtonElement | null> {
+  override getSnapshotBeforeUpdate(): HTMLButtonElement | null {
+    const { rootRef, focusButtons } = this.props;
+    return (
+      (focusButtons && rootRef.current?.querySelector<HTMLButtonElement>('button:focus')) || null
     );
   }
-  override componentDidUpdate(_previous: NavigationProps, _state: object, focused: boolean): void {
-    if (focused)
-      this.props.rootRef.current
-        ?.querySelector<HTMLElement>(`[data-page='${this.props.selectedPage}']`)
-        ?.focus();
+  override componentDidUpdate(
+    previous: NavigationProps,
+    _state: object,
+    focus: HTMLButtonElement | null,
+  ): void {
+    const { compact, selectedPage, rootRef } = this.props;
+    restorePaginationFocus(
+      rootRef.current,
+      focus,
+      compact && previous.selectedPage !== selectedPage,
+    );
   }
   override render(): ReactNode {
-    const { rootRef, selectedPage: _page, followPageFocus: _follow, ...attributes } = this.props;
+    const {
+      rootRef,
+      selectedPage: _page,
+      focusButtons: _focus,
+      compact: _compact,
+      ...attributes
+    } = this.props;
     return <nav {...attributes} ref={rootRef} />;
   }
 }
@@ -216,7 +227,8 @@ export function Pagination({
       {...rest}
       rootRef={root}
       selectedPage={selected}
-      followPageFocus={compact && !href && !disabled}
+      focusButtons={!href && !disabled}
+      compact={compact}
       data-lab-pagination=""
       data-variant={compact ? 'compact' : 'numbered'}
       data-ambient={compact && ambient ? '' : undefined}

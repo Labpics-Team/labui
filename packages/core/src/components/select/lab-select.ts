@@ -6,12 +6,12 @@
 import * as selectMachine from '@zag-js/select';
 import { type TemplateResult, css, html, isServer, nothing, unsafeCSS } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import type { PropTypes, SchemaOf } from '../../behaviors/types.js';
+import type { SchemaOf } from '../../behaviors/types.js';
 import { LabElement } from '../../lit/lab-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
 import type { LabPlacement } from '../../placement.js';
 import { type NativePopover, mountNativePopover } from '../dialog/native.js';
-import { selectBehavior } from './behavior.js';
+import { selectBehavior, syncSelectOptions } from './behavior.js';
 import { selectCss } from './styles.js';
 
 /** Control size — drives trigger height and listbox font band. */
@@ -39,11 +39,10 @@ export interface LabSelectItem {
  * (whose `Service` is concrete), `@zag-js/select` parameterizes its schema by the
  * collection item, so we name `SelectSchema<LabSelectItem>` directly — `SchemaOf`
  * can't recover it because `Service<SelectSchema<V>>`'s outer infer is the schema,
- * not the item. `Api`'s first param is the normalize target (`PropTypes`, the
- * seam default), its second the item.
+ * not the item. The common behavior also owns its connected API.
  */
 type SelectSchema = SchemaOf<selectMachine.Service<LabSelectItem>>;
-type SelectApi = selectMachine.Api<PropTypes, LabSelectItem>;
+type SelectApi = ReturnType<typeof selectBehavior.connect>;
 
 /** Per-instance machine id source. Overlays are client-only, so a client counter
  * is SSR-safe; an explicit id keeps the machine's element ids deterministic. */
@@ -164,6 +163,13 @@ export class LabSelect extends LabElement {
       defaultValue: this.defaultValue?.length ? this.defaultValue : undefined,
       positioning: { placement: this.placement, strategy: 'fixed' },
       onValueChange: (details: selectMachine.ValueChangeDetails<LabSelectItem>) => {
+        const hiddenSelect = this.renderRoot.querySelector<HTMLSelectElement>('select');
+        if (hiddenSelect)
+          this.syncNativeForm(
+            hiddenSelect,
+            this.value ?? details.value,
+            this.renderRoot.querySelector<HTMLElement>('.trigger') ?? undefined,
+          );
         this.dispatchEvent(
           new CustomEvent<selectMachine.ValueChangeDetails<LabSelectItem>>('value-change', {
             detail: details,
@@ -257,6 +263,22 @@ export class LabSelect extends LabElement {
     this.requestUpdate();
   }
 
+  private syncNativeForm(
+    hiddenSelect: HTMLSelectElement,
+    values: readonly string[],
+    trigger?: HTMLElement,
+  ): void {
+    syncSelectOptions(hiddenSelect, values);
+    const data = new FormData();
+    if (hiddenSelect.name && !hiddenSelect.disabled) {
+      for (const option of hiddenSelect.selectedOptions) {
+        if (!option.disabled) data.append(hiddenSelect.name, option.value);
+      }
+    }
+    this.internals?.setFormValue(hiddenSelect.disabled ? null : data, JSON.stringify(values));
+    this.internals?.setValidity(hiddenSelect.validity, hiddenSelect.validationMessage, trigger);
+  }
+
   override updated(): void {
     // Apply the machine's connect props onto the real shadow nodes: group-level
     // (trigger combobox, content listbox, positioner) and the per-item getters for
@@ -301,27 +323,7 @@ export class LabSelect extends LabElement {
       // that do not trigger the machine's value-change effect.
       const { value: _value, ...selectProps } = api.getHiddenSelectProps();
       this.machineCtl.spread(hiddenSelect, selectProps);
-      const selectedValues = new Set(api.value);
-      let hasSelection = false;
-      for (const option of hiddenSelect.options) {
-        const selected = selectedValues.has(option.value);
-        option.selected = selected;
-        hasSelection ||= selected;
-      }
-      // A single select auto-selects its first option when all are deselected.
-      if (!hasSelection) hiddenSelect.selectedIndex = -1;
-      const data = new FormData();
-      if (this.name && !hiddenSelect.disabled) {
-        for (const option of hiddenSelect.selectedOptions) {
-          if (!option.disabled) data.append(this.name, option.value);
-        }
-      }
-      this.internals?.setFormValue(hiddenSelect.disabled ? null : data, JSON.stringify(api.value));
-      this.internals?.setValidity(
-        hiddenSelect.validity,
-        hiddenSelect.validationMessage,
-        trigger ?? undefined,
-      );
+      this.syncNativeForm(hiddenSelect, api.value, trigger ?? undefined);
     }
 
     // Map each option's getters onto its node by the STABLE key `value`, never the
@@ -344,9 +346,11 @@ export class LabSelect extends LabElement {
       if (indicatorEl) this.machineCtl.spread(indicatorEl, api.getItemIndicatorProps({ item }));
     }
     if (positioner) {
-      this.boundary ??= mountNativePopover(positioner, () => this.machineCtl.api.setOpen(false), {
-        interactive: true,
-      });
+      this.boundary ??= mountNativePopover(
+        positioner,
+        (restoreFocus) => this.machineCtl.api.setOpen(false, restoreFocus),
+        { interactive: true, anchor: () => this.renderRoot.querySelector<HTMLElement>('.trigger') },
+      );
       this.boundary.update(api.open);
     }
   }

@@ -9,9 +9,11 @@
  * форвардим здесь по спекам, а спредим только нативные атрибуты.
  */
 
+import { ownComponentEvent } from '@labpics/ui-core/adapter-runtime';
+
 /** Способ проброса одного пропа — зеркалит PropKind манифеста. */
 export {
-  LAB_INPUTS_PROPERTY,
+  LAB_INPUTS_LOWERCASE_PROPERTY as LAB_INPUTS_PROPERTY,
   forwardDeclared,
   type LabPropKind,
   type LabPropSpec,
@@ -30,8 +32,9 @@ export function forwardEvents(
   const attached: Array<[string, EventListener]> = [];
   for (const [event, handler] of Object.entries(handlers)) {
     if (typeof handler === 'function') {
-      el.addEventListener(event, handler as EventListener);
-      attached.push([event, handler as EventListener]);
+      const listener = ownComponentEvent(handler);
+      el.addEventListener(event, listener);
+      attached.push([event, listener]);
     }
   }
   return () => {

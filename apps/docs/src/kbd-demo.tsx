@@ -1,5 +1,5 @@
 import '@labpics/ui-core/kbd';
-import { Kbd } from '@labpics/ui-react';
+import { Kbd } from '@labpics/ui-react/kbd';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
@@ -23,6 +23,7 @@ createRoot(mount).render(
     ))}
     <div className="kbd-row">
       <Kbd data-testid="react-slot">Esc</Kbd>
+      <Kbd data-testid="react-shortcut-label">Ctrl+N</Kbd>
       <Kbd data-testid="react-long" size="l" keys={['Ctrl', 'Shift', 'Enter']} />
       <Kbd data-testid="react-alias" size="m">
         M

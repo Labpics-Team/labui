@@ -77,13 +77,19 @@ export class LabSegmentedControl extends LabElement {
   }
   private syncForm(): void {
     const inputs = this.inputs;
-    for (const input of inputs) input.checked = input.value === this.selectedValue;
-    const selected = inputs.find((input) => input.checked && !input.disabled);
+    const value = this.selectedValue;
+    const selected = inputs.find((input) => !input.disabled && input.value === value);
+    const anchor = inputs.find((input) => !input.disabled);
+    const tabStop = selected ?? anchor;
+    // Before upgrade the native group follows the user's current checked radio.
+    for (const input of inputs) {
+      input.checked = input.value === value;
+      input.tabIndex = input === tabStop ? 0 : -1;
+    }
     this.internals?.setFormValue(
       this.name ? (selected?.value ?? null) : null,
-      JSON.stringify(this.selectedValue),
+      JSON.stringify(value),
     );
-    const anchor = inputs.find((input) => !input.disabled);
     const missing = !!this.name && this.required && !selected && !!anchor;
     this.internals?.setValidity(
       missing ? { valueMissing: true } : {},
@@ -94,15 +100,19 @@ export class LabSegmentedControl extends LabElement {
   private readonly onChange = (event: Event): void => {
     const input = event.target as HTMLInputElement;
     if (!input.checked || input.disabled) return;
-    if (this.value === undefined) this.localValue = input.value;
+    const proposal = input.value;
+    if (this.value === undefined) this.localValue = proposal;
+    // A listener can submit synchronously. Project only the accepted choice.
+    this.syncForm();
     this.dispatchEvent(
       new CustomEvent<{ value: string }>('value-change', {
-        detail: { value: input.value },
+        detail: { value: proposal },
         bubbles: true,
         composed: true,
       }),
     );
-    this.syncForm();
+    // The listener can also change the selection or form configuration.
+    if (this.isConnected) this.syncForm();
     this.requestUpdate();
   };
   formDisabledCallback(disabled: boolean): void {
@@ -185,10 +195,6 @@ export class LabSegmentedControl extends LabElement {
   override render(): TemplateResult {
     const value = this.serverValue === undefined ? this.selectedValue : this.serverValue;
     const disabled = this.disabled || this.disabledByForm;
-    const tabStop = (
-      this.items.find((item) => item.value === value && !item.disabled) ??
-      this.items.find((item) => !item.disabled)
-    )?.value;
     return html`<div data-lab-segmented data-shape=${this.shape} role="radiogroup"
       aria-label=${this.label || this.getAttribute('aria-label') || nothing} aria-required=${this.required}
       ?data-controlled=${this.value !== undefined} data-value=${this.value ?? nothing} dir=${this.dir || nothing}
@@ -203,7 +209,7 @@ export class LabSegmentedControl extends LabElement {
           <span class="lab-segment-label">${item.label}</span>
           ${!item.iconOnly && item.iconEnd ? html`<span class="lab-segment-icon" aria-hidden="true"><slot name=${item.iconEnd}></slot></span>` : nothing}
           <input type="radio" name=${this.name || 'segmented'} value=${item.value} ?checked=${item.value === value}
-            ?disabled=${disabled || item.disabled} ?required=${this.required} tabindex=${item.value === tabStop && !disabled ? 0 : -1} @change=${this.onChange} />
+            ?disabled=${disabled || item.disabled} ?required=${this.required} @change=${this.onChange} />
         </label>`,
       )}
     </div>`;

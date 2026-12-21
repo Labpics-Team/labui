@@ -7,7 +7,14 @@ import {
   mountNativeDialog,
   mountNativePopover,
 } from '@labpics/ui-core/dialog/shared';
-import { type RefCallback, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  type RefCallback,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import './native-overlay.css';
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -16,6 +23,7 @@ interface DialogOptions extends NativeDialogOptions {
   present: boolean;
   modal: boolean;
   open: boolean;
+  takeOpeningTrigger?(): HTMLElement | null;
 }
 
 /** React supplies DOM and accepted state; Core is the only focus/dismiss executor. */
@@ -52,7 +60,12 @@ export function useNativeDialog(
           }),
         };
     }
-    binding.current?.boundary.update(options.present, options.modal, options.open);
+    binding.current?.boundary.update(
+      options.present,
+      options.modal,
+      options.open,
+      options.takeOpeningTrigger?.(),
+    );
   });
   useClientLayoutEffect(
     () => () => {
@@ -65,7 +78,12 @@ export function useNativeDialog(
 }
 
 /** Hints and lists retain their DOM scope and component-specific focus behavior. */
-export function useNativePopover(open: boolean, onDismiss: () => void, interactive = false) {
+export function useNativePopover(
+  open: boolean,
+  onDismiss: (restoreFocus?: false) => void,
+  interactive = false,
+  anchor?: RefObject<HTMLElement | null>,
+) {
   const element = useRef<HTMLDivElement>(null);
   const current = useRef(onDismiss);
   const binding = useRef<{ node: HTMLDivElement; boundary: NativePopover }>();
@@ -78,7 +96,10 @@ export function useNativePopover(open: boolean, onDismiss: () => void, interacti
       if (node)
         binding.current = {
           node,
-          boundary: mountNativePopover(node, () => current.current(), { interactive }),
+          boundary: mountNativePopover(node, (restoreFocus) => current.current(restoreFocus), {
+            interactive,
+            anchor: () => anchor?.current ?? null,
+          }),
         };
     }
     binding.current?.boundary.update(open);

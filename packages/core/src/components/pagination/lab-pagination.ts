@@ -26,6 +26,7 @@ import {
   paginationPageSize,
   paginationProgress,
   paginationSiblings,
+  restorePaginationFocus,
 } from './contract.js';
 import { paginationCss } from './styles.js';
 
@@ -75,7 +76,8 @@ export class LabPagination extends LabElement {
   private readonly machineCtl: ZagController<Schema, paginationMachine.Api>;
   private disposeMaterial?: () => void;
   private renderedPage?: number;
-  private preservePageFocus = false;
+  private previousFocus?: HTMLButtonElement | null;
+  private followPageFocus = false;
 
   constructor() {
     super();
@@ -137,14 +139,11 @@ export class LabPagination extends LabElement {
       (this.internalPage === undefined || changed.has('count') || changed.has('pageSize'))
     )
       this.internalPage = this.selectedPage;
-    // Capture focus before the old page window can remove its active button.
-    this.preservePageFocus =
-      !isServer &&
-      this.variant === 'compact' &&
-      !this.href &&
-      !this.disabled &&
-      this.selectedPage !== this.renderedPage &&
-      this.renderRoot.querySelector('nav:focus-within') !== null;
+    this.previousFocus =
+      !isServer && !this.href && !this.disabled
+        ? this.renderRoot.querySelector<HTMLButtonElement>('nav button:focus')
+        : undefined;
+    this.followPageFocus = this.variant === 'compact' && this.selectedPage !== this.renderedPage;
     this.renderedPage = this.selectedPage;
   }
   static override styles = [
@@ -153,11 +152,10 @@ export class LabPagination extends LabElement {
     unsafeCSS(paginationCss),
   ];
   override updated(): void {
-    if (this.preservePageFocus) {
-      this.preservePageFocus = false;
-      this.renderRoot.querySelector<HTMLElement>(`[data-page='${this.selectedPage}']`)?.focus();
-    }
     const nav = this.renderRoot.querySelector<HTMLElement>('nav');
+    const focus = this.previousFocus;
+    this.previousFocus = undefined;
+    restorePaginationFocus(nav, focus, this.followPageFocus);
     if (this.variant === 'compact' && this.ambient && nav)
       this.disposeMaterial ??= mountMaterialRuntime(nav);
     else {

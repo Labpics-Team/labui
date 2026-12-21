@@ -1,6 +1,7 @@
-import { type MotionEase, type MotionScope, scope } from '@labpics/motion';
+import { type MotionScope, scope } from '@labpics/motion';
 import { mountMaterialRuntime } from '@labpics/ui-materials';
-import { motionSemanticRuntime, snackbarProfile } from '@labpics/ui-tokens';
+import { snackbarProfile } from '@labpics/ui-tokens';
+import { motionDuration, motionEase } from '../../motion/timing.js';
 
 export interface SnackbarState {
   open: boolean;
@@ -188,29 +189,13 @@ export function mountSnackbarRuntime(
         disposeMaterial ??= mountMaterialRuntime(panel);
         if (!previous?.open) {
           motion ??= scope(panel);
-          const entrance = motionSemanticRuntime.entrance;
           const style = view.getComputedStyle(panel);
-          const durationCss = style.getPropertyValue('--lab-motion-entrance-duration').trim();
-          const duration = durationCss
-            ? Number.parseFloat(durationCss) * (durationCss.endsWith('ms') ? 1 : 1000)
-            : entrance.durationMs;
-          const easingCss = style.getPropertyValue('--lab-motion-entrance-easing').trim();
-          const bezier = /^cubic-bezier\(([^)]+)\)$/.exec(easingCss);
-          let ease: MotionEase = 'standard';
-          if (bezier) {
-            const values = (bezier[1] ?? '').split(',').map(Number);
-            if (values.length !== 4 || !values.every(Number.isFinite))
-              throw new TypeError('Invalid Snackbar easing');
-            ease = values as [number, number, number, number];
-          } else if (/^(linear|ease|ease-in|ease-out|ease-in-out)$/.test(easingCss)) {
-            ease = easingCss as MotionEase;
-          }
           const playback = motion.animate(
             panel,
             { y: [8, 0] },
             {
-              duration,
-              ease,
+              duration: motionDuration(style, 'entrance'),
+              ease: motionEase(style, 'entrance'),
               reducedMotion: 'user',
             },
           );

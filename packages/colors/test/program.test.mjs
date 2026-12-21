@@ -1,14 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { compileProgramWire } from '@labpics/colors';
 import { beforeAll, describe, expect, it } from 'vitest';
-import neutralFillSource from '../../../docs/evidence/source-scopes-20261128/alert-button-colors.json' with {
-  type: 'json',
-};
 import { initializeNodeColors } from '../engine.mjs';
 import config from '../labui.config.json' with { type: 'json' };
 import { themeProfile } from '../profile.mjs';
 import { prepareThemeProgram } from '../program-source.mjs';
 import { createThemeProgram } from '../program.mjs';
+import neutralFillSource from './fixtures/alert-button-colors.json' with { type: 'json' };
 import materialSource from './fixtures/figma-material-colors-20261117.json' with { type: 'json' };
 
 beforeAll(initializeNodeColors);
@@ -31,6 +29,8 @@ describe('LabUI profile over the published Colors Program', () => {
           new Uint32Array([1]),
           new Uint8Array(source.background),
           1,
+          undefined,
+          'first-frame',
         );
         try {
           expect(snapshot.state).toBe('ready');
@@ -56,6 +56,29 @@ describe('LabUI profile over the published Colors Program', () => {
           web.dispose();
         }
       }
+    }
+  });
+
+  it('shares only the canonical first frame and rechecks a new observation in each scope', () => {
+    const one = createThemeProgram('light', 'more');
+    const two = createThemeProgram('light', 'more');
+    try {
+      const initial = one.update();
+      expect(two.update()).toBe(initial);
+      const corrected = two.update([[0, 0, 0]]);
+      expect(corrected['--lab-label-primary']).not.toEqual(initial['--lab-label-primary']);
+      expect(() =>
+        two.update([
+          [0, 0, 0],
+          [255, 255, 255],
+        ]),
+      ).toThrow(expect.objectContaining({ code: 'contrast_unsatisfied' }));
+      expect(one.update()).toEqual(initial);
+      one.dispose();
+      expect(() => one.update()).toThrow(/disposed/);
+    } finally {
+      one.dispose();
+      two.dispose();
     }
   });
 
@@ -240,7 +263,6 @@ describe('LabUI profile over the published Colors Program', () => {
         name.split('-').includes('brand') &&
         !name.includes('-on-') &&
         name !== 'badge-label-brand' &&
-        name !== 'label-brand-readable' &&
         Array.isArray(value)
       ) {
         expect(value.slice(0, 3), name).toEqual([10, 90, 240]);
@@ -250,24 +272,26 @@ describe('LabUI profile over the published Colors Program', () => {
     expect(after.resolve('fill-accent').slice(0, 3)).toEqual([10, 90, 240]);
     expect(after.resolve('badge-label-on-brand')).toEqual(before.resolve('badge-label-on-brand'));
     expect(after.resolve('label-danger-primary')).toEqual(before.resolve('label-danger-primary'));
-    expect(after.resolve('label-brand-readable')).toEqual(before.resolve('label-brand-readable'));
     expect(themeProfile('dark', 'normal', changed).resolve('label-brand-primary')).toEqual(
       themeProfile('dark').resolve('label-brand-primary'),
     );
   });
 
-  it('small brand text follows the stronger light anchor and the current dark anchor', () => {
+  it('one unqualified pigment reaches the component palette in every profile', () => {
     const changed = structuredClone(config);
-    changed.anchors.brand.increased.light = [10, 40, 150];
-    changed.anchors.brand.dark = [100, 170, 255];
-    expect(themeProfile('light', 'normal', changed).resolve('label-brand-readable')).toEqual([
-      10, 40, 150, 1,
-    ]);
-    expect(themeProfile('dark', 'normal', changed).resolve('label-brand-readable')).toEqual([
-      100, 170, 255, 1,
-    ]);
-    expect(themeProfile('light', 'normal', changed).resolve('fill-accent')).toEqual(
-      themeProfile('light').resolve('fill-accent'),
-    );
+    changed.anchors.mint = [24, 170, 162];
+    for (const theme of ['light', 'dark']) {
+      for (const contrast of ['normal', 'more']) {
+        const profile = themeProfile(theme, contrast, changed);
+        for (const role of [
+          'chat-accent-mint',
+          'chart-series-mint',
+          'avatar-fill-mint',
+          'badge-fill-mint',
+        ]) {
+          expect(profile.resolve(role)).toEqual([24, 170, 162, 1]);
+        }
+      }
+    }
   });
 });

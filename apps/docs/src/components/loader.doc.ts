@@ -10,12 +10,8 @@ function make(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
 }
 export const loaderDoc: ComponentDoc = {
   slug: 'loader',
-  order: 4,
   tag: 'lab-loader',
   title: 'Loader',
-  summary:
-    'Компактное ожидание или измеренная доля работы. Medium показывает сектор внутри кольца, large — дугу; неизвестная доля отображается восемью спицами.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

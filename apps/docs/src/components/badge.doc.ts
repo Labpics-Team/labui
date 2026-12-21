@@ -14,12 +14,8 @@ function makeBadge(attrs: Readonly<Record<string, string | boolean>>): HTMLEleme
 
 export const badgeDoc: ComponentDoc = {
   slug: 'badge',
-  order: 2,
   tag: 'lab-badge',
   title: 'Метка',
-  summary:
-    'Короткий статус, категория или счётчик рядом с предметом. Цвет и заливка помогают различать смысл и важность.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       { name: 'Цвет', attribute: 'color', options: colors },

@@ -29,12 +29,8 @@ function makeNumberInput(attrs: Readonly<Record<string, string | boolean>>): HTM
 
 export const numberInputDoc: ComponentDoc = {
   slug: 'number-input',
-  order: 9,
   tag: 'lab-number-input',
   title: 'Number Input',
-  summary:
-    'A numeric form field: a real <input role="spinbutton"> with increment/decrement triggers, min/max/step clamping, and format/parse. Runs the @zag-js/number-input machine through the LabUI seam (the machine owns the value, clamping, the spinbutton role + aria-valuenow/valuemin/valuemax/valuetext, keyboard stepping, and the triggers that disable at the bounds) and reuses the shared field-a11y helper for the label/helper/error association.',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [
@@ -86,7 +82,7 @@ export const numberInputDoc: ComponentDoc = {
       index: 3,
       name: 'Input (spinbutton)',
       description:
-        'The native <input> the machine makes role="spinbutton" with aria-valuenow/valuemin/valuemax/valuetext + aria-roledescription="numberfield". The machine owns parsing, clamping, and Arrow/PageUp-Down stepping. Text is --lab-label-primary; the placeholder is --lab-label-tertiary.',
+        'The native <input> the machine makes role="spinbutton" with aria-valuenow/valuemin/valuemax/valuetext + aria-roledescription="numberfield". The machine owns parsing, clamping, and Arrow/PageUp-Down stepping. A placeholder shows an example, not the current value.',
     },
     {
       index: 4,
@@ -98,7 +94,7 @@ export const numberInputDoc: ComponentDoc = {
       index: 5,
       name: 'Helper + error',
       description:
-        'Optional helper (--lab-label-tertiary) linked via aria-describedby; when invalid with a message, an error (role="alert", --lab-label-danger) is announced and referenced via aria-invalid + aria-errormessage — exactly the shared field-a11y rule.',
+        'The helper is linked via aria-describedby; when invalid with a message, an error (role="alert", --lab-label-danger) is announced and referenced via aria-invalid + aria-errormessage — exactly the shared field-a11y rule.',
     },
   ],
 

@@ -25,7 +25,6 @@
     "contract.min.css",
     "roles.json",
     "labui.config.json",
-    "badge-tints.generated.json",
     "runtime.mjs",
     "runtime.d.mts",
     "program.mjs",
@@ -44,16 +43,17 @@
     "prepack": "node ../../scripts/packages/prepare.mjs"
   },
   "dependencies": {
-    "@labpics/colors": "1.27.0",
-    "@labpics/ui-tokens": "workspace:*"
+    "@labpics/colors": "1.39.0",
+    "@labpics/ui-tokens": "workspace:*",
+    "colorjs.io": "0.7.1"
   },
   "devDependencies": {
     "@types/css-tree": "3.2.0",
-    "@types/node": "22.10.5",
+    "@types/node": "catalog:",
     "css-tree": "3.2.1",
-    "postcss": "8.5.28",
+    "postcss": "8.5.35",
     "typescript": "5.8.3",
-    "vitest": "3.2.6"
+    "vitest": "4.1.11"
   },
   "repository": {
     "type": "git",

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -367,10 +367,7 @@ try {
       await browser.close();
     }
   }
-  await writeFile(
-    resolve(root, 'docs/evidence/segmented-20261119/hydration.json'),
-    `${JSON.stringify(records, null, 2)}\n`,
-  );
+  console.info(JSON.stringify(records, null, 2));
 } finally {
   await new Promise((resolve) => server.close(resolve));
 }

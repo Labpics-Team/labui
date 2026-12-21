@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0-de69c1cebcd355e0cff1232047d944fbb436f7a3",
+  "version": "0.34.0-39cc6ccd63abc64e6185d3b8db84ab957f548b1b",
   "githubRepository": "Labpics-Team/lab-colors",
-  "mavenRepositoryCommit": "cdc4b65f5650e01b539adae481e5b3998a0a7c28",
-  "swiftArchiveSha256": "82775b4942ce5c4f8f74b80dfe85922f46e27ea132bd7d27e6bf760538a21b35"
+  "mavenRepositoryCommit": "5b94c8f78daf11389f5f969e0c3453602d709778",
+  "swiftArchiveSha256": "386d6fdca00cbced42a1ee9dca5eec1d73a1f6e0892ae32e15b148b36d3c3251"
 }

@@ -2,9 +2,7 @@
 'use client';
 
 import {
-  type MachineModule,
-  type PropTypes,
-  type SchemaOf,
+  comboboxCollection,
   comboboxValueText,
   fieldControlAria,
   fieldControlAriaProps,
@@ -18,18 +16,13 @@ import type {
   LabComboboxSize,
   LabComboboxType,
 } from '@labpics/ui-core/combobox';
-import * as comboboxMachine from '@zag-js/combobox';
+import { comboboxBehavior } from '@labpics/ui-core/combobox';
 import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { useNativePopover } from './components/native-overlay.js';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/control-geometry.css';
 import './combobox.css';
-
-type ComboboxSchema = SchemaOf<comboboxMachine.Service<LabComboboxItem>>;
-type ComboboxApi = comboboxMachine.Api<PropTypes, LabComboboxItem>;
-
-const comboboxModule: MachineModule<ComboboxSchema, ComboboxApi> = comboboxMachine;
 
 export interface ComboboxProps {
   /** The options. The machine resolves value/label/disabled through the collection. */
@@ -100,8 +93,10 @@ export function Combobox({
   onOpenChange,
 }: ComboboxProps): ReactNode {
   const nativeInput = useRef<HTMLInputElement>(null);
+  const formSelect = useRef<HTMLSelectElement>(null);
   const resettingForm = useRef(false);
   const pendingSelection = useRef(false);
+  const notifyValueChange = useRef<(accepted: string[]) => void>();
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [, refreshForm] = useState(0);
   const initialValue = useRef(defaultValue ?? []);
@@ -115,20 +110,9 @@ export function Combobox({
   const [query, setQuery] = useState('');
   const visibleItems = useMemo(() => filterComboboxItems(items, query), [items, query]);
 
-  // The collection the machine resolves over — built from the VISIBLE items, memoised on
-  // them so a stable visible list yields a stable collection (no needless resets).
-  const collection = useMemo(
-    () =>
-      comboboxMachine.collection<LabComboboxItem>({
-        items: [...visibleItems],
-        itemToValue: (item) => item.value,
-        itemToString: (item) => item.label,
-        isItemDisabled: (item) => item.disabled ?? false,
-      }),
-    [visibleItems],
-  );
+  const collection = useMemo(() => comboboxCollection(items, visibleItems), [items, visibleItems]);
 
-  const api = useZag(comboboxModule, {
+  const api = useZag(comboboxBehavior, {
     id: baseId,
     // Pin the input + label ids to the field-a11y part ids so the <label htmlFor> and
     // the aria-describedby target the SAME node the machine wires the combobox role onto.
@@ -156,12 +140,59 @@ export function Combobox({
     onValueChange: (details) => {
       if (!resettingForm.current) {
         pendingSelection.current = true;
-        onValueChange?.(details.value);
+        notifyValueChange.current?.(details.value);
       }
       refreshForm((revision) => revision + 1);
     },
     onOpenChange: onOpenChange ? (details) => onOpenChange(details.open) : undefined,
   });
+
+  const submittedValues = (accepted: readonly string[]) =>
+    accepted.filter((entry) => !items.find((item) => item.value === entry)?.disabled);
+  // SSR gives the native select its first options. The DOM projection owns their
+  // updates after hydration, including when a callback submits before React renders.
+  const [initialSelection] = useState(() => {
+    const values = submittedValues(api.value);
+    return {
+      values,
+      options: values.map((entry) => (
+        <option key={entry} value={entry}>
+          {entry}
+        </option>
+      )),
+    };
+  });
+
+  const syncAcceptedForm = (accepted: readonly string[]) => {
+    const select = formSelect.current;
+    if (!select) return;
+    const selected = submittedValues(accepted);
+    const defaults = value === undefined ? submittedValues(initialValue.current) : selected;
+    const same =
+      selected.length === defaults.length && selected.every((entry, i) => entry === defaults[i]);
+    let index = 0;
+    const project = (values: readonly string[], selected: boolean, defaultSelected: boolean) => {
+      for (const entry of values) {
+        const option =
+          select.options[index++] ??
+          select.appendChild(select.ownerDocument.createElement('option'));
+        if (option.value !== entry) {
+          option.value = entry;
+          option.text = entry;
+        }
+        option.defaultSelected = defaultSelected;
+        option.selected = selected;
+      }
+    };
+    // Only selected entries submit. Keep a distinct reset order when needed, so
+    // the native action restores its defaults even inside the change callback.
+    project(selected, true, same);
+    if (!same) project(defaults, false, true);
+    select.length = index;
+    select.setCustomValidity(
+      invalid && !readOnly ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
+    );
+  };
 
   useNativeForm(
     nativeInput,
@@ -194,18 +225,13 @@ export function Combobox({
         if (api.inputValue !== text) api.setInputValue(text);
       }
     }
-    const selected = api.value.filter(
-      (entry) => !items.find((item) => item.value === entry)?.disabled,
-    );
-    native.setCustomValidity(
-      invalid
-        ? typeof error === 'string' && error
-          ? error
-          : 'Invalid value.'
-        : required && !selected.length
-          ? 'Select a value.'
-          : '',
-    );
+    // Only the committed field may write to the native form. A controlled
+    // request leaves it alone until the application commits a value.
+    notifyValueChange.current = (proposed) => {
+      if (value === undefined) syncAcceptedForm(proposed);
+      onValueChange?.(proposed);
+    };
+    syncAcceptedForm(api.value);
   });
 
   // The field a11y the machine does NOT own — merged onto the machine's input props.
@@ -294,18 +320,29 @@ export function Combobox({
           </span>
         </button>
       </div>
-      {api.value
-        .filter((entry) => !items.find((item) => item.value === entry)?.disabled)
-        .map((entry) => (
-          <input
-            key={entry}
-            type="hidden"
-            name={name}
-            form={form}
-            value={entry}
-            disabled={disabled || fieldsetDisabled}
-          />
-        ))}
+      {/* Native submission and validity share a control, including before JS. */}
+      <select
+        ref={formSelect}
+        name={name}
+        form={form}
+        multiple
+        required={required && !readOnly}
+        disabled={disabled || fieldsetDisabled}
+        defaultValue={initialSelection.values}
+        tabIndex={-1}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          width: 1,
+          height: 1,
+          overflow: 'hidden',
+          clipPath: 'inset(50%)',
+          pointerEvents: 'none',
+        }}
+        onFocus={() => nativeInput.current?.focus({ preventScroll: true })}
+      >
+        {initialSelection.options}
+      </select>
       {hasHelper ? (
         <span id={ids.helper} className="lab-combobox-helper">
           {helper}

@@ -34,6 +34,9 @@ export const sliderCss = [
 .lab-slider[data-disabled] .lab-slider-thumb { cursor:default; }
 .lab-slider-control[data-pointer-active], .lab-slider-control[data-pointer-active] .lab-slider-thumb { cursor:grabbing; }
 .lab-slider-marker-group { position:absolute; inset:0; pointer-events:none; }
+/* Zag supplies the percentages; Linear marks use the same inset rail as the thumb. */
+.lab-slider[data-variant="linear"] .lab-slider-marker-group { position:absolute !important; inset-inline:calc(var(--_slider-thumb) / 2); }
+.lab-slider[data-variant="linear"][data-orientation="vertical"] .lab-slider-marker-group { inset-inline:0; inset-block:calc(var(--_slider-thumb) / 2); }
 .lab-slider-marker { position:absolute; inline-size:.125rem; block-size:.125rem; border-radius:50%; background:var(--lab-label-tertiary); top:50%; }
 .lab-slider-helper, .lab-slider-error { font:400 .75rem/1rem var(--lab-font-family); color:var(--lab-label-secondary); }
 .lab-slider-error { color:var(--lab-label-danger); }

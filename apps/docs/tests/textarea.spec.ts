@@ -1,24 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { LabTextarea } from '@labpics/ui-core/textarea';
 import { type Locator, type Page, expect, test } from '@playwright/test';
-
-/**
- * Textarea suite — a PRESENTATIONAL multi-line form field that OPTS OUT of the Zag
- * seam (no text-input machine in @zag-js), verified on BOTH renderers.
- *
- * Mirrors the Input suite (it shares the same form-field a11y wiring via the shared
- * field-a11y helper) and adds the multi-line extras:
- *   1. Render — both renderers paint a real <textarea> control with a token.
- *   2. Label association — a real <label for> points at the control id.
- *   3. Description wiring — aria-describedby → helper; invalid lists helper THEN
- *      error, aria-invalid="true", aria-errormessage → error id, role="alert".
- *   4. Empty-error honesty — invalid with no message references nothing.
- *   5. Required — aria-required + the native required.
- *   6. Disabled / readonly — the native control reflects them.
- *   7. Focus delegation — clicking the label focuses the native control.
- *   8. Auto-resize — the control's height grows to fit content (local view state).
- *   9. Visual parity + tokens + theme — Lit and React resolve the same paint.
- */
+import { checkEditing, checkError, checkLabel, checkMessages } from './support/text-field.js';
 
 function litHost(page: Page, testid: string): Locator {
   return page.getByTestId(testid);
@@ -39,105 +22,37 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/textarea.html');
 });
 
-test('delivered HTML carries the Lit element (React island mounts client-side)', async ({
-  request,
-}) => {
-  const body = await (await request.get('/textarea.html')).text();
-  expect(body).toMatch(/<lab-textarea/i);
-  expect(body).toContain('id="react-root"');
+const sample = {
+  tag: 'textarea',
+  label: 'Bio',
+  hint: 'Markdown is supported.',
+  error: 'Add at least 20 characters.',
+} as const;
+
+test.describe('Before scripts run', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('The page includes the bio field and a React mount point', async ({ page }) => {
+    const field = page.getByTestId('lit-neutral').and(page.locator('lab-textarea'));
+    await expect(field).toHaveAttribute('label', sample.label);
+    await expect(page.locator('#react-root')).toHaveCount(1);
+  });
 });
 
-test('render: both renderers paint a real <textarea> control', async ({ page }) => {
-  for (const control of [litControl(page, 'lit-neutral'), reactControl(page, 'react-neutral')]) {
-    await expect(control).toBeVisible();
-    expect(await control.evaluate((el) => el.tagName.toLowerCase())).toBe('textarea');
-  }
+test('The label focuses the named field with its own hint', async ({ page }) => {
+  await checkLabel(page, sample);
 });
 
-test('label association: a real <label for> targets the control id (both renderers)', async ({
-  page,
-}) => {
-  for (const [field, control] of [
-    [litHost(page, 'lit-neutral'), litControl(page, 'lit-neutral')] as const,
-    [reactField(page, 'react-neutral'), reactControl(page, 'react-neutral')] as const,
-  ]) {
-    const controlId = await control.getAttribute('id');
-    expect(controlId).toBeTruthy();
-    const label = field.locator('label.lab-field-label, label.label');
-    expect(await label.getAttribute('for')).toBe(controlId);
-  }
+test('An invalid field announces its hint before the error', async ({ page }) => {
+  await checkError(page, sample);
 });
 
-test('description wiring: aria-describedby links the helper (both renderers)', async ({ page }) => {
-  for (const [field, control] of [
-    [litHost(page, 'lit-neutral'), litControl(page, 'lit-neutral')] as const,
-    [reactField(page, 'react-neutral'), reactControl(page, 'react-neutral')] as const,
-  ]) {
-    const helperId = await field.locator('.lab-field-helper, .helper').getAttribute('id');
-    expect(helperId).toBeTruthy();
-    const describedBy = await control.getAttribute('aria-describedby');
-    expect(describedBy?.split(/\s+/)).toContain(helperId);
-    expect(await control.getAttribute('aria-invalid')).toBeNull();
-    expect(await control.getAttribute('aria-errormessage')).toBeNull();
-  }
+test('Changing a hint or error never announces a stale message', async ({ page }) => {
+  await checkMessages(page, sample);
 });
 
-test('invalid wiring: describedby lists helper THEN error, with aria-invalid + errormessage', async ({
-  page,
-}) => {
-  for (const [field, control] of [
-    [litHost(page, 'lit-invalid'), litControl(page, 'lit-invalid')] as const,
-    [reactField(page, 'react-invalid'), reactControl(page, 'react-invalid')] as const,
-  ]) {
-    const helperId = await field.locator('.lab-field-helper, .helper').getAttribute('id');
-    const error = field.locator('.lab-field-error, .error');
-    const errorId = await error.getAttribute('id');
-    expect(helperId).toBeTruthy();
-    expect(errorId).toBeTruthy();
-    expect(await error.getAttribute('role')).toBe('alert');
-    expect(await control.getAttribute('aria-invalid')).toBe('true');
-    expect(await control.getAttribute('aria-errormessage')).toBe(errorId);
-    const describedBy = (await control.getAttribute('aria-describedby'))?.split(/\s+/) ?? [];
-    expect(describedBy).toEqual([helperId, errorId]);
-  }
-});
-
-test('empty-error honesty: invalid with no message references nothing', async ({ page }) => {
-  const control = litControl(page, 'lit-warning');
-  await litHost(page, 'lit-warning').evaluate((host) => host.setAttribute('invalid', ''));
-  await expect.poll(() => control.getAttribute('aria-invalid')).toBeNull();
-  expect(await control.getAttribute('aria-errormessage')).toBeNull();
-});
-
-test('required: aria-required + the native required (both renderers)', async ({ page }) => {
-  for (const control of [litControl(page, 'lit-required'), reactControl(page, 'react-required')]) {
-    expect(await control.getAttribute('aria-required')).toBe('true');
-    expect(await control.evaluate((el) => (el as HTMLTextAreaElement).required)).toBe(true);
-  }
-});
-
-test('disabled / readonly: the native control reflects them (both renderers)', async ({ page }) => {
-  for (const control of [litControl(page, 'lit-disabled'), reactControl(page, 'react-disabled')]) {
-    expect(await control.evaluate((el) => (el as HTMLTextAreaElement).disabled)).toBe(true);
-  }
-  for (const control of [litControl(page, 'lit-readonly'), reactControl(page, 'react-readonly')]) {
-    expect(await control.evaluate((el) => (el as HTMLTextAreaElement).readOnly)).toBe(true);
-  }
-});
-
-test('focus delegation: clicking the label focuses the native control (both renderers)', async ({
-  page,
-}) => {
-  const litLabel = litHost(page, 'lit-neutral').locator('label.label, label.lab-field-label');
-  await litLabel.click();
-  expect(
-    await litHost(page, 'lit-neutral').evaluate(
-      (host) => host.shadowRoot?.activeElement?.tagName.toLowerCase() ?? null,
-    ),
-  ).toBe('textarea');
-
-  await reactField(page, 'react-neutral').locator('label.lab-field-label').click();
-  await expect(reactControl(page, 'react-neutral')).toBeFocused();
+test('Required fields reject empty values and locked fields cannot be edited', async ({ page }) => {
+  await checkEditing(page);
 });
 
 test('auto-resize: the control grows to fit content on input (both renderers)', async ({
@@ -323,6 +238,133 @@ test('form values, reset, readonly and inherited disabled preserve native behavi
       'Initial',
     );
   }
+});
+
+async function openDeliveryDetails(page: Page) {
+  const posts: Record<string, string>[] = [];
+  await page.route('**/save-delivery-details', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    posts.push(Object.fromEntries(new URLSearchParams(request.postData() ?? '')));
+    await route.fulfill({ status: 204 });
+  });
+  await page.route('**/review-delivery-details', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      headers: { 'cache-control': 'no-store' },
+      body: '<!doctype html><h1>Review details</h1>',
+    }),
+  );
+  await page.route('**/textarea.html?delivery-details', async (route) => {
+    const upstream = await route.fetch();
+    const pageHtml = await upstream.text();
+    const formHtml = `
+      <form aria-label="Delivery details" action="/save-delivery-details" method="post" target="delivery-receipt">
+        <fieldset>
+          <lab-input label="Delivery contact" name="contact" value="Original contact" required></lab-input>
+          <lab-textarea label="Form notes" name="notes" value="Original notes" required></lab-textarea>
+          <lab-input label="Review password" name="password" input-type="password"></lab-input>
+        </fieldset>
+        <button type="button" onclick="this.form.querySelector('fieldset').disabled = true">Disable details</button>
+        <button type="button" onclick="this.form.querySelector('fieldset').disabled = false; this.form.requestSubmit(this.form.querySelector('[type=submit]'))">Apply details</button>
+        <button type="submit" name="action" value="save">Save</button>
+        <button type="reset">Reset</button>
+      </form>
+      <iframe name="delivery-receipt" title="Save result" hidden></iframe>
+      <a href="/review-delivery-details">Review</a>
+    `;
+    await route.fulfill({
+      contentType: 'text/html',
+      headers: { 'cache-control': 'no-store' },
+      body: pageHtml.replace('</main>', `${formHtml}</main>`),
+    });
+  });
+  await page.goto('/textarea.html?delivery-details');
+  const form = page.getByRole('form', { name: 'Delivery details' });
+  return {
+    form,
+    posts,
+    contact: form.getByRole('textbox', { name: 'Delivery contact' }),
+    notes: form.getByRole('textbox', { name: 'Form notes' }),
+    password: form.locator('input[type="password"]'),
+    disable: form.getByRole('button', { name: 'Disable details' }),
+    apply: form.getByRole('button', { name: 'Apply details' }),
+    save: form.getByRole('button', { name: 'Save', exact: true }),
+    reset: form.getByRole('button', { name: 'Reset', exact: true }),
+  };
+}
+
+test('re-enabled text fields submit accepted details and still require missing notes', async ({
+  page,
+}) => {
+  const delivery = await openDeliveryDetails(page);
+  await delivery.contact.fill('Taylor');
+  await delivery.notes.fill('');
+  await delivery.disable.click();
+  await expect(delivery.notes).toBeDisabled();
+  await delivery.apply.click();
+  await expect(delivery.notes).toBeFocused();
+  expect(delivery.posts).toEqual([]);
+
+  await delivery.notes.fill('Leave at the side door');
+  await delivery.disable.click();
+  await expect(delivery.notes).toBeDisabled();
+  await delivery.save.click();
+  await expect.poll(() => delivery.posts).toEqual([{ action: 'save' }]);
+
+  await delivery.apply.click();
+  await expect
+    .poll(() => delivery.posts)
+    .toEqual([
+      { action: 'save' },
+      { contact: 'Taylor', notes: 'Leave at the side door', password: '', action: 'save' },
+    ]);
+});
+
+test('Back restores disabled text fields without restoring a disabled password or undoing Reset', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Checks Chromium session history after a fresh document load',
+  );
+  const delivery = await openDeliveryDetails(page);
+  const review = page.getByRole('link', { name: 'Review', exact: true });
+  const returnFromReview = async () => {
+    await review.click();
+    await expect(page.getByRole('heading', { name: 'Review details' })).toBeVisible();
+    await page.goBack();
+    expect(
+      await page.evaluate(() => performance.getEntriesByType('navigation')[0]?.toJSON().type),
+    ).toBe('back_forward');
+  };
+  await delivery.contact.fill('Taylor');
+  await delivery.notes.fill('Leave at the side door');
+  await delivery.password.fill('fixture-only-secret');
+  await delivery.disable.click();
+  await expect(delivery.notes).toBeDisabled();
+
+  await returnFromReview();
+  await expect(delivery.contact).toHaveValue('Taylor');
+  await expect(delivery.notes).toHaveValue('Leave at the side door');
+  await expect(delivery.password).toHaveValue('');
+  await delivery.save.click();
+  await expect
+    .poll(() => delivery.posts)
+    .toEqual([
+      { contact: 'Taylor', notes: 'Leave at the side door', password: '', action: 'save' },
+    ]);
+
+  await delivery.disable.click();
+  await expect(delivery.notes).toBeDisabled();
+  await delivery.reset.click();
+  await expect(delivery.contact).toHaveValue('Original contact');
+  await expect(delivery.notes).toHaveValue('Original notes');
+  await returnFromReview();
+  await expect(delivery.contact).toHaveValue('Original contact');
+  await expect(delivery.notes).toHaveValue('Original notes');
+  await expect(delivery.password).toHaveValue('');
 });
 
 test('controlled edits and programmatic values grow and shrink without replacing the native control', async ({

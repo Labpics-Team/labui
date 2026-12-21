@@ -1,6 +1,4 @@
 import init, { compileProgramWire } from '@labpics/colors';
-import { badgePaints } from './authored-paints.mjs';
-import { CONTRASTS, THEMES, badgeTintColors } from './profile.mjs';
 import { prepareThemeProgram } from './program-source.mjs';
 
 let initialization;
@@ -10,29 +8,6 @@ export function initializeColors(input) {
     throw error;
   });
   return initialization;
-}
-
-let themeInitialization;
-const brandPrograms = new Map();
-
-/** Prepare four small shared models so scope.update stays synchronous. */
-export function initializeThemeColors(input) {
-  themeInitialization ??= initializeColors(input)
-    .then(async (output) => {
-      for (const theme of THEMES) {
-        for (const contrast of CONTRASTS) {
-          brandPrograms.set(`${theme}/${contrast}`, await badgeTintColors(theme, contrast, true));
-        }
-      }
-      return output;
-    })
-    .catch((error) => {
-      for (const program of brandPrograms.values()) program.dispose();
-      brandPrograms.clear();
-      themeInitialization = undefined;
-      throw error;
-    });
-  return themeInitialization;
 }
 
 export class ThemeUpdateError extends Error {
@@ -67,44 +42,46 @@ function observedBytes(backgrounds) {
   return bytes;
 }
 
-const cssPaint = ([r, g, b, opacity]) =>
-  `rgb(${r} ${g} ${b}${opacity === 1 ? '' : ` / ${opacity}`})`;
-
-/** Override only the Badge brand family, not unrelated global accent roles. */
-export function brandBadgeColors(theme, contrast, brand) {
-  if (typeof brand !== 'string' || !/^#[\da-f]{6}$/i.test(brand)) {
-    throw new ThemeUpdateError('invalid_badge_brand', 'Expected a #rrggbb Badge pigment');
-  }
-  const result = brandPrograms.get(`${theme}/${contrast}`).resolve({ palette: { brand } });
-  if (!result.ok) {
-    throw new ThemeUpdateError('badge_contrast_unsatisfied', 'No readable Badge for this pigment');
-  }
-  return Object.fromEntries(
-    Object.entries(badgePaints(result.values)).map(([name, paint]) => [
-      `--lab-${name}`,
-      cssPaint(paint),
-    ]),
-  );
-}
+// Only the four immutable, canonical theme profiles can occupy this map.
+const initialValues = new Map();
 
 /** CSS values come only from public outputRgb/outputOpacity, never diagnostics. */
-export function createThemeProgram(theme = 'light', contrast = 'normal', tints = undefined) {
-  const { bytes, outputs: slots, roles, background } = prepareThemeProgram(theme, contrast, tints);
+export function createThemeProgram(theme = 'light', contrast = 'normal', palette = undefined) {
+  const {
+    bytes,
+    outputs: slots,
+    roles,
+    background,
+  } = prepareThemeProgram(theme, contrast, palette);
+  const canonical = !palette || Object.keys(palette).length === 0;
   const outputs = new Map(slots.map(({ slot, name }) => [slot, name]));
-  const runtime = compileProgramWire(bytes, 1);
+  let runtime;
   let revision = 0n;
   let disposed = false;
   return {
+    background,
     update(backgrounds = [background]) {
       if (disposed) throw new ThemeUpdateError('disposed', 'Theme program has been disposed');
       const surfaces = observedBytes(backgrounds);
-      const snapshot = runtime.updateObserved(
-        ++revision,
-        Uint32Array.from(backgrounds, (_, index) => index + 1),
-        surfaces,
-        1,
-      );
+      const initial =
+        canonical &&
+        !runtime &&
+        surfaces.length === 3 &&
+        background.every((v, i) => v === surfaces[i]);
+      if (initial && initialValues.has(background)) return initialValues.get(background);
+      runtime ??= compileProgramWire(bytes, 1);
+      const ids = Uint32Array.from(backgrounds, (_, index) => index + 1);
+      const resolve = (priority) =>
+        runtime.updateObserved(++revision, ids, surfaces, 1, undefined, priority);
+      let snapshot = resolve('first-frame');
+      if (snapshot.state === 'incomplete') {
+        snapshot.free();
+        snapshot = resolve('quality');
+      }
       try {
+        if (snapshot.state === 'incomplete') {
+          throw new ThemeUpdateError('search_limit', 'No palette found within the search budget');
+        }
         if (snapshot.state !== 'ready') {
           throw new ThemeUpdateError(
             'contrast_unsatisfied',
@@ -118,13 +95,15 @@ export function createThemeProgram(theme = 'light', contrast = 'normal', tints =
             throw new ThemeUpdateError('invalid_output', 'Unknown output slot');
           const rgb = snapshot.outputRgb(index);
           const opacity = snapshot.outputOpacity(index);
-          values[`--lab-${name}`] = cssPaint([...rgb, opacity]);
+          values[`--lab-${name}`] = `rgb(${rgb.join(' ')}${opacity === 1 ? '' : ` / ${opacity}`})`;
         }
         for (const [name, value] of Object.entries(roles)) {
           values[`--lab-${name}`] =
             typeof value === 'string' ? `var(--lab-${value.slice(1)})` : String(value);
         }
-        return Object.freeze(values);
+        Object.freeze(values);
+        if (initial) initialValues.set(background, values);
+        return values;
       } finally {
         snapshot.free();
       }
@@ -132,7 +111,7 @@ export function createThemeProgram(theme = 'light', contrast = 'normal', tints =
     dispose() {
       if (disposed) return;
       disposed = true;
-      runtime.free();
+      runtime?.free();
     },
   };
 }

@@ -17,9 +17,6 @@ export const alertDoc: ComponentDoc = {
   slug: 'alert',
   tag: 'lab-alert',
   title: 'Уведомление',
-  summary:
-    'Постоянное сообщение рядом с результатом действия. Важность объявления и цвет задаются отдельно.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       { name: 'Тон', attribute: 'tone', options: tones },

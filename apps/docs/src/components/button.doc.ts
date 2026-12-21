@@ -1,18 +1,3 @@
-/*
- * `lab-button` documentation config — the FIRST production component documented
- * through the closed docs template, and the EXEMPLAR every other component's
- * page is cloned from.
- *
- * Unlike `proof.doc.ts` (a proof of the scaffold seam), this documents a real
- * primitive: the Button has the full Figma axis model (type × kind × size, plus
- * icon / loading / disabled). The page is built from this data object alone —
- * the template renderer is untouched (craft-arch / OCP).
- *
- * Honesty rules (owner's iron rule on stop-gaps): the status badge says exactly
- * what the Button is; the live controls are ONLY the ones that truly mutate the
- * element (every attribute below is reflected and re-styles live), never a no-op
- * dressed as a control.
- */
 import '@labpics/ui-core/button';
 import type { ComponentDoc } from '../template/component-doc.js';
 
@@ -30,19 +15,8 @@ function makeButton(attrs: Readonly<Record<string, string | boolean>>): HTMLElem
 
 export const buttonDoc: ComponentDoc = {
   slug: 'button',
-  order: 1,
   tag: 'lab-button',
   title: 'Button',
-  summary:
-    'The primary action control. Three intents (accent / neutral / danger) across four surface kinds (fill / tinted / border / ghost) and three sizes, with icon-only, loading, and disabled states — built only on semantic --lab-* roles, identical on the Lit and native-React renderers.',
-  // Beta, honestly: the API and behaviour are production and frozen, but two
-  // colour roles it pairs (the SOLID neutral fill + its on-fill label) are
-  // PROVISIONAL in the generated colour contract, awaiting the owner's visual sign-off. That
-  // is a calibration, not an API risk — hence beta, not stable.
-  status: {
-    kind: 'beta',
-    note: 'API and behaviour are production-frozen and rendered identically on Lit + React. The solid-neutral fill role it pairs is a PROVISIONAL colour value pending owner sign-off — a visual calibration, not an API change.',
-  },
 
   statesMatrix: {
     // Columns = Kind (the surface treatment). Rows = the cartesian product of

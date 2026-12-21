@@ -1,5 +1,5 @@
 import '@labpics/ui-core/badge';
-import { Badge } from '@labpics/ui-react';
+import { Badge } from '@labpics/ui-react/badge';
 import { badgeProfile } from '@labpics/ui-tokens';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

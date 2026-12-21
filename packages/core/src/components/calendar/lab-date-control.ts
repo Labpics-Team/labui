@@ -4,7 +4,6 @@ import * as datePicker from '@zag-js/date-picker';
 import { VanillaMachine, normalizeProps } from '@zag-js/vanilla';
 import {
   type PropertyDeclarations,
-  type PropertyValues,
   type TemplateResult,
   css,
   html,
@@ -26,6 +25,8 @@ import {
   type LabDateValue,
   calendarBoundsValid,
   calendarDayLabel,
+  calendarDraftSelection,
+  calendarFormSelection,
   calendarIndicatorCount,
   calendarMaximum,
   calendarMessages,
@@ -34,6 +35,7 @@ import {
   calendarSelection,
   calendarWeekday,
   dateSelectionComplete,
+  dateSelectionsEqual,
   isCalendarDate,
 } from './contract.js';
 import { type CalendarPopup, mountCalendarPopup } from './runtime.js';
@@ -83,7 +85,7 @@ export abstract class LabDateControl extends LabFormElement {
     invalid: { type: Boolean, reflect: true },
     localValue: { state: true },
     draft: { state: true },
-    selectionError: { state: true },
+    selectionFeedback: { state: true },
   };
   declare size: LabCalendarSize;
   /** null is uncontrolled; [] is a controlled empty selection. */
@@ -108,7 +110,7 @@ export abstract class LabDateControl extends LabFormElement {
   declare invalid: boolean;
   private declare localValue: LabDateValue | undefined;
   private declare draft: readonly string[] | undefined;
-  private declare selectionError: string;
+  private declare selectionFeedback: 'draft' | 'selection' | undefined;
   private initialValue?: LabDateValue;
   private lastValue = '';
   private readonly machineCtl: ZagController<Schema, datePicker.Api>;
@@ -139,7 +141,7 @@ export abstract class LabDateControl extends LabFormElement {
     this.invalid = false;
     this.localValue = undefined;
     this.draft = undefined;
-    this.selectionError = '';
+    this.selectionFeedback = undefined;
     this.machineCtl = this.runMachine(module, () => this.machineProps());
   }
   protected get inline(): boolean {
@@ -157,12 +159,27 @@ export abstract class LabDateControl extends LabFormElement {
   private get effectiveDisabled(): boolean {
     return this.disabled || this.disabledByForm || !calendarBoundsValid(this.bounds);
   }
-  get currentValue(): string[] {
+  private get acceptedDates(): string[] {
     return calendarSelection(
       this.value ?? this.localValue ?? this.initialValue ?? this.defaultValue,
       this.selectionMode,
-      this.bounds,
     );
+  }
+  get currentValue(): string[] {
+    return calendarSelection(this.acceptedDates, this.selectionMode, this.bounds);
+  }
+  private get selectionError(): string {
+    if (this.selectionFeedback === 'selection') return this.text.invalid;
+    if (this.draft) {
+      if (this.selectionFeedback !== 'draft') return '';
+      const { issue } = calendarDraftSelection(this.draft, this.selectionMode, this.bounds);
+      return issue ? this.text[issue] : '';
+    }
+    return !this.readonly &&
+      !this.effectiveDisabled &&
+      this.acceptedDates.length > this.currentValue.length
+      ? this.text.invalid
+      : '';
   }
   get currentOpen(): boolean {
     return !this.inline && this.api.open;
@@ -171,15 +188,18 @@ export abstract class LabDateControl extends LabFormElement {
   clear(): void {
     this.accept([]);
   }
-  private accept(values: readonly string[]): void {
+  private accept(values: readonly string[], edited?: readonly string[]): void {
     if (this.effectiveDisabled || this.readonly) return;
     const value = calendarSelection(values, this.selectionMode, this.bounds);
     if (values.length && value.length !== values.length) {
-      this.selectionError = this.text.invalid;
+      this.selectionFeedback = 'selection';
       return;
     }
-    this.selectionError = '';
-    this.draft = undefined;
+    this.selectionFeedback = undefined;
+    // A blur may be the first part of clicking Save. A controlled proposal
+    // remains an edit until the owner actually accepts a different value.
+    this.draft =
+      this.value !== null && !dateSelectionsEqual(this.acceptedDates, value) ? edited : undefined;
     if (this.value === null) this.localValue = value;
     if (!this.restoringForm)
       this.dispatchEvent(
@@ -253,21 +273,20 @@ export abstract class LabDateControl extends LabFormElement {
         )
       : this.machineCtl.api;
   }
-  protected override willUpdate(changed: PropertyValues): void {
+  protected override willUpdate(): void {
     this.initialValue ??= [...this.defaultValue];
-    const key = JSON.stringify(this.currentValue);
-    if (
-      key !== this.lastValue ||
-      changed.has('min') ||
-      changed.has('max') ||
-      changed.has('selectionMode')
-    ) {
+    // Availability changes the validation of this edit, not its starting value.
+    const key = JSON.stringify([this.selectionMode, ...this.acceptedDates]);
+    if (key !== this.lastValue) {
       this.draft = undefined;
-      this.selectionError = '';
+      this.selectionFeedback = undefined;
       this.lastValue = key;
     }
   }
   protected override restoreFormState(state: string | undefined): void {
+    if (this.value !== null && state !== undefined) return;
+    this.draft = undefined;
+    this.selectionFeedback = undefined;
     if (this.value !== null) return;
     let restored: LabDateValue = this.initialValue ?? this.defaultValue;
     if (state !== undefined) {
@@ -278,9 +297,7 @@ export abstract class LabDateControl extends LabFormElement {
         restored = [];
       }
     }
-    this.localValue = calendarSelection(restored, this.selectionMode, this.bounds);
-    this.draft = undefined;
-    this.selectionError = '';
+    this.localValue = calendarSelection(restored, this.selectionMode);
   }
   static override styles = [
     css`:host { display: block; min-inline-size: 0; }`,
@@ -299,7 +316,7 @@ export abstract class LabDateControl extends LabFormElement {
       ?hidden=${!api.open} aria-disabled=${this.effectiveDisabled ? 'true' : nothing}>
       <span class="lab-calendar-surface lab-material lab-material--base" aria-hidden="true"></span>
       <div class="lab-calendar-header">
-        <h2 class="lab-calendar-title" id="lab-date-title" aria-live="polite" aria-atomic="true">${calendarMonthTitle(api.format(api.visibleRange.start, { month: 'long' }), api.visibleRange.start.year)}</h2>
+        <h2 class="lab-calendar-title" id="lab-date-title" aria-live="polite" aria-atomic="true">${calendarMonthTitle(api.format(api.visibleRange.start, { month: 'long', timeZone: 'UTC' }), api.visibleRange.start.year)}</h2>
         <button class="lab-calendar-nav lab-calendar-prev" type="button" aria-label=${this.text.previous} ?disabled=${previous.disabled}><span class="lab-calendar-chevron" aria-hidden="true"></span></button>
         <button class="lab-calendar-nav lab-calendar-next" type="button" aria-label=${this.text.next} ?disabled=${next.disabled}><span class="lab-calendar-chevron" aria-hidden="true"></span></button>
       </div>
@@ -321,7 +338,7 @@ export abstract class LabDateControl extends LabFormElement {
             aria-current=${state.today ? 'date' : nothing} data-value=${date.toString()}>
             <button type="button" class="lab-calendar-day" id=${cell.id} data-value=${date.toString()} data-view="day"
               tabindex=${this.effectiveDisabled ? -1 : state.focused ? 0 : -1} ?disabled=${this.effectiveDisabled}
-              aria-label=${calendarDayLabel(api.format(date, { dateStyle: 'full' }), count, this.text)} aria-disabled=${!state.selectable ? 'true' : nothing}
+              aria-label=${calendarDayLabel(state.valueText, count, this.text)} aria-disabled=${!state.selectable ? 'true' : nothing}
               ?data-selected=${state.selected} ?data-in-range=${state.inRange} ?data-range-start=${state.firstInRange}
               ?data-range-end=${state.lastInRange} ?data-outside-range=${state.outsideRange} ?data-today=${state.today}>
               ${date.day}${count ? html`<span class="lab-calendar-dots" aria-hidden="true">${Array.from({ length: count }, () => html`<span class="lab-calendar-dot"></span>`)}</span>` : nothing}
@@ -333,52 +350,43 @@ export abstract class LabDateControl extends LabFormElement {
       </table></div>
     </section>`;
   }
-  private commitInput(index: number): void {
-    if (this.effectiveDisabled || this.readonly) return;
-    const values = Array.from(
+  private readDraft(): string[] {
+    return Array.from(
       this.renderRoot.querySelectorAll<HTMLInputElement>('.lab-date-input'),
-      (input) => input.value.trim(),
+      (input) => input.value,
     );
-    this.draft = values;
-    if (values.every((value) => !value)) {
-      this.accept([]);
-      return;
-    }
-    if (!values[index] || !isCalendarDate(values[index])) {
-      this.selectionError = this.text.invalid;
-      return;
-    }
-    if (this.selectionMode === 'range' && (!values[0] || !values[1])) {
-      this.selectionError = this.text.incomplete;
-      return;
-    }
-    this.accept(values);
+  }
+  private commitInput(): void {
+    if (this.effectiveDisabled || this.readonly) return;
+    this.draft = this.readDraft();
+    const { value, issue } = calendarDraftSelection(this.draft, this.selectionMode, this.bounds);
+    if (issue) this.selectionFeedback = 'draft';
+    else this.accept(value, this.draft);
   }
   private renderField(index: number): TemplateResult {
     const api = this.api;
     const input = api.getInputProps({ index });
     const text =
       this.selectionMode === 'range' ? (index === 0 ? this.text.start : this.text.end) : this.label;
+    const dates = this.readonly ? this.currentValue : this.acceptedDates;
     return html`<div class="lab-date-picker-field" data-lab-input data-size=${this.size} ?data-disabled=${this.effectiveDisabled}
       ?data-readonly=${this.readonly} ?data-invalid=${this.invalid || !!this.selectionError}>
       <div class="lab-input-frame" data-lab-optical>
         <label class="lab-field-label" for=${input.id}>${text}${this.required ? html`<span class="lab-field-required-mark"> *</span>` : nothing}</label>
         <input class="lab-field-control lab-date-input" id=${input.id} type="text" inputmode="numeric" autocomplete="off"
-          .value=${this.draft?.[index] ?? this.currentValue[index] ?? ''} placeholder=${this.fieldOptions.placeholder}
+          .value=${this.draft?.[index] ?? dates[index] ?? ''} placeholder=${this.fieldOptions.placeholder}
           ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly} ?required=${this.required}
           aria-invalid=${this.invalid || !!this.selectionError ? 'true' : nothing}
           aria-describedby="lab-date-help" aria-errormessage=${this.selectionError || this.invalid ? 'lab-date-error' : nothing}
           @input=${() => {
-            this.draft = Array.from(
-              this.renderRoot.querySelectorAll<HTMLInputElement>('.lab-date-input'),
-              (node) => node.value,
-            );
-            this.selectionError = '';
+            this.draft = this.readDraft();
+            this.selectionFeedback = undefined;
+            this.syncForm();
           }}
-          @blur=${() => this.commitInput(index)} @keydown=${(event: KeyboardEvent) => {
+          @blur=${() => this.commitInput()} @keydown=${(event: KeyboardEvent) => {
             if (event.key === 'Enter') {
               event.preventDefault();
-              this.commitInput(index);
+              this.commitInput();
             }
             if (
               event.key === 'ArrowDown' &&
@@ -403,7 +411,7 @@ export abstract class LabDateControl extends LabFormElement {
         <button type="button" class="lab-date-picker-trigger" id=${api.getTriggerProps().id} aria-haspopup="dialog"
           aria-expanded=${String(api.open)} aria-controls="lab-date-plane" ?disabled=${this.effectiveDisabled || this.readonly}
           @click=${() => api.setOpen(!api.open)}>${this.text.choose}</button>
-        <button type="button" class="lab-date-picker-clear" ?disabled=${this.effectiveDisabled || this.readonly || !this.currentValue.length}
+        <button type="button" class="lab-date-picker-clear" ?disabled=${this.effectiveDisabled || this.readonly || !this.acceptedDates.length}
           @click=${() => this.clear()}>${this.text.clear}</button>
       </div>
       <div class="lab-field-helper" id="lab-date-help">${this.fieldOptions.helper || this.text.format}</div>
@@ -443,23 +451,20 @@ export abstract class LabDateControl extends LabFormElement {
     for (const button of this.renderRoot.querySelectorAll<HTMLElement>('.lab-calendar-day')) {
       const value = button.dataset.value;
       if (!isCalendarDate(value)) continue;
-      const date = datePicker.parse(value);
+      const options = {
+        value: datePicker.parse(value),
+        disabled: this.effectiveDisabled || this.readonly,
+      };
+      const state = api.getDayTableCellState(options);
       this.machineCtl.spread(button, {
-        ...api.getDayTableCellTriggerProps({
-          value: date,
-          disabled: this.effectiveDisabled || this.readonly,
-        }),
+        ...api.getDayTableCellTriggerProps(options),
         'aria-label': calendarDayLabel(
-          api.format(date, { dateStyle: 'full' }),
-          calendarIndicatorCount(this.indicators[date.toString()]),
+          state.valueText,
+          calendarIndicatorCount(this.indicators[value]),
           this.text,
         ),
         disabled: this.effectiveDisabled,
-        tabIndex: this.effectiveDisabled
-          ? -1
-          : api.getDayTableCellState({ value: date }).focused
-            ? 0
-            : -1,
+        tabIndex: !this.effectiveDisabled && state.focused ? 0 : -1,
       });
     }
     const surface = this.renderRoot.querySelector<HTMLElement>('.lab-calendar-surface');
@@ -476,19 +481,30 @@ export abstract class LabDateControl extends LabFormElement {
         );
       this.popup?.update(api.open);
     }
-    const current = this.currentValue;
-    const complete = dateSelectionComplete(current, this.selectionMode);
+    this.syncForm();
+  }
+  private syncForm(): void {
+    const accepted = this.acceptedDates;
+    const selection = calendarFormSelection({
+      selected: accepted,
+      draft: this.draft,
+      mode: this.selectionMode,
+      bounds: this.bounds,
+      controlled: this.value !== null,
+      readOnly: this.readonly,
+      required: this.required,
+      messages: this.text,
+    });
     const formData = new FormData();
-    if (this.name && complete) for (const value of current) formData.append(this.name, value);
+    if (this.name) for (const value of selection.value) formData.append(this.name, value);
     this.internals?.setFormValue(
-      this.effectiveDisabled || !complete ? null : formData,
-      JSON.stringify(current),
+      this.effectiveDisabled || !selection.value.length ? null : formData,
+      JSON.stringify(accepted),
     );
     const error =
       this.selectionError ||
       (this.invalid ? this.fieldOptions.error || this.text.invalid : '') ||
-      (!this.readonly && current.length && !complete ? this.text.incomplete : '') ||
-      (!this.readonly && this.required && !current.length ? this.text.required : '');
+      selection.error;
     const anchor = this.renderRoot.querySelector<HTMLElement>(
       '.lab-date-input, .lab-calendar-day[tabindex="0"]',
     );

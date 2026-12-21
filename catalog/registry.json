@@ -29,10 +29,6 @@
     {
       "id": "surfaces",
       "title": "Поверхности"
-    },
-    {
-      "id": "development",
-      "title": "Разработка"
     }
   ],
   "families": [
@@ -740,13 +736,6 @@
       "native": {
         "symbol": "LabMaterials"
       }
-    },
-    {
-      "slug": "proof",
-      "title": "Proof",
-      "group": "development",
-      "kind": "internal",
-      "summary": "Технический пример контракта компонентов. Не часть авторского каталога."
     }
   ],
   "sources": [
@@ -813,10 +802,10 @@
             "props": {
               "size": "m"
             },
-            "scope": "Авторский M 32 px, круг, 10 цветов и текстурные fallback; initials и src с загрузкой, ошибкой и восстановлением. S 24/L 48 — расширения API. Вместо SF Pro Rounded используется Sunghyun Sans ExtraBold; контуры букв не объявлены идентичными источнику."
+            "scope": "Avatar, 32 px. Размеры S и L доступны дополнительно. Инициалы используют шрифт проекта с весом 800. Доступны 10 цветов, текстуры и замена при ошибке загрузки фото."
           },
           "native": {
-            "scope": "LabAvatar: авторский Medium 32 dp, 10 LabAvatarColor, Initials/Texture и src с загрузкой/ошибкой; общий профиль и растровые текстуры. Small 24/Large 48 — расширения; шрифт Sunghyun Sans ExtraBold вместо SF Pro Rounded."
+            "scope": "LabAvatar, 32 dp. Размеры Small и Large доступны дополнительно. Инициалы используют шрифт проекта с весом 800. Доступны 10 цветов, текстуры и замена при ошибке загрузки фото."
           }
         }
       ]

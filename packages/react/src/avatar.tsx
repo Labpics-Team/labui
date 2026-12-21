@@ -13,7 +13,7 @@ import {
   observeAvatarImage,
 } from '@labpics/ui-core/avatar/contract';
 import { type HTMLAttributes, forwardRef, useEffect, useRef, useState } from 'react';
-import '@labpics/ui-core/avatar.css';
+import '#avatar-style';
 
 export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'> {
   size?: LabAvatarSize;

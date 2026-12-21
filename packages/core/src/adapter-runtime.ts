@@ -8,9 +8,19 @@ export interface LabPropSpec {
 
 /** Frameworks set DOM properties before inserting a newly created element. */
 export const LAB_INPUTS_PROPERTY = 'labInputs';
+/** Svelte normalizes custom-element spread keys before checking for DOM properties. */
+export const LAB_INPUTS_LOWERCASE_PROPERTY = 'labinputs';
 export interface LabInputBinding {
   readonly specs: readonly LabPropSpec[];
   readonly props: Readonly<Record<string, unknown>>;
+}
+
+/** Component callbacks receive only this host's event; DOM delegation stays intact. */
+export function ownComponentEvent(handler: (event: CustomEvent) => void): EventListener {
+  return (event) => {
+    const host = event.currentTarget;
+    if (event.composedPath()[0] === host) handler.call(host, event as CustomEvent);
+  };
 }
 
 const forwarded = new WeakMap<HTMLElement, Map<string, unknown>>();

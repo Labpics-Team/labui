@@ -155,6 +155,108 @@ for (const renderer of ['lit', 'react']) {
     await expect(thumb(rtl)).toHaveAttribute('aria-valuenow', '100');
   });
 
+  test(`${renderer}: applies the form once after a pointer gesture`, async ({ page }) => {
+    const form = page.getByTestId(renderer).locator('form');
+    const requests: Record<string, string>[] = [];
+    await page.route('**/apply-slider', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      requests.push(Object.fromEntries(new URLSearchParams(route.request().postData() ?? '')));
+      await route.fulfill({ status: 204 });
+    });
+    await form.evaluate((node: HTMLFormElement) => {
+      const target = document.createElement('iframe');
+      target.hidden = true;
+      target.name = 'slider-results';
+      document.body.append(target);
+      node.target = target.name;
+      node.method = 'post';
+      node.action = '/apply-slider';
+      node.dataset.submitCount = '0';
+      node.addEventListener('submit', () => {
+        node.dataset.submitCount = String(Number(node.dataset.submitCount) + 1);
+      });
+    });
+
+    const level = item(page, renderer, 'form-large');
+    const handle = thumb(level);
+    await expect(handle).toHaveAttribute('aria-valuenow', '50');
+    await handle.scrollIntoViewIfNeeded();
+    const track = await level.locator('.lab-slider-track').boundingBox();
+    if (!track) throw new Error('Missing Level track');
+    const y = track.y + track.height / 2;
+    await page.mouse.move(track.x + track.width * 0.6, y);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.width * 0.72, y);
+    await expect
+      .poll(async () => Number(await handle.getAttribute('aria-valuenow')))
+      .toBeGreaterThan(65);
+    await page.mouse.move(track.x + track.width * 0.85, y);
+    await expect
+      .poll(async () => Number(await handle.getAttribute('aria-valuenow')))
+      .toBeGreaterThan(80);
+    await expect(form).toHaveAttribute('data-submit-count', '0');
+    const released = await handle.getAttribute('aria-valuenow');
+    await page.mouse.up();
+    await expect.poll(() => requests).toEqual([{ level: released, angle: '25' }]);
+    await expect(form).toHaveAttribute('data-submit-count', '1');
+
+    await handle.press('Home');
+    await expect
+      .poll(() => requests)
+      .toEqual([
+        { level: released, angle: '25' },
+        { level: '0', angle: '25' },
+      ]);
+    await expect(form).toHaveAttribute('data-submit-count', '2');
+  });
+
+  test(`${renderer}: Linear preserves a grab when its track widens`, async ({ page }) => {
+    const sent: string[] = [];
+    await page.route('**/save-fade', async (route) => {
+      expect(route.request().method()).toBe('POST');
+      sent.push(new URLSearchParams(route.request().postData() ?? '').get('fade') ?? '');
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto('/_fixtures/slider-variants.html?precise-fade');
+    const fade = item(page, renderer, 'form-linear');
+    const track = fade.locator('.lab-slider-track');
+    const handle = thumb(fade);
+    await expect(track).toHaveCSS('width', '112px');
+    await expect(handle).toHaveAttribute('aria-valuenow', '5');
+    await handle.scrollIntoViewIfNeeded();
+    const box = await handle.boundingBox();
+    if (!box) throw new Error('Missing Linear slider thumb');
+    const x = box.x + box.width * 0.75;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    try {
+      await expect(handle).toHaveAttribute('aria-valuenow', '5');
+      await page.mouse.move(x + 10, y);
+      await expect(handle).toHaveAttribute('aria-valuenow', '15');
+      await fade.evaluate((node) => {
+        node.style.width = '212px';
+        node.style.marginInlineStart = '15px';
+      });
+      await expect(track).toHaveCSS('width', '212px');
+      await expect(handle).toHaveAttribute('aria-valuenow', '15');
+      await page.mouse.move(x + 30, y);
+      await expect(handle).toHaveAttribute('aria-valuenow', '25');
+    } finally {
+      await page.mouse.up();
+    }
+    expect(sent).toEqual([]);
+    await page.getByTestId(renderer).getByRole('button', { name: 'Save fade' }).click();
+    await expect.poll(() => sent).toEqual(['25']);
+
+    const mark = await fade.locator('.lab-slider-marker[data-value="10"]').boundingBox();
+    if (!mark) throw new Error('Missing Linear value marker');
+    await page.mouse.click(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    await expect(handle).toHaveAttribute('aria-valuenow', '10');
+    await page.getByTestId(renderer).getByRole('button', { name: 'Save fade' }).click();
+    await expect.poll(() => sent).toEqual(['25', '10']);
+  });
+
   test(`${renderer}: both authored forms retain native reset and disabled fieldset`, async ({
     page,
   }) => {

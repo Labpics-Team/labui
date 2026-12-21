@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   calendarBoundsValid,
+  calendarFormSelection,
+  calendarMessages,
   calendarSelection,
   isCalendarDate,
 } from '../src/components/calendar/contract.js';
@@ -41,6 +43,58 @@ describe('date-only selection contract', () => {
       }),
     ).toEqual([]);
   });
+  it('submits the current draft or blocks, never falling back to an older date', () => {
+    const messages = calendarMessages();
+    const options = {
+      selected: ['2025-05-15'],
+      mode: 'single',
+      bounds: {},
+      controlled: false,
+      readOnly: false,
+      required: false,
+      messages,
+    } as const;
+    expect(calendarFormSelection({ ...options, draft: ['2025-02-30'] })).toEqual({
+      value: [],
+      error: messages.invalid,
+    });
+    expect(calendarFormSelection({ ...options, draft: [' 2025-05-16 ', ''] })).toEqual({
+      value: ['2025-05-16'],
+      error: '',
+    });
+    expect(calendarFormSelection({ ...options, draft: [''] })).toEqual({ value: [], error: '' });
+    expect(calendarFormSelection({ ...options, controlled: true, draft: ['2025-05-16'] })).toEqual({
+      value: [],
+      error: messages.confirm,
+    });
+    expect(
+      calendarFormSelection({
+        ...options,
+        selected: ['2025-05-15', '2025-05-18'],
+        mode: 'range',
+        draft: ['2025-05-17', ''],
+      }),
+    ).toEqual({ value: [], error: messages.incomplete });
+  });
+  it('does not treat an unavailable accepted date as an optional empty field', () => {
+    const messages = calendarMessages();
+    const options = {
+      selected: ['2025-05-15'],
+      mode: 'single',
+      bounds: { max: '2025-05-14' },
+      controlled: true,
+      readOnly: false,
+      required: false,
+      messages,
+    } as const;
+    expect(calendarFormSelection(options)).toEqual({ value: [], error: messages.invalid });
+    expect(calendarFormSelection({ ...options, draft: [''] })).toEqual({
+      value: [],
+      error: messages.confirm,
+    });
+    expect(calendarFormSelection({ ...options, selected: [] })).toEqual({ value: [], error: '' });
+    expect(calendarFormSelection({ ...options, readOnly: true })).toEqual({ value: [], error: '' });
+  });
   it('fails closed for reversed or malformed bounds', () => {
     expect(calendarBoundsValid({ min: 'bad' })).toBe(false);
     expect(calendarBoundsValid({ min: '2025-05-18', max: '2025-05-10' })).toBe(false);
@@ -55,8 +109,13 @@ describe('Calendar and DatePicker initial SSR', () => {
     );
     expect((out.match(/role="gridcell"/g) ?? []).length).toBe(42);
     expect(out).toMatch(/<td[^>]*aria-selected="true"[^>]*data-value="2025-05-15"/);
-    expect(out).toMatch(/<button[^>]*aria-label="Thursday, May 15, 2025"/);
-    expect(out).toMatch(/<button[^>]*aria-label="Wednesday, May 14, 2025, Events: 2"/);
+    const buttons = out.match(/<button\b[^>]+>/g) ?? [];
+    const label = (date: string) =>
+      buttons
+        .find((button) => button.includes(`data-value="${date}"`))
+        ?.match(/aria-label="([^"]+)"/)?.[1];
+    expect(label('2025-05-15')).toBe('Thursday, May 15, 2025');
+    expect(label('2025-05-14')).toBe('Wednesday, May 14, 2025, Events: 2');
     expect((out.match(/tabindex="0"/g) ?? []).length).toBe(1);
     expect(out).toContain('shadowrootmode="open"');
   });

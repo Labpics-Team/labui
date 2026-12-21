@@ -55,6 +55,13 @@ interface LabButtonInteractionTarget {
   readonly subscribe: (listener: (target: HTMLButtonElement | null) => void) => () => void;
 }
 
+interface FormActivation {
+  click: MouseEvent;
+  form: HTMLFormElement;
+  type: 'submit' | 'reset';
+  enclosing?: FormActivation;
+}
+
 export class LabButton extends LabFormElement {
   /** Adapter-created icon containers use the same Core box on client and SSR. */
   static readonly slotWrappers = {
@@ -106,6 +113,10 @@ export class LabButton extends LabFormElement {
   declare ariaLabel: string | null;
 
   private nativeTarget: HTMLButtonElement | null = null;
+  private activationForm?: HTMLFormElement;
+  private activation?: FormActivation;
+  private submitter?: HTMLButtonElement;
+  private submitterContents?: MutationObserver;
   private readonly targetListeners = new Set<(target: HTMLButtonElement | null) => void>();
   /** Компоненты используют настоящий control без знания устройства Shadow DOM. */
   readonly interactionTarget: LabButtonInteractionTarget;
@@ -150,10 +161,26 @@ export class LabButton extends LabFormElement {
     this.requestUpdate();
   }
   override updated(): void {
-    if (this.isConnected) this.publishInteractionTarget(this.renderRoot.querySelector('button'));
+    if (!this.isConnected) return;
+    const button = this.renderRoot.querySelector('button');
+    this.syncActivationForm(button);
+    this.publishInteractionTarget(button);
+    this.syncSubmitter();
+  }
+  formAssociatedCallback(): void {
+    this.syncActivationForm(this.nativeTarget);
+    this.syncSubmitter();
+  }
+  override formDisabledCallback(disabled: boolean): void {
+    super.formDisabledCallback(disabled);
+    this.syncSubmitter();
   }
   override disconnectedCallback(): void {
     try {
+      this.activation = undefined;
+      this.activationForm?.remove();
+      this.activationForm = undefined;
+      this.removeSubmitter();
       this.publishInteractionTarget(null);
     } finally {
       super.disconnectedCallback();
@@ -165,47 +192,142 @@ export class LabButton extends LabFormElement {
   override click(): void {
     this.nativeTarget?.click();
   }
-  private readonly activate = (event: MouseEvent): void => {
-    // Shadow controls cannot submit a form outside their tree. Wait until the
-    // composed click has reached the application so preventDefault is respected,
-    // then use a real, temporary submitter in the associated form. Native form
-    // validation, submit events and submitter overrides remain browser-owned.
+  private removeSubmitter(): void {
+    this.submitterContents?.disconnect();
+    this.submitterContents = undefined;
+    this.submitter?.removeEventListener('click', this.activateSubmitter);
+    this.submitter?.remove();
+    this.submitter = undefined;
+  }
+  private configureSubmitter(submitter: HTMLButtonElement): void {
+    submitter.name = this.name;
+    submitter.value = this.value;
+    submitter.formNoValidate = this.formNoValidate;
+    for (const [attribute, value] of [
+      ['formaction', this.formAction],
+      ['formmethod', this.formMethod],
+      ['formenctype', this.formEnctype],
+      ['formtarget', this.formTarget],
+    ] as const)
+      if (value) submitter.setAttribute(attribute, value);
+      else submitter.removeAttribute(attribute);
+  }
+  private readonly activateSubmitter = (event: MouseEvent): void => {
+    const submitter = this.submitter;
+    if (
+      !submitter ||
+      !this.form ||
+      submitter.form !== this.form ||
+      this.htmlType !== 'submit' ||
+      this.disabled ||
+      this.disabledByForm ||
+      this.loading
+    ) {
+      event.preventDefault();
+      return;
+    }
+    if (event.defaultPrevented) return;
+    // This is the browser's default click. Let it bubble and submit once.
+    this.configureSubmitter(submitter);
     setTimeout(() => {
-      if (
-        event.defaultPrevented ||
-        !this.isConnected ||
-        this.disabled ||
-        this.disabledByForm ||
-        this.loading
-      )
-        return;
-      const form = this.form;
-      if (!form || this.htmlType === 'button') return;
-      if (this.htmlType === 'reset') {
-        form.reset();
-        return;
-      }
-      const submitter = this.ownerDocument.createElement('button');
+      // The idle button must not mask named controls in form.elements.
+      submitter.removeAttribute('name');
+      submitter.removeAttribute('value');
+    }, 0);
+  };
+  private syncSubmitter(): void {
+    const form = this.form;
+    if (!this.isConnected || !this.nativeTarget || this.htmlType !== 'submit' || !form) {
+      this.removeSubmitter();
+      return;
+    }
+    let submitter = this.submitter;
+    if (!submitter) {
+      submitter = this.ownerDocument.createElement('button');
       submitter.type = 'submit';
       submitter.hidden = true;
       submitter.tabIndex = -1;
-      submitter.name = this.name;
-      submitter.value = this.value;
-      submitter.formNoValidate = this.formNoValidate;
-      for (const [attribute, value] of [
-        ['formaction', this.formAction],
-        ['formmethod', this.formMethod],
-        ['formenctype', this.formEnctype],
-        ['formtarget', this.formTarget],
-      ] as const)
-        if (value) submitter.setAttribute(attribute, value);
-      form.append(submitter);
-      try {
-        form.requestSubmit(submitter);
-      } finally {
-        submitter.remove();
-      }
-    }, 0);
+      submitter.style.display = 'none';
+      submitter.slot = 'lab-submit-proxy';
+      submitter.addEventListener('click', this.activateSubmitter);
+      this.submitter = submitter;
+      const button = submitter;
+      // The unassigned light-DOM button follows the host's tree order and
+      // does not occupy a visible slot or its text.
+      this.submitterContents = new MutationObserver(() => {
+        if (button.parentNode !== this) this.append(button);
+      });
+      this.submitterContents.observe(this, { childList: true });
+    }
+    submitter.disabled = this.disabled || this.disabledByForm || this.loading;
+    // A native child already shares the nearest form. Only an external owner
+    // needs an explicit association, so removing form= on the host cannot stale it.
+    if (this.closest('form') === form) submitter.removeAttribute('form');
+    else submitter.setAttribute('form', form.id);
+    if (submitter.parentNode !== this) this.append(submitter);
+  }
+  private syncActivationForm(button: HTMLButtonElement | null): void {
+    if (!button || !this.isConnected || !this.form || this.htmlType === 'button') {
+      button?.removeAttribute('form');
+      return;
+    }
+    // A native button can only associate within its tree. Its private form
+    // relays the browser's default action after the composed click settles.
+    if (!this.activationForm) {
+      const relay = this.ownerDocument.createElement('form');
+      relay.id = 'lab-button-activation';
+      relay.hidden = true;
+      relay.addEventListener('submit', this.forwardFormAction);
+      relay.addEventListener('reset', this.forwardFormAction);
+      this.renderRoot.append(relay);
+      this.activationForm = relay;
+    }
+    if (button.getAttribute('form') !== this.activationForm.id)
+      button.setAttribute('form', this.activationForm.id);
+  }
+  private readonly armFormAction = (click: MouseEvent): void => {
+    const form = this.form;
+    const type = this.htmlType;
+    if (!form || type === 'button') return;
+    // Keep an enclosing click only while a consumer is dispatching another
+    // click from it. A canceled or otherwise completed click owns no action.
+    let enclosing = this.activation;
+    while (enclosing?.click.eventPhase === Event.NONE) enclosing = enclosing.enclosing;
+    this.activation = { click, form, type, enclosing };
+  };
+  private readonly forwardFormAction = (event: Event): void => {
+    event.preventDefault();
+    let action = this.activation;
+    while (action?.click.defaultPrevented) action = action.enclosing;
+    if (!action || action.click.eventPhase !== Event.NONE) return;
+    this.activation = action.enclosing;
+    const { form, type } = action;
+    if (
+      event.type !== type ||
+      !this.isConnected ||
+      this.form !== form ||
+      this.htmlType !== type ||
+      this.disabled ||
+      this.disabledByForm ||
+      this.loading
+    )
+      return;
+    if (type === 'reset') {
+      form.reset();
+      return;
+    }
+    if ((event as SubmitEvent).submitter !== this.nativeTarget) return;
+    const submitter = this.ownerDocument.createElement('button');
+    submitter.type = 'submit';
+    submitter.hidden = true;
+    submitter.tabIndex = -1;
+    this.configureSubmitter(submitter);
+    form.append(submitter);
+    try {
+      form.requestSubmit(submitter);
+    } finally {
+      submitter.remove();
+    }
   };
   private publishInteractionTarget(target: HTMLButtonElement | null): void {
     this.nativeTarget = target;
@@ -326,6 +448,15 @@ export class LabButton extends LabFormElement {
     :host([type='accent'][kind='fill']) button {
       background-color: ${litVar('--lab-fill-accent')};
       color: ${litVar('--lab-label-on-accent')};
+    }
+    @supports (background-color: oklch(from white min(l, 0.5) c h)) {
+      /* Keep the brand hue under the white label rather than washing it out with a white sheen. */
+      :host([type='accent'][kind='fill']) button {
+        background-color: oklch(from var(--lab-fill-accent) min(l, 0.525) c h);
+      }
+      :host([type='accent'][kind='fill']) button:not(:active) {
+        --_light: var(--lab-fill-accent);
+      }
     }
     :host([type='accent'][kind='tinted']) button {
       background-color: ${litVar('--lab-fill-accent-tinted')};
@@ -510,7 +641,7 @@ export class LabButton extends LabFormElement {
       <button
         data-lab-optical
         type=${this.htmlType}
-        @click=${this.activate}
+        @click=${this.armFormAction}
         ?disabled=${inactive}
         aria-label=${ifDefined(this.ariaLabel ?? undefined)}
         aria-busy=${ifDefined(this.loading ? 'true' : undefined)}

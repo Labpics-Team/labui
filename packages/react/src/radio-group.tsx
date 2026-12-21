@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { syncRadioForm } from './use-native-form.js';
 import '@labpics/ui-core/selection-controls.css';
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -55,6 +56,13 @@ interface RadioContext {
 }
 const RadioGroupContext = createContext<RadioContext | null>(null);
 
+function groupRadios(root: HTMLElement | null): HTMLInputElement[] {
+  if (!root) return [];
+  return Array.from(
+    root.querySelectorAll<HTMLInputElement>('[data-kind="radio"] > input[type="radio"]'),
+  ).filter((input) => input.closest('[data-lab-radio-group]') === root);
+}
+
 export function RadioGroup({
   type = 'accent',
   size = 'm',
@@ -79,24 +87,26 @@ export function RadioGroup({
   const current = useRef({ value, defaultValue });
   useClientLayoutEffect(() => {
     current.current = { value, defaultValue };
-    const inputs = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input') ?? []);
-    const next =
-      !mounted.current && value === undefined
-        ? (inputs.find((input) => input.checked)?.value ?? null)
-        : selected;
-    if (!mounted.current && value === undefined) setLocalValue(next);
+    const inputs = groupRadios(root.current);
+    let next = selected;
+    if (!mounted.current && value === undefined) {
+      const checked = inputs.find((input) => input.checked);
+      // Adopt the live native choice, but an option that has not loaded yet
+      // has no checkedness to replace the group's initial value with.
+      if (checked || inputs.some((input) => input.value === selected))
+        next = checked?.value ?? null;
+      if (next !== selected) setLocalValue(next);
+    }
     mounted.current = true;
-    for (const input of inputs) input.checked = input.value === next;
-    const enabled = inputs.filter((input) => !input.matches(':disabled'));
-    const tabStop = enabled.find((input) => input.checked) ?? enabled[0];
+    const enabled = syncRadioForm(inputs, next, required);
+    // Keep a tab stop ready while a fieldset temporarily disables the whole group.
+    const tabCandidates = enabled.length ? enabled : inputs.filter((input) => !input.disabled);
+    const tabStop = tabCandidates.find((input) => input.checked) ?? tabCandidates[0];
     for (const input of inputs) input.tabIndex = input === tabStop ? 0 : -1;
-    const missing = required && !enabled.some((input) => input.checked);
-    for (const input of inputs)
-      input.setCustomValidity(missing && enabled.includes(input) ? 'Выберите один вариант.' : '');
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: form and child topology can change the first native input.
   useEffect(() => {
-    const input = root.current?.querySelector<HTMLInputElement>('input');
+    const input = groupRadios(root.current)[0];
     if (!input) return;
     return listenSelectionReset(
       input,
@@ -105,8 +115,7 @@ export function RadioGroup({
           current.current.value !== undefined
             ? current.current.value
             : current.current.defaultValue;
-        for (const item of root.current?.querySelectorAll<HTMLInputElement>('input') ?? [])
-          item.checked = item.value === next;
+        for (const item of groupRadios(root.current)) item.checked = item.value === next;
         if (current.current.value === undefined) setLocalValue(next);
       },
       root.current ?? input,
@@ -123,12 +132,15 @@ export function RadioGroup({
     name: name || `${id}-radio`,
     form: name ? form : '',
     select(next) {
-      if (value === undefined) setLocalValue(next);
-      onValueChange?.(next);
       const committed = current.current.value;
-      if (committed !== undefined)
-        for (const input of root.current?.querySelectorAll<HTMLInputElement>('input') ?? [])
-          input.checked = input.value === committed;
+      if (committed === undefined) setLocalValue(next);
+      // The browser has changed checkedness; publish only the accepted choice.
+      syncRadioForm(
+        groupRadios(root.current),
+        committed === undefined ? next : committed,
+        required,
+      );
+      onValueChange?.(next);
     },
   };
   return (
@@ -143,9 +155,7 @@ export function RadioGroup({
       aria-required={required}
       aria-labelledby={label != null ? `${id}-label` : undefined}
       aria-label={label == null ? ariaLabel : undefined}
-      onKeyDown={(event) =>
-        navigateRadio(event.nativeEvent, Array.from(root.current?.querySelectorAll('input') ?? []))
-      }
+      onKeyDown={(event) => navigateRadio(event.nativeEvent, groupRadios(root.current))}
     >
       {label != null && (
         <span id={`${id}-label`} className="lab-selection-group-label">

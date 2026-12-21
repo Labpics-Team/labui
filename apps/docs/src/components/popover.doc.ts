@@ -27,12 +27,8 @@ function makePopover(attrs: Readonly<Record<string, string | boolean>>): HTMLEle
 
 export const popoverDoc: ComponentDoc = {
   slug: 'popover',
-  order: 10,
   tag: 'lab-popover',
   title: 'Popover',
-  summary:
-    'An interactive panel anchored to a trigger, opened by click. Zag supplies accepted state, accessible bindings and dynamic positioning. The shared native top-layer boundary owns focus, ordered Escape, outside dismissal and optional modality. The panel retains its DOM, theme and form ancestry in both renderers.',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

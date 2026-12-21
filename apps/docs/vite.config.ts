@@ -30,19 +30,6 @@ function documentRecoveryPlugin(): Plugin {
   };
 }
 
-// Documentation pages and browser evidence share one Vite build, but their
-// topology is explicit: user-facing docs live at the root; isolated browser
-// oracles live under src/_fixtures and are reachable only by tests. A fixture
-// may prove rendering, SSR, material or shadow behavior without becoming a
-// documentation surface or a second product API.
-
-/**
- * Inject the server-rendered `<lab-proof>` declarative-shadow-DOM string into
- * `_fixtures/proof.html` at build time, via the real `@labpics/ui-core/ssr` shim. This is
- * the page's SSR proof: the delivered HTML carries styled shadow content with no
- * FOUC, before any client JS runs. The placeholder `<!-- @@SSR_PROOF@@ -->` is
- * replaced; other pages are untouched.
- */
 function chipSsrPlugin(): Plugin {
   return {
     name: 'labui-chip-ssr',
@@ -92,23 +79,6 @@ function chipSsrPlugin(): Plugin {
   };
 }
 
-function ssrProofPlugin(): Plugin {
-  const PLACEHOLDER = '<!-- @@SSR_PROOF@@ -->';
-  return {
-    name: 'labui-ssr-proof',
-    async transformIndexHtml(html, ctx) {
-      if (!ctx.path.endsWith('proof.html') || !html.includes(PLACEHOLDER)) return html;
-      // Lit Node supplies the shared registry; import the element before rendering.
-      const { renderToString, html: litHtml } = await import('@labpics/ui-core/ssr');
-      await import('@labpics/ui-core/proof');
-      const dsd = renderToString(
-        litHtml`<lab-proof data-testid="proof-ssr" default-pressed>SSR proof</lab-proof>`,
-      );
-      return html.replace(PLACEHOLDER, dsd);
-    },
-  };
-}
-
 function colorsSsrPlugin(): Plugin {
   return {
     name: 'labui-colors-ssr',
@@ -118,9 +88,9 @@ function colorsSsrPlugin(): Plugin {
       await import('@labpics/ui-core/button');
       await import('@labpics/ui-core/badge');
       const { html: staticHtml, unsafeStatic } = await import('lit/static-html.js');
-      // Keep the trusted authored markup in one place and give both components
-      // their real shadow DOM before any script or WASM initializes.
-      return html.replace(/<lab-(button|badge)\b[^>]*>[\s\S]*?<\/lab-\1>/g, (markup) =>
+      // These are trusted repository templates, not user input. Keep authored
+      // markup in the page once and render those exact elements to shadow DOM.
+      return html.replace(/<(lab-button|lab-badge)\b[^>]*>[\s\S]*?<\/\1>/g, (markup) =>
         renderToString(staticHtml`${unsafeStatic(markup)}`),
       );
     },
@@ -240,6 +210,7 @@ function progressSsrPlugin(): Plugin {
 
 export default defineConfig({
   root: 'src',
+  define: { 'import.meta.env.SOURCE_REVISION': JSON.stringify(process.env.GITHUB_SHA ?? 'main') },
   // The same static catalog works at a domain root and below a repository path.
   base: './',
   // wasm-bindgen resolves its binary beside the original module, not a Vite prebundle.
@@ -247,7 +218,6 @@ export default defineConfig({
   plugins: [
     documentRecoveryPlugin(),
     chipSsrPlugin(),
-    ssrProofPlugin(),
     colorsSsrPlugin(),
     cardSsrPlugin(),
     selectionSsrPlugin(),
@@ -277,7 +247,6 @@ export default defineConfig({
         'fixture-overlay-layers': resolve(__dirname, 'src/_fixtures/overlay-layers.html'),
         'fixture-sheet': resolve(__dirname, 'src/_fixtures/sheet.html'),
         'fixture-shadow': resolve(__dirname, 'src/_fixtures/shadow.html'),
-        'fixture-proof': resolve(__dirname, 'src/_fixtures/proof.html'),
         'fixture-tokens': resolve(__dirname, 'src/_fixtures/tokens.html'),
         'fixture-kbd-ssr': resolve(__dirname, 'src/_fixtures/kbd-ssr.html'),
         'fixture-avatar-author': resolve(__dirname, 'src/_fixtures/avatar-author.html'),

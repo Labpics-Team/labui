@@ -4,10 +4,7 @@ import { readMaterialCss } from '../scripts/material-css';
 import { materialProfile } from '../src/profile';
 
 const source = JSON.parse(
-  readFileSync(
-    new URL('../../../docs/evidence/source-scopes-20261128/source.json', import.meta.url),
-    'utf8',
-  ),
+  readFileSync(new URL('fixtures/overlay-source.json', import.meta.url), 'utf8'),
 ) as {
   overlayLayers: {
     name: string;

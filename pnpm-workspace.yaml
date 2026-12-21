@@ -2,7 +2,9 @@ packages:
   - "packages/*"
   - "apps/*"
 
-# CI устанавливает зафиксированный lockfile; peer-зависимости доставляются автоматически.
+catalog:
+  "@types/node": "22.20.8"
+
 autoInstallPeers: true
 strictPeerDependencies: false
 

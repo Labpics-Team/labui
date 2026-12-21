@@ -25,8 +25,9 @@ import {Slider} from '@labpics/ui-react/slider';
 import {Select} from '@labpics/ui-react/select';
 import {Combobox} from '@labpics/ui-react/combobox';
 import {Sheet} from '@labpics/ui-react/sheet';
+import {TagsInput} from '@labpics/ui-react/tags-input';
 
-import '@labpics/ui-core/dialog';import '@labpics/ui-core/popover';import '@labpics/ui-core/tooltip';import '@labpics/ui-core/select';import '@labpics/ui-core/combobox';
+import '@labpics/ui-core/dialog';import '@labpics/ui-core/sheet';import '@labpics/ui-core/popover';import '@labpics/ui-core/tooltip';import '@labpics/ui-core/select';import '@labpics/ui-core/combobox';import '@labpics/ui-core/tags-input';
 let root;window.requests=[];window.actions=[];
 const onChange=(layer)=>open=>window.requests.push({layer,open});
 const realTrigger=label=>({props,ref})=><Button {...props} ref={ref}>{label}</Button>;
@@ -40,18 +41,36 @@ function Child({state}) {
     <Tooltip content="Nested hint" openDelay={0} closeDelay={20} trigger={realTrigger('Hint trigger')}/>
    </>}/>;
 }
-const body=state=><div id="parent-body"><Child state={state}/><button type="button" id="parent-action">Parent action</button>
+const body=state=>state.tags?<form onSubmit={event=>{
+ event.preventDefault();
+ window.actions.push(Object.fromEntries(new FormData(event.currentTarget)));
+}}>
+ <label>Note<input name="note"/></label>
+ {state.tags==='react'
+  ? <TagsInput label="Project tags" name="tags" editable defaultValue={['design','release']}/>
+  : <lab-tags-input label="Project tags" name="tags" editable="" default-value='["design","release"]'/>}
+ <button type="submit">Save settings</button>
+</form>:<div id="parent-body"><Child state={state}/><button type="button" id="parent-action">Parent action</button>
  <Select label="Choice" items={items} onValueChange={value=>window.actions.push({field:'select',value})}/>
  <Combobox label="Search" items={items} onValueChange={value=>window.actions.push({field:'combobox',value})}/>
  <form method="dialog"><button id="native-close" type="submit" value="done">Native close</button></form></div>;
 function Fixture({initial}) {
  const [state,setState]=useState(initial);window.patch=patch=>flushSync(()=>setState(value=>({...value,...patch})));
  const Parent=state.sheet?Sheet:Dialog;
+ const changeParent=open=>{
+  onChange('parent')(open);
+  if(state.acceptParentOpen)setState(value=>({...value,parentOpen:open}));
+ };
  return <section id="theme" style={{'--lab-bg-secondary':state.background??'rgb(23, 45, 67)','--lab-label-primary':'rgb(240, 241, 242)',
  '--lab-bg-overlay-base':'rgba(0, 0, 0, 0.4)','--lab-bg-inverted':'rgb(89, 67, 45)','--lab-label-inverted-primary':'white',
  '--lab-stroke-hairline':'1px','--lab-border-soft':'transparent',fontFamily:'monospace'}}>
- <Parent heading="Parent panel" defaultOpen={true} open={state.parentOpen} onOpenChange={onChange('parent')} onMotionError={error=>window.motionErrors.push(String(error))}
+ <Parent heading="Parent panel" defaultOpen={true} open={state.parentOpen} onOpenChange={changeParent} onMotionError={error=>window.motionErrors.push(String(error))}
  trigger={realTrigger('Parent trigger')} content={body(state)}/></section>;
+}
+function MixedInitialFixture(){
+ return <lab-dialog heading="Parent panel" open={true}>
+  <div slot="content">{body({childDefaultOpen:true})}</div>
+ </lab-dialog>;
 }
 function MixedFixture({initial}) {
  const [state,setState]=useState(initial);window.patch=patch=>flushSync(()=>setState(value=>({...value,...patch})));
@@ -66,6 +85,12 @@ window.mount=(kind,initial={})=>{
  if(root){flushSync(()=>root.unmount());root=undefined;}
  window.requests=[];window.actions=[];window.motionErrors=[];const mount=document.getElementById('mount');mount.replaceChildren();
  if(kind==='react'||kind==='sheet'){root=createRoot(mount);flushSync(()=>root.render(<Fixture initial={{...initial,sheet:kind==='sheet'}}/>));}
+ else if(kind==='lit-sheet'){
+  const host=document.createElement('lab-sheet');host.heading='Parent panel';host.closable=true;
+  host.innerHTML='<button type="button" slot="trigger">Parent trigger</button><p slot="content">Delivery address</p>';
+  mount.append(host);window.host=host;
+ }
+ else if(kind==='mixed-initial'){root=createRoot(mount);root.render(<MixedInitialFixture/>);}
  else if(kind==='slider'){root=createRoot(mount);flushSync(()=>root.render(<SliderFixture/>));}
  else {
   const host=document.createElement('lab-dialog');host.heading='Parent panel';host.defaultOpen=true;
@@ -167,6 +192,103 @@ try {
       await page.goto(`http://127.0.0.1:${server.address().port}`);
       await page.waitForFunction(() => window.ready);
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const kind of ['sheet', 'lit-sheet']) {
+        await page.evaluate((kind) => {
+          window.mount(kind, { parentOpen: false, acceptParentOpen: true });
+          const form = document.createElement('form');
+          form.id = 'delivery-form';
+          form.innerHTML =
+            '<label>Delivery note<input name="note"></label><button>Save note</button>';
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            window.actions.push(new FormData(form).get('note'));
+          });
+          document.body.append(form);
+        }, kind);
+        const note = page.getByRole('textbox', { name: 'Delivery note' });
+        const panel = page.getByRole('dialog', { name: 'Parent panel', exact: true });
+        const trigger = page.getByRole('button', { name: 'Parent trigger', exact: true });
+        await note.fill('Call client');
+        for (let char = 0; char < 6; char++) await page.keyboard.press('Shift+ArrowLeft');
+        await page.evaluate((kind) => {
+          if (kind === 'sheet') window.patch({ parentOpen: true });
+          else window.host.open = true;
+        }, kind);
+        await expect(panel).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(note).toBeFocused();
+        await page.keyboard.type('today');
+        await page.getByRole('button', { name: 'Save note' }).click();
+        assert.deepEqual(await page.evaluate(() => window.actions), ['Call today']);
+
+        // An actual toolbar click can preserve the input's DOM focus.
+        await note.focus();
+        await trigger.evaluate((button) => {
+          button.addEventListener('mousedown', (event) => event.preventDefault(), { once: true });
+        });
+        await trigger.click();
+        await expect(panel).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await page.locator('#delivery-form').evaluate((form) => form.remove());
+        results.push(`${engine} ${kind}: Sheet returns to the context that opened it`);
+      }
+
+      await page.evaluate(() => window.mount('mixed-initial'));
+      const initialChild = page.getByRole('dialog', { name: 'Child panel', exact: true });
+      await expect(initialChild).toBeVisible();
+      await expect(page.locator('#inner-action')).toBeFocused();
+      assert.deepEqual(await page.evaluate(() => window.requests), []);
+      await page.locator('#inner-action').click();
+      assert.deepEqual(await page.evaluate(() => window.actions), ['inner']);
+      await page.locator('#parent-action').click();
+      await expect(initialChild).toBeHidden();
+      assert.deepEqual(await page.evaluate(() => window.requests), [
+        { layer: 'child', open: false },
+      ]);
+      results.push(`${engine}: initially open React child waits for Lit dialog`);
+
+      for (const kind of ['react', 'mixed']) {
+        await page.evaluate(
+          (kind) => window.mount(kind, { tags: kind === 'react' ? 'react' : 'lit' }),
+          kind,
+        );
+        const panel = page.getByRole('dialog', { name: 'Parent panel', exact: true });
+        const note = page.getByRole('textbox', { name: 'Note', exact: true });
+        await note.fill('Keep this note');
+        await page.getByText('design', { exact: true }).dblclick();
+        const editor = page.getByRole('textbox', { name: /Editing tag design/ });
+        await editor.fill('Discard this edit');
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeVisible();
+        await expect(editor).toBeHidden();
+        await expect(
+          page.getByRole('textbox', { name: 'Project tags', exact: true }),
+        ).toBeFocused();
+        await expect(note).toHaveValue('Keep this note');
+        assert.deepEqual(await page.evaluate(() => window.requests), []);
+        assert.deepEqual(await page.evaluate(() => window.actions), []);
+        await page.getByRole('button', { name: 'Save settings', exact: true }).click();
+        const submissions = await page.evaluate(() => window.actions);
+        assert.equal(submissions.length, 1);
+        assert.equal(submissions[0].note, 'Keep this note');
+        assert.deepEqual(
+          submissions[0].tags.split(',').map((tag) => tag.trim()),
+          ['design', 'release'],
+        );
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(
+          page.getByRole('button', { name: 'Parent trigger', exact: true }),
+        ).toBeFocused();
+        assert.deepEqual(await page.evaluate(() => window.requests), [
+          { layer: 'parent', open: false },
+        ]);
+        results.push(`${engine} ${kind}: Escape discards the tag edit before closing settings`);
+      }
+
       for (const kind of ['react', 'mixed', 'sheet']) {
         await page.evaluate((kind) => window.mount(kind), kind);
         const parent = page.getByRole('dialog', { name: 'Parent panel', exact: true });
@@ -339,14 +461,25 @@ try {
         await page.evaluate((kind) => window.mount(kind, { parentOpen: true }), kind);
         const parent = page.getByRole('dialog', { name: 'Parent panel', exact: true });
         await page.locator('#parent-action').focus();
-        await parent.evaluate((dialog) => dialog.close());
+        await parent.evaluate((dialog, kind) => {
+          dialog.close();
+          // The owner can render unrelated content before the native close event.
+          if (kind === 'react') window.patch({ extra: true });
+          else window.host.description = 'Updated details';
+        }, kind);
         await expect
           .poll(() =>
             page.evaluate(() => window.requests.filter((event) => event.layer === 'parent')),
           )
-          .toEqual([{ layer: 'parent', open: false }]);
+          .toEqual([{ layer: 'parent', open: false }])
+          .catch((cause) => {
+            throw new Error(`${engine} ${kind}: expected one parent close after a render`, {
+              cause,
+            });
+          });
         await expect(parent).toHaveJSProperty('open', true);
         assert.equal(await parent.evaluate((dialog) => dialog.matches(':modal')), true);
+        assert.equal(await page.evaluate(() => document.documentElement.style.overflow), 'hidden');
         await page.locator('#parent-action').click();
         await page.locator('#native-close').evaluate((button) =>
           button.form.addEventListener('submit', (event) => event.preventDefault(), {
@@ -378,6 +511,7 @@ try {
             window.host.open = false;
           });
         await expect(parent).toBeHidden();
+        assert.equal(await page.evaluate(() => document.documentElement.style.overflow), '');
         results.push(`${engine} ${kind}: close()/method=dialog are controlled proposals`);
       }
 
@@ -387,7 +521,7 @@ try {
         const parent = document.querySelector('dialog[data-scope="dialog"]');
         const child = document.createElement('dialog');
         child.id = 'independent-dialog';
-        child.innerHTML = '<button id="independent-action">Independent action</button>';
+        child.innerHTML = '<button id="independent-action" autofocus>Independent action</button>';
         parent.querySelector('.lab-dialog-content').append(child);
         window.independentRequests = 0;
         const boundary = mountNativeDialog(child, {
@@ -399,13 +533,29 @@ try {
           },
         });
         window.independentBoundary = boundary;
+        child.addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true });
         boundary.update(true, true, true);
       });
       const independentDialog = page.locator('#independent-dialog');
+      await expect(independentDialog).toHaveJSProperty('open', false);
+      await independentDialog.evaluate((dialog) => {
+        dialog
+          .querySelector('button')
+          .addEventListener('focus', () => dialog.close(), { once: true });
+        window.independentBoundary.update(true, true, true);
+        // A second render must not swallow the close triggered inside showModal().
+        window.independentBoundary.update(true, true, true);
+      });
+      await expect
+        .poll(() => page.evaluate(() => ({ autofocusCloseRequests: window.independentRequests })))
+        .toEqual({ autofocusCloseRequests: 1 });
+      await expect(independentDialog).toHaveJSProperty('open', false);
+      await page.evaluate(() => window.independentBoundary.update(true, true, true));
+      await expect(independentDialog).toHaveJSProperty('open', true);
       await page.locator('#independent-action').click();
       await page.evaluate(() => window.patch({ parentOpen: false }));
       await expect(independentDialog).toHaveJSProperty('open', false);
-      assert.equal(await page.evaluate(() => window.independentRequests), 1);
+      assert.equal(await page.evaluate(() => window.independentRequests), 2);
       assert.equal(await page.evaluate(() => document.documentElement.style.overflow), '');
       await page.evaluate(() => {
         window.patch({ parentOpen: true });
@@ -415,7 +565,7 @@ try {
       await page.keyboard.press('Escape');
       await expect(independentDialog).toHaveJSProperty('open', false);
       await expect(page.getByRole('dialog', { name: 'Parent panel', exact: true })).toBeVisible();
-      assert.equal(await page.evaluate(() => window.independentRequests), 2);
+      assert.equal(await page.evaluate(() => window.independentRequests), 3);
       assert.equal(await page.evaluate(() => document.documentElement.style.overflow), 'hidden');
       await page.evaluate(() => {
         window.patch({ parentOpen: false });

@@ -6,32 +6,50 @@
  * (typing → focus auto-advance, paste-fill, masking, complete) and read both renderers'
  * computed styles (visual parity, ADR-0001) and the SAME field-a11y wiring.
  *
- * The event specimen surfaces the public onValueComplete payload into a readout node so
- * the suite can assert the complete EVENT fires with the joined value on BOTH renderers.
+ * The event specimen submits a verification form directly from onValueComplete so
+ * the suite can read back the code actually sent by the browser.
  *
  * It registers the Lit element (side-effect import) and wires the theme switcher, so the
  * page carries both renderers under one [data-theme].
  */
 import '@labpics/ui-core/pin-input';
 import { PinInput } from '@labpics/ui-react/pin-input';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
 wireThemeSwitch();
 
-/** A pin input wired to a readout so the suite can assert the public complete EVENT. */
+/** Complete the ordinary verification form as soon as the code is ready. */
 function PinInputWithEventReadout(): React.ReactNode {
-  const [done, setDone] = useState('');
+  const form = useRef<HTMLFormElement>(null);
+  const [submitted, setSubmitted] = useState<string[]>([]);
+  const review = new URLSearchParams(location.search).has('review');
   return (
-    <span data-testid="react-pin-event">
+    <form
+      ref={form}
+      data-testid="react-pin-event"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const code = String(new FormData(event.currentTarget).get('code'));
+        setSubmitted((entries) => [...entries, code]);
+      }}
+    >
       <PinInput
         label="Verification code"
+        name="code"
         count={4}
-        onValueComplete={(_value, valueAsString) => setDone(valueAsString)}
+        defaultValue={review ? ['1', '2', '8', '6'] : undefined}
+        readOnly={review}
+        required
+        onValueComplete={(_value, code) => {
+          if (!form.current) return;
+          form.current.dataset.completed = code;
+          form.current.requestSubmit();
+        }}
       />
-      <output data-testid="react-pin-event-value">{done}</output>
-    </span>
+      <output data-testid="react-pin-event-value">{submitted.join(', ')}</output>
+    </form>
   );
 }
 

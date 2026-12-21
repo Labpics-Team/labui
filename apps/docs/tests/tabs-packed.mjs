@@ -10,7 +10,7 @@ import { chromium, expect, webkit } from '@playwright/test';
 import { runPnpm, writePackedConsumerProject } from './packed-consumer-project.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const output = join(root, 'docs/evidence/tabs-20261118');
+const output = join(root, 'test-results/tabs-packed');
 const consumer = await mkdtemp(join(tmpdir(), 'labui-tabs-'));
 const records = [];
 let server;

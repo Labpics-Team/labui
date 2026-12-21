@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import type { LabChip } from '@labpics/ui-core/chip';
 /**
  * Клиентский маунт-смоук (happy-dom): обёртки монтируют реальные <lab-*>, пробрасывают

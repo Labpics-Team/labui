@@ -40,7 +40,6 @@ const forcedColorsCss = `
 /** Authored geometry and roles are shared by the light-DOM and shadow renderers. */
 export const tabsCss = `
 [data-lab-tabs] {
-  --_tabs-list-radius: ${rem(p.list.radius)};
   display: flex; flex-direction: column; gap: var(--lab-space-4, 1rem); min-inline-size: 0;
   color: ${role(p.roles.label)};
 }
@@ -51,11 +50,9 @@ ${sizes}
   box-sizing: border-box; padding: 0; margin: 0;
 }
 [data-lab-tabs][data-variant="tinted"] > .lab-tabs-list {
-  padding: ${rem(p.list.padding)}; margin: 0;
-  border-radius: var(--_tabs-list-radius); background: ${role(p.roles.track)}; corner-shape: round;
-}
-[data-lab-tabs][data-variant="tinted"][data-orientation="horizontal"][data-count="4"] > .lab-tabs-list {
-  padding: ${rem(p.list.fourHorizontalPadding)};
+  --_tabs-radius: ${rem(p.list.controlRadius)};
+  padding: ${rem(p.list.padding)};
+  border-radius: ${rem(p.list.radius)}; background: ${role(p.roles.track)}; corner-shape: round;
 }
 [data-lab-tabs] > .lab-tabs-list > .lab-tabs-trigger {
   appearance: none; box-sizing: border-box; position: relative;
@@ -96,10 +93,6 @@ ${sizes}
 .lab-tabs-trigger > .lab-tabs-icon > * { inline-size: 100%; block-size: 100%; }
 .lab-tabs-trigger[data-icon-only] { --_tabs-icon: var(--_tabs-icon-only); }
 .lab-tabs-trigger[data-icon-only] > .lab-tabs-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[data-lab-tabs][data-size="m"][data-variant="underlined"][data-orientation="horizontal"][data-edge="end"] > .lab-tabs-list > .lab-tabs-trigger[data-icon-only] {
-  --_tabs-icon: ${rem(p.underlined.bottomIconOnlySize)};
-  min-block-size: calc(var(--_tabs-padding) * 2 + var(--_tabs-icon));
-}
 [data-lab-tabs][data-orientation="vertical"] { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
 [data-lab-tabs][data-orientation="vertical"] > .lab-tabs-list { flex-direction: column; flex: 0 1 auto; }
 [data-lab-tabs][data-orientation="vertical"] > .lab-tabs-list > .lab-tabs-trigger { flex: none; }

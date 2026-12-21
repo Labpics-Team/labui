@@ -160,7 +160,10 @@ export class LabTextarea extends LabElement {
   }
 
   private syncForm(control: HTMLTextAreaElement): void {
-    this.internals?.setFormValue(control.disabled ? null : control.value);
+    const value = control.value;
+    const privateState = control.autocomplete.toLowerCase() === 'off';
+    const state = control.disabled && privateState ? null : value;
+    this.internals?.setFormValue(control.disabled ? null : value, state);
     control.setCustomValidity(this.invalid && this.error ? this.error : '');
     this.internals?.setValidity(
       control.willValidate ? control.validity : {},
@@ -171,6 +174,11 @@ export class LabTextarea extends LabElement {
 
   formDisabledCallback(disabled: boolean): void {
     this.disabledByForm = disabled;
+    const control = this.renderRoot?.querySelector<HTMLTextAreaElement>('textarea');
+    if (control) {
+      control.disabled = this.disabled || disabled;
+      this.syncForm(control);
+    }
   }
 
   formResetCallback(): void {
@@ -178,7 +186,10 @@ export class LabTextarea extends LabElement {
   }
 
   formStateRestoreCallback(state: string | File | FormData): void {
-    if (typeof state === 'string') this.restoreValue(state);
+    if (typeof state !== 'string') return;
+    // History restores the current value, not the original Reset default.
+    this.resetValue ??= this.value;
+    this.restoreValue(state);
   }
 
   private restoreValue(value: string): void {

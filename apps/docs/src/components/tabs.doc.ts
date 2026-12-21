@@ -45,12 +45,8 @@ const edge = {
 
 export const tabsDoc: ComponentDoc = {
   slug: 'tabs',
-  order: 9,
   tag: 'lab-tabs',
   title: 'Tabs',
-  summary:
-    'Switch between related views while keeping each panel and its unfinished work. Tinted and Underlined follow the LabUI author profile, with horizontal or vertical lists and a choice of indicator edge.',
-  status: { kind: 'stable' },
   statesMatrix: { axes: [variant, orientation, edge], make: makeTabs },
   anatomy: [
     {

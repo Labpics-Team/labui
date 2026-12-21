@@ -5,9 +5,6 @@ export const calendarDoc: ComponentDoc = {
   slug: 'calendar',
   tag: 'lab-calendar',
   title: 'Calendar',
-  summary:
-    'Календарная дата или непрерывный диапазон: границы, недоступные дни, клавиатура и события по дням.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

@@ -27,6 +27,8 @@
         </select>
       </div>
 
+      <input type="checkbox" data-testid="anatomy-loading" hidden>
+
       <!-- Lit renderer: the custom element, registered + styled in its shadow root. -->
       <section class="renderer" aria-label="Lit renderer" data-testid="lit-renderer">
         <h2>Lit</h2>
@@ -35,11 +37,6 @@
           <lab-button data-testid="lit-size-m" size="m">Сохранить</lab-button>
           <lab-button data-testid="lit-size-l" size="l">Сохранить</lab-button>
           <lab-button data-testid="lit-anatomy">
-            <svg slot="icon" viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)"><circle cx="12" cy="12" r="8" /></svg>
-            Main<span slot="description">Description</span>
-            <svg slot="icon-end" viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)"><circle cx="12" cy="12" r="8" /></svg>
-          </lab-button>
-          <lab-button data-testid="lit-anatomy-loading" loading>
             <svg slot="icon" viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)"><circle cx="12" cy="12" r="8" /></svg>
             Main<span slot="description">Description</span>
             <svg slot="icon-end" viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)"><circle cx="12" cy="12" r="8" /></svg>

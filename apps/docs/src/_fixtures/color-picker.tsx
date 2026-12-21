@@ -3,9 +3,10 @@ import '@labpics/ui-core/color-picker';
 import { ColorPicker } from '@labpics/ui-react/color-picker';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+const emptyRequired = new URLSearchParams(location.search).has('empty-required');
 const root = requiredElement('#lit-root');
 root.innerHTML =
-  '<h2>Core</h2><form data-testid="lit-color"><label><input type="checkbox" data-accept> Accept changes</label><fieldset><legend>Brand</legend></fieldset><button type="reset">Reset form</button><output data-request></output></form>';
+  '<h2>Core</h2><form data-testid="lit-color" method="post" action="/save-edited-color"><label><input type="checkbox" data-accept> Accept changes</label><fieldset><legend>Brand</legend></fieldset><button type="reset">Reset form</button><button type="submit">Save color</button><output data-request></output></form>';
 const color = document.createElement('lab-color-picker');
 color.value = '#1f6ded';
 color.label = 'Brand color';
@@ -36,6 +37,16 @@ for (const kind of ['local', 'wide', 'readonly']) {
   reset.type = 'reset';
   reset.textContent = 'Reset form';
   form.append(element, reset);
+  if (kind === 'local' && emptyRequired) {
+    element.defaultValue = '';
+    element.required = true;
+    form.method = 'post';
+    form.action = '/save-edited-color';
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.textContent = 'Save color';
+    form.append(save);
+  }
   root.append(form);
 }
 function Harness() {
@@ -45,7 +56,7 @@ function Harness() {
   return (
     <>
       <h2>React</h2>
-      <form data-testid="react-color">
+      <form data-testid="react-color" method="post" action="/save-edited-color">
         <label>
           <input
             type="checkbox"
@@ -67,11 +78,22 @@ function Harness() {
           />
         </fieldset>
         <button type="reset">Reset form</button>
+        <button type="submit">Save color</button>
         <output data-request="">{request}</output>
       </form>
-      <form data-testid="react-local">
-        <ColorPicker name="color" label="local color" />
+      <form
+        data-testid="react-local"
+        method={emptyRequired ? 'post' : undefined}
+        action={emptyRequired ? '/save-edited-color' : undefined}
+      >
+        <ColorPicker
+          name="color"
+          label="local color"
+          defaultValue={emptyRequired ? '' : undefined}
+          required={emptyRequired}
+        />
         <button type="reset">Reset form</button>
+        {emptyRequired && <button type="submit">Save color</button>}
       </form>
       <form data-testid="react-wide">
         <ColorPicker

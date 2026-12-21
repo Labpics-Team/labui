@@ -179,12 +179,15 @@ export const DataTable = forwardRef<HTMLDivElement, DataTableProps>(function Dat
                     <button
                       type="button"
                       className="lab-data-table-sort"
-                      disabled={busy}
+                      aria-disabled={busy || undefined}
                       aria-label={t.sort(
                         column.label,
                         nextDataTableSort(sort, column.key).direction,
                       )}
-                      onClick={() => onSortChange?.(nextDataTableSort(sort, column.key))}
+                      onClick={() => {
+                        if (busy) return;
+                        onSortChange?.(nextDataTableSort(sort, column.key));
+                      }}
                     >
                       {column.label}
                       <span className="lab-data-table-sort-glyph" aria-hidden="true" />

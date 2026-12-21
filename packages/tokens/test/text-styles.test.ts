@@ -1,16 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import components from '../src/components.js';
+import authoredComponents from '../src/components.json' with { type: 'json' };
 import { defaultConfig } from '../src/config/default-config.js';
 import { resolveConfig } from '../src/config/merge.js';
 import { authoredTextStyles, buildTextStyleTokens } from '../src/domain/text-styles.js';
 import { generate, generateFromOverride } from '../src/generate/index.js';
+import { type TextStyleRole, textStyle } from '../src/generated/tokens.js';
+import { kbdProfile } from '../src/kbd.js';
 import { resolveTextStyles } from '../src/resolve-text-styles.mjs';
 
 const sourceText = [
-  '../../../docs/evidence/typography-20261119/source-text.json',
-  '../../../docs/evidence/segmented-20261119/source-text.json',
-  '../../../docs/evidence/file-upload-20261128/source-text.json',
+  'fixtures/typography-source.json',
+  'fixtures/segmented-source-text.json',
+  'fixtures/file-upload-source-text.json',
 ].flatMap((path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).text);
 
 describe('authored text roles', () => {
@@ -50,6 +53,13 @@ describe('authored text roles', () => {
     }
   });
 
+  it('retains each Kbd size role as a live CSS text style', () => {
+    for (const [size, metrics] of Object.entries(authoredComponents.kbd.sizes)) {
+      const role = metrics.$textStyle as TextStyleRole;
+      expect(kbdProfile.textStyles[size as keyof typeof kbdProfile.sizes]).toEqual(textStyle[role]);
+    }
+  });
+
   it('shares exact component tuples while preserving their numeric public shape', () => {
     expect(components.card.text.description).toEqual({
       fontSize: 16,
@@ -64,6 +74,18 @@ describe('authored text roles', () => {
       letterSpacing: -0.33,
     });
     expect(components.sheet.typography.description).toEqual(components.card.text.description);
+    for (const [size, role] of [
+      ['s', 'caption-xs'],
+      ['l', 'body-emphasized'],
+    ] as const) {
+      const { fontSize, lineHeight, fontWeight, letterSpacing } = authoredTextStyles[role];
+      expect(components.kbd.sizes[size]).toMatchObject({
+        fontSize,
+        lineHeight,
+        fontWeight,
+        letterSpacing,
+      });
+    }
     expect(components.selection.choicebox.fontWeight).toBe(500);
     expect(components.selection.choicebox.letterSpacing).toBe(0);
     expect(JSON.stringify(components)).not.toContain('$textStyle');

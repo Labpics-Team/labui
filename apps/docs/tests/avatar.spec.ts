@@ -217,10 +217,10 @@ test('name, letter mark, texture and presence form one accessible image', async 
   }
 });
 
-test('ten author colors share geometry, a real rounded font and theme roles', async ({ page }) => {
-  expect(await page.evaluate(() => document.fonts.check('800 14px "Sunghyun Sans"', 'Д'))).toBe(
-    true,
-  );
+test('ten author colors share geometry, Geist initials and theme roles', async ({ page }) => {
+  expect(
+    await page.evaluate(async () => (await document.fonts.load('800 14px Geist', 'Д')).length),
+  ).toBeGreaterThan(0);
   for (const theme of ['light', 'dark']) {
     await page.evaluate((theme) => {
       document.documentElement.dataset.theme = theme;
@@ -240,7 +240,7 @@ test('ten author colors share geometry, a real rounded font and theme roles', as
         }
         const actual = await react.locator('.lab-avatar-initials').evaluate(paint);
         expect(actual).toEqual(await lit.locator('.lab-avatar-initials').evaluate(paint));
-        expect(actual.family).toContain('Sunghyun Sans');
+        expect(actual.family).toMatch(/^Geist,/);
         expect(actual.weight).toBe('800');
         expect(
           await react
@@ -254,16 +254,20 @@ test('ten author colors share geometry, a real rounded font and theme roles', as
       }
     }
   }
-  await page.evaluate(() =>
-    document.documentElement.style.setProperty('--lab-avatar-fill-blue', 'rgb(1, 2, 3)'),
-  );
-  for (const renderer of renderers)
-    expect(
-      await page
-        .getByTestId(`${renderer}-m-blue`)
-        .locator('.lab-avatar-initials')
-        .evaluate((el) => getComputedStyle(el).backgroundColor),
-    ).toBe('rgb(1, 2, 3)');
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--lab-avatar-fill-blue', 'rgb(1, 2, 3)');
+    document.documentElement.style.setProperty('--lab-font-family', 'serif');
+    document.documentElement.style.setProperty('--lab-size-avatar-m', '40px');
+  });
+  for (const renderer of renderers) {
+    const avatar = page.getByTestId(`${renderer}-m-blue`);
+    expect((await avatar.boundingBox())?.width).toBe(40);
+    await expect(avatar.locator('.lab-avatar-status')).toHaveCSS('width', '10px');
+    const initials = avatar.locator('.lab-avatar-initials');
+    await expect(initials).toHaveCSS('font-size', '17.5px');
+    await expect(initials).toHaveCSS('background-color', 'rgb(1, 2, 3)');
+    await expect(initials).toHaveCSS('font-family', 'serif');
+  }
 });
 
 test('presence cutout follows RTL and the whole avatar scales with text', async ({ page }) => {
@@ -357,7 +361,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
 }) => {
   const adapter = new URL('../../../packages/vue/dist/ssr.js', import.meta.url).href;
   const react = new URL('../../../packages/react/dist/avatar.js', import.meta.url).href;
-  const props = { name: 'Даниил', initials: 'Д', src: '/avatar-cache.svg' };
+  const props = { name: 'Даниил', fallback: 'texture', color: 'blue', src: '/avatar-cache.svg' };
   const output = execFileSync(
     process.execPath,
     [
@@ -375,11 +379,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
     { encoding: 'utf8' },
   );
   expect(output).toContain('shadowrootmode="open"');
-  const css = readFileSync(
-    new URL('../../../packages/core/dist/avatar.css', import.meta.url),
-    'utf8',
-  );
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -400,10 +400,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
       const response = await route.fetch();
       await route.fulfill({
         response,
-        body: (await response.text()).replace(
-          '<!-- SSR-AVATAR -->',
-          `<style>${css}</style>${output}`,
-        ),
+        body: (await response.text()).replace('<!-- SSR-AVATAR -->', output),
       });
     });
     await page.route(/avatar-ssr.*\.(?:tsx|js)(?:\?.*)?$/, async (route) => {
@@ -420,6 +417,12 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
         (image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0,
       );
     });
+    for (const host of ['lab-avatar', '#react-ssr']) {
+      const texture = page.locator(`${host} .lab-avatar-texture`);
+      await expect(texture).toBeVisible();
+      const url = await texture.evaluate((el) => getComputedStyle(el).backgroundImage);
+      expect(url).toContain('blue-light-normal');
+    }
     await page.evaluate(() =>
       Object.assign(window, {
         ssrAvatarImages: [
@@ -448,6 +451,7 @@ test('SSR images loaded before hydration are reused and decoded on Lit and React
       const avatar = document.querySelector('lab-avatar');
       if (avatar) {
         avatar.src = undefined;
+        avatar.fallback = 'initials';
         avatar.initials = 'Я';
       }
       (window as unknown as { updateReactAvatar: (p: AvatarProps) => void }).updateReactAvatar({

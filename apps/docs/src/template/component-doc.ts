@@ -6,25 +6,9 @@
 
 /** A documentation page for one LabUI component, identified by its route slug. */
 export interface ComponentDoc {
-  /** URL slug + registry key. One per component. e.g. "proof". */
   readonly slug: string;
-  /**
-   * Legacy editorial order retained for existing doc modules. Catalog navigation
-   * follows catalog/registry.json; this field does not define a second ordering.
-   */
-  readonly order?: number;
-  /** The custom-element tag this page documents. e.g. "lab-proof". */
   readonly tag: string;
-  /** Human title shown in nav and as the page <h1>. e.g. "Proof". */
   readonly title: string;
-  /** One-sentence summary under the title. Plain text, no markup. */
-  readonly summary: string;
-  /**
-   * Authored example status, retained for existing modules and internal proofs.
-   * Catalog capability and source coverage are derived independently; this field
-   * never proves that all authored variants are implemented.
-   */
-  readonly status: ComponentStatus;
 
   /** Section 1 — the live states/variants matrix. */
   readonly statesMatrix: StatesMatrix;
@@ -37,13 +21,6 @@ export interface ComponentDoc {
   /** Section 5 — props / attributes / events / slots API. */
   readonly api: ApiTable;
 }
-
-/** Honest lifecycle status of the documented component. */
-export type ComponentStatus =
-  | { readonly kind: 'proof'; readonly note: string }
-  | { readonly kind: 'stable' }
-  | { readonly kind: 'beta'; readonly note: string }
-  | { readonly kind: 'todo'; readonly note: string };
 
 /* ── Section 1: States matrix ─────────────────────────────────────────────── */
 

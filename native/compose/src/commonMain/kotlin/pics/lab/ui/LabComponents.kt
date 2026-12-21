@@ -8,7 +8,7 @@ internal data class LabButtonMetrics(val height: Float, val radius: Float, val p
 internal data class LabInputMetrics(val height: Float, val radius: Float, val paddingX: Float, val paddingY: Float, val contentHeight: Float, val fontSize: Float, val lineHeight: Float, val fontWeight: Float, val letterSpacing: Float)
 internal data class LabSwitchMetrics(val trackWidth: Float, val trackHeight: Float, val controlHeight: Float, val labelGap: Float, val fontSize: Float, val lineHeight: Float, val letterSpacing: Float, val fontWeight: Float)
 internal data class LabSelectionMetrics(val controlSize: Float, val controlHeight: Float, val labelGap: Float, val fontSize: Float, val lineHeight: Float, val fontWeight: Float, val letterSpacing: Float, val checkboxRadius: Float, val glyphSize: Float, val mixedHeight: Float, val mixedY: Float, val radioStroke: Float, val radioFocusStroke: Float, val tinyDot: Float)
-internal data class LabKbdMetrics(val height: Float, val radius: Float, val paddingX: Float, val paddingY: Float, val fontSize: Float, val lineHeight: Float, val bottomStrokeWidth: Float)
+internal data class LabKbdMetrics(val height: Float, val radius: Float, val paddingX: Float, val paddingY: Float, val bottomStrokeWidth: Float, val fontSize: Float, val lineHeight: Float, val fontWeight: Float, val letterSpacing: Float)
 internal data class LabLoaderMetrics(val diameter: Float)
 internal data class LabProgressMetrics(val thickness: Float, val circularDiameter: Float, val circularStroke: Float)
 internal data class LabChipMetrics(val height: Float, val radius: Float, val paddingX: Float, val paddingY: Float, val gap: Float, val fontSize: Float, val lineHeight: Float, val fontWeight: Float, val letterSpacing: Float, val leadingSize: Float, val closeSize: Float, val baseline: Float)
@@ -821,10 +821,8 @@ internal object LabComponents {
     const val SelectionChoiceboxLineHeight = 24f
     const val SelectionChoiceboxFontWeight = 500f
     const val SelectionChoiceboxLetterSpacing = 0f
-    val KbdS = LabKbdMetrics(16f, 4f, 2f, 2f, 12f, 12f, 1f)
-    val KbdL = LabKbdMetrics(24f, 6f, 4f, 0f, 16f, 24f, 2f)
-    const val KbdFontWeight = 500f
-    const val KbdLetterSpacing = 0f
+    val KbdS = LabKbdMetrics(16f, 4f, 2f, 2f, 1f, 12f, 12f, 500f, 0f)
+    val KbdL = LabKbdMetrics(24f, 6f, 4f, 0f, 2f, 16f, 24f, 500f, 0f)
     const val KbdGap = 2f
     const val KbdStrokeWidth = 1f
     const val KbdLabelRole = "label-secondary"
@@ -955,8 +953,8 @@ internal object LabComponents {
     val TabsL = LabTabsMetrics(56f, 12f, 16f, 8f, 16f, 24f, 500f, 0f, 20f, 24f, 18f)
     const val TabsListRadius = 16f
     const val TabsListPadding = 4f
-    const val TabsListFourHorizontalPadding = 2f
     const val TabsListSeparatorInset = 8f
+    const val TabsListControlRadius = 12f
     const val TabsStrokeWidth = 1f
     val TabsActiveShadow get() = LabShadows.xs
     const val TabsRolesLabel = "label-primary"
@@ -969,7 +967,6 @@ internal object LabComponents {
     const val TabsRolesIndicator = "border-strong"
     const val TabsFocusWidth = 2f
     const val TabsFocusOffset = 2f
-    const val TabsUnderlinedBottomIconOnlySize = 20f
     val BreadcrumbS = LabBreadcrumbMetrics(12f, 12f, 18f, 14f, 6f)
     val BreadcrumbM = LabBreadcrumbMetrics(14f, 12f, 20f, 16f, 8f)
     val BreadcrumbL = LabBreadcrumbMetrics(16f, 16f, 24f, 20f, 10f)
@@ -1229,13 +1226,14 @@ internal object LabComponents {
     const val SelectRolesDisabled = "label-quaternary"
     const val SelectRolesBorder = "border-base"
     const val SelectRolesHover = "fill-quaternary"
+    const val SelectRolesList = "bg-secondary"
+    const val SelectRolesSelectedLabel = "label-brand-readable"
     const val SelectRolesFocus = "border-focus"
     val AvatarS = LabAvatarMetrics(24f, 10.5f, 9f, 6f, 1.5f)
     val AvatarM = LabAvatarMetrics(32f, 14f, 12f, 8f, 2f)
     val AvatarL = LabAvatarMetrics(48f, 21f, 18f, 12f, 3f)
     val AvatarDefaultColor = LabAvatarColor.Blue
     const val AvatarDefaultFallback = "initials"
-    const val AvatarFontFamily = "Sunghyun Sans"
     const val AvatarLetterBoxHeightRatio = 0.9375f
     const val AvatarFontWeight = 800f
     const val AvatarLetterSpacing = 0f
@@ -2213,10 +2211,6 @@ internal object LabComponents {
     const val ChatBubbleAdditionalThumbnailSize = 44f
     const val ChatBubbleAdditionalThumbnailRadius = 2f
     const val ChatBubbleAdditionalTintOpacity = 0.12f
-    const val ChatBubbleAdditionalLabelPrimaryMixNormalLight = 0.45f
-    const val ChatBubbleAdditionalLabelPrimaryMixNormalDark = 0.3f
-    const val ChatBubbleAdditionalLabelPrimaryMixMoreLight = 0.55f
-    const val ChatBubbleAdditionalLabelPrimaryMixMoreDark = 0.5f
     const val ChatBubbleAdditionalReplyGap = 8f
     const val ChatBubbleStatusGap = 0f
     const val ChatBubbleStatusTimeMinWidth = 48f
@@ -2225,13 +2219,16 @@ internal object LabComponents {
     const val ChatBubbleStatusOverlayRadius = 12f
     const val ChatBubbleStatusOverlayInset = 4f
     const val ChatBubbleStatusOverlayPaintBaseRole = "bg-static-dark"
+    const val ChatBubbleStatusOverlayPaintLabelRole = "label-static-light-primary"
     const val ChatBubbleStatusOverlayPaintSentLabelOpacity = 0.72f
     const val ChatBubbleStatusOverlayPaintOpacityNormal = 0.6f
     const val ChatBubbleStatusOverlayPaintOpacityMore = 0.7f
+    const val ChatBubbleStatusPlainPaintSentRole = "label-secondary"
+    const val ChatBubbleStatusPlainPaintReceivedRole = "label-info-primary"
     const val ChatBubbleStatusRolesTime = "label-secondary"
-    const val ChatBubbleStatusRolesSent = "label-secondary"
-    const val ChatBubbleStatusRolesReceived = "label-info-primary"
-    const val ChatBubbleStatusRolesOverlay = "label-static-light-primary"
+    const val ChatBubbleStatusRolesSent = "chat-status-sent"
+    const val ChatBubbleStatusRolesReceived = "chat-status-received"
+    const val ChatBubbleStatusRolesOverlay = "chat-status-overlay-label"
     const val ChatBubbleStatusRolesOverlaySent = "chat-status-overlay-sent"
     const val ChatBubbleStatusRolesOverlayFill = "chat-status-overlay-fill"
     val AlertDialogS = LabAlertDialogMetrics(384f, 24f, 24f)

@@ -120,7 +120,7 @@ function DraftPanel() {
   return (
     <>
       <Textarea label="Draft text" defaultValue="Keep this draft" />
-      <button type="button" onClick={() => setCount(count + 1)}>
+      <button className="demo-action" type="button" onClick={() => setCount(count + 1)}>
         Saved {count}
       </button>
     </>
@@ -141,7 +141,7 @@ function ReorderedFragments() {
   const [order, setOrder] = useState(['a', 'b']);
   return (
     <div data-testid="react-reorder">
-      <button type="button" onClick={() => setOrder([...order].reverse())}>
+      <button className="demo-action" type="button" onClick={() => setOrder([...order].reverse())}>
         Reverse tabs
       </button>
       <Tabs defaultValue="a" label="Reordered views">

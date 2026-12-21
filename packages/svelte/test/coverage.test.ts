@@ -1,6 +1,7 @@
+// @vitest-environment happy-dom
 /**
  * Полнота покрытия: каждый компонент ядра (по манифесту-SSOT) представлен экспортом
- * в Svelte-адаптере. happy-dom (задаётся vitest.config) нужен, т.к. импорт барреля тянет
+ * в Svelte-адаптере. happy-dom нужен, т.к. импорт барреля тянет
  * регистрацию элементов (LitElement наследует HTMLElement — в голом node его нет).
  */
 import { readFileSync } from 'node:fs';

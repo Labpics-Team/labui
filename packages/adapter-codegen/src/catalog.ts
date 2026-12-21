@@ -1,5 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
@@ -142,17 +140,15 @@ function documentation(): Map<string, string> {
 }
 
 /** The native tree may be supplied before the web/native branches are integrated. */
-export function discoverNative(nativeRoot: string): Omit<NativeApi, 'revision'> {
+export function discoverNative(nativeRoot: string): NativeApi {
   const directory = join(nativeRoot, nativeSourceDirectory);
   const files = readdirSync(directory)
     .filter((name) => name.endsWith('.kt'))
     .sort();
   ensure(files.length > 0, 'No native Kotlin source inputs');
-  const digest = createHash('sha256');
   const symbols: { name: string; file: string }[] = [];
   for (const file of files) {
-    const source = readFileSync(join(directory, file), 'utf8').replaceAll('\r\n', '\n');
-    digest.update(file).update('\0').update(source).update('\0');
+    const source = readFileSync(join(directory, file), 'utf8');
     for (const match of source.matchAll(/^public (?:fun|object) (Lab\w+)\b/gm)) {
       symbols.push({
         name: match[1] ?? '',
@@ -160,26 +156,7 @@ export function discoverNative(nativeRoot: string): Omit<NativeApi, 'revision'> 
       });
     }
   }
-  return {
-    sourceDigest: `sha256:${digest.digest('hex')}`,
-    symbols,
-  };
-}
-
-/** Only a changed observation needs a new Git source link; builds use the saved link. */
-function nativeSourceRevision(nativeRoot: string): string {
-  const sourcePaths = readdirSync(join(nativeRoot, nativeSourceDirectory))
-    .filter((name) => name.endsWith('.kt'))
-    .map((file) => `${nativeSourceDirectory}/${file}`);
-  // The glob includes deleted Kotlin inputs, but excludes unrelated documentation.
-  const sourceGlob = `:(glob)${nativeSourceDirectory}/*.kt`;
-  const options = { cwd: nativeRoot, stdio: 'pipe' as const };
-  execFileSync('git', ['ls-files', '--error-unmatch', '--', ...sourcePaths], options);
-  execFileSync('git', ['diff', '--quiet', 'HEAD', '--', sourceGlob], options);
-  return execFileSync('git', ['log', '-1', '--format=%H', '--', sourceGlob], {
-    ...options,
-    encoding: 'utf8',
-  }).trim();
+  return { symbols };
 }
 
 export function buildCatalog(
@@ -282,9 +259,7 @@ export function buildCatalog(
               : family.webModule
                 ? { tag: null, reactExport: null, module: family.webModule.export }
                 : null,
-          native: nativeSymbol
-            ? { symbol: nativeSymbol.name, file: nativeSymbol.file, revision: native.revision }
-            : null,
+          native: nativeSymbol ? { symbol: nativeSymbol.name, file: nativeSymbol.file } : null,
         },
         sources: registry.sources.flatMap(({ uses, ...source }) =>
           uses.filter((use) => use.family === family.slug).map((use) => ({ ...source, ...use })),
@@ -383,17 +358,12 @@ export function catalogMain(args = process.argv.slice(2)): void {
   const nativeRoot =
     option('--native-root') ??
     (existsSync(join(repoRoot, 'native/compose')) ? repoRoot : undefined);
-  let native = json<NativeApi>(nativePath);
-  if (nativeRoot) {
-    const root = resolve(nativeRoot);
-    const observation = discoverNative(root);
-    if (
-      native.sourceDigest !== observation.sourceDigest ||
-      serialize(native.symbols) !== serialize(observation.symbols)
-    ) {
-      ensure(!check, 'Native API observation is stale; run pnpm catalog:generate');
-      native = { revision: nativeSourceRevision(root), ...observation };
-    }
+  const native = nativeRoot ? discoverNative(resolve(nativeRoot)) : json<NativeApi>(nativePath);
+  if (check && nativeRoot) {
+    ensure(
+      serialize(json<NativeApi>(nativePath)) === serialize(native),
+      'Compose symbols or paths changed. Run pnpm catalog:generate',
+    );
   }
   const sets = option('--source-sets');
   const components = option('--source-components');

@@ -1,14 +1,12 @@
-/** Legacy filled field shell used by NumberInput, PinInput, TagsInput and Combobox.
+/** Filled field shell for NumberInput, TagsInput and Combobox.
  * Input and Textarea use the authored outlined-styles shell.
  */
 import { type CSSResult, css } from 'lit';
 import { litVar } from '../../css.js';
 
 /**
- * The field's shared scoped CSS. The control element is matched by the `.control`
- * class (an `<input>` in Input, a `<textarea>` in Textarea), so a single rule set
- * styles both. Size knobs are custom properties the `size` axis re-binds, so the
- * type/state rules never repeat per size.
+ * The input carries the example; the frame may be the input itself or a wrapper.
+ * Size properties are shared across field states.
  */
 export const fieldStyles: CSSResult = css`
   :host {
@@ -105,8 +103,8 @@ export const fieldStyles: CSSResult = css`
     --_lab-optical-inset: calc(var(--_field-pad-x) + var(--_lab-optical-border));
   }
 
-  .control::placeholder {
-    color: ${litVar('--lab-label-tertiary')};
+  .input::placeholder {
+    color: ${litVar('--lab-label-secondary')};
     opacity: 1;
   }
 
@@ -162,6 +160,11 @@ export const fieldStyles: CSSResult = css`
     font-size: var(--_field-help-font);
     letter-spacing: var(--_field-help-tracking);
     line-height: var(--_field-line);
+    color: ${litVar('--lab-label-secondary')};
+  }
+
+  .input:disabled::placeholder,
+  :host(:is([disabled], :disabled)) .helper {
     color: ${litVar('--lab-label-tertiary')};
   }
 

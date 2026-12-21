@@ -242,7 +242,7 @@ code {
   color: var(--lab-label-secondary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  font-size: var(--lab-font-size-sm, 0.875rem);
+  font-size: var(--lab-text-caption-s-font-size, 0.875rem);
 }
 
 .doc-sidebar ul {
@@ -278,13 +278,6 @@ code {
   margin-bottom: var(--lab-space-8, 2rem);
 }
 
-.doc-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lab-space-3, 0.75rem);
-}
-
 .doc-header h1 {
   margin: 0;
   font-size: var(--lab-font-size-3xl, 2.25rem);
@@ -295,28 +288,6 @@ code {
   margin: var(--lab-space-3, 0.75rem) 0 var(--lab-space-5, 1.25rem);
   color: var(--lab-label-secondary);
   max-width: 60ch;
-}
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lab-space-2, 0.5rem);
-  padding: var(--lab-space-1, 0.25rem) var(--lab-space-3, 0.75rem);
-  border-radius: var(--lab-radius-full, 9999px);
-  border: var(--lab-stroke-hairline) solid var(--lab-border-base);
-  font-size: var(--lab-font-size-sm, 0.875rem);
-  font-weight: var(--lab-font-weight-semibold, 600);
-}
-
-.status-badge[data-status="proof"],
-.status-badge[data-status="todo"] {
-  border-color: var(--lab-border-accent);
-  color: var(--lab-label-primary);
-}
-
-.status-note {
-  font-weight: 400;
-  color: var(--lab-label-secondary);
 }
 
 /* ── Root controls (theme + material) ─────────────────────────────────────── */
@@ -335,7 +306,7 @@ code {
   display: inline-flex;
   align-items: center;
   gap: var(--lab-space-2, 0.5rem);
-  font-size: var(--lab-font-size-sm, 0.875rem);
+  font-size: var(--lab-text-caption-s-font-size, 0.875rem);
 }
 
 select {
@@ -360,19 +331,6 @@ input:focus-visible {
   border-top: var(--lab-stroke-hairline) solid var(--lab-border-base);
 }
 
-.catalog-coverage + .doc-section {
-  border-top: 0;
-  padding-top: 0;
-}
-.catalog-example-note {
-  margin-top: 1.5rem;
-  font-size: 0.875rem;
-  color: var(--lab-label-secondary);
-}
-.catalog-example-note > summary {
-  cursor: pointer;
-}
-
 .doc-section > h2 {
   margin: 0 0 var(--lab-space-4, 1rem);
   font-size: var(--lab-font-size-xl, 1.5rem);
@@ -380,6 +338,8 @@ input:focus-visible {
 
 /* Wide comparisons scroll locally; the document itself keeps its reading width. */
 .doc-table-scroll {
+  /* Keep absolutely positioned labels in their own scrolling table. */
+  position: relative;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -408,7 +368,7 @@ input:focus-visible {
 .matrix-table thead th,
 .matrix-table tbody th {
   color: var(--lab-label-secondary);
-  font-size: var(--lab-font-size-sm, 0.875rem);
+  font-size: var(--lab-text-caption-s-font-size, 0.875rem);
   font-weight: var(--lab-font-weight-semibold, 600);
   background: var(--lab-bg-secondary);
 }
@@ -449,6 +409,7 @@ input:focus-visible {
 }
 
 .anatomy-parts {
+  overflow-wrap: anywhere;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -477,7 +438,7 @@ input:focus-visible {
   background: var(--lab-fill-accent);
   color: var(--lab-label-on-accent);
   font-weight: 700;
-  font-size: var(--lab-font-size-sm, 0.875rem);
+  font-size: var(--lab-text-caption-s-font-size, 0.875rem);
 }
 
 /* ── Meaning / usage ──────────────────────────────────────────────────────── */
@@ -585,7 +546,7 @@ input:focus-visible {
 .api-table thead th {
   background: var(--lab-bg-secondary);
   color: var(--lab-label-secondary);
-  font-size: var(--lab-font-size-sm, 0.875rem);
+  font-size: var(--lab-text-caption-s-font-size, 0.875rem);
 }
 
 .api-table td:last-child {

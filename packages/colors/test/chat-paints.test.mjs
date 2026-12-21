@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { initializeNodeColors } from '../engine.mjs';
 import config from '../labui.config.json' with { type: 'json' };
 import { themeProfile } from '../profile.mjs';
+import { createThemeProgram } from '../program.mjs';
 
 beforeAll(initializeNodeColors);
 const chat = components.chatBubble;
@@ -20,16 +21,21 @@ const composite = (foreground, background) =>
     );
 
 function expectContrast(foreground, background, minimum, context) {
-  const assessment = evaluateWcag22(hex(foreground), hex(background), 'sc-1.4.3-text-default');
+  const criterion = minimum === 3 ? 'sc-1.4.11-ui-component-or-state' : 'sc-1.4.3-text-default';
+  const assessment = evaluateWcag22(hex(foreground), hex(background), criterion);
   const bounds = [assessment.foregroundLuminanceQ55, assessment.backgroundLuminanceQ55].sort(
     (a, b) => (BigInt(a.lower) < BigInt(b.lower) ? -1 : 1),
   );
   const scale = BigInt(assessment.q55Scale);
   // Compare the public evaluator's conservative bounds, including a 3:1
   // meaningful icon and the 7:1 increased-contrast text requirement.
-  expect(100n * (20n * BigInt(bounds[1].lower) + scale), context).toBeGreaterThanOrEqual(
-    BigInt(minimum * 100) * (20n * BigInt(bounds[0].upper) + scale),
-  );
+  const top = 20n * BigInt(bounds[1].lower) + scale;
+  const bottom = 20n * BigInt(bounds[0].upper) + scale;
+  const ratio = Number(top) / Number(bottom);
+  expect(
+    100n * top,
+    `${context}: ${hex(foreground)} on ${hex(background)}, measured ${ratio}:1, minimum ${minimum}:1`,
+  ).toBeGreaterThanOrEqual(BigInt(minimum * 100) * bottom);
 }
 
 describe('Chat authored colors and readable labels', () => {
@@ -49,7 +55,7 @@ describe('Chat authored colors and readable labels', () => {
           );
           for (const name of ['sent', 'received'])
             expectContrast(
-              composite(profile.resolve(roles[name]), surface),
+              composite(profile.resolve(chat.status.plainPaint[`${name}Role`]), surface),
               surface,
               3,
               `${theme}/${mode}/${background}/${name}`,
@@ -77,8 +83,36 @@ describe('Chat authored colors and readable labels', () => {
           );
         }
       });
+      it(`${theme}/${mode}: keeps the selected delivery marks readable on both bubbles after an info edit`, () => {
+        const profile = themeProfile(theme, mode);
+        const program = createThemeProgram(theme, mode, { info: [16, 16, 18] });
+        try {
+          const outputs = program.update();
+          for (const role of [chat.status.roles.sent, chat.status.roles.received]) {
+            const [r, g, b, alpha = 1] = outputs[`--lab-${role}`].match(/[\d.]+/g).map(Number);
+            for (const name of [chat.roles.incoming, chat.roles.outgoing]) {
+              const ground = profile.resolve(name);
+              expectContrast(
+                composite([r, g, b, alpha], ground),
+                ground,
+                3,
+                `${theme}/${mode}/${name}/${role}`,
+              );
+            }
+          }
+        } finally {
+          program.dispose();
+        }
+      });
       it(`${theme}/${mode}: keeps all seven accents and readable text on both message surfaces`, () => {
         const profile = themeProfile(theme, mode);
+        const program = createThemeProgram(theme, mode);
+        let values;
+        try {
+          values = program.update();
+        } finally {
+          program.dispose();
+        }
         expect(Object.keys(chat.colors)).toHaveLength(7);
         for (const { anchor, role, labelRole } of Object.values(chat.colors)) {
           const accent = profile.resolve(role);
@@ -88,7 +122,7 @@ describe('Chat authored colors and readable labels', () => {
               : config.anchors[anchor][theme]),
             1,
           ]);
-          const label = profile.resolve(labelRole);
+          const label = values[`--lab-${labelRole}`].match(/\d+/g).map(Number);
           for (const background of [chat.roles.incoming, chat.roles.outgoing]) {
             const surface = profile.resolve(background);
             const tint = accent
@@ -100,21 +134,12 @@ describe('Chat authored colors and readable labels', () => {
                 ),
               );
             for (const against of [surface, tint]) {
-              const assessment = evaluateWcag22(hex(label), hex(against), 'sc-1.4.3-text-default');
-              const context = `${theme}/${mode}/${anchor}/${background}/${hex(against)}`;
-              expect(assessment.decision, context).toBe('pass');
-              if (mode === 'more') {
-                // The evaluator supplies outward luminance bounds. Compare 7:1
-                // with integer arithmetic, without introducing a second evaluator.
-                const bounds = [
-                  assessment.foregroundLuminanceQ55,
-                  assessment.backgroundLuminanceQ55,
-                ].sort((a, b) => (BigInt(a.lower) < BigInt(b.lower) ? -1 : 1));
-                const scale = BigInt(assessment.q55Scale);
-                expect(20n * BigInt(bounds[1].lower) + scale, context).toBeGreaterThanOrEqual(
-                  7n * (20n * BigInt(bounds[0].upper) + scale),
-                );
-              }
+              const usage = mode === 'more' ? 'sc-1.4.6-text-default' : 'sc-1.4.3-text-default';
+              const assessment = evaluateWcag22(hex(label), hex(against), usage);
+              expect(
+                assessment.decision,
+                `${theme}/${mode}/${anchor}/${background}/${hex(against)}`,
+              ).toBe('pass');
             }
           }
         }

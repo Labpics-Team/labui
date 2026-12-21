@@ -48,11 +48,11 @@
   },
   "devDependencies": {
     "@labpics/ui-colors": "workspace:*",
-    "@types/node": "22.10.5",
+    "@types/node": "catalog:",
     "tsup": "8.3.6",
-    "tsx": "4.19.2",
+    "tsx": "4.23.16",
     "typescript": "5.8.3",
-    "vitest": "3.2.6"
+    "vitest": "4.1.11"
   },
   "repository": {
     "type": "git",

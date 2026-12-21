@@ -18,16 +18,55 @@ resume_token="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
 trap 'printf "::%s::\n" "$resume_token"' EXIT
 printf '::stop-commands::%s\n' "$resume_token"
 
+repo=(git -c "safe.directory=$root")
+# Root guidance and docs/ Markdown are not part of either browser input.
+repository_prose=(':(top,exclude)AGENTS.md' ':(top,exclude,glob)docs/**/*.md')
+browser_inputs_unchanged() {
+  local base=$1
+  shift
+  [[ "$base" =~ ^[a-f0-9]{40}$ && "$base" != "${GITHUB_SHA:-}" &&
+     "${GITHUB_SHA:-}" == "$("${repo[@]}" rev-parse HEAD)" ]] &&
+    "${repo[@]}" merge-base --is-ancestor "$base" HEAD &&
+    "${repo[@]}" diff --quiet --no-renames "$base" HEAD -- . "$@"
+}
+
+if [[ "$#" -ne 0 && "${GITHUB_ACTIONS:-}" == true && "${GITHUB_EVENT_NAME:-}" == merge_group ]] &&
+   browser_inputs_unchanged "${E2E_BASE:-}" "${repository_prose[@]}"; then
+  echo 'Installed Icons browser not run: only repository prose changed.'
+  exit 0
+fi
+
+if [[ "${E2E_SMOKE:-}" == 1 && "${GITHUB_ACTIONS:-}" == true ]]; then
+  [[ "${E2E_BASE:-}" =~ ^[a-f0-9]{40}$ ]] || { echo 'Missing browser test base commit.'; exit 1; }
+  # A merge group can include earlier PRs between this checkout and its base.
+  if ! "${repo[@]}" cat-file -e "$E2E_BASE^{tree}" 2>/dev/null; then
+    "${repo[@]}" fetch --no-tags --no-recurse-submodules --depth=1 origin "$E2E_BASE"
+  fi
+  # Xcode's UI test target is independent of Web; keep changes outside it visible.
+  if [[ "$#" -eq 0 ]] && {
+    browser_inputs_unchanged "$E2E_BASE" "${repository_prose[@]}" \
+      ':(top,exclude,literal).github/workflows/native-compose.yml' ||
+    browser_inputs_unchanged "$E2E_BASE" \
+      ':(top,exclude,glob)native/compose/consumer/iosApp/Tests/**';
+  }; then
+    echo 'No web or package inputs changed.'
+    exit 0
+  fi
+  export E2E_CHANGED_SPECS="${RUNNER_TEMP:?Missing browser runner temporary directory}/labui-browser-specs"
+  "${repo[@]}" diff --name-only --no-renames --diff-filter=d -z "$E2E_BASE" HEAD -- \
+    'apps/docs/tests/*.spec.ts' > "$E2E_CHANGED_SPECS"
+fi
+
 corepack enable
 pnpm install --frozen-lockfile
 if [ "$#" -eq 0 ]; then
-  pnpm build
+  # SSR packs the workspace packages. Playwright builds the docs site before serving it.
+  pnpm --filter './packages/**' build
   pnpm --filter @labpics/ui-docs exec playwright install chromium webkit firefox
   pnpm --filter @labpics/ui-docs test:framework-ssr
   node apps/docs/tests/machine-contract.mjs
   node apps/docs/tests/overlay-contract.mjs
   node apps/docs/tests/alert-dialog-contract.mjs
-  node apps/docs/tests/composition-contract.mjs
   node apps/docs/tests/slot-media-contract.mjs
   pnpm --filter @labpics/ui-colors fx:render
   # Firefox requires a home owned by its effective user. Actions mounts /github/home
@@ -40,7 +79,8 @@ if [ "$#" -eq 0 ]; then
     echo '::error::The browser runtime needs a writable home owned by its user.' >&2
     exit 1
   fi
-  HOME="$browser_home" pnpm test:e2e
+  # The runner treats stdout as text and discards local reports. Keep one actionable failure log.
+  HOME="$browser_home" pnpm test:e2e --reporter=dot --trace=off
 else
   icons_root="$(cd -- "$2" && pwd -P)"
   output="$(mktemp -d "$RUNNER_TEMP/labui-icons.XXXXXX")"

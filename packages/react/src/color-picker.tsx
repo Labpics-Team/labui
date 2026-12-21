@@ -13,10 +13,9 @@ import {
   colorChannelGradient,
   colorChannels,
   colorEditorChange,
-  colorEditorText,
+  colorEditorView,
   colorFormats,
   colorFromChannels,
-  colorHex,
   colorInGamut,
   colorNumber,
   colorPickerMessages,
@@ -31,6 +30,7 @@ import {
   colorPlanePointer,
   paintColorPlane,
   pickScreenColor,
+  releaseColorFeedbackAfterFormAction,
   supportsColorEyeDropper,
 } from '@labpics/ui-core/color-picker/runtime';
 import { mountMaterialRuntime } from '@labpics/ui-materials';
@@ -113,11 +113,13 @@ function NumberField({
   onCommit: (value: number) => void;
 }): ReactNode {
   const [draft, setDraft] = useColorDraft(colorNumber(value), revision);
+  // This edits a channel locally; only the composite color owns the parent form.
   return (
     <input
       id={id}
       className="lab-color-field"
       type="number"
+      form=""
       aria-label={label}
       min={0}
       max={max}
@@ -147,34 +149,33 @@ function NumberField({
 }
 function CssField({
   value,
-  revision,
   label,
   disabled,
   readOnly,
+  errorId,
+  onDraft,
   onCommit,
 }: {
   value: string;
-  revision: number;
   label: string;
   disabled: boolean;
   readOnly: boolean;
-  onCommit: (value: string) => void;
+  errorId?: string;
+  onDraft: (value: string) => void;
+  onCommit: () => void;
 }): ReactNode {
-  const [draft, setDraft] = useColorDraft(value, revision);
   return (
     <input
       className="lab-color-field lab-color-css"
+      data-exact-css={label === 'CSS' ? '' : undefined}
       aria-label={label}
-      value={draft}
+      aria-invalid={Boolean(errorId) || undefined}
+      aria-describedby={errorId}
+      value={value}
       disabled={disabled}
       readOnly={readOnly}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => {
-        if (!readOnly && draft !== value) {
-          onCommit(draft);
-          if (readColor(draft)) setDraft(value);
-        }
-      }}
+      onChange={(event) => onDraft(event.currentTarget.value)}
+      onBlur={onCommit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') {
           event.preventDefault();
@@ -270,10 +271,11 @@ export function ColorPicker({
   const input = useRef<HTMLInputElement>(null);
   const initial = useRef(defaultValue);
   const eyeRequest = useRef<AbortController>();
+  const cancelGamutHold = useRef<() => void>();
+  const [heldGamut, setHeldGamut] = useState(false);
   const [localValue, setLocalValue] = useState(defaultValue);
   const [localFormat, setLocalFormat] = useState(defaultFormat);
   const [localView, setLocalView] = useState(defaultView);
-  const [errorState, setErrorState] = useState<{ value: string; message: string } | null>(null);
   const [fieldsetDisabled, setFieldsetDisabled] = useState(false);
   const [notice, setNotice] = useState('');
   const [showP3, setShowP3] = useState(false);
@@ -281,9 +283,7 @@ export function ColorPicker({
   const [eyeAvailable, setEyeAvailable] = useState(false);
   const [revision, setRevision] = useState(0);
   const currentValue = value ?? localValue;
-  const error = errorState?.value === currentValue ? errorState.message : '';
-  const setError = (message: string) =>
-    setErrorState(message ? { value: currentValue, message } : null);
+  const errorId = `${machineId}:error`;
   const parsed = useMemo(() => readColor(currentValue), [currentValue]);
   const state = parsed ?? defaultColorState;
   const currentFormat = colorFormats.includes(format ?? localFormat)
@@ -293,6 +293,41 @@ export function ColorPicker({
   const text = colorPickerMessages(locale, messages);
   const effectiveDisabled = disabled || fieldsetDisabled;
   const blocked = effectiveDisabled || readOnly;
+  const { field, swatch: selectedSwatch } = colorEditorView(parsed, currentFormat, currentValue);
+  const cssValue = field?.value;
+  // A draft and its error belong to the accepted color and model.
+  const cleanCssEdit = {
+    color: currentValue,
+    format: currentFormat,
+    revision,
+    draft: cssValue ?? '',
+    error: '',
+  };
+  const [storedCssEdit, setCssEdit] = useState(cleanCssEdit);
+  const cssEdit =
+    storedCssEdit.color === currentValue &&
+    storedCssEdit.format === currentFormat &&
+    storedCssEdit.revision === revision
+      ? storedCssEdit
+      : cleanCssEdit;
+  if (cssEdit !== storedCssEdit) setCssEdit(cssEdit);
+  const { draft: cssDraft, error } = cssEdit;
+  const setError = (error: string) => setCssEdit({ ...cssEdit, error });
+  // Settle feedback during the edit; blur still owns the proposal and form value.
+  const preview = useMemo(
+    () =>
+      !blocked && cssValue !== undefined && cssDraft !== cssValue ? readColor(cssDraft) : null,
+    [blocked, cssDraft, cssValue],
+  );
+  const visibleError = preview || cssDraft === cssValue ? '' : error;
+  const feedbackColor = value === undefined ? (preview ?? state) : state;
+  const gamutWarning = !colorInGamut(feedbackColor);
+  const reserveGamut = heldGamut || (value !== undefined && preview && !colorInGamut(preview));
+  const releaseGamutHold = () => {
+    cancelGamutHold.current?.();
+    cancelGamutHold.current = undefined;
+    setHeldGamut(false);
+  };
   const change = (next: string | undefined) => {
     if (next === undefined || blocked) return;
     const accepted = readColor(next);
@@ -300,11 +335,24 @@ export function ColorPicker({
       setError(text.invalid);
       return;
     }
-    setError('');
     setNotice('');
     if (value === undefined) setLocalValue(accepted.css);
     setRevision((revision) => revision + 1);
     onValueChange?.({ value: accepted.css });
+  };
+  const commitCss = () => {
+    if (blocked) return;
+    if (cssDraft === cssValue) {
+      if (error) setError('');
+      return;
+    }
+    const owner = input.current?.form;
+    if (value !== undefined && owner && preview && colorInGamut(preview) !== colorInGamut(state)) {
+      cancelGamutHold.current?.();
+      setHeldGamut(true);
+      cancelGamutHold.current = releaseColorFeedbackAfterFormAction(owner, releaseGamutHold);
+    }
+    change(colorEditorChange(state, cssDraft));
   };
   const hsl = currentFormat === 'hsl';
   const areaChannels = hsl ? state.hsl : state.hsb;
@@ -343,13 +391,14 @@ export function ColorPicker({
     return () => {
       dispose?.();
       eyeRequest.current?.abort();
+      cancelGamutHold.current?.();
     };
   }, []);
   useNativeForm(
     input,
     () => {
       if (value === undefined) setLocalValue(initial.current);
-      setError('');
+      releaseGamutHold();
       setRevision((revision) => revision + 1);
     },
     setFieldsetDisabled,
@@ -426,7 +475,9 @@ export function ColorPicker({
         readOnly={readOnly}
         disabled={effectiveDisabled}
         onChange={() => {}}
-        onFocus={() => root.current?.querySelector<HTMLElement>('.lab-color-field')?.focus()}
+        onFocus={() =>
+          root.current?.querySelector<HTMLElement>('.lab-color-fields .lab-color-field')?.focus()
+        }
       />
       <header className="lab-color-header">
         <button
@@ -477,7 +528,7 @@ export function ColorPicker({
               className="lab-color-swatch"
               style={{ '--_color-swatch': swatch } as CSSProperties}
               aria-label={swatch}
-              aria-pressed={colorHex(state, false).toLowerCase() === swatch}
+              aria-pressed={selectedSwatch === swatch}
               disabled={blocked}
               onClick={() => change(colorAlphaChange(requireColor(swatch), state.alpha))}
             />
@@ -558,7 +609,6 @@ export function ColorPicker({
           disabled={effectiveDisabled}
           onChange={(event) => {
             const next = event.currentTarget.value as LabColorFormat;
-            setError('');
             if (format === undefined) setLocalFormat(next);
             onFormatChange?.(next);
           }}
@@ -569,14 +619,15 @@ export function ColorPicker({
             </option>
           ))}
         </select>
-        {currentFormat === 'hex' || currentFormat === 'lch' ? (
+        {field ? (
           <CssField
-            revision={revision}
-            value={colorEditorText(state, currentFormat)}
-            label={currentFormat.toUpperCase()}
+            value={cssDraft}
+            label={field.label}
             disabled={effectiveDisabled}
             readOnly={readOnly}
-            onCommit={(text) => change(colorEditorChange(state, text))}
+            errorId={visibleError ? errorId : undefined}
+            onDraft={(draft) => setCssEdit({ ...cssEdit, draft })}
+            onCommit={commitCss}
           />
         ) : (
           channels.map((channel) => (
@@ -613,11 +664,19 @@ export function ColorPicker({
           </Switch>
         </div>
       )}
-      {!colorInGamut(state) && <output className="lab-color-message">{text.outsideSrgb}</output>}
-      {notice && <output className="lab-color-message">{notice}</output>}
-      {(error || invalid || (currentValue && !parsed)) && (
-        <p className="lab-color-message lab-color-error" role="alert">
-          {error || text.invalid}
+      {(gamutWarning || reserveGamut) && (
+        <output
+          className="lab-color-message"
+          aria-hidden={gamutWarning ? undefined : true}
+          style={gamutWarning ? undefined : { visibility: 'hidden' }}
+        >
+          {text.outsideSrgb}
+        </output>
+      )}
+      {!preview && notice && <output className="lab-color-message">{notice}</output>}
+      {(visibleError || invalid || (currentValue && !parsed)) && (
+        <p id={errorId} className="lab-color-message lab-color-error" role="alert">
+          {visibleError || text.invalid}
         </p>
       )}
     </fieldset>

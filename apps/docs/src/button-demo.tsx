@@ -10,7 +10,7 @@
  * switcher, so the single page carries both renderers under one [data-theme].
  */
 import '@labpics/ui-core/button';
-import { Button } from '@labpics/ui-react';
+import { Button } from '@labpics/ui-react/button';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
@@ -20,7 +20,12 @@ wireThemeSwitch();
 const mount = document.querySelector<HTMLElement>('#react-root');
 if (!mount) throw new Error('Missing #react-root mount node in button.html');
 
-createRoot(mount).render(
+const root = createRoot(mount);
+const loadingControl = document.querySelector<HTMLInputElement>('[data-testid="anatomy-loading"]');
+const litAnatomy = document.querySelector('[data-testid="lit-anatomy"]');
+if (!loadingControl || !litAnatomy) throw new Error('Missing button anatomy specimens');
+
+const specimens = (loading: boolean) => (
   <StrictMode>
     {(['s', 'm', 'l'] as const).map((size) => (
       <Button key={size} data-testid={`react-size-${size}`} size={size}>
@@ -29,24 +34,8 @@ createRoot(mount).render(
     ))}
     <Button
       data-testid="react-anatomy"
+      loading={loading}
       description="Description"
-      iconSlot={
-        <svg viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)" aria-hidden="true">
-          <circle cx="12" cy="12" r="8" />
-        </svg>
-      }
-      iconEnd={
-        <svg viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)" aria-hidden="true">
-          <circle cx="12" cy="12" r="8" />
-        </svg>
-      }
-    >
-      Main
-    </Button>
-    <Button
-      data-testid="react-anatomy-loading"
-      description="Description"
-      loading
       iconSlot={
         <svg viewBox="0 0 24 24" fill="var(--lab-label-danger-primary)" aria-hidden="true">
           <circle cx="12" cy="12" r="8" />
@@ -76,7 +65,7 @@ createRoot(mount).render(
       Off
     </Button>
     {/* Icon-only: no children, so the ONLY name source is aria-label, forwarded
-        to the native <button> via {...rest}. The iconSlot holds a decorative glyph. */}
+      to the native <button> via {...rest}. The iconSlot holds a decorative glyph. */}
     <Button
       data-testid="react-icon-only"
       type="accent"
@@ -90,11 +79,17 @@ createRoot(mount).render(
       }
     />
     {/* Default-type button inside a form: clicking must NOT submit (htmlType
-        defaults to "button"). */}
+      defaults to "button"). */}
     <form data-testid="react-form" onSubmit={(e) => e.preventDefault()}>
       <Button data-testid="react-in-form" type="neutral" kind="tinted">
         Plain
       </Button>
     </form>
-  </StrictMode>,
+  </StrictMode>
 );
+
+loadingControl.addEventListener('change', () => {
+  litAnatomy.toggleAttribute('loading', loadingControl.checked);
+  root.render(specimens(loadingControl.checked));
+});
+root.render(specimens(loadingControl.checked));

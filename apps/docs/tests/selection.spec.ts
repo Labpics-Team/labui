@@ -1,3 +1,6 @@
+import type { LabCheckbox } from '@labpics/ui-core/checkbox';
+import type { LabRadioGroup } from '@labpics/ui-core/radio-group';
+import type { LabSegmentedControl } from '@labpics/ui-core/segmented-control';
 import { type Locator, expect, test } from '@playwright/test';
 import components from '../../../packages/tokens/src/components.js';
 
@@ -9,6 +12,486 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByTestId('react-form')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 });
+
+test('delivery autosave submits the accepted radio selection exactly once', async ({ page }) => {
+  const posts: [string | null, string | null][] = [];
+  const expected = [
+    ['lit', 'c'],
+    ['lit', 'c'],
+    ['react-required', 'courier'],
+    ['react-refusal', 'a'],
+  ];
+  const expectPosts = (count: number) => expect.poll(() => posts).toEqual(expected.slice(0, count));
+  await page.route('**/save-delivery?case=*', async (route) => {
+    const incoming = route.request();
+    expect(incoming.method()).toBe('POST');
+    const data = new URLSearchParams(incoming.postData() ?? '');
+    posts.push([
+      new URL(incoming.url()).searchParams.get('case'),
+      data.get('radio') ?? data.get('delivery'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  const enableAutosave = (form: Locator, name: string) =>
+    form.evaluate((node, name) => {
+      const delivery = node as HTMLFormElement;
+      delivery.action = `/save-delivery?case=${name}`;
+      delivery.method = 'post';
+    }, name);
+
+  const lit = page.getByTestId('lit-form');
+  await enableAutosave(lit, 'lit');
+  await lit.evaluate((node) => {
+    const delivery = node as HTMLFormElement;
+    delivery
+      .querySelector('lab-radio-group[name="radio"]')
+      ?.addEventListener('value-change', () => delivery.requestSubmit());
+  });
+  const ordinary = lit.getByRole('radio', { name: 'Обычная', exact: true });
+  const express = lit.getByRole('radio', { name: 'Срочная', exact: true });
+  await ordinary.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(express).toBeFocused();
+  await expectPosts(1);
+
+  await lit.locator('lab-radio-group[name="radio"]').evaluate(async (node) => {
+    const host = node as LabRadioGroup;
+    host.value = null;
+    await host.updateComplete;
+  });
+  await activate(express);
+  await expectPosts(2);
+
+  const partial = page.getByTestId('react-partial-delivery');
+  await enableAutosave(partial, 'react-required');
+  await activate(partial.getByRole('radio', { name: 'Курьер', exact: true }));
+  await expectPosts(3);
+
+  const controlled = page.getByTestId('react-controlled-radio');
+  await enableAutosave(controlled, 'react-refusal');
+  const accepted = controlled.getByRole('radio', { name: 'Первый', exact: true });
+  const rejected = controlled.getByRole('radio', { name: 'Второй', exact: true });
+  await accepted.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(rejected).toBeFocused();
+  await expect(accepted).toBeChecked();
+  await expectPosts(4);
+});
+
+test('late delivery options keep the saved default or the earlier choice', async ({ page }) => {
+  let showOptions!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    showOptions = resolve;
+  });
+  await page.route('**/available-delivery', async (route) => {
+    await ready;
+    await route.fulfill({
+      json: [
+        { value: 'north', label: 'Север' },
+        { value: 'west', label: 'Запад' },
+      ],
+    });
+  });
+  const posts: [string | null, string | null, string | null][] = [];
+  await page.route('**/save-deferred-delivery?case=*', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    const data = new URLSearchParams(request.postData() ?? '');
+    posts.push([
+      new URL(request.url()).searchParams.get('case'),
+      data.get('delivery'),
+      data.get('note'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto('/_fixtures/selection.html?deferred-delivery');
+  const field = (renderer: string, example: string) =>
+    page.getByTestId(`${renderer}-deferred-${example}`);
+  const notes = field('react', 'saved').getByRole('textbox', { name: 'Примечание' });
+  try {
+    for (const renderer of ['lit', 'react']) {
+      const option = field(renderer, 'chosen').getByRole('radio', { name: 'Запад' });
+      await option.press('Space');
+      await expect(option).toBeChecked();
+    }
+    await notes.fill('Оставьте у двери');
+    await expect(notes).toBeFocused();
+  } finally {
+    showOptions();
+  }
+  await expect(field('react', 'saved').getByRole('radio', { name: 'Север' })).toBeChecked();
+  await expect(notes).toBeFocused();
+  expect(posts).toEqual([]);
+  for (const renderer of ['lit', 'react']) {
+    for (const [example, label] of [
+      ['saved', 'Север'],
+      ['chosen', 'Запад'],
+    ] as const) {
+      const form = field(renderer, example);
+      await expect(form.getByRole('radio', { name: label })).toBeChecked();
+      await form.getByRole('button', { name: 'Сохранить доставку' }).click();
+    }
+  }
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      ['lit-saved', 'north', ''],
+      ['lit-chosen', 'west', ''],
+      ['react-saved', 'north', 'Оставьте у двери'],
+      ['react-chosen', 'west', ''],
+    ]);
+});
+
+test('report autosave uses the accepted available interval', async ({ page }) => {
+  await page.goto('/_fixtures/selection.html?report');
+  const posts: [string | null, string | null][] = [];
+  const expected: typeof posts = [
+    ['lit', 'week'],
+    ['react-local', 'week'],
+    ['react-managed', 'week'],
+    ['react-managed', 'month'],
+  ];
+  const expectPosts = (count: number) => expect.poll(() => posts).toEqual(expected.slice(0, count));
+  await page.route('**/save-report?case=*', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    posts.push([
+      new URL(request.url()).searchParams.get('case'),
+      new URLSearchParams(request.postData() ?? '').get('interval'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  const enableAutosave = (form: Locator, name: string) =>
+    form.evaluate((node: HTMLFormElement, name) => {
+      node.action = `/save-report?case=${name}`;
+      node.method = 'post';
+    }, name);
+
+  await page.evaluate(async () => {
+    await customElements.whenDefined('lab-segmented-control');
+    const form = document.createElement('form');
+    form.dataset.testid = 'report-lit';
+    const period = document.createElement('lab-segmented-control') as LabSegmentedControl;
+    period.name = 'interval';
+    period.label = 'Период отчёта';
+    period.required = true;
+    period.defaultValue = 'day';
+    period.items = [
+      { value: 'day', label: 'День' },
+      { value: 'week', label: 'Неделя' },
+    ];
+    form.append(period);
+    document.querySelector('#lit')?.append(form);
+    await period.updateComplete;
+    period.items = [
+      { value: 'day', label: 'День', disabled: true },
+      { value: 'week', label: 'Неделя' },
+    ];
+    await period.updateComplete;
+    period.addEventListener('value-change', () => form.requestSubmit());
+  });
+  const lit = page.getByTestId('report-lit');
+  await enableAutosave(lit, 'lit');
+  await lit.getByRole('radio', { name: 'Неделя', exact: true }).press('Space');
+  await expectPosts(1);
+
+  const local = page.getByTestId('report-local');
+  await enableAutosave(local, 'react-local');
+  await local.getByRole('button', { name: 'Обновить доступность' }).click();
+  await expect(local.getByRole('radio', { name: 'День', exact: true })).toBeDisabled();
+  await local.getByRole('radio', { name: 'Неделя', exact: true }).press('Space');
+  await expectPosts(2);
+  // If the app resets before saving, the now-unavailable default must not
+  // satisfy the browser's required radio group.
+  await local.evaluate((form) => {
+    form.setAttribute('data-reset-selection', '');
+    form.addEventListener('submit', () => {
+      form.setAttribute('data-submitted-after-reset', '');
+    });
+  });
+  await local.getByRole('radio', { name: 'Месяц', exact: true }).press('Space');
+  await expect(local.getByRole('radio', { name: 'День', exact: true })).toBeChecked();
+  await expect(local).not.toHaveAttribute('data-submitted-after-reset', '');
+  await expectPosts(2);
+
+  const managed = page.getByTestId('report-managed');
+  await enableAutosave(managed, 'react-managed');
+  const month = managed.getByRole('radio', { name: 'Месяц', exact: true });
+  await month.press('Space');
+  await expect(managed.getByRole('radio', { name: 'Неделя', exact: true })).toBeChecked();
+  await expectPosts(3);
+  await managed.getByRole('button', { name: 'Разрешить изменение' }).click();
+  await month.press('Space');
+  await expect(month).toBeChecked();
+  await expectPosts(4);
+});
+
+test('terms autosave sends only the accepted checkbox and delivery choices', async ({ page }) => {
+  const posts: [string | null, string | null, string[]][] = [];
+  await page.route('**/save-terms?case=*', async (route) => {
+    const incoming = route.request();
+    expect(incoming.method()).toBe('POST');
+    const data = new URLSearchParams(incoming.postData() ?? '');
+    posts.push([
+      new URL(incoming.url()).searchParams.get('case'),
+      data.get('check'),
+      data.getAll('delivery'),
+    ]);
+    await route.fulfill({ status: 204 });
+  });
+  const enableAutosave = (form: Locator, name: string) =>
+    form.evaluate((node, name) => {
+      const terms = node as HTMLFormElement;
+      terms.action = `/save-terms?case=${name}`;
+      terms.method = 'post';
+      terms.dataset.submits = '0';
+      terms.addEventListener('submit', () => {
+        terms.dataset.submits = String(Number(terms.dataset.submits) + 1);
+      });
+    }, name);
+  const expected: typeof posts = [
+    ['lit', 'yes', []],
+    ['react', 'yes', []],
+    ['managed', 'yes', ['regular']],
+    ['managed', 'yes', ['regular']],
+    ['updated', 'yes-current', []],
+  ];
+  const expectPosts = (count: number) => expect.poll(() => posts).toEqual(expected.slice(0, count));
+  const lit = page.getByTestId('lit-form');
+  await lit.evaluate((node) => {
+    const terms = node as HTMLFormElement;
+    terms.dataset.autosave = 'true';
+    terms.querySelector('lab-checkbox[name="check"]')?.addEventListener('checked-change', () => {
+      if (terms.dataset.autosave) terms.requestSubmit();
+    });
+  });
+
+  for (const [renderer, count] of [
+    ['lit', 1],
+    ['react', 2],
+  ] as const) {
+    const form = page.getByTestId(`${renderer}-form`);
+    await enableAutosave(form, renderer);
+    const field = form.getByRole('checkbox', { name: 'Условия', exact: true });
+    await field.press('Space');
+    await expect(field).not.toBeChecked();
+    await expect(form).toHaveAttribute('data-submits', '0');
+    await field.press('Space');
+    await expect(field).toBeChecked();
+    await expectPosts(count);
+  }
+
+  const managed = page.getByTestId('react-managed-terms');
+  await enableAutosave(managed, 'managed');
+  const terms = managed.getByRole('checkbox', { name: 'Принять условия' });
+  await terms.press('Space');
+  await expect(terms).not.toBeChecked();
+  await expect(managed).toHaveAttribute('data-submits', '0');
+  await managed.getByRole('button', { name: 'Разрешить изменение' }).click();
+  await terms.press('Space');
+  await expect(terms).toBeChecked();
+  await expectPosts(3);
+
+  const weekend = managed.getByRole('checkbox', { name: 'В выходные' });
+  await weekend.press('Space');
+  await expect(weekend).not.toBeChecked();
+  await expect(managed).toHaveAttribute('data-proposal', 'regular,weekend');
+  await expectPosts(4);
+  await expect(managed).toHaveAttribute('data-submits', '2');
+
+  const litTerms = lit.getByRole('checkbox', { name: 'Условия', exact: true });
+  await litTerms.press('Space');
+  await lit.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(litTerms).toBeChecked();
+  await expect(lit).toHaveAttribute('data-submits', '1');
+
+  await litTerms.press('Space');
+  await lit.evaluate((node) => {
+    const form = node as HTMLFormElement;
+    const field = form.querySelector<LabCheckbox>('lab-checkbox[name="check"]');
+    if (!field) throw new Error('Missing checkbox');
+    form.action = '/save-terms?case=updated';
+    delete form.dataset.autosave;
+    field.addEventListener('checked-change', () => {
+      field.value = 'yes-current';
+    });
+    field.click();
+    form.requestSubmit();
+  });
+  await expect(litTerms).toBeChecked();
+  await expectPosts(5);
+  await expect(lit).toHaveAttribute('data-submits', '2');
+});
+
+test('required Choicebox autosave follows the actual choice and native reset', async ({ page }) => {
+  const posts: [string | null, string[]][] = [];
+  await page.route('**/save-extras?renderer=*', async (route) => {
+    const incoming = route.request();
+    expect(incoming.method()).toBe('POST');
+    const data = new URLSearchParams(incoming.postData() ?? '');
+    posts.push([new URL(incoming.url()).searchParams.get('renderer'), data.getAll('multi')]);
+    await route.fulfill({ status: 204 });
+  });
+  const expected: typeof posts = [];
+  const expectPosts = () => expect.poll(() => posts).toEqual(expected);
+  for (const renderer of ['lit', 'react']) {
+    const form = page.getByTestId(`${renderer}-form`);
+    await form.evaluate((node, renderer) => {
+      const extras = node as HTMLFormElement;
+      extras.action = `/save-extras?renderer=${renderer}`;
+      extras.method = 'post';
+      extras.dataset.extraSaves = '0';
+      extras.addEventListener('submit', () => {
+        extras.dataset.extraSaves = String(Number(extras.dataset.extraSaves) + 1);
+      });
+      extras.querySelector('lab-choicebox[name="multi"]')?.addEventListener('value-change', () => {
+        if (extras.hasAttribute('data-reset-selection')) extras.reset();
+        extras.requestSubmit();
+      });
+    }, renderer);
+    const history = form.getByRole('checkbox', { name: 'История', exact: true });
+    const archive = form.getByRole('checkbox', { name: 'Архив', exact: true });
+
+    await history.press('Space');
+    await expect(history).not.toBeChecked();
+    await expect(form).toHaveAttribute('data-extra-saves', '0');
+    await archive.press('Space');
+    await expect(archive).toBeChecked();
+    expected.push([renderer, ['b']]);
+    await expectPosts();
+
+    await form.evaluate((node) => node.setAttribute('data-reset-selection', ''));
+    await archive.press('Space');
+    await expect(history).toBeChecked();
+    await expect(archive).not.toBeChecked();
+    expected.push([renderer, ['a']]);
+    await expectPosts();
+
+    await form.evaluate((node) =>
+      node.addEventListener('reset', (event) => event.preventDefault(), { once: true }),
+    );
+    await history.press('Space');
+    await expect(history).not.toBeChecked();
+    await expect(form).toHaveAttribute('data-extra-saves', '2');
+    await expectPosts();
+  }
+});
+
+for (const [legacy, timing, title] of [
+  [false, '', 'Refreshing the contact options keeps the chosen channels unless the form is reset'],
+  [true, '', 'Choicebox can reset during loading with an older form element'],
+  [false, 'on-reset', 'Returning choices use the native reset defaults'],
+  [true, 'on-reset', 'Returning choices use the reset defaults with an older form element'],
+  [false, 'after-reset', 'Immediate save uses the reset defaults after contacts return'],
+  [true, 'after-reset', 'Immediate save uses the legacy reset defaults after contacts return'],
+] as const) {
+  test(title, async ({ page }) => {
+    if (legacy)
+      await page.addInitScript(() => {
+        // The earlier form-associated element had validity, but no selection reset hook.
+        customElements.define(
+          'lab-choicebox-fields',
+          class extends HTMLElement {
+            static formAssociated = true;
+            constructor() {
+              super();
+              this.attachInternals();
+            }
+            refreshValidity(): void {}
+          },
+        );
+      });
+    let responseReady: Promise<void>;
+    await page.route('**/available-contacts?renderer=*', async (route) => {
+      await responseReady;
+      await route.fulfill({
+        json: [
+          { value: 'sms', label: 'SMS' },
+          { value: 'email', label: 'Email' },
+          { value: 'phone', label: 'Звонок' },
+        ],
+      });
+    });
+    const posts: [string | null, string[], string | null][] = [];
+    await page.route('**/save-contacts?renderer=*', async (route) => {
+      const request = route.request();
+      expect(request.method()).toBe('POST');
+      const data = new URLSearchParams(request.postData() ?? '');
+      posts.push([
+        new URL(request.url()).searchParams.get('renderer'),
+        data.getAll('contact'),
+        data.get('note'),
+      ]);
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto(`/_fixtures/selection.html?refresh-contacts=${timing}`);
+
+    const expected: typeof posts = [];
+    for (const renderer of legacy || timing ? ['react'] : ['react', 'lit']) {
+      const form = page.getByTestId(`${renderer}-contact-preferences`);
+      const email = form.getByRole('checkbox', { name: 'Email', exact: true });
+      const sms = form.getByRole('checkbox', { name: 'SMS', exact: true });
+      await sms.press('Space');
+      await email.press('Space');
+      await expect.poll(() => values(form)).toContainEqual(['contact', 'sms']);
+
+      for (const reset of timing ? [true] : [false, true]) {
+        let deliver!: () => void;
+        responseReady = new Promise<void>((resolve) => {
+          deliver = resolve;
+        });
+        const notes = form.getByRole('textbox', { name: 'Примечание' });
+        const existingNote = await notes.inputValue();
+        try {
+          await form.getByRole('button', { name: 'Обновить каналы' }).click();
+          await expect(form.getByRole('checkbox')).toHaveCount(0);
+          await expect.poll(() => values(form)).toEqual([['note', existingNote]]);
+          if (timing) {
+            deliver();
+            await expect(form).toHaveAttribute('data-options-ready', '');
+          }
+          if (timing === 'after-reset') {
+            await notes.fill('После обеда');
+            await form.getByRole('button', { name: 'Сбросить и сохранить' }).click();
+            await expect(email).toBeChecked();
+            await expect(sms).not.toBeChecked();
+            expected.push([renderer, ['email'], '']);
+            await expect.poll(() => posts).toEqual(expected);
+
+            await notes.fill('После обновления');
+            await form.getByRole('button', { name: 'Сохранить каналы' }).click();
+            expected.push([renderer, ['email'], 'После обновления']);
+            await expect.poll(() => posts).toEqual(expected);
+
+            await form.getByRole('button', { name: 'Сбросить каналы' }).click();
+            await expect(form.getByRole('checkbox', { name: 'Звонок' })).toBeChecked();
+            await form.getByRole('button', { name: 'Сохранить каналы' }).click();
+            expected.push([renderer, ['phone'], '']);
+            await expect.poll(() => posts).toEqual(expected);
+            continue;
+          }
+          if (reset) await form.getByRole('button', { name: 'Сбросить каналы' }).click();
+          await notes.fill('После обеда');
+          expect(posts).toEqual(expected);
+        } finally {
+          deliver();
+        }
+        await expect(form.getByRole('checkbox', { name: 'Звонок' })).toBeVisible();
+        if (reset) {
+          await expect(email).toBeChecked();
+          await expect(sms).not.toBeChecked();
+        } else {
+          await expect(sms).toBeChecked();
+          await expect(email).not.toBeChecked();
+        }
+        await expect(notes).toBeFocused();
+        await form.getByRole('button', { name: 'Сохранить каналы' }).click();
+        expected.push([renderer, [reset ? 'email' : 'sms'], 'После обеда']);
+        await expect.poll(() => posts).toEqual(expected);
+      }
+    }
+  });
+}
 
 for (const renderer of ['lit', 'react'])
   for (const scale of [1, 2]) {
@@ -190,6 +673,45 @@ for (const renderer of ['lit', 'react']) {
     await expect(last).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(form.getByRole('radio', { name: 'Личный', exact: true })).toBeFocused();
+
+    if (renderer === 'react') {
+      const later = form.getByRole('radio', { name: 'Позже', exact: true });
+      await expect(later).toBeDisabled();
+      await form.locator('fieldset[disabled]').evaluate((fieldset) => {
+        (fieldset as HTMLFieldSetElement).disabled = false;
+      });
+      await form.getByRole('checkbox', { name: 'Недоступно', exact: true }).focus();
+      await page.keyboard.press('Tab');
+      await expect(later).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(form.getByRole('radio', { name: 'Сегодня', exact: true })).toBeChecked();
+      await expect
+        .poll(async () => (await values(form)).find(([name]) => name === 'delivery-option'))
+        .toEqual(['delivery-option', 'today']);
+
+      const partial = page.getByTestId('react-partial-delivery');
+      await partial.evaluate((node) => {
+        const delivery = node as HTMLFormElement;
+        const outcomes: Array<string | null> = [];
+        const record = (outcome: string | null) => {
+          outcomes.push(outcome);
+          delivery.dataset.outcome = JSON.stringify(outcomes);
+        };
+        delivery.addEventListener('invalid', () => record('invalid'), true);
+        delivery.addEventListener('submit', (event) => {
+          record(new FormData(delivery, event.submitter).get('delivery')?.toString() ?? null);
+        });
+      });
+      const apply = partial.getByRole('button', {
+        name: 'Применить способ получения',
+        exact: true,
+      });
+      await apply.click();
+      await expect(partial).toHaveAttribute('data-outcome', JSON.stringify(['invalid']));
+      await activate(partial.getByRole('radio', { name: 'Курьер', exact: true }));
+      await apply.click();
+      await expect(partial).toHaveAttribute('data-outcome', JSON.stringify(['invalid', 'courier']));
+    }
   });
   test(`${renderer}: rich content, 200% text and RTL stay inside a narrow container`, async ({
     page,

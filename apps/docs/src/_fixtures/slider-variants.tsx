@@ -1,8 +1,10 @@
 import '../foundation.css';
 import '@labpics/ui-core/slider';
 import { type LabSliderVariant, Slider } from '@labpics/ui-react/slider';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+
+const preciseFade = new URLSearchParams(location.search).has('precise-fade');
 
 const lit = document.querySelector<HTMLElement>('#lit');
 if (!lit) throw new Error('Missing Lit fixture');
@@ -65,12 +67,28 @@ readonly.onclick = () => {
   controlled.readonly = true;
 };
 lit.append(controlled, request, acceptButton, disable, readonly);
+function applyLevel(form: HTMLFormElement | null): void {
+  if (form?.hasAttribute('action')) form.requestSubmit();
+}
+
 const form = document.createElement('form');
-form.innerHTML =
-  '<fieldset><lab-slider data-testid="form-circle" variant="circular" label="Angle" name="angle" default-value="25"></lab-slider><lab-slider data-testid="form-large" variant="large" label="Level" name="level" default-value="50"></lab-slider></fieldset><button type="reset">Reset fields</button>';
+form.innerHTML = `<fieldset><lab-slider data-testid="form-circle" variant="circular" label="Angle" name="angle" default-value="25"></lab-slider>${
+  preciseFade
+    ? '<lab-slider data-testid="form-linear" style="width:112px" label="Fade" name="fade" default-value="5" marks="10"></lab-slider>'
+    : '<lab-slider data-testid="form-large" variant="large" label="Level" name="level" default-value="50"></lab-slider>'
+}</fieldset><button type="reset">Reset fields</button>${preciseFade ? '<button>Save fade</button>' : ''}`;
+if (preciseFade) {
+  form.action = '/save-fade';
+  form.method = 'post';
+} else {
+  form
+    .querySelector('[data-testid="form-large"]')
+    ?.addEventListener('value-change-end', () => applyLevel(form));
+}
 lit.append(form);
 
 function Examples() {
+  const form = useRef<HTMLFormElement>(null);
   const [value, setValue] = useState([25]);
   const [request, setRequest] = useState<number[]>([]);
   const [accept, setAccept] = useState(false);
@@ -116,16 +134,33 @@ function Examples() {
       <button type="button" onClick={() => setReadOnly(true)}>
         Read-only control
       </button>
-      <form>
+      <form
+        ref={form}
+        action={preciseFade ? '/save-fade' : undefined}
+        method={preciseFade ? 'post' : undefined}
+      >
         <fieldset>
           <div data-testid="form-circle">
             <Slider variant="circular" label="Angle" name="angle" defaultValue={[25]} />
           </div>
-          <div data-testid="form-large">
-            <Slider variant="large" label="Level" name="level" defaultValue={[50]} />
-          </div>
+          {preciseFade ? (
+            <div data-testid="form-linear" style={{ width: 112 }}>
+              <Slider label="Fade" name="fade" defaultValue={[5]} marks={[10]} />
+            </div>
+          ) : (
+            <div data-testid="form-large">
+              <Slider
+                variant="large"
+                label="Level"
+                name="level"
+                defaultValue={[50]}
+                onValueChangeEnd={() => applyLevel(form.current)}
+              />
+            </div>
+          )}
         </fieldset>
         <button type="reset">Reset fields</button>
+        {preciseFade ? <button type="submit">Save fade</button> : null}
       </form>
     </>
   );

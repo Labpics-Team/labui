@@ -108,7 +108,7 @@
   appearance: none;
 }
 [data-lab-number-input] .lab-number-input-input::placeholder {
-  color: var(--lab-label-tertiary);
+  color: var(--lab-label-secondary);
   opacity: 1;
 }
 [data-lab-number-input] .lab-number-input-input::-webkit-outer-spin-button,
@@ -212,6 +212,11 @@
   font-size: var(--_lab-field-help-font);
   letter-spacing: var(--_lab-field-help-tracking);
   line-height: var(--_lab-field-line);
+  color: var(--lab-label-secondary);
+}
+
+[data-lab-number-input] .lab-number-input-input:disabled::placeholder,
+[data-lab-number-input][data-disabled] .lab-field-helper {
   color: var(--lab-label-tertiary);
 }
 

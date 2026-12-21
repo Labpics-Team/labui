@@ -68,7 +68,7 @@
  */
 import * as comboboxMachine from '@zag-js/combobox';
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
-import type { MachineModule, PropTypes, SchemaOf } from '../../behaviors/types.js';
+import type { PropTypes, SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
 import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
@@ -83,6 +83,7 @@ import {
   fieldPartIds,
 } from '../field/field-a11y.js';
 import { fieldStyles } from '../field/field-styles.js';
+import { comboboxBehavior } from './behavior.js';
 
 /** Field sentiment — the `type` axis, shared with the other form controls. */
 export type LabComboboxType = LabFieldType;
@@ -118,7 +119,6 @@ type ComboboxApi = comboboxMachine.Api<PropTypes, LabComboboxItem>;
  * The `@zag-js/combobox` package seen through the renderer-agnostic seam — the SAME
  * `MachineModule` shape the Lit base binds for every other component, no casts.
  */
-const comboboxModule: MachineModule<ComboboxSchema, ComboboxApi> = comboboxMachine;
 
 /** Per-instance machine id source. Overlays are client-only, so a client counter is
  * SSR-safe; an explicit id keeps the machine's element ids deterministic. */
@@ -136,6 +136,27 @@ export function filterComboboxItems(
   const q = query.trim().toLowerCase();
   if (q === '') return [...items];
   return items.filter((item) => item.label.toLowerCase().includes(q));
+}
+
+/** Navigation sees suggestions only; accepted values may be outside the current search. */
+export function comboboxCollection(
+  items: readonly LabComboboxItem[],
+  visible: LabComboboxItem[],
+): ReturnType<typeof comboboxMachine.collection<LabComboboxItem>> {
+  const collection = comboboxMachine.collection({
+    items: visible,
+    itemToValue: (item) => item.value,
+    itemToString: (item) => item.label,
+    isItemDisabled: (item) => item.disabled ?? false,
+  });
+  collection.stringifyMany = (values, separator) =>
+    collection.stringifyItems(
+      values
+        .map((value) => items.find((item) => item.value === value))
+        .filter((item) => item !== undefined),
+      separator,
+    );
+  return collection;
 }
 
 /** The closed single-value label resolves against all items, not the current search. */
@@ -228,12 +249,9 @@ export class LabCombobox extends LabFormElement {
   /** Stable machine id — keeps the input/content/option element ids deterministic, and
    * is the base for the field part ids so label/helper/error never collide. */
   private machineId = `lab-combobox-${++comboboxInstanceSeq}`;
-  /** The VISIBLE subset of `items` for the current query — what the listbox renders and
-   * what the collection resolves. The machine owns highlight/selection over THIS set. */
+  /** Suggestions for the current query, also used for keyboard navigation. */
   private filteredItems: LabComboboxItem[] = [];
-  /** The collection rebuilt whenever `items` or the query changes — the machine's value
-   * resolver. Built from `filteredItems` so the machine only ever knows visible options. */
-  private collection = comboboxMachine.collection<LabComboboxItem>({ items: [] });
+  private collection = comboboxCollection([], []);
 
   private initialValue?: string[];
   private resumeValue?: string[];
@@ -264,7 +282,7 @@ export class LabCombobox extends LabFormElement {
     // collection there (Zag does not filter for you). `value` is passed only when the
     // consumer provided a non-null value (controlled); otherwise the machine owns it from
     // `defaultValue`.
-    this.machineCtl = this.runMachine(comboboxModule, () => ({
+    this.machineCtl = this.runMachine(comboboxBehavior, () => ({
       id: this.machineId,
       ids: {
         input: fieldPartIds(this.machineId).control,
@@ -302,6 +320,10 @@ export class LabCombobox extends LabFormElement {
       },
       onValueChange: (details: comboboxMachine.ValueChangeDetails<LabComboboxItem>) => {
         if (this.restoringForm) return;
+        if (this.value === null) {
+          const input = this.renderRoot.querySelector<HTMLInputElement>('.input');
+          if (input) this.syncAcceptedForm(input, details.value);
+        }
         this.pendingSelection = true;
         this.requestUpdate();
         this.dispatchEvent(
@@ -344,13 +366,9 @@ export class LabCombobox extends LabFormElement {
 
   /** Narrow `items` by the query and rebuild the collection from the visible subset. */
   private applyFilter(query: string): void {
-    this.filteredItems = filterComboboxItems(this.items ?? [], query);
-    this.collection = comboboxMachine.collection<LabComboboxItem>({
-      items: this.filteredItems,
-      itemToValue: (item) => item.value,
-      itemToString: (item) => item.label,
-      isItemDisabled: (item) => item.disabled ?? false,
-    });
+    const items = this.items ?? [];
+    this.filteredItems = filterComboboxItems(items, query);
+    this.collection = comboboxCollection(items, this.filteredItems);
   }
 
   override connectedCallback(): void {
@@ -373,6 +391,8 @@ export class LabCombobox extends LabFormElement {
     this.applyFilter('');
     if (this.value === null) {
       const value = state === undefined ? (this.initialValue ?? []) : parseValues(state);
+      const input = this.renderRoot?.querySelector<HTMLInputElement>('.input');
+      if (input) this.syncAcceptedForm(input, value);
       this.machineCtl.api.setValue(value);
       this.machineCtl.api.setInputValue(comboboxValueText(this.items, value, this.multiple));
     }
@@ -562,7 +582,7 @@ export class LabCombobox extends LabFormElement {
       /* Empty state — shown when the query matches no option. */
       .empty {
         padding: ${litVar('--lab-space-xs', '0.25rem')} ${litVar('--lab-space-sm', '0.5rem')};
-        color: ${litVar('--lab-label-tertiary')};
+        color: ${litVar('--lab-label-secondary')};
         font-size: var(--_field-font);
         letter-spacing: var(--_field-tracking);
       }
@@ -578,6 +598,23 @@ export class LabCombobox extends LabFormElement {
       hasHelper: this.helper.length > 0,
       hasError: this.error.length > 0,
     };
+  }
+
+  private syncAcceptedForm(input: HTMLInputElement, accepted: readonly string[]): void {
+    const data = new FormData();
+    const selected = accepted.filter(
+      (value) => !this.items.find((item) => item.value === value)?.disabled,
+    );
+    if (this.name) for (const value of selected) data.append(this.name, value);
+    this.internals?.setFormValue(input.disabled ? null : data, JSON.stringify(accepted));
+    this.syncNativeValidity(
+      input,
+      this.invalid
+        ? this.error || 'Invalid value.'
+        : this.required && !selected.length
+          ? 'Select a value.'
+          : '',
+    );
   }
 
   override updated(): void {
@@ -621,20 +658,7 @@ export class LabCombobox extends LabFormElement {
       // Selection is the submitted value; the editable query has no form name.
       input.removeAttribute('name');
       input.required = false;
-      const data = new FormData();
-      const selected = api.value.filter(
-        (value) => !this.items.find((item) => item.value === value)?.disabled,
-      );
-      if (this.name) for (const value of selected) data.append(this.name, value);
-      this.internals?.setFormValue(input.disabled ? null : data, JSON.stringify(api.value));
-      this.syncNativeValidity(
-        input,
-        this.invalid
-          ? this.error || 'Invalid value.'
-          : this.required && !selected.length
-            ? 'Select a value.'
-            : '',
-      );
+      this.syncAcceptedForm(input, api.value);
     }
 
     const trigger = root.querySelector<HTMLElement>('.trigger');

@@ -26,12 +26,8 @@ function makeTextarea(attrs: Readonly<Record<string, string | boolean>>): HTMLEl
 
 export const textareaDoc: ComponentDoc = {
   slug: 'textarea',
-  order: 10,
   tag: 'lab-textarea',
   title: 'Textarea',
-  summary:
-    'A multiline text field with a transparent outline and a persistent label. Supports forms, validation, reset and optional content-based resizing.',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [
@@ -77,13 +73,13 @@ export const textareaDoc: ComponentDoc = {
       index: 2,
       name: 'Control (textarea)',
       description:
-        'The native <textarea>, vertically resizable by default. The outline leaves a transparent gap for the label; state changes its border. Text uses --lab-label-primary and placeholder --lab-label-tertiary.',
+        'The native <textarea>, vertically resizable by default. The outline leaves a transparent gap for the label; state changes its border. An optional placeholder gives an example in an empty field.',
     },
     {
       index: 3,
       name: 'Helper',
       description:
-        'Optional description below the control, --lab-label-tertiary, linked via aria-describedby so a screen reader announces it with the field.',
+        'Optional description below the control, linked via aria-describedby so a screen reader announces it with the field.',
     },
     {
       index: 4,

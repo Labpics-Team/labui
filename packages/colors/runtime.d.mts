@@ -1,4 +1,6 @@
 import type init from '@labpics/colors';
+import type { ThemePalette } from './program-source.mjs';
+export type { ThemePalette } from './program-source.mjs';
 
 export type Theme = 'light' | 'dark';
 export type Contrast = 'normal' | 'more';
@@ -6,16 +8,16 @@ export type Background = readonly [number, number, number];
 export interface ThemeInput {
   theme?: Theme;
   contrast?: Contrast;
-  /** Actual known sRGB8 backgrounds for primary ink. Never infer them from a video or blur. */
+  /** Actual known sRGB8 backgrounds. Never infer them from a video or blur. */
   backgrounds?: readonly Background[];
-  /** Optional #rrggbb pigment for the Badge brand variant only. Null restores the theme default. */
-  badgeBrand?: string | null;
+  /** Named sRGB8 overrides for all themes. A supplied map replaces the previous map; {} restores the authored palette. */
+  palette?: ThemePalette;
 }
 export interface ThemeState {
   readonly theme: Theme;
   readonly contrast: Contrast;
   readonly backgrounds: readonly Background[];
-  readonly badgeBrand: string | null;
+  readonly palette: ThemePalette;
 }
 export type ThemeUpdate =
   | { ok: true; state: ThemeState }

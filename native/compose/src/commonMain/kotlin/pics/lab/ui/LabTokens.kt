@@ -90,12 +90,9 @@ internal object LabTokens {
     const val SizeLoaderStrokeM: Float = 3f
     const val SizeLoaderStrokeL: Float = 4f
     const val SizeCheckboxTiny: Float = 14f
-    const val SizeAvatarS: Float = 28f
-    const val SizeAvatarM: Float = 40f
-    const val SizeAvatarL: Float = 56f
-    const val SizeAvatarDotS: Float = 10f
-    const val SizeAvatarDotM: Float = 12f
-    const val SizeAvatarDotL: Float = 16f
+    const val SizeAvatarS: Float = 24f
+    const val SizeAvatarM: Float = 32f
+    const val SizeAvatarL: Float = 48f
     const val SizeControlHS: Float = 32f
     const val SizeControlHM: Float = 40f
     const val SizeControlHL: Float = 48f
@@ -315,6 +312,13 @@ internal object LabTokens {
 }
 
 internal object LabTextStyles {
+    // Figma 6178:10069
+    val TitleXl = androidx.compose.ui.text.TextStyle(
+        fontSize = 24.sp,
+        lineHeight = 24.sp,
+        fontWeight = androidx.compose.ui.text.font.FontWeight(500),
+        letterSpacing = -0.5.sp,
+    )
     // Figma 6225:42454
     val Body = androidx.compose.ui.text.TextStyle(
         fontSize = 16.sp,

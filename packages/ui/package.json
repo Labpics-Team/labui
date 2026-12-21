@@ -163,26 +163,6 @@
         "default": "./dist/lit/ssr.cjs"
       }
     },
-    "./lit/proof": {
-      "import": {
-        "types": "./dist/lit/proof.d.ts",
-        "default": "./dist/lit/proof.js"
-      },
-      "require": {
-        "types": "./dist/lit/proof.d.cts",
-        "default": "./dist/lit/proof.cjs"
-      }
-    },
-    "./proof": {
-      "import": {
-        "types": "./dist/lit/proof.d.ts",
-        "default": "./dist/lit/proof.js"
-      },
-      "require": {
-        "types": "./dist/lit/proof.d.cts",
-        "default": "./dist/lit/proof.cjs"
-      }
-    },
     "./lit/*": {
       "import": {
         "types": "./dist/lit/*.d.ts",
@@ -1232,6 +1212,7 @@
   },
   "dependencies": {
     "@labpics/fonts": "workspace:*",
+    "@lit-labs/ssr-client": "^1.1.8",
     "@labpics/ui-colors": "workspace:*",
     "@labpics/ui-core": "workspace:*",
     "@labpics/ui-materials": "workspace:*",

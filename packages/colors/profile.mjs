@@ -3,12 +3,36 @@ import {
   authoredBadgeRoles,
   authoredChartRoles,
   authoredChatRoles,
-  createBadgeTintColors,
 } from './authored-paints.mjs';
 import config from './labui.config.json' with { type: 'json' };
 
 export const THEMES = Object.freeze(Object.keys(config.themes));
 export const CONTRASTS = Object.freeze(['normal', 'more']);
+const emptyPalette = Object.freeze({});
+// Optional Badge pigment; without an override Badge still follows the common brand.
+export const badgeBrandAnchor = 'badge-brand';
+
+export function normalizeThemePalette(palette = emptyPalette) {
+  if (Object.prototype.toString.call(palette) !== '[object Object]') {
+    throw new TypeError('Expected a palette of named sRGB8 pigments');
+  }
+  const names = Reflect.ownKeys(palette);
+  if (!names.length) return emptyPalette;
+  const result = {};
+  for (const name of names) {
+    if (name !== badgeBrandAnchor && !Object.hasOwn(config.anchors, name)) {
+      throw new TypeError(`Unknown LabUI anchor: ${String(name)}`);
+    }
+    const rgb = palette[name];
+    if (!Array.isArray(rgb) || rgb.length !== 3) throw new TypeError(`Expected sRGB8 for ${name}`);
+    const channels = [...rgb];
+    if (!channels.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
+      throw new TypeError(`Expected sRGB8 for ${name}`);
+    }
+    result[name] = Object.freeze(channels);
+  }
+  return Object.freeze(result);
+}
 
 function anchorColor(source, anchorName, theme, contrast) {
   const anchor = source.anchors[anchorName];
@@ -18,15 +42,11 @@ function anchorColor(source, anchorName, theme, contrast) {
 }
 
 /** Resolve the product's relationships, never colour math. */
-export function themeProfile(
-  theme = 'light',
-  contrast = 'normal',
-  source = config,
-  tints = undefined,
-) {
+export function themeProfile(theme = 'light', contrast = 'normal', source = config) {
   if (!THEMES.includes(theme) || !CONTRASTS.includes(contrast)) {
     throw new TypeError(`Unknown LabUI theme: ${theme}/${contrast}`);
   }
+  const anchor = (name, level = contrast) => anchorColor(source, name, theme, level);
   const roles = {};
   for (const [name, value] of Object.entries({ ...source.roles, ...source.themes[theme] })) {
     if (typeof value !== 'object') {
@@ -36,50 +56,46 @@ export function themeProfile(
     const labelContrast =
       name.startsWith('label-') || value.increasedOpacity !== undefined ? contrast : 'normal';
     roles[name] = [
-      ...anchorColor(source, value.anchor, theme, labelContrast),
+      ...anchor(value.anchor, labelContrast),
       labelContrast === 'more' ? (value.increasedOpacity ?? 1) : value.opacity,
     ];
   }
-  // Small accent text needs the existing stronger light-theme anchor on raised surfaces.
-  // Brand fills retain their authored paint; readable text is a separate semantic need.
-  roles['label-brand-readable'] = [
-    ...anchorColor(source, 'brand', theme, theme === 'light' ? 'more' : contrast),
-    1,
-  ];
-  const resolve = (name, seen = new Set()) => {
+  const roleName = (name, seen = new Set()) => {
     if (seen.has(name)) throw new TypeError(`Cyclic LabUI role: ${name}`);
     seen.add(name);
     const value = roles[name];
     if (typeof value === 'string' && value.startsWith('@')) {
-      return resolve(value.slice(1), seen);
+      return roleName(value.slice(1), seen);
     }
     if (value === undefined) throw new TypeError(`Missing LabUI role: ${name}`);
-    return value;
+    return name;
   };
+  const resolve = (name) => roles[roleName(name)];
   if (contrast === 'more') {
     for (const level of ['secondary', 'tertiary', 'quaternary']) {
       roles[`label-${level}`] = '@label-primary';
     }
     roles['border-strong'] = '@label-primary';
   }
-  const themedAnchor = (name) => anchorColor(source, name, theme, contrast);
+  const badgeAnchor = (name) =>
+    anchor(
+      name === 'brand' && Object.hasOwn(source.anchors, badgeBrandAnchor) ? badgeBrandAnchor : name,
+    );
   Object.assign(
     roles,
-    authoredBadgeRoles(theme, contrast, source, themedAnchor, tints),
-    authoredAvatarRoles(theme, contrast, source),
-    authoredChartRoles(theme, contrast, source),
-    authoredChatRoles(theme, contrast, source, resolve),
+    authoredBadgeRoles(theme, contrast, source.authoredPaints, badgeAnchor),
+    authoredAvatarRoles(anchor),
+    authoredChartRoles(anchor),
+    authoredChatRoles(contrast, anchor, (name) =>
+      anchorColor(config, config.roles[name].anchor, theme, contrast),
+    ),
   );
-  return { theme, contrast, roles, resolve, background: resolve('bg-primary').slice(0, 3) };
-}
-
-export function badgeTintColors(theme, contrast, brandOnly = false) {
-  const { resolve } = themeProfile(theme, contrast);
-  return createBadgeTintColors(
-    config,
-    (name) => anchorColor(config, name, theme, contrast),
-    resolve,
+  return {
+    theme,
     contrast,
-    brandOnly,
-  );
+    roles,
+    roleName,
+    resolve,
+    background: resolve('bg-primary').slice(0, 3),
+  };
 }

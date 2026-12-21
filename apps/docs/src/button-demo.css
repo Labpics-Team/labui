@@ -47,3 +47,9 @@ h1 {
   gap: var(--lab-space-4, 1rem);
   align-items: center;
 }
+
+/* Native actions change the examples; Lab UI controls supply their own colors. */
+.demo-action {
+  color: var(--lab-label-primary);
+  background-color: var(--lab-bg-secondary);
+}

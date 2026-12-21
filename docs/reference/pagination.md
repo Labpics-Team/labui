@@ -59,4 +59,4 @@ when a consumer mounts React inside its own Shadow DOM.
 
 Source: [Lab UI v2.1](https://www.figma.com/community/file/1527814209910933331/lab-ui-components-icons-guides-lab-ui-v2-1),
 Pagination / Page-button / Chevron-button / Compact Pagination.
-See [render and package evidence](../evidence/pagination-20261119/README.md).
+The [installed-package check](../../apps/docs/tests/pagination-packed.mjs) exercises the rendered component.

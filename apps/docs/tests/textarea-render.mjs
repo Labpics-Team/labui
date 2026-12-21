@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect, webkit } from '@playwright/test';
 
 const baseURL = process.argv[2] ?? 'http://127.0.0.1:43579';
-const output = new URL('../../../docs/evidence/textarea-20261118/', import.meta.url);
+const output = new URL('../../../test-results/textarea-render/', import.meta.url);
 await mkdir(output, { recursive: true });
 const records = [];
 for (const [engine, kind] of Object.entries({ chromium, webkit })) {

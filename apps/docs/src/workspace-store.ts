@@ -22,6 +22,16 @@ export const defaultWorkspace: WorkspaceSettings = {
   notifications: true,
 };
 
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function workspaceErrors(draft: WorkspaceSettings) {
+  const email = draft.email.trim();
+  return {
+    name: !draft.name.trim(),
+    email: (draft.notifications || !!email) && !emailPattern.test(email),
+  };
+}
+
 function workspace(value: unknown): WorkspaceSettings | undefined {
   if (!value || typeof value !== 'object') return;
   if (
@@ -105,20 +115,43 @@ export function readWorkspace(): Promise<WorkspaceRecord> {
   return transact('readonly', (current) => ({ result: current }));
 }
 
-export function saveWorkspace(next: WorkspaceSettings): Promise<WorkspaceChange> {
-  return transact('readwrite', (current) => {
-    const value = workspace(next);
-    if (!value) throw new Error('A workspace needs a name');
-    const after = {
-      workspace: {
-        ...value,
-        name: value.name.trim(),
-        email: value.email.trim(),
-        description: value.description.trim(),
-      },
-      revision: current.revision + 1,
+type SaveResult =
+  | { record: WorkspaceRecord; undo?: WorkspaceChange }
+  | { record: WorkspaceRecord; review: WorkspaceSettings };
+
+export function saveWorkspace(
+  base: WorkspaceSettings,
+  draft: WorkspaceSettings,
+): Promise<SaveResult> {
+  return transact<SaveResult>('readwrite', (current) => {
+    let changed = false;
+    let conflict = false;
+    function edit<T extends string | boolean>(original: T, next: T, latest: T): T {
+      if (next === original) return latest;
+      changed ||= next !== latest;
+      conflict ||= latest !== original && latest !== next;
+      return next;
+    }
+    function text(original: string, next: string, latest: string): string {
+      return next.trim() === original.trim() ? latest : edit(original, next.trim(), latest);
+    }
+
+    const latest = current.workspace;
+    const workspace = {
+      name: text(base.name, draft.name, latest.name),
+      description: text(base.description, draft.description, latest.description),
+      email: text(base.email, draft.email, latest.email),
+      notifications: edit(base.notifications, draft.notifications, latest.notifications),
     };
-    return { result: { before: current.workspace, after }, write: after };
+    if (!changed) return { result: { record: current } };
+
+    // Edits may be disjoint but jointly invalidate email and notifications.
+    const errors = workspaceErrors(workspace);
+    if (conflict || errors.name || errors.email) {
+      return { result: { record: current, review: workspace } };
+    }
+    const record = { workspace, revision: current.revision + 1 };
+    return { result: { record, undo: { before: latest, after: record } }, write: record };
   });
 }
 

@@ -1,26 +1,7 @@
 import type { LabInput } from '@labpics/ui-core/input';
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { checkEditing, checkError, checkLabel, checkMessages } from './support/text-field.js';
 
-/**
- * Input suite — a PRESENTATIONAL form field that OPTS OUT of the Zag seam (no
- * text-input machine in @zag-js: the native <input> owns value/caret/editing),
- * verified on BOTH renderers.
- *
- * Because there is no machine, these checks assert the FORM-FIELD A11Y WIRING the
- * field DOES own (real ARIA, not a faked role) + STRUCTURE + visual parity:
- *   1. Render — both renderers paint a real <input> control with a token.
- *   2. Label association — a real <label for> points at the control id.
- *   3. Description wiring — aria-describedby → helper id; when invalid + a message,
- *      it lists helper THEN error, aria-invalid="true", aria-errormessage → error id.
- *   4. Empty-error honesty — invalid with no message references nothing.
- *   5. Required — aria-required + the native required.
- *   6. Disabled / readonly — the native control reflects them and blocks editing.
- *   7. Focus delegation — clicking the label focuses the native control.
- *   8. Visual parity — matching specimens resolve the SAME computed border colour.
- *   9. Tokens + theme — re-pointing a role / flipping [data-theme] re-skins both.
- */
-
-/** The Lit host element (shadow-pierced for inner nodes). */
 function litHost(page: Page, testid: string): Locator {
   return page.getByTestId(testid);
 }
@@ -36,161 +17,93 @@ function reactControl(page: Page, testid: string): Locator {
   return reactField(page, testid).locator('input.lab-field-control');
 }
 
-const borderColor = (el: HTMLElement) => {
-  const border = el.closest('.lab-input-frame')?.querySelector('.lab-input-outline');
-  if (!border) throw new Error('Input outline is missing');
-  return getComputedStyle(border).borderTopColor;
-};
-
 test.beforeEach(async ({ page }) => {
   await page.goto('/input.html');
 });
 
-test('delivered HTML carries the Lit element (React island mounts client-side)', async ({
-  request,
-}) => {
-  const body = await (await request.get('/input.html')).text();
-  expect(body).toMatch(/<lab-input/i);
-  expect(body).toContain('id="react-root"');
+const sample = {
+  tag: 'input',
+  label: 'Email',
+  hint: 'We never share your address.',
+  error: 'Enter a valid email address.',
+} as const;
+
+test.describe('Before scripts run', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('The page includes the email field and a React mount point', async ({ page }) => {
+    const field = page.getByTestId('lit-neutral').and(page.locator('lab-input'));
+    await expect(field).toHaveAttribute('label', sample.label);
+    await expect(page.locator('#react-root')).toHaveCount(1);
+  });
 });
 
-test('render: both renderers paint a real <input> control', async ({ page }) => {
-  for (const control of [litControl(page, 'lit-neutral'), reactControl(page, 'react-neutral')]) {
-    await expect(control).toBeVisible();
-    expect(await control.evaluate((el) => el.tagName.toLowerCase())).toBe('input');
-  }
+test('The label focuses the named field with its own hint', async ({ page }) => {
+  await checkLabel(page, sample);
 });
 
-test('label association: a real <label for> targets the control id (both renderers)', async ({
-  page,
-}) => {
-  for (const [field, control] of [
-    [litHost(page, 'lit-neutral'), litControl(page, 'lit-neutral')] as const,
-    [reactField(page, 'react-neutral'), reactControl(page, 'react-neutral')] as const,
-  ]) {
-    const controlId = await control.getAttribute('id');
-    expect(controlId, 'control has an id').toBeTruthy();
-    const label = field.locator('label.lab-field-label, label.label');
-    expect(await label.getAttribute('for')).toBe(controlId);
-  }
+test('An invalid field announces its hint before the error', async ({ page }) => {
+  await checkError(page, sample);
 });
 
-test('description wiring: aria-describedby links the helper (both renderers)', async ({ page }) => {
-  for (const [field, control] of [
-    [litHost(page, 'lit-neutral'), litControl(page, 'lit-neutral')] as const,
-    [reactField(page, 'react-neutral'), reactControl(page, 'react-neutral')] as const,
-  ]) {
-    const helper = field.locator('.lab-field-helper, .helper');
-    const helperId = await helper.getAttribute('id');
-    expect(helperId, 'helper has an id').toBeTruthy();
-    const describedBy = await control.getAttribute('aria-describedby');
-    expect(describedBy?.split(/\s+/)).toContain(helperId);
-    // A valid field is not marked invalid and references no error.
-    expect(await control.getAttribute('aria-invalid')).toBeNull();
-    expect(await control.getAttribute('aria-errormessage')).toBeNull();
-  }
+test('Changing a hint or error never announces a stale message', async ({ page }) => {
+  await checkMessages(page, sample);
 });
 
-test('invalid wiring: describedby lists helper THEN error, with aria-invalid + errormessage', async ({
-  page,
-}) => {
-  for (const [field, control] of [
-    [litHost(page, 'lit-invalid'), litControl(page, 'lit-invalid')] as const,
-    [reactField(page, 'react-invalid'), reactControl(page, 'react-invalid')] as const,
-  ]) {
-    const helperId = await field.locator('.lab-field-helper, .helper').getAttribute('id');
-    const error = field.locator('.lab-field-error, .error');
-    const errorId = await error.getAttribute('id');
-    expect(helperId).toBeTruthy();
-    expect(errorId).toBeTruthy();
-
-    // The error region is announced.
-    expect(await error.getAttribute('role')).toBe('alert');
-    expect(await control.evaluate((input: HTMLInputElement) => input.validationMessage)).toBe(
-      await error.textContent(),
-    );
-
-    // aria-invalid + aria-errormessage point at the real error region.
-    expect(await control.getAttribute('aria-invalid')).toBe('true');
-    expect(await control.getAttribute('aria-errormessage')).toBe(errorId);
-
-    // describedby reading order: description first, then error.
-    const describedBy = (await control.getAttribute('aria-describedby'))?.split(/\s+/) ?? [];
-    expect(describedBy).toEqual([helperId, errorId]);
-  }
+test('Required fields reject empty values and locked fields cannot be edited', async ({ page }) => {
+  await checkEditing(page);
 });
 
-test('empty-error honesty: invalid with no message references nothing', async ({ page }) => {
-  // A field marked invalid but given no error message must NOT set aria-invalid or
-  // aria-errormessage — an empty error region is never referenced (it would point a
-  // reader at nothing). Drive a valid specimen invalid WITHOUT setting an error.
-  const control = litControl(page, 'lit-warning'); // a type=warning specimen, no helper/error
-  await litHost(page, 'lit-warning').evaluate((host) => host.setAttribute('invalid', ''));
-  await expect.poll(() => control.getAttribute('aria-invalid')).toBeNull();
-  expect(await control.getAttribute('aria-errormessage')).toBeNull();
+test('A blocked field keeps its server error until the app clears it', async ({ page }) => {
+  const host = page.getByTestId('lit-invalid');
+  await expect(host.getByRole('textbox')).toBeVisible();
+  const states = await host.evaluate(async (field: LabInput) => {
+    const form = document.createElement('form');
+    const group = document.createElement('fieldset');
+    group.append(field);
+    form.append(group);
+    document.body.append(form);
+    field.name = 'address';
+    field.value = 'studio@example.com';
+    const state = async () => {
+      await field.updateComplete;
+      return { valid: form.checkValidity(), value: new FormData(form).get(field.name) };
+    };
+
+    const initial = await state();
+    group.disabled = true;
+    const disabled = await state();
+    group.disabled = false;
+    const enabled = await state();
+    field.readonly = true;
+    const readonly = await state();
+    field.readonly = false;
+    const editable = await state();
+    field.invalid = false;
+    return { initial, disabled, enabled, readonly, editable, cleared: await state() };
+  });
+  const invalid = { valid: false, value: 'studio@example.com' };
+  const valid = { valid: true, value: 'studio@example.com' };
+  expect(states).toEqual({
+    initial: invalid,
+    disabled: { valid: true, value: null },
+    enabled: invalid,
+    readonly: valid,
+    editable: invalid,
+    cleared: valid,
+  });
 });
 
-test('required: aria-required + the native required (both renderers)', async ({ page }) => {
-  for (const control of [litControl(page, 'lit-required'), reactControl(page, 'react-required')]) {
-    expect(await control.getAttribute('aria-required')).toBe('true');
-    expect(await control.evaluate((el) => (el as HTMLInputElement).required)).toBe(true);
-  }
-});
-
-test('disabled / readonly: the native control reflects them (both renderers)', async ({ page }) => {
-  for (const control of [litControl(page, 'lit-disabled'), reactControl(page, 'react-disabled')]) {
-    expect(await control.evaluate((el) => (el as HTMLInputElement).disabled)).toBe(true);
-  }
-  for (const control of [litControl(page, 'lit-readonly'), reactControl(page, 'react-readonly')]) {
-    expect(await control.evaluate((el) => (el as HTMLInputElement).readOnly)).toBe(true);
-  }
-});
-
-test('focus delegation: clicking the label focuses the native control (both renderers)', async ({
-  page,
-}) => {
-  // Lit: the host delegates focus; the <label for> + delegatesFocus put focus on
-  // the inner input when the label is clicked.
-  const litLabel = litHost(page, 'lit-neutral').locator('label.label, label.lab-field-label');
-  await litLabel.click();
-  expect(
-    await litHost(page, 'lit-neutral').evaluate(
-      (host) => host.shadowRoot?.activeElement?.tagName.toLowerCase() ?? null,
-    ),
-  ).toBe('input');
-
-  // React: native <label for> focuses the input on click.
-  await reactField(page, 'react-neutral').locator('label.lab-field-label').click();
-  await expect(reactControl(page, 'react-neutral')).toBeFocused();
-});
-
-test('visual parity: Lit and React resolve the same resting border colour', async ({ page }) => {
-  await expect(reactControl(page, 'react-neutral')).toBeVisible();
-  for (const variant of ['neutral', 'warning', 'success', 'invalid'] as const) {
-    const litBorder = await litControl(page, `lit-${variant}`).evaluate(borderColor);
-    const reactBorder = await reactControl(page, `react-${variant}`).evaluate(borderColor);
-    expect(reactBorder, `${variant}: border colour parity`).toBe(litBorder);
-  }
-});
-
-test('size parity: small and large resolve matching control font sizes', async ({ page }) => {
-  const fontSize = (el: HTMLElement) => getComputedStyle(el).fontSize;
-  for (const size of ['s', 'l'] as const) {
-    const litFont = await litControl(page, `lit-size-${size}`).evaluate(fontSize);
-    const reactFont = await reactControl(page, `react-size-${size}`).evaluate(fontSize);
-    expect(reactFont, `size ${size}: control font parity`).toBe(litFont);
-  }
-});
-
-test('авторские размеры и подпись в прозрачном разрыве рамки', async ({ page }) => {
-  for (const [suffix, height, radius] of [
-    ['size-s', 36, 16],
-    ['neutral', 48, 12],
-    ['size-l', 56, 12],
+test('Lit and React inputs keep their geometry and follow the selected theme', async ({ page }) => {
+  for (const [suffix, height, radius, font] of [
+    ['size-s', 36, 16, 14],
+    ['neutral', 48, 12, 16],
+    ['size-l', 56, 12, 16],
   ] as const) {
     for (const host of [litHost(page, `lit-${suffix}`), reactField(page, `react-${suffix}`)]) {
       const frame = host.locator('.lab-input-frame');
       await expect(frame).toBeVisible();
+      await expect(frame.getByRole('textbox')).toHaveCSS('font-size', `${font}px`);
       const geometry = await frame.evaluate((element) => {
         const box = element.getBoundingClientRect();
         const label = element.querySelector('label')?.getBoundingClientRect();
@@ -209,9 +122,49 @@ test('авторские размеры и подпись в прозрачно�
       });
     }
   }
+
+  const borders = [
+    ['neutral', 'base', 'rgb(1, 2, 3)'],
+    ['warning', 'warning-strong', 'rgb(4, 5, 6)'],
+    ['success', 'success-strong', 'rgb(7, 8, 9)'],
+    ['invalid', 'danger', 'rgb(10, 11, 12)'],
+  ] as const;
+  const outline = (id: string) => page.getByTestId(id).locator('.lab-input-outline');
+  const text = () => page.evaluate(() => getComputedStyle(document.body).color);
+  const controls = [litControl(page, 'lit-neutral'), reactControl(page, 'react-neutral')];
+  const dark = await text();
+  for (const control of controls) await expect(control).toHaveCSS('color', dark);
+  for (const [state] of borders) {
+    const color = await outline(`lit-${state}`).evaluate(
+      (el) => getComputedStyle(el).borderTopColor,
+    );
+    await expect(outline(`react-${state}`)).toHaveCSS('border-top-color', color);
+  }
+
+  // Distinct roles catch a shared wiring error even if Lit and React still agree.
+  const roles = borders.map(([, role, color]) => `--lab-border-${role}: ${color}`).join(';');
+  await page.addStyleTag({ content: `:root[data-theme] { ${roles} }` });
+  const checkRoleBindings = async () => {
+    for (const [state, , color] of borders) {
+      for (const renderer of ['lit', 'react']) {
+        await expect(outline(`${renderer}-${state}`)).toHaveCSS('border-top-color', color);
+      }
+    }
+  };
+  await checkRoleBindings();
+  const theme = page.getByRole('combobox', { name: 'Theme' });
+  await theme.selectOption('light');
+  const light = await text();
+  expect(light).not.toBe(dark);
+  for (const control of controls) await expect(control).toHaveCSS('color', light);
+  await checkRoleBindings();
+  await theme.selectOption('dark');
+  for (const control of controls) await expect(control).toHaveCSS('color', dark);
 });
 
-test('Lit участвует в FormData, validation, reset и disabled fieldset', async ({ page }) => {
+test('A reset input submits its value once both the field and fieldset are enabled', async ({
+  page,
+}) => {
   await page.evaluate(() => {
     const form = document.createElement('form');
     form.id = 'native-form';
@@ -235,11 +188,10 @@ test('Lit участвует в FormData, validation, reset и disabled fieldset
   const host = page.locator('#native-field');
   const input = host.getByRole('textbox', { name: 'Почта' });
   const form = page.locator('#native-form');
+  const address = () => form.evaluate((form: HTMLFormElement) => new FormData(form).get('address'));
   await expect(input).toHaveValue('studio@example.com');
   await input.fill('new@example.com');
-  expect(
-    await form.evaluate((element: HTMLFormElement) => new FormData(element).get('address')),
-  ).toBe('new@example.com');
+  expect(await address()).toBe('new@example.com');
   await input.press('Enter');
   await expect(form).toHaveAttribute('data-submitted', 'true');
   await input.fill('wrong');
@@ -251,17 +203,29 @@ test('Lit участвует в FormData, validation, reset и disabled fieldset
     }),
   ).toBe('studio@example.com');
   await expect(input).toHaveValue('studio@example.com');
-  await page.locator('#native-group').evaluate((element: HTMLFieldSetElement) => {
-    element.disabled = true;
-  });
-  await expect(input).toBeDisabled();
-  expect(
-    await form.evaluate((element: HTMLFormElement) => new FormData(element).has('address')),
-  ).toBe(false);
-  await page.locator('#native-group').evaluate((element: HTMLFieldSetElement) => {
-    element.disabled = false;
-  });
-  await expect(input).toBeEnabled();
+  const group = page.locator('#native-group');
+  const setDisabled = (target: Locator, value: boolean) =>
+    target.evaluate((control: LabInput | HTMLFieldSetElement, value) => {
+      control.disabled = value;
+    }, value);
+
+  for (const [first, last] of [
+    [host, group],
+    [group, host],
+  ] as const) {
+    await setDisabled(group, true);
+    await expect(input).toBeDisabled();
+    expect(await address()).toBeNull();
+    await setDisabled(host, true);
+    await setDisabled(first, false);
+    await expect(input).toBeDisabled();
+    expect(await address()).toBeNull();
+    await setDisabled(last, false);
+    await expect(input).toBeEnabled();
+    expect(await address()).toBe('studio@example.com');
+  }
+  await input.fill('again@example.com');
+  expect(await address()).toBe('again@example.com');
   await host.evaluate((element: LabInput) =>
     element.formStateRestoreCallback('restored@example.com'),
   );
@@ -401,32 +365,6 @@ test('слоты и длинная подпись сохраняют досту�
       }),
     )
     .toBeCloseTo(unadornedInset, 2);
-});
-
-test('tokens: re-pointing --lab-border-danger re-skins BOTH invalid controls', async ({ page }) => {
-  const lit = litControl(page, 'lit-invalid');
-  const react = reactControl(page, 'react-invalid');
-  await expect(react).toBeVisible();
-
-  await page.evaluate(() => {
-    document.documentElement.style.setProperty('--lab-border-danger', 'rgb(1, 2, 3)');
-  });
-  await expect.poll(() => lit.evaluate(borderColor)).toBe('rgb(1, 2, 3)');
-  await expect.poll(() => react.evaluate(borderColor)).toBe('rgb(1, 2, 3)');
-});
-
-test('theme: flipping [data-theme] re-skins both renderers with zero edits', async ({ page }) => {
-  const lit = litControl(page, 'lit-neutral');
-  const react = reactControl(page, 'react-neutral');
-  await expect(react).toBeVisible();
-
-  const litDark = await lit.evaluate((el) => getComputedStyle(el).color);
-  const reactDark = await react.evaluate((el) => getComputedStyle(el).color);
-
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
-
-  await expect.poll(() => lit.evaluate((el) => getComputedStyle(el).color)).not.toBe(litDark);
-  await expect.poll(() => react.evaluate((el) => getComputedStyle(el).color)).not.toBe(reactDark);
 });
 
 /**

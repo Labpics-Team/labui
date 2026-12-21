@@ -108,6 +108,9 @@
 }
 [data-lab-tags-input][data-disabled] .lab-tags-input-control {
   cursor: not-allowed;
+}
+
+[data-lab-tags-input] .lab-tags-input-input:disabled {
   opacity: 0.5;
 }
 
@@ -161,10 +164,6 @@
   background-color: var(--lab-fill-neutral);
   color: var(--lab-label-on-neutral);
 }
-[data-lab-tags-input] .lab-tags-input-item[data-disabled] {
-  opacity: 0.5;
-}
-
 [data-lab-tags-input] .lab-tags-input-item-preview:not([hidden]) {
   display: inline-flex;
   align-items: center;
@@ -247,7 +246,7 @@
   appearance: none;
 }
 [data-lab-tags-input] .lab-tags-input-input::placeholder {
-  color: var(--lab-label-tertiary);
+  color: var(--lab-label-secondary);
   opacity: 1;
 }
 
@@ -255,6 +254,11 @@
   font-size: var(--_lab-field-help-font);
   letter-spacing: var(--_lab-field-help-tracking);
   line-height: var(--_lab-field-line);
+  color: var(--lab-label-secondary);
+}
+
+[data-lab-tags-input] .lab-tags-input-input:disabled::placeholder,
+[data-lab-tags-input][data-disabled] .lab-field-helper {
   color: var(--lab-label-tertiary);
 }
 

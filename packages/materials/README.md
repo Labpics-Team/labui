@@ -157,7 +157,7 @@ logical px; web переводит их в sigma делением на два. N
 Равные высоты Ghost и Body в Half — частный случай, остальные четыре состояния
 имеют разные высоты. Радиусы Body
 32/32/0/0, размеры и положение принадлежат Sheet. Тени требуют подключённого
-Shadow CSS. [Исходные узлы](../../docs/evidence/materials-20261117/figma-sheet-source.json)
+Shadow CSS. [Исходные узлы](test/fixtures/figma-sheet-source.json)
 содержат только прочитанные значения; скрытые Dark paints в REST разрешены
 в текущем Light mode, поэтому их RGB не используются как тёмная палитра.
 
@@ -172,7 +172,7 @@ Runtime перечитывает роли при изменении област
 Для достаточно больших поверхностей восемь сохранённых PNG описывают углы и
 края: resize изменяет только координаты SVG, сохраняя нижнюю линзу. Применимость
 вычисляется из профиля лучей; короткие поверхности, пересекающиеся углы и дробный
-DPR используют полный расчёт. [Пиксельная проверка](../../docs/evidence/materials-20261117/glass-resize.md).
+DPR используют полный расчёт.
 Перенос между деревьями пересоздаёт ссылки на локальные SVG defs. Пока область
 отсоединена, временный observer ждёт её подключения без сканирования документа.
 Последний disposer освобождает фильтры, наблюдателей и подписки.
@@ -212,7 +212,7 @@ reduced transparency и forced colors снимают эффекты и возв�
 `material-lifecycle.spec.ts` проверяют реальные пиксели, темы, области,
 переносы, движение и освобождение ресурсов.
 
-Основания: [неизменяемая выгрузка Figma](../../docs/evidence/materials-20261117/figma-source.json),
+Основания: [неизменяемая выгрузка Figma](test/fixtures/figma-source.json),
 [W3C color-dodge](https://www.w3.org/TR/compositing-1/#blendingcolor-dodge),
 [W3C overlay](https://www.w3.org/TR/compositing-1/#blendingoverlay),
 [Backdrop Root](https://drafts.csswg.org/filter-effects-2/#BackdropRoot),
@@ -223,5 +223,8 @@ reduced transparency и forced colors снимают эффекты и возв�
 канал не обрезается при разной прозрачности выборок. Непрозрачный фон
 сохраняет прежний цветовой результат.
 
-Сравнение оптики и порядок progressive paint:
-[исходные изображения, числа и ограничения](../../docs/evidence/materials-20261117/glass-optics.md).
+Glass приближает закрытый renderer Figma: физическая формула сама по себе
+не гарантирует совпадение изображения. Progressive сохраняет порядок
+blur/noise → собственный paint → blur/noise. Проверки настоящего compositor
+находятся в `test/pixels`; обычные screenshots Firefox/WebKit могут пропускать
+видимый на экране backdrop, поэтому display-путь проверяется отдельно.

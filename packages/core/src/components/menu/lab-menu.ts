@@ -79,12 +79,6 @@ export class LabMenu extends LabElement {
           gutter: 4,
           ...(!this.contextMenu ? { getAnchorElement: () => this.triggerBinding.target } : {}),
         },
-        onSelect: (detail) => {
-          if (!this.disabled)
-            this.dispatchEvent(
-              new CustomEvent('select', { detail, bubbles: true, composed: true }),
-            );
-        },
         onOpenChange: (detail) => {
           if (!detail.open && this.contextMenu)
             restoreMenuContextFocus(
@@ -102,6 +96,12 @@ export class LabMenu extends LabElement {
           );
         },
       }),
+      select: (value) => {
+        if (!this.disabled)
+          this.dispatchEvent(
+            new CustomEvent('select', { detail: { value }, bubbles: true, composed: true }),
+          );
+      },
       checked: (value, checked) =>
         this.dispatchEvent(
           new CustomEvent<LabMenuCheckedChange>('checked-change', {

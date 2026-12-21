@@ -1,173 +1,124 @@
 # Подключение компонентов
 
-Публичный вход — `@labpics/ui`. Веб-приложению нужен сборщик с поддержкой
-CSS imports; Node.js — от 22.19.0, TypeScript — от 5.8. Renderer-пакеты
-подключаются явно: React, Vue, Solid, Svelte и Astro не устанавливаются
-в приложение, которое использует только Web Components.
+## Установить Web SDK
 
-[Руководство по выпуску](release-npm.md) описывает текущий статус npm,
-подготовку архивов и проверку их установки вне workspace. Для разработки
-из исходников используйте [первый запуск](../tutorials/catalogue.md)
-и зависимости `workspace:*`.
+Откройте [Web SDK и скопируйте готовую команду установки](https://github.com/Labpics-Team/labui/releases/tag/web-sdk-65cd63ac).
+Выполните её в корне приложения на Node.js 22.19 или новее. GitHub-аккаунт
+и ручное скачивание архивов не нужны. Сохраните `package.json` и `package-lock.json`: `npm ci` скачает те же архивы
+с проверкой целостности.
+
+Для приложения с фреймворком возьмите на той же странице его команду установки.
+После подключения [общих стилей](#подключить-стили) импортируйте компонент:
+
+| Приложение | Импорт кнопки |
+| --- | --- |
+| HTML и JavaScript | `import '@labpics/ui/button';` |
+| React | `import { Button } from '@labpics/ui/react/button';` |
+| Vue | `import { Button } from '@labpics/ui/vue/button';` |
+| Solid | `import { Button } from '@labpics/ui/solid/button';` |
+| Svelte | `import { Button } from '@labpics/ui/svelte';` |
+| Astro | `import Button from '@labpics/ui/astro/Button.astro';` |
+
+Для Astro и других случаев [серверной отрисовки Web Components](../reference/framework-ssr.md)
+установите ещё `@lit-labs/ssr`.
 
 ## Подключить стили
 
-Загрузите семантические цвета, геометрию, движение, тему, тени и материалы
-один раз на уровне приложения:
+Подключите `@labpics/ui/styles.css` один раз в приложении со сборщиком CSS.
+Чтобы кнопка выглядела как в примере Lab UI, импортируйте компонент
+и задайте тему на обёртке:
 
-```typescript
-import '@labpics/ui-colors/contract.css';
-import '@labpics/ui-tokens/tokens.css';
-import '@labpics/ui-tokens/motion.css';
-import '@labpics/ui-core/theme.css';
-import '@labpics/ui-core/shadow.css';
-import '@labpics/ui-materials/material.css';
-```
-
-Цветовой CSS-контракт в этой версии workspace экспортирует пакет
-`@labpics/ui-colors`; вычислительный движок — отдельный пакет `@labpics/colors`.
-Используйте семантические `--lab-*` переменные из контракта для оформления
-окружения компонента.
-
-CSS материалов содержит исходные значения поверхностей до запуска JavaScript.
-Web Components включают локальные правила внутри Shadow DOM; глобальный импорт
-передаёт им значения темы и обслуживает элементы React вне Shadow DOM.
-
-При необходимости подключите [шрифты](../../packages/fonts/):
-
-```typescript
-import '@labpics/fonts/fonts.css';
-```
-
-## Использовать Web Component
-
-Импорт отдельного компонента регистрирует его custom element:
-
-```typescript
+```ts
+import '@labpics/ui/styles.css';
 import '@labpics/ui/button';
 ```
 
-После импорта используйте его в HTML:
-
 ```html
-<lab-button type="accent" kind="fill" size="m">Сохранить</lab-button>
+<div data-theme="light">
+  <lab-button type="neutral">Сохранить</lab-button>
+</div>
 ```
 
-`type` задаёт смысл действия, `kind` — оформление, `size` — размер.
-`html-type` задаёт действие формы: `button`, `submit` или `reset`.
-Кнопке без видимого текста нужен `aria-label`.
+Для тёмного оформления замените `light` на `dark`. Гарнитура Geist применяется
+внутри этой области. Без `data-theme` цвета следуют системной теме, а кнопка
+наследует шрифт приложения.
+
+## Использовать Web Component
+
+Зарегистрируйте нужные элементы в клиентском модуле:
+
+```ts
+import '@labpics/ui/input';
+import '@labpics/ui/button';
+```
 
 ```html
-<form id="profile">
+<form id="profile" data-theme="light">
   <lab-input label="Имя" name="name" required></lab-input>
-  <lab-button html-type="submit" name="action" value="save">Сохранить</lab-button>
-  <lab-button html-type="reset" kind="ghost">Сбросить</lab-button>
+  <lab-button type="accent" html-type="submit" name="action" value="save">Сохранить</lab-button>
+  <lab-button kind="ghost" html-type="reset">Сбросить</lab-button>
 </form>
 ```
 
-Зарегистрируйте `@labpics/ui/input` и `@labpics/ui/button` до использования.
-`lab-button` участвует в форме через ElementInternals; отправка использует
-нативный submitter. Браузер выполняет валидацию и событие `submit`, а `FormData`
-получает `name/value` нажатой кнопки. Enter из `lab-input` использует первую
-доступную submit-кнопку. `form` связывает кнопку с внешней формой по её `id`.
-Отменённый `click` не отправляет форму.
+Введите имя и нажмите Enter или «Сохранить». Пустое поле не пройдёт проверку.
+В обработчике `submit` вызовите `event.preventDefault()`, если сохраняете данные
+сами. `new FormData(event.currentTarget, event.submitter)` включит имя и
+`action=save`. «Сбросить» вернёт исходное значение поля.
 
-`disabled`, `loading` и `fieldset[disabled]` блокируют действие. Reset
-восстанавливает начальное локальное значение полей; управляемые значения
-остаются решением приложения. Обработчик `submit` приложения выполняет
-сохранение данных и при необходимости вызывает `preventDefault()`.
-Подробнее — [контракт полей и форм](../reference/machine-fields.md).
+`type` задаёт смысл кнопки, `kind` — оформление, `size` — размер.
+Действие в форме задаёт `html-type`: `button`, `submit` или `reset`.
+Чтобы связать кнопку с формой снаружи, передайте её `id` в атрибут `form`.
+Кнопке без видимого текста нужен `aria-label`. `disabled`, `loading` и
+`fieldset[disabled]` блокируют действие. [Как поля участвуют в форме](../reference/machine-fields.md#html-формы).
 
 ## Использовать React
 
-Добавьте `@labpics/ui-react` вместе с основным пакетом. React-пакет рисует обычные DOM-элементы и использует общий контракт компонентов.
-Подключите стили приложения из примера выше, затем импортируйте нужный вход:
+В React 18+ с `react-dom` вместо `lab-button` используйте `Button` внутри
+`<form data-theme="light">`. Он выводит нативный `<button>`:
 
 ```tsx
 import { Button } from '@labpics/ui/react/button';
 
 export function SaveAction() {
-  return (
-    <Button type="accent" kind="fill" size="m" htmlType="submit">
-      Сохранить
-    </Button>
-  );
+  return <Button type="accent" htmlType="submit">Сохранить</Button>;
 }
 ```
 
-При клиентском рендеринге стили Button входят в его модуль. Серверный HTML
-должен получить стили до JavaScript. Для React Card подключите общую таблицу
-на уровне страницы или layout:
-
-```typescript
-import '@labpics/ui-materials/material.css';
-import '@labpics/ui-core/card.css';
-```
-
-Это требуется для любой серверной Card, включая вариант без изображения:
-таблица задаёт отступы, типографику и геометрию уже в первом кадре.
-
-Для серверного React Chip также импортируйте статический CSS на уровне страницы
-или layout. Сборщик должен включить его в стили, загружаемые вместе с HTML:
-
-```tsx
-import '@labpics/ui-core/chip.css';
-import { Chip } from '@labpics/ui-react/chip';
-
-export function DesignFilter() {
-  return <Chip defaultSelected>Дизайн</Chip>;
-}
-```
-
-Клиентский модуль Chip добавляет стили после запуска JavaScript. Явный CSS import
-сохраняет геометрию и оформление серверного HTML уже до hydration.
-
-Для интерактивного обработчика
-используйте `onClick` и обычную границу client-компонента своего фреймворка.
-React Button рисует нативный `<button>`, поэтому `htmlType="submit"`
-работает непосредственно внутри формы.
-В Vue, Svelte, Solid и Astro используйте соответствующий
-[пакет привязки](../reference/packages.md) и его публичные входы.
+Для отдельного действия используйте `onClick` в клиентском компоненте.
 
 ## Выбрать тему и материал
 
-Выбор задаётся на корне приложения или отдельной области:
+Чтобы добавить фон форме из примера, дайте ей классы `lab-material lab-material--soft`.
+Тему и материал можно менять независимо:
 
-```typescript
-import { setMaterial, setTheme } from '@labpics/ui-core';
+```ts
+import { setMaterial, setTheme } from '@labpics/ui';
 
-setTheme(document.documentElement, 'dark');
-setMaterial(document.documentElement, 'acrylic');
-```
-
-Для поверхностей Materials подключите его CSS и смонтируйте runtime
-один раз в браузере:
-
-```typescript
-import '@labpics/ui-materials/material.css';
-import { mountMaterialRuntime } from '@labpics/ui-materials';
-
-const disposeMaterials = mountMaterialRuntime();
-
-export function disposeApp() {
-  disposeMaterials();
+const form = document.getElementById('profile');
+if (form) {
+  setTheme(form, 'dark');
+  setMaterial(form, 'acrylic');
 }
 ```
 
-Вызовите `disposeApp()` при удалении приложения или завершении его
-клиентской области.
+Для Glass, Acrylic и краевого размытия один раз после появления DOM вызовите:
 
-Поверхности обозначаются классом `lab-material`. Runtime выбирает эффект
-по ближайшей области `data-material` и возможностям браузера.
-Он также обслуживает краевой progressive blur с атрибутом `data-veil`.
-Серверная сборка загружает CSS; runtime монтируется после появления DOM.
+```ts
+import { mountMaterialRuntime } from '@labpics/ui/materials';
 
-Для Lit Card с `slot="media"` подключите также `@labpics/ui-core/card.css`
-в статическую таблицу стилей страницы. Этот CSS определяет стык изображения
-и Content ещё до регистрации элемента. В отдельном ShadowRoot подключите его
-в таблицу стилей этого корня. Lit передаёт внутренние стили через серверный
-DSD; общий `material.css` и эти правила слотов должны загружаться вместе с HTML,
-а не через позднюю инъекцию клиентского JavaScript.
+const disposeMaterials = mountMaterialRuntime();
+```
 
-Значения осей и условия исполнения описаны в
-[справочнике тем и материалов](../reference/theme-materials.md).
+При удалении приложения вызовите `disposeMaterials()`. Для своего ShadowRoot
+подключите в нём `@labpics/ui/materials/material.css` и передайте корень в
+`mountMaterialRuntime(root)`. Поверхность `lab-material` берёт материал
+из ближайшей области `data-material`. Для краевого размытия есть `data-veil`.
+[Как работают темы и материалы](../reference/theme-materials.md).
+
+## Показать стили до загрузки JavaScript
+
+При серверной отрисовке загрузите общие стили вместе с HTML. На странице
+с React Card (даже без изображения) или Lit Card с `slot="media"` подключите
+`@labpics/ui/card.css`, с React Chip — `@labpics/ui/chip.css`.
+В отдельном ShadowRoot подключите стили слотов Card внутри корня.
+Так размеры, отступы и стык изображения не изменятся при запуске JavaScript.

@@ -1,15 +1,23 @@
-import { themeProfile } from './profile.mjs';
-import {
-  ThemeUpdateError,
-  brandBadgeColors,
-  createThemeProgram,
-  initializeThemeColors,
-} from './program.mjs';
+import { normalizeThemePalette } from './profile.mjs';
+import { ThemeUpdateError, createThemeProgram, initializeColors } from './program.mjs';
 
-export { ThemeUpdateError, initializeThemeColors as initializeColors };
+export { ThemeUpdateError, initializeColors };
 
 const attached = new WeakSet();
 const SCOPE_ATTR = 'data-labui-color-scope';
+
+function samePalette(current, next) {
+  if (current === next) return true;
+  const names = Object.keys(current);
+  return (
+    names.length === Object.keys(next).length &&
+    names.every(
+      (name) =>
+        Object.hasOwn(next, name) &&
+        current[name].every((channel, index) => channel === next[name][index]),
+    )
+  );
+}
 
 function inheritedAttribute(root, name) {
   for (let current = root; current; ) {
@@ -35,7 +43,6 @@ export function createThemeScope(root, options = {}) {
   let state = null;
   let program;
   let customBackgrounds;
-  let badgeBrandValues;
 
   const currentAxes = () => ({
     theme:
@@ -69,22 +76,21 @@ export function createThemeScope(root, options = {}) {
         const axes = currentAxes();
         const theme = input.theme ?? axes.theme;
         const contrast = input.contrast ?? axes.contrast;
-        const profile = themeProfile(theme, contrast);
-        const backgrounds = input.backgrounds ?? customBackgrounds ?? [profile.background];
-        const changed = !state || theme !== state.theme || contrast !== state.contrast;
-        const badgeBrand =
-          input.badgeBrand === undefined ? (state?.badgeBrand ?? null) : input.badgeBrand;
-        nextProgram = changed ? createThemeProgram(theme, contrast) : program;
+        const palette =
+          input.palette === undefined && state
+            ? state.palette
+            : normalizeThemePalette(input.palette);
+        const changed =
+          !state ||
+          theme !== state.theme ||
+          contrast !== state.contrast ||
+          !samePalette(state.palette, palette);
+        nextProgram = changed ? createThemeProgram(theme, contrast, palette) : program;
+        const backgrounds = input.backgrounds ?? customBackgrounds ?? [nextProgram.background];
         const values = nextProgram.update(backgrounds);
-        const nextBadgeBrandValues =
-          badgeBrand === null
-            ? undefined
-            : changed || input.badgeBrand !== undefined
-              ? brandBadgeColors(theme, contrast, badgeBrand)
-              : badgeBrandValues;
         // Resolve everything before publishing. A selector prevents a previous
         // palette from overriding a raw attribute switch before its microtask.
-        const css = Object.entries({ ...values, ...nextBadgeBrandValues })
+        const css = Object.entries(values)
           .map(([name, value]) => `${name}:${value};`)
           .join('');
         if (!state) {
@@ -102,10 +108,9 @@ export function createThemeScope(root, options = {}) {
         state = Object.freeze({
           theme,
           contrast,
+          palette,
           backgrounds: Object.freeze(backgrounds.map((rgb) => Object.freeze([...rgb]))),
-          badgeBrand,
         });
-        badgeBrandValues = nextBadgeBrandValues;
         if (input.backgrounds !== undefined) customBackgrounds = state.backgrounds;
         return { ok: true, state };
       } catch (error) {

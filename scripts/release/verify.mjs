@@ -37,7 +37,7 @@ const node = (consumer, contents) =>
     maxBuffer: 16 * 1024 * 1024,
     env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' },
   });
-const install = async (consumer, dependencies) => {
+const install = async (consumer, dependencies, { noHoist } = {}) => {
   // An override is an explicit package-manager request. Do not introduce an
   // absent optional renderer merely because its archive is available to tests.
   const required = new Set();
@@ -60,12 +60,11 @@ const install = async (consumer, dependencies) => {
   await writePackedConsumerProject(consumer, {
     name: 'labui-public-consumer',
     dependencies,
+    noHoist,
+    autoInstallPeers: false,
     overrides: Object.fromEntries(Object.entries(overrides).filter(([name]) => required.has(name))),
   });
-  runPnpm(
-    ['install', '--ignore-scripts', '--config.auto-install-peers=false', '--prefer-offline'],
-    consumer,
-  );
+  runPnpm(['install', '--ignore-scripts', '--prefer-offline'], consumer);
   await writeFile(
     join(consumer, 'tsconfig.json'),
     JSON.stringify({
@@ -137,20 +136,31 @@ const invalid:Theme='solarized';void invalid;
   runPnpm(['exec', 'tsc'], litConsumer);
   await writeFile(
     join(litConsumer, 'client.js'),
-    `import '@labpics/ui/styles.css';import '@labpics/ui/button';document.body.append(document.createElement('lab-button'));`,
+    `import '@labpics/ui/styles.css';import '@labpics/ui/button';import {setTheme} from '@labpics/ui';setTheme(document.documentElement,'light');document.body.append(document.createElement('lab-button'));`,
   );
   node(
     litConsumer,
     `
-    import assert from 'node:assert/strict';import {build} from 'esbuild';import {readFile} from 'node:fs/promises';
-    const result=await build({entryPoints:['client.js'],bundle:true,minify:true,format:'esm',outdir:'web',metafile:true,loader:{'.woff2':'file','.png':'file','.svg':'file','.webp':'file'}});
-    assert(!Object.keys(result.metafile.inputs).some(path=>/[/\\\\](?:react|react-dom)[/\\\\]/.test(path)),'Lit bundle includes React');
-    assert.match(await readFile('web/client.js','utf8'),/customElements/);
-    assert.match(await readFile('web/client.js','utf8'),/lab-button/);
-    const css=await readFile('web/client.css','utf8');
+    import assert from 'node:assert/strict';import {build} from 'esbuild';import {basename} from 'node:path';
+    const {metafile:{inputs,outputs},outputFiles}=await build({
+      entryPoints:{client:'./client.js',avatar:'@labpics/ui/avatar',ssr:'@labpics/ui/avatar.css'},
+      bundle:true,minify:true,format:'esm',outdir:'web',metafile:true,write:false,
+      loader:{'.woff2':'file','.png':'file','.svg':'file','.webp':'file'},
+    });
+    assert(!Object.keys(inputs).some(path=>/[/\\\\](?:react|react-dom)[/\\\\]/.test(path)),'Lit bundle includes React');
+    assert(!Object.keys(inputs).some(path=>/[/\\\\]@lit-labs[/\\\\]ssr-client[/\\\\]/.test(path)),'Lit bundle includes Astro hydration');
+    const contents=name=>outputFiles.find(file=>basename(file.path)===name).text;
+    const js=contents('client.js');
+    assert.match(js,/customElements/);
+    assert.match(js,/lab-button/);
+    const css=contents('client.css');
     for(const marker of ['--lab-bg-primary','--lab-font-family','@font-face'])assert(css.includes(marker),marker);
-    assert(Object.keys(result.metafile.outputs).some(path=>path.endsWith('.woff2')),'Font assets missing');
-    assert(Object.keys(result.metafile.outputs).some(path=>/\\.(?:png|webp)$/.test(path)),'Material/avatar assets missing');
+    const assets=(entry,ext)=>new Set(outputs['web/'+entry+'.css'].imports
+      .map(item=>item.path).filter(path=>path.endsWith(ext)));
+    assert(assets('client','.woff2').size>0,'Font assets missing');
+    const textures=assets('avatar','.webp');
+    assert(textures.size>0 && assets('client','.webp').isDisjointFrom(textures),'Avatar textures must be scoped to Avatar');
+    assert.deepEqual(assets('ssr','.webp'),textures,'Avatar SSR and browser textures differ');
   `,
   );
   console.info('Lit-only archive consumer passed ESM/CJS, strict types, CSS and assets.');
@@ -177,6 +187,36 @@ const invalid:Theme='solarized';void invalid;
   rendererDependencies['svelte-check'] =
     sourceByName.get('@labpics/ui-svelte').devDependencies['svelte-check'];
   await install(rendererConsumer, rendererDependencies);
+  const astroConsumer = join(consumers, 'astro');
+  await install(
+    astroConsumer,
+    {
+      '@labpics/ui': overrides['@labpics/ui'],
+      '@labpics/ui-astro': overrides['@labpics/ui-astro'],
+      astro: rendererDependencies.astro,
+      '@lit-labs/ssr': rendererDependencies['@lit-labs/ssr'],
+    },
+    { noHoist: true },
+  );
+  const pages = join(astroConsumer, 'src/pages');
+  await mkdir(pages, { recursive: true });
+  for (const [page, entry] of [
+    ['index', '@labpics/ui/astro/Button.astro'],
+    ['adapter', '@labpics/ui-astro/Button.astro'],
+  ]) {
+    await writeFile(
+      join(pages, `${page}.astro`),
+      `---\nimport Button from '${entry}';\n---\n<Button>Packed Astro action</Button>\n`,
+    );
+  }
+  runPnpm(['exec', 'astro', 'build'], astroConsumer);
+  for (const page of ['dist/index.html', 'dist/adapter/index.html']) {
+    const html = await readFile(join(astroConsumer, page), 'utf8');
+    assert.match(html, /shadowrootmode="open"/);
+    assert.match(html, /Packed Astro action/);
+  }
+  console.info('Umbrella and direct Astro imports build without hoisting.');
+
   const components = release.components;
   node(
     rendererConsumer,
@@ -212,8 +252,19 @@ const invalid:Theme='solarized';void invalid;
       assert.match(html,/Packed Lit action/);assert.match(html,/shadowrootmode/);
     }
     const {createElement}=await import('react');const {renderToString}=await import('react-dom/server');
-    for(const {Button} of [await import('@labpics/ui/react/button'),require('@labpics/ui/react/button')])
-      assert.match(renderToString(createElement(Button,{ref:null},'Packed action')),/Packed action/);
+    const {createSSRApp,h}=await import('vue');
+    const {renderToString:renderVue}=await import('vue/server-renderer');
+    for(const [kind,load] of [['ESM',name=>import(name)],['CJS',require]]){
+      for(const name of ['@labpics/ui/react/button','@labpics/ui-react']){
+        const {Button}=await load(name);
+        const html=renderToString(createElement(Button,{ref:null},'Packed action'));
+        assert(html.includes('<button ') && html.includes('Packed action'),name+' '+kind+' did not render a labelled button');
+      }
+      const {Button}=await load('@labpics/ui-vue');
+      const html=await renderVue(createSSRApp({render:()=>h(Button,null,()=>'Packed action')}));
+      assert(html.includes('<lab-button ') && html.includes('shadowrootmode') && html.includes('Packed action'),
+        '@labpics/ui-vue '+kind+' did not render a labelled button with its shadow tree');
+    }
   `,
   );
   const rendererTypes = `

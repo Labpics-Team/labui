@@ -45,12 +45,8 @@ function makeCombobox(attrs: Readonly<Record<string, string | boolean>>): HTMLEl
 
 export const comboboxDoc: ComponentDoc = {
   slug: 'combobox',
-  order: 13,
   tag: 'lab-combobox',
   title: 'Combobox',
-  summary:
-    'A text input with a filterable listbox (autocomplete / typeahead). Runs the @zag-js/combobox machine through the LabUI seam: the machine owns open-on-focus/type, the filterable listbox, single/multiple selection, Arrow/Home/End navigation, Escape / outside-click dismiss, focus restoration, role="combobox"/listbox/option + aria-expanded/controls/activedescendant/autocomplete, and dynamic positioning (Floating UI). The typed query narrows the options (the shared default filter). It REUSES the shared field-a11y helper for the label / helper / error association — the same seam as Input — so the ARIA contract is one source of truth across both renderers. The element only paints with semantic --lab-* roles.',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [
