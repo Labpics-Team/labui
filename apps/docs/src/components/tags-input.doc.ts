@@ -33,12 +33,8 @@ function makeTagsInput(attrs: Readonly<Record<string, string | boolean>>): HTMLE
 
 export const tagsInputDoc: ComponentDoc = {
   slug: 'tags-input',
-  order: 15,
   tag: 'lab-tags-input',
   title: 'Tags Input',
-  summary:
-    "A tokenized text field — a text input plus a row of removable tag chips. Runs the @zag-js/tags-input machine through the LabUI seam: the machine owns the tag array, the input value, add-on-Enter, Backspace-removes-the-last, the highlighted-tag navigation (Arrow/Home/End), each chip's delete trigger + its accessible name, edit-in-place (Enter / double-click), paste-split on the delimiter, and the max-tags / overflow validity. It REUSES the shared field-a11y helper for the label / helper / error association — the same seam as Input — on the text input (the field's control). The element only paints with semantic --lab-* roles.",
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

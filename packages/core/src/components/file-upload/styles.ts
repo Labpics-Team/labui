@@ -51,7 +51,7 @@ export const fileUploadCss = `
 .lab-file-name { overflow-wrap: anywhere; font-size: var(--lab-font-size-card-description); line-height: var(--lab-line-height-card-description); }
 .lab-file-errors { margin: 0; padding: 0; list-style: none; color: var(--lab-label-primary); font-size: var(--lab-font-size-card-description); line-height: var(--lab-line-height-card-description); }
 .lab-file-input,.lab-file-a11y { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-:is(.lab-file-compact,.lab-file-selected):focus-visible { outline: var(--lab-focus-ring-width) solid var(--lab-border-focus); outline-offset: var(--lab-focus-ring-offset); }
+:is(.lab-file-compact,.lab-file-selected,[data-file-focus-fallback]):focus-visible { outline: var(--lab-focus-ring-width) solid var(--lab-border-focus); outline-offset: var(--lab-focus-ring-offset); }
 [data-lab-file-upload][data-disabled] { color: var(--lab-label-tertiary); }
 ${Object.entries(p.sizes)
   .map(

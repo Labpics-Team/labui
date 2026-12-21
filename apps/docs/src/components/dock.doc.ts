@@ -28,9 +28,6 @@ export const dockDoc: ComponentDoc = {
   slug: 'dock',
   tag: 'lab-dock',
   title: 'Dock',
-  status: { kind: 'stable' },
-  summary:
-    'Панель основных направлений и команд. Увеличение помогает указателю и клавиатуре, текущий раздел задаётся приложением.',
   statesMatrix: {
     axes: [
       {

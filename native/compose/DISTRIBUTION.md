@@ -1,36 +1,90 @@
 # Установка и выпуск Lab UI для Compose
 
-SDK устанавливается как Kotlin Multiplatform Maven-зависимости. Gradle выбирает
-JAR, Android AAR или Apple KLIB из общего координата. Geist, color Programs и
-ресурсы материалов входят в публикацию UI.
+## Подключение своего приложения
 
-## Состояние поставки
+Для компонентов и готовых палитр достаточно `ui-compose`. В пакет входят Geist,
+текстуры и четыре палитры: светлая и тёмная с обычным или повышенным контрастом.
+Не нужно скачивать `colors-release.json`, подключать `ui-colors` или собирать Icons.
 
-Опубликованные версии и точные Maven URL находятся в
-[GitHub Releases](https://github.com/Labpics-Team/labui/releases).
-Workflow **Native SDK release** сначала проверяет отдельное установленное
-приложение, затем при `publish=true` публикует те же файлы. Используйте только
-версию с завершённым GitHub Release; для проверки ещё не опубликованных изменений
-есть локальная Maven-поставка ниже. Пример требует явного адреса выбранного выпуска.
+Выберите один выпуск **Lab UI Compose** в
+[GitHub Releases](https://github.com/Labpics-Team/labui/releases). В `gradle.properties`
+задайте `labUiRepository` (Public Maven URL с точным коммитом) и `labUiVersion`
+(версия `pics.lab:ui-compose`) из этого выпуска.
 
-Motion уже опубликован как `pics.lab:motion-compose:0.1.0`. Colors закреплён в
-[`colors-release.json`](colors-release.json): версия содержит source commit,
-Maven URL использует точный commit репозитория. Этот descriptor без изменений
-включается в Maven-поставку UI. Icons не входит в зависимости SDK. Полный sample
-отдельно использует Icons; CI публикует его принятую официальную revision в другой
-локальный Maven. Это не объявляет публичного выпуска Icons.
+В `settings.gradle.kts` добавьте два источника в `dependencyResolutionManagement.repositories`
+рядом с `google()` и `mavenCentral()`. Motion подтягивается как зависимость UI:
+
+```kotlin
+maven(providers.gradleProperty("labUiRepository").get())
+maven("https://raw.githubusercontent.com/Labpics-Team/lab-motion/maven-compose-v0.1.0/")
+```
+
+В `build.gradle.kts` модуля Compose Multiplatform:
+
+```kotlin
+val labUiVersion = providers.gradleProperty("labUiVersion").get()
+kotlin {
+    sourceSets {
+        commonMain.dependencies { implementation("pics.lab:ui-compose:$labUiVersion") }
+    }
+}
+```
+
+Задайте тему для всего экрана. При смене настроек экран выберет готовую
+палитру без вызова нативного решателя:
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import pics.lab.ui.LabButton
+import pics.lab.ui.LabPreferences
+import pics.lab.ui.LabTheme
+import pics.lab.ui.LabThemeState
+import pics.lab.ui.initialLabColors
+
+@Composable
+fun Editor(preferences: LabPreferences, onSave: () -> Unit) {
+    val theme = remember(preferences) {
+        LabThemeState(initialLabColors(preferences), preferences)
+    }
+    LabTheme(theme) { LabButton("Сохранить", onSave) }
+}
+```
+
+### Если нужен нативный решатель Colors
+
+Для `LabThemeState.update` с `LabColorsProgramHost` на Desktop и Android
+сохраните `colors-release.json` из корня того же Maven-репозитория или архива
+рядом с `settings.gradle.kts`. В тот же список репозиториев добавьте:
+
+```kotlin
+val colors = groovy.json.JsonSlurper().parse(file("colors-release.json")) as Map<*, *>
+maven("https://raw.githubusercontent.com/${colors["githubRepository"]}/${colors["mavenRepositoryCommit"]}/")
+```
+
+В `kotlin.sourceSets` добавьте только нужные платформы:
+
+```kotlin
+desktopMain.dependencies { implementation("pics.lab:ui-colors:$labUiVersion") }
+androidMain.dependencies { implementation("pics.lab:ui-colors:$labUiVersion") }
+```
+
+Для Android включите core library desugaring с `desugar_jdk_libs:2.1.5`, как в
+[примере](consumer/androidApp/build.gradle.kts). На iOS вместо `ui-colors` нужен
+[Swift-адаптер](consumer/iosApp/LabColorsProgramHost.swift). В примере
+[`prepare.py`](consumer/iosApp/prepare.py) берёт `colors-release.json` из корня
+`native/compose`, скачивает Colors SwiftPM и проверяет SHA256 перед распаковкой.
 
 ## Координаты и границы поддержки
 
-| Координат | Содержимое | Kotlin targets |
+| Зависимость | Содержимое | Платформы Kotlin |
 | --- | --- | --- |
 | `pics.lab:ui-compose:<version>` | Компоненты, тема, материалы, шрифты, общие контракты | `desktop`, `android`, `iosArm64`, `iosSimulatorArm64` |
 | `pics.lab:ui-colors:<version>` | Native Colors Program host для UI | `desktop`, `android` |
 
-Приложение добавляет общий координат; платформенные `ui-compose-desktop` и
-подобные имена выбирает Gradle. Apple использует UI KLIB и Swift-host над отдельным
-закреплённым Colors SwiftPM-пакетом. У `ui-colors` нет Apple-варианта; самостоятельного
-SwiftPM SDK Lab UI этот выпуск не содержит.
+Укажите зависимость `ui-compose`. Платформу (`ui-compose-desktop` и другие)
+выберет Gradle. Для Apple поставляется UI KLIB.
+Отдельного SwiftPM SDK Lab UI и Apple-варианта `ui-colors` нет.
 
 Согласованные Kotlin/Compose/AGP закреплены в
 [`gradle/libs.versions.toml`](gradle/libs.versions.toml). Текущая конфигурация:
@@ -39,51 +93,6 @@ Desktop CI охватывает Windows, macOS и Linux. Native-зависимо
 и доступность имеют [платформенные требования](README.md#графический-backend-desktop-host).
 Java Accessibility/XCTest не подтверждают NVDA, VoiceOver или TalkBack.
 Windows ARM и другие GPU требуют отдельной проверки.
-
-## Подключение своего приложения
-
-Возьмите `version` и Maven URL **с точным commit** из GitHub Release. Скачайте
-`colors-release.json` из того же Maven URL или архива и сохраните рядом с Gradle
-settings приложения. Не подменяйте его descriptor из текущего main.
-
-`settings.gradle.kts`:
-
-```kotlin
-import groovy.json.JsonSlurper
-
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-val colors = JsonSlurper().parse(file("colors-release.json")) as Map<*, *>
-dependencyResolutionManagement {
-    repositories {
-        maven(providers.gradleProperty("labUiRepository").get())
-        maven("https://raw.githubusercontent.com/Labpics-Team/lab-motion/maven-compose-v0.1.0/")
-        maven("https://raw.githubusercontent.com/${colors["githubRepository"]}/${colors["mavenRepositoryCommit"]}/")
-        google()
-        mavenCentral()
-    }
-}
-```
-
-Укажите полученные `labUiRepository` и `labUiVersion` в `gradle.properties`.
-В существующем Compose Multiplatform модуле:
-
-```kotlin
-val labUiVersion = providers.gradleProperty("labUiVersion").get()
-kotlin {
-    sourceSets {
-        commonMain.dependencies { implementation("pics.lab:ui-compose:$labUiVersion") }
-        // Только для JVM/Android host с Native Colors solver:
-        desktopMain.dependencies { implementation("pics.lab:ui-colors:$labUiVersion") }
-        androidMain.dependencies { implementation("pics.lab:ui-colors:$labUiVersion") }
-    }
-}
-```
-
-Android включает core library desugaring с `desugar_jdk_libs:2.1.5`, как в
-[`consumer/androidApp`](consumer/androidApp/build.gradle.kts). Для iOS
-[`prepare.py`](consumer/iosApp/prepare.py) скачивает закреплённый Colors SwiftPM и
-проверяет SHA256 до распаковки. Компоненты используются внутри `LabTheme`;
-готовые формы находятся в [`consumer/src/commonMain`](consumer/src/commonMain).
 
 ## Локальная Maven-поставка
 

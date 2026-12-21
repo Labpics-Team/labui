@@ -4,6 +4,7 @@ import {
   colorChannelChange,
   colorChannels,
   colorEditorChange,
+  colorEditorView,
   colorFromChannels,
   colorHex,
   colorInGamut,
@@ -15,7 +16,7 @@ import { html, renderToString } from '../src/ssr/index.js';
 import '../src/components/color-picker/index.js';
 
 describe('Color Picker contract', () => {
-  it('uses D50 LCH and preserves wide gamut while displaying an sRGB hex preview', () => {
+  it('uses D50 LCH and preserves wide gamut when computing an sRGB preview', () => {
     const red = requireColor('#ff0000');
     expect(red.lch[0]).toBeCloseTo(54.29, 1);
     expect(red.lch[1]).toBeCloseTo(106.84, 1);
@@ -28,6 +29,27 @@ describe('Color Picker contract', () => {
     expect(requireColor(colorAlphaChange(wide, 0.2)).css).toContain('display-p3');
     expect(readColor('not a color')).toBeNull();
     expect(readColor('var(--brand)')).toBeNull();
+  });
+  it.each([
+    ['#ff6a00', '#ff6a00', '#ff6a00', 'HEX'],
+    ['#ff6a0080', '#ff6a00', '#ff6a0080', 'HEX'],
+    ['rgb(255 106 0 / .37)', '#ff6a00', 'rgb(100% 41.568627% 0% / 0.37)', 'CSS'],
+    ['rgb(255 106.1 0)', undefined, 'rgb(100% 41.607843% 0% / 1)', 'CSS'],
+    ['color(display-p3 1 0.46 0)', undefined, 'color(display-p3 1 0.46 0 / 1)', 'CSS'],
+    [
+      'color(display-p3 .401 .401 .401 / .37)',
+      undefined,
+      'color(display-p3 0.401 0.401 0.401 / 0.37)',
+      'CSS',
+    ],
+  ] as const)('offers a lossless editor and honest swatch for %s', (value, swatch, copy, label) => {
+    const source = requireColor(value);
+    expect(colorEditorView(source, 'hex', source.css)).toEqual({
+      swatch,
+      field: { label, value: copy },
+    });
+    const target = requireColor(copy === swatch ? '#1f6ded' : '#1f6ded66');
+    expect(colorEditorChange(target, copy)).toBe(source.css);
   });
   it('retains hue at black and channels across all five models', () => {
     const black = requireColor(colorFromChannels('hsb', [240, 75, 0], 1));

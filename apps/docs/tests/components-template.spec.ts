@@ -6,44 +6,6 @@ const catalog = JSON.parse(
   readFileSync(new URL('../../../catalog/registry.json', import.meta.url), 'utf8'),
 ) as CatalogRegistry;
 
-test('the example page identifies its status and presents the five sections in order', async ({
-  page,
-}) => {
-  await page.goto('/components.html?component=proof');
-  await expect(page.locator('#doc-title')).toContainText('lab-proof');
-  const badge = page.locator('.status-badge');
-  await expect(badge).toHaveAttribute('data-status', 'proof');
-  await expect(badge).toContainText('Proof');
-  await expect(page.locator('.doc-section')).toHaveCount(5);
-  await expect(page.locator('.doc-section > h2').and(page.getByRole('heading'))).toHaveText([
-    'Состояния',
-    'Анатомия',
-    'Применение',
-    'Живой пример',
-    'Props / API',
-  ]);
-});
-
-test('disabling the live example leaves every button state available for comparison', async ({
-  page,
-}) => {
-  await page.goto('/components.html?component=proof');
-  const specimen = page.locator('.live-stage lab-proof');
-  const button = specimen.getByRole('button');
-  await expect(button).toBeEnabled();
-  await page.getByLabel('Disabled', { exact: true }).check();
-  await expect(specimen).toHaveAttribute('disabled', '');
-  await expect(button).toBeDisabled();
-
-  const cells = page.locator('.matrix-cell lab-proof');
-  await expect(cells).toHaveCount(4);
-  for (const disabled of [false, true]) {
-    for (const pressed of [false, true]) {
-      await expect(cells.getByRole('button', { disabled, pressed })).toBeVisible();
-    }
-  }
-});
-
 test('live control starts at the component value and changes its rendered spacing', async ({
   page,
 }) => {
@@ -54,19 +16,6 @@ test('live control starts at the component value and changes its rendered spacin
   await expect(card.locator('.lab-card-content')).toHaveCSS('padding', '24px');
   await spacing.selectOption('none');
   await expect(card.locator('.lab-card-content')).toHaveCSS('padding', '0px');
-});
-
-test('the theme switch changes the example border', async ({ page }) => {
-  await page.goto('/components.html?component=proof');
-
-  const button = page.locator('.live-stage lab-proof button');
-  const darkBorder = await button.evaluate((el) => getComputedStyle(el).borderTopColor);
-
-  await page.getByTestId('data-theme-select').selectOption('light');
-
-  await expect
-    .poll(() => button.evaluate((el) => getComputedStyle(el).borderTopColor))
-    .not.toBe(darkBorder);
 });
 
 test('the Calendar link opens its live example and Figma sources', async ({ page }) => {
@@ -87,6 +36,33 @@ test('the Calendar link opens its live example and Figma sources', async ({ page
   await page.screenshot({ path: test.info().outputPath('catalog-calendar.png') });
 });
 
+test('Data Table keeps the selected record and keyboard place across pages', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 646 });
+  await page.goto('/components.html?component=data-table');
+  const live = page.getByRole('region', { name: 'Живой пример' });
+  const table = live.getByRole('table', { name: 'Счета участников' });
+  const row = table.getByRole('checkbox', { name: 'Выбрать строку Анна Морозова' });
+  const pager = live.getByRole('navigation', { name: 'Pagination' });
+  const previous = pager.getByRole('button', { name: 'Previous page' });
+  const next = pager.getByRole('button', { name: 'Next page' });
+  const current = pager.locator('[aria-current="page"]');
+
+  await row.press('Space');
+  await expect(row).toBeChecked();
+  await next.press('Enter');
+  await expect(table.getByRole('rowheader', { name: /Мария Соколова/ })).toBeVisible();
+  await expect(live.locator('[slot="bottom"] [aria-live="polite"]')).toHaveText('Выбрано строк: 1');
+  await expect(next).toBeDisabled();
+  await expect(current).toHaveAccessibleName('Page 2');
+  await expect(current).toBeFocused();
+
+  await previous.press('Space');
+  await expect(row).toBeChecked();
+  await expect(previous).toBeDisabled();
+  await expect(current).toHaveAccessibleName('Page 1');
+  await expect(current).toBeFocused();
+});
+
 test('materials link to their guide instead of showing an unrelated demo', async ({ page }) => {
   await page.goto('/components.html?component=materials');
   const main = page.getByRole('main');
@@ -98,16 +74,33 @@ test('materials link to their guide instead of showing an unrelated demo', async
   await expect(main.locator('.live-stage, lab-button')).toHaveCount(0);
 });
 
-test('Button shows its live example and available platforms without a blanket status', async ({
+test('Button leads from its live example to the installed Web and Compose entries', async ({
   page,
 }) => {
-  await page.goto('/components.html?component=button');
+  await page.goto('/components.html');
+  await page
+    .locator('.catalog-grid')
+    .getByRole('link', { name: /^Button / })
+    .click();
   await expect(page.locator('#doc-title')).toContainText('lab-button');
   await expect(page.locator('.live-stage lab-button')).toBeVisible();
   await expect(page.locator('.doc-header .catalog-capabilities')).toContainText('Web · есть API');
   await expect(page.locator('.doc-header .catalog-capabilities')).toContainText(
     'Compose · есть API',
   );
+  const live = page.getByRole('region', { name: 'Живой пример' });
+  await expect(live.getByText("import '@labpics/ui/button';", { exact: true })).toBeVisible();
+  await expect(live.getByRole('link', { name: 'Подключить Web' })).toHaveAttribute(
+    'href',
+    /use-components\.md$/,
+  );
+  await expect(live.getByRole('link', { name: 'Подключить Compose' })).toHaveAttribute(
+    'href',
+    /DISTRIBUTION\.md$/,
+  );
+  await expect(
+    page.getByText('Состав семейства и соответствие Figma', { exact: true }).locator('..'),
+  ).not.toHaveAttribute('open');
   await expect(page.locator('.status-badge')).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('catalog-button.png') });
 });
@@ -165,9 +158,10 @@ test('catalog fits a narrow viewport and every public family is reachable', asyn
         (link as HTMLAnchorElement).href,
       ]),
     );
-  const expected = catalog.families
-    .filter((family) => family.kind !== 'internal')
-    .map(({ slug, title }) => [title, new URL(`?component=${slug}`, page.url()).href]);
+  const expected = catalog.families.map(({ slug, title }) => [
+    title,
+    new URL(`?component=${slug}`, page.url()).href,
+  ]);
   expect(routes.sort(), 'Every public family links to its own page').toEqual(expected.sort());
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,

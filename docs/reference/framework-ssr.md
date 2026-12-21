@@ -148,35 +148,11 @@ pnpm build
 pnpm --filter @labpics/ui-docs test:framework-ssr
 ```
 
-Проверка упаковывает SDK-пакеты с `exports` из каталога `packages`, устанавливает
-их tarballs вне workspace и запускает двенадцать сценариев:
-Vue/Solid/Svelte × Chromium/WebKit × client mount/SSR hydration. CSR-путь загружает
-пустой root, фиксирует props при первом `connectedCallback`, проверяет initial
-selection, взаимодействие, реактивные изменения и однократность `defaultValue`.
-SSR-путь проверяет styled HTML до регистрации
-custom elements, исходные host/shadow/light-DOM узлы, dirty Textarea и выделение,
-обработчики snippets/slots, reactive updates, false/null/default inputs и новый
-controlled value. Vue использует скомпилированные SFC и вложенный компонент.
-Браузеры и временный consumer завершаются в `finally`.
+[Проверка установленных пакетов](../../apps/docs/tests/framework-ssr-packed.mjs) сравнивает два случая. При создании компонента на клиенте начальные свойства должны дойти до первого подключения. При гидратации должны сохраниться серверные узлы, уже введённый текст и выделение. После этого компонент принимает новое управляемое значение.
 
-Отдельная проверка `LABUI_BROWSERS=chromium node apps/docs/tests/slot-media-contract.mjs`
-использует исходники и проверяет изображение 640×480 внутри host шириной 320 px:
-нативный SSR и гидратацию Vue/Solid/Svelte и серверный helper, используемый Astro.
-Размеры и соотношение сторон проверяются до и после гидратации без CSS-компенсаций
-картинки в fixture. Без `LABUI_BROWSERS` выполняются Chromium и WebKit.
-Основные входы Core, Materials, Shadow, Tokens, Colors и web-адаптеров проверяются
-установленным TypeScript в NodeNext ESM/CJS с `strict: true` и
-`skipLibCheck: false`. Проверка включает публичные типы размещения и материалов,
-а также серверные helpers. ESM-only входы Colors и Svelte `/ssr` проверяются в ESM.
-Версии framework peers берутся из `devDependencies` соответствующих SDK-пакетов.
-Нативные Svelte-компоненты из основного входа проверяет `svelte-check` с теми же
-`strict: true` и `skipLibCheck: false`: корректные props и snippets принимаются,
-строка вместо snippet и размер вне публичного union отклоняются. Проверка также
-отклоняет потерю типа до `any`. Обычный NodeNext `tsc` не является резолвером
-`.svelte`-компонентов; ambient `*.svelte` shim не добавляется, потому что он может
-скрыть реальные типы props. Серверный JS-вход `/ssr` сохраняет отдельную NodeNext-проверку.
+Для проверки размеров изображения в слоте запустите `node apps/docs/tests/slot-media-contract.mjs`. Сравните результат до и после гидратации.
 
-[Исполняемая проверка](../../apps/docs/tests/framework-ssr-packed.mjs).
+Типы компонентов Svelte проверяет `svelte-check`. Общая декларация `*.svelte` может скрыть ошибку свойств или слотов. Серверный вход `/ssr` отдельно проверяется через NodeNext.
 
 Основания: [Lit element parts](https://github.com/lit/lit/blob/main/packages/labs/ssr-react/src/lib/node/render-custom-element.ts),
 [Vue SSR](https://vuejs.org/guide/scaling-up/ssr),

@@ -10,15 +10,7 @@
     "./fonts/*": "./fonts/*",
     "./package.json": "./package.json"
   },
-  "files": [
-    "fonts.css",
-    "fonts",
-    "OFL.txt",
-    "OFL-NotoSymbols.txt",
-    "OFL-SunghyunSans.txt",
-    "PROVENANCE.md",
-    "symbols.json"
-  ],
+  "files": ["fonts.css", "fonts", "OFL.txt"],
   "sideEffects": ["./fonts.css"],
   "scripts": {
     "test": "vitest run",

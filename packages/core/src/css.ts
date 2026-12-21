@@ -48,29 +48,6 @@ export function litVar(name: LabVar, fallback?: LabVar | (string & {})): CSSResu
 }
 
 /**
- * Концентрический радиус (docs/dimension-contract.md §3): внутренний радиус
- * поверхности, вложенной на `inset` внутрь угла радиуса `outer`, равен
- * `outer - inset` с полом `--lab-radius-concentric-min` (2px) — глубокое
- * вложение скругляется, а не становится прямым углом (паттерн концентричности
- * Apple). Это ЕДИНСТВЕННЫЙ способ компонента вывести вложенный радиус;
- * копирование числа «на глаз» — класс дрейфа, который этот хелпер закрывает
- * (под гардом colors/test/no-magic-dimension).
- *
- * `outer` / `inset` — CSS-выражения <length>: обычно ссылки `cssVar(...)` или
- * локальные ручки `var(--_x)`, никогда голые литералы.
- */
-export function concentricRadius(outer: string, inset: string): string {
-  // Скобки вокруг операндов обязательны: составное выражение в inset
-  // («1px + 1px») без них меняет знак второй половины.
-  return `max(calc((${outer}) - (${inset})), ${cssVar('--lab-radius-concentric-min', '0.125rem')})`;
-}
-
-/** `concentricRadius` в типе Lit `CSSResult` (то же обоснование, что у `litVar`). */
-export function litConcentricRadius(outer: string, inset: string): CSSResult {
-  return unsafeCSS(concentricRadius(outer, inset));
-}
-
-/**
  * The semantic role families a component is permitted to read. This is a
  * documentation+lint anchor, not an exhaustive enum (the full set is owned by
  * @labpics/colors) — it states the LANGUAGE boundary: these prefixes are legal,
@@ -96,7 +73,6 @@ export const DIMENSION_PREFIXES = [
   '--lab-line-height-',
   '--lab-letter-spacing-', // оптический трекинг, парный кеглям (волна типографики)
   '--lab-measure-', // мера строки, ch (Bringhurst 45/66/75)
-  '--lab-shape-', // generated geometry assets (for example the authored loader)
   '--lab-stroke-', // border / divider line widths (not the --lab-border-* colour role)
   '--lab-focus-ring-', // focus indicator width + offset
   '--lab-state-', // state-overlay tint fractions (#109: hover 8% / pressed 14%) — dimensionless % scalars owned by @labpics/ui-tokens (tokens.css), NOT colour roles: the colour comes from the color-mix() recipe-D pattern at the component layer

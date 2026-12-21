@@ -1,4 +1,5 @@
 import { paginationProfile as p } from '@labpics/ui-tokens';
+import { getActiveElement, isShadowRoot } from '@zag-js/dom-query';
 
 export type LabPaginationVariant = 'numbered' | 'compact';
 export interface LabPageChangeDetails {
@@ -60,4 +61,25 @@ export function paginationKeyPage(
             ? page + (rtl ? 1 : -1)
             : undefined;
   return next === undefined || total === 0 ? undefined : paginationPage(next, total);
+}
+
+/** @internal Restore only the pager's own focus after an accepted DOM update. */
+export function restorePaginationFocus(
+  nav: HTMLElement | null,
+  previous: HTMLButtonElement | null | undefined,
+  followPage: boolean,
+): void {
+  if (
+    !nav?.isConnected ||
+    !previous ||
+    (!followPage && nav.contains(previous) && !previous.disabled)
+  )
+    return;
+  const tree = nav.getRootNode();
+  const document = nav.ownerDocument;
+  const active = (isShadowRoot(tree) ? getActiveElement(tree) : null) ?? getActiveElement(document);
+  if (active && active !== document.body && (active !== previous || !nav.contains(active))) return;
+  // Numbered buttons retain their focus while they are still usable. At an edge
+  // the unavailable arrow gives focus to the newly selected page instead.
+  nav.querySelector<HTMLButtonElement>('button[aria-current="page"]:not(:disabled)')?.focus();
 }

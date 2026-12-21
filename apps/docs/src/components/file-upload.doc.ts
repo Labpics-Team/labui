@@ -17,12 +17,10 @@ function example(attrs: Readonly<Record<string, string | boolean>> = {}): HTMLEl
   output.setAttribute('role', 'status');
   output.textContent = 'Файлы не выбраны.';
   upload.addEventListener('value-change', () => {
-    queueMicrotask(() => {
-      const files = new FormData(form).getAll('attachments') as File[];
-      output.textContent = files.length
-        ? `Готово к отправке: ${files.map((file) => file.name).join(', ')}`
-        : 'Файлы не выбраны.';
-    });
+    const files = new FormData(form).getAll('attachments') as File[];
+    output.textContent = files.length
+      ? `Готово к отправке: ${files.map((file) => file.name).join(', ')}`
+      : 'Файлы не выбраны.';
   });
   form.append(upload, output);
   return form;
@@ -32,9 +30,6 @@ export const fileUploadDoc: ComponentDoc = {
   slug: 'file-upload',
   tag: 'lab-file-upload',
   title: 'File Upload',
-  summary:
-    'Авторская большая зона с иллюстрацией и компактное поле 40/48/56 px. Общие системный диалог, перетаскивание, проверка ограничений и FormData.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {
@@ -173,7 +168,7 @@ export const fileUploadDoc: ComponentDoc = {
       {
         name: 'value-change',
         description:
-          'detail { value: File[], rejectedFiles: { file, errors }[] }. Один запрос на выбор. Controlled-потребитель явно принимает новый value; отказ сохраняет список и FormData.',
+          'detail { value: File[], rejectedFiles: { file, errors }[] }. При локальном выборе FormData уже обновлена. В controlled-режиме запрос сам не меняет принятый список и FormData.',
       },
     ],
     slots: [],

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, expect, webkit } from '@playwright/test';
 
@@ -85,6 +85,12 @@ async function bundle(framework, contents, isServer) {
     write: false,
     format: 'esm',
     platform: isServer ? 'node' : 'browser',
+    ...(!isServer && {
+      outdir: join(temporary, framework),
+      entryNames: 'client',
+      assetNames: 'assets/[name]-[hash]',
+      loader: { '.webp': 'file' },
+    }),
     conditions: isServer && !serverDevelopment ? [] : ['development'],
     target: 'es2022',
     tsconfigRaw: { compilerOptions: { ...baseConfig.compilerOptions, paths: sourcePaths } },
@@ -174,22 +180,31 @@ window.hydrated=true;
 `,
       false,
     );
-    pages.set(`/${framework}/client.js`, browser.outputFiles[0].contents);
+    for (const artifact of browser.outputFiles) {
+      const path = relative(join(temporary, framework), artifact.path).split(sep).join('/');
+      pages.set(`/${framework}/${path}`, artifact.contents);
+    }
+    assert.ok(pages.has(`/${framework}/client.js`), 'Missing client entry');
+    const css = pages.has(`/${framework}/client.css`)
+      ? '<link rel="stylesheet" href="./client.css">'
+      : '';
     pages.set(
       `/${framework}/`,
-      `<!doctype html><html><head><meta charset="utf-8">${rendered.hydrationScript ?? ''}<style>body{margin:16px}#app{width:320px}</style></head><body><div id="app">${rendered.html}</div></body></html>`,
+      `<!doctype html><html><head><meta charset="utf-8">${rendered.hydrationScript ?? ''}${css}<style>body{margin:16px}#app{width:320px}</style></head><body><div id="app">${rendered.html}</div></body></html>`,
     );
   }
 
   server = createServer((request, response) => {
-    const body = pages.get(new URL(request.url, 'http://localhost').pathname);
+    const { pathname } = new URL(request.url, 'http://localhost');
+    const body = pages.get(pathname);
     if (!body) {
       response.writeHead(404).end();
       return;
     }
     response.setHeader(
       'content-type',
-      request.url.endsWith('.js') ? 'text/javascript' : 'text/html',
+      { '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp' }[extname(pathname)] ??
+        'text/html',
     );
     response.end(body);
   });

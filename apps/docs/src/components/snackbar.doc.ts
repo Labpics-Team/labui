@@ -44,9 +44,6 @@ export const snackbarDoc: ComponentDoc = {
   slug: 'snackbar',
   tag: 'lab-snackbar',
   title: 'Snackbar',
-  summary:
-    'Краткий результат действия с необязательной отменой. Появляется без перемещения фокуса.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

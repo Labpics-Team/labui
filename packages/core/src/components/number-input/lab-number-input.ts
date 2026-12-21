@@ -37,8 +37,7 @@ import * as numberInputMachine from '@zag-js/number-input';
  * styled control in the declarative shadow DOM before any JS upgrades it.
  */
 import { type PropertyValues, type TemplateResult, css, html, nothing } from 'lit';
-import { rendererOwnedForm } from '../../behaviors/native-form.js';
-import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
+import type { SchemaOf } from '../../behaviors/types.js';
 import { litVar } from '../../css.js';
 import { LabFormElement } from '../../lit/lab-form-element.js';
 import type { ZagController } from '../../lit/zag-controller.js';
@@ -51,20 +50,13 @@ import {
   fieldPartIds,
 } from '../field/field-a11y.js';
 import { fieldStyles } from '../field/field-styles.js';
+import { type NativeNumberEditor, numberInputForm } from './form.js';
 import { numberInputValidationMessage } from './validation.js';
 
 export type { LabFieldSize as LabNumberInputSize, LabFieldType as LabNumberInputType };
 
 type NumberInputSchema = SchemaOf<numberInputMachine.Service>;
-type NumberInputApi = numberInputMachine.Api;
-
-/**
- * The `@zag-js/number-input` package seen through the renderer-agnostic seam — the
- * SAME `MachineModule` shape the Lit base binds for every machine-driven component,
- * no casts. The namespace already matches `MachineModule` structurally.
- */
-const numberInputModule: MachineModule<NumberInputSchema, NumberInputApi> =
-  rendererOwnedForm(numberInputMachine);
+const numberInputModule = numberInputForm(numberInputMachine);
 
 /** Per-instance machine id source — keeps the input/label/trigger ids deterministic
  * and the derived helper/error ids collision-free. */
@@ -130,7 +122,10 @@ export class LabNumberInput extends LabFormElement {
   declare invalid: boolean;
   declare name: string;
 
-  private readonly machineCtl: ZagController<NumberInputSchema, NumberInputApi>;
+  private readonly machineCtl: ZagController<
+    NumberInputSchema,
+    numberInputMachine.Api & NativeNumberEditor
+  >;
   /** Stable machine id — the input/label/trigger ids and the derived helper/error ids
    * all key off this, so nothing collides across instances. */
   private fieldId = `lab-number-input-${++numberInputSeq}`;
@@ -180,6 +175,9 @@ export class LabNumberInput extends LabFormElement {
       allowMouseWheel: this.allowMouseWheel,
       onValueChange: (details: numberInputMachine.ValueChangeDetails) => {
         if (this.restoringForm) return;
+        const input = this.renderRoot?.querySelector<HTMLInputElement>('.input');
+        if (this.value === null && input)
+          this.syncAcceptedInput(input, details.value, details.valueAsNumber);
         this.requestUpdate();
         this.dispatchEvent(
           new CustomEvent<numberInputMachine.ValueChangeDetails>('value-change', {
@@ -205,28 +203,30 @@ export class LabNumberInput extends LabFormElement {
   override connectedCallback(): void {
     this.initialValue ??= this.defaultValue;
     const existing = this.shadowRoot?.querySelector<HTMLElement>('[data-lab-field-id]');
+    const input = !this.hasUpdated ? existing?.querySelector('input') : null;
     if (!this.hasUpdated && existing?.dataset.labFieldId)
       this.fieldId = existing.dataset.labFieldId;
+    if (this.value === null && input && input.value !== input.defaultValue)
+      this.resumeValue = input.value;
     super.connectedCallback();
+    if (input) this.machineCtl.api.resumeInput(input, this.value === null);
   }
 
   override disconnectedCallback(): void {
-    if (this.value === null) this.resumeValue = this.machineCtl.api.value;
+    if (this.value === null) this.resumeValue = this.machineCtl.api.draftValue;
     super.disconnectedCallback();
   }
 
   protected restoreFormState(state: string | undefined): void {
     if (this.value !== null) return;
-    const value = state ?? this.initialValue ?? '';
-    if (value === '') this.machineCtl.api.clearValue();
-    else this.machineCtl.api.setValue(Number(value));
+    this.machineCtl.api.restoreInput(state ?? this.initialValue ?? '');
   }
 
   /** Accepted state; value is the optional controlled input. */
   get currentValue(): string {
     if (!this.isConnected) return this.value ?? this.resumeValue ?? this.defaultValue;
     try {
-      return this.machineCtl.api.value;
+      return this.value === null ? this.machineCtl.api.draftValue : this.machineCtl.api.value;
     } catch {
       return this.value ?? this.defaultValue;
     }
@@ -387,6 +387,17 @@ export class LabNumberInput extends LabFormElement {
     };
   }
 
+  private syncAcceptedInput(input: HTMLInputElement, value: string, numeric: number): void {
+    if (input.value !== value) input.value = value;
+    this.internals?.setFormValue(input.disabled ? null : value);
+    this.syncNativeValidity(
+      input,
+      this.invalid
+        ? this.error || 'Invalid value.'
+        : numberInputValidationMessage(value, numeric, this.min, this.max),
+    );
+  }
+
   override updated(_changed: PropertyValues): void {
     // Spread the machine's connect props onto the real shadow nodes (root, label,
     // control group, the spinbutton input + its value ARIA, the +/- triggers). We do
@@ -422,14 +433,9 @@ export class LabNumberInput extends LabFormElement {
       if (this.placeholder) inputEl.setAttribute('placeholder', this.placeholder);
       else inputEl.removeAttribute('placeholder');
       // A rejected controlled edit still has to restore the accepted native value.
-      inputEl.value = api.value;
-      this.internals?.setFormValue(inputEl.disabled ? null : api.value);
-      this.syncNativeValidity(
-        inputEl,
-        this.invalid
-          ? this.error || 'Invalid value.'
-          : numberInputValidationMessage(api.value, api.valueAsNumber, this.min, this.max),
-      );
+      if (Number.isNaN(api.valueAsNumber)) inputEl.removeAttribute('aria-valuenow');
+      const value = this.value === null ? api.draftValue : api.value;
+      this.syncAcceptedInput(inputEl, value, api.valueAsNumber);
     }
   }
 

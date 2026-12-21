@@ -58,6 +58,40 @@ for (const renderer of ['lit', 'react']) {
       await expect(target).toBeFocused();
     });
 
+    test('updating context commands preserves the file title draft', async ({ page }) => {
+      const wrap = page.getByTestId(renderer);
+      const context = wrap.getByTestId('context');
+      const target = context.getByRole('group', { name: 'Design file' });
+      const title = context.getByRole('textbox', { name: 'File title' });
+      await target.focus();
+      await page.keyboard.press('Tab');
+      await expect(title).toBeFocused();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' for review');
+
+      await page.evaluate((renderer) => {
+        window.dispatchEvent(
+          new CustomEvent('lab-fixture-disabled', {
+            detail: { renderer, contextExport: true, disabled: true },
+          }),
+        );
+      }, renderer);
+
+      await expect(context.locator('[data-command="export"]')).toHaveCount(0);
+      await expect(title).toBeFocused();
+      await page.keyboard.type('!');
+      await expect(title).toHaveValue('Untitled for review!');
+
+      await title.press('Shift+F10');
+      const menu = context.getByRole('menu', { name: 'Design file', exact: true });
+      await expect(menu).toBeFocused();
+      await expect(menu.getByRole('menuitem', { name: 'Export' })).toHaveCount(0);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(menu).toBeHidden();
+      await expect(wrap.getByTestId('request')).toHaveText('{"value":"rename"}');
+    });
+
     test('nested commands select once and a disabled submenu never opens', async ({ page }) => {
       const wrap = page.getByTestId(renderer);
       const host = wrap.getByTestId('menu');
@@ -197,6 +231,42 @@ for (const renderer of ['lit', 'react']) {
       await expect(host.getByRole('menu', { name: 'File', exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(file).toBeFocused();
+    });
+
+    test('a restored menu group stays closed and leaves keyboard focus alone', async ({ page }) => {
+      const fixture = page.getByTestId(renderer);
+      const host = fixture.getByTestId('menubar');
+      const file = host.getByRole('menuitem', { name: 'File', exact: true });
+      const fileMenu = host.getByRole('menu', { name: 'File', exact: true });
+      const outside = fixture.getByRole('checkbox', { name: 'Accept option changes' });
+      const setFileDisabled = (disabled: boolean) =>
+        page.evaluate(
+          (detail) => window.dispatchEvent(new CustomEvent('lab-fixture-disabled', { detail })),
+          { renderer, disabled, menuGroup: 'file' },
+        );
+
+      await file.focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(fileMenu).toBeFocused();
+      await setFileDisabled(false);
+      await expect(fileMenu).toBeFocused();
+      await setFileDisabled(true);
+      await expect(file).toBeDisabled();
+      await expect(fileMenu).toBeHidden();
+      await outside.focus();
+      await setFileDisabled(false);
+      await expect(file).toBeEnabled();
+      await expect(fileMenu).toBeHidden();
+      await expect(outside).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(outside).not.toBeChecked();
+
+      await file.focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(fileMenu).toBeFocused();
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Enter');
+      await expect(fixture.getByTestId('request')).toHaveText('{"value":"rename"}');
     });
 
     test('Dock magnifies one item and its neighbors while keeping real navigation', async ({

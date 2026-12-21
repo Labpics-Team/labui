@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { avatarProfile } from '@labpics/ui-tokens';
 import { describe, expect, it } from 'vitest';
 
 const root = new URL('../../../', import.meta.url);
@@ -8,11 +9,8 @@ const json = (path: string) => JSON.parse(read(path).toString());
 const hash = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 const source = json('assets/avatar/source.json');
 const manifest = json('assets/avatar/manifest.generated.json');
-const profile = json('packages/tokens/src/components.json').avatar;
-const colors = profile.colors;
-const largestSize = Math.max(
-  ...Object.values(profile.sizes).map((size) => (size as { diameter: number }).diameter),
-);
+const { colors, sizes } = avatarProfile;
+const largestSize = Math.max(...Object.values(sizes).map((size) => size.diameter));
 const palette = json('packages/colors/labui.config.json').anchors;
 
 describe('shared compiled Avatar material', () => {
@@ -28,11 +26,13 @@ describe('shared compiled Avatar material', () => {
       keys.add(`${variant.color}/${variant.mode}`);
       const mode = source.modes[variant.mode];
       expect(mode).toBeDefined();
-      const anchor = palette[colors[variant.color].anchor];
+      const color = colors[variant.color as keyof typeof colors];
+      expect(color).toBeDefined();
+      const anchor = palette[color.anchor];
       const values = mode.contrast === 'more' ? (anchor.increased ?? anchor) : anchor;
       expect(variant.tint).toEqual(values[mode.appearance]);
       expect(variant.kind).toBe('offline-derived');
-      expect(variant.width).toBeGreaterThanOrEqual(48 * 2 * 2);
+      expect(variant.width).toBeGreaterThanOrEqual(largestSize * 2 * 2);
       expect(variant.height).toBe(variant.width);
       expect(hash(read(`packages/core/src/${variant.web}`))).toBe(variant.webSha256);
       for (const native of variant.nativeVariants) {

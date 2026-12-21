@@ -57,6 +57,111 @@ test('single slots, nested chords and legacy size keep keyboard-input semantics'
   }
 });
 
+test('Ctrl+N stays one text cap and follows the theme font family', async ({ page }) => {
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty('--lab-font-family', 'monospace'),
+  );
+  for (const renderer of ['lit', 'react']) {
+    const label = page.getByTestId(`${renderer}-shortcut-label`);
+    const rendered = await label.evaluate((element: HTMLElement) => {
+      const customElement = element.tagName === 'LAB-KBD';
+      const root = customElement ? element.shadowRoot : null;
+      const cap = customElement ? root?.querySelector('.lab-kbd-key') : element;
+      return {
+        text: element.textContent,
+        capCount: customElement
+          ? (root?.querySelectorAll('.lab-kbd-key').length ?? 0)
+          : Number(element.matches('.lab-kbd-key')) +
+            element.querySelectorAll('.lab-kbd-key').length,
+        kbdCount: customElement
+          ? (root?.querySelectorAll('kbd').length ?? 0)
+          : Number(element.tagName === 'KBD') + element.querySelectorAll('kbd').length,
+        fontFamily: cap ? getComputedStyle(cap).fontFamily : '',
+      };
+    });
+
+    expect(rendered.text).toBe('Ctrl+N');
+    expect(rendered.capCount).toBe(1);
+    expect(rendered.kbdCount).toBe(1);
+    expect(rendered.fontFamily).toBe('monospace');
+  }
+});
+
+test('small and large text roles remain live and isolated in both renderers', async ({ page }) => {
+  const read = (renderer: string, size: string) =>
+    cap(page, renderer, size, 1)
+      .first()
+      .evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          fontSize: style.fontSize,
+          lineHeight: style.lineHeight,
+          fontWeight: style.fontWeight,
+          letterSpacing: style.letterSpacing,
+        };
+      });
+  const roles = {
+    s: {
+      name: 'caption-xs',
+      values: {
+        'font-size': '15px',
+        'line-height': '18px',
+        'font-weight': '600',
+        'letter-spacing': '0.5px',
+      },
+    },
+    l: {
+      name: 'body-emphasized',
+      values: {
+        'font-size': '19px',
+        'line-height': '26px',
+        'font-weight': '700',
+        'letter-spacing': '1.25px',
+      },
+    },
+  } as const;
+  const properties = Object.keys(roles.s.values);
+
+  for (const size of ['s', 'l'] as const) {
+    const { name: role, values } = roles[size];
+    const original = {
+      lit: await read('lit', size),
+      react: await read('react', size),
+    };
+    const otherSize = size === 's' ? 'l' : 's';
+
+    for (const renderer of ['lit', 'react'] as const) {
+      const otherRenderer = renderer === 'lit' ? 'react' : 'lit';
+      const unaffectedSize = await read(renderer, otherSize);
+      await page.getByTestId(`${renderer}-renderer`).evaluate(
+        (container, override) => {
+          for (const [property, value] of Object.entries(override.values))
+            container.style.setProperty(`--lab-text-${override.role}-${property}`, value);
+        },
+        { role, values },
+      );
+
+      expect(await read(renderer, size)).toEqual({
+        fontSize: values['font-size'],
+        lineHeight: values['line-height'],
+        fontWeight: values['font-weight'],
+        letterSpacing: values['letter-spacing'],
+      });
+      expect(await read(renderer, otherSize)).toEqual(unaffectedSize);
+      expect(await read(otherRenderer, size)).toEqual(original[otherRenderer]);
+
+      await page.getByTestId(`${renderer}-renderer`).evaluate(
+        (container, override) => {
+          for (const property of override.names)
+            container.style.removeProperty(`--lab-text-${override.role}-${property}`);
+        },
+        { role, names: properties },
+      );
+      expect(await read(renderer, size)).toEqual(original[renderer]);
+    }
+  }
+});
+
 test('the delivered SSR adapter preserves a chord across hydration and later updates', async ({
   browser,
   baseURL,
@@ -119,20 +224,21 @@ test('the delivered SSR adapter preserves a chord across hydration and later upd
   }
 });
 
-test('all eight author variants use Geist Medium and matching Lit React geometry', async ({
-  page,
-}) => {
+test('keys fit their labels with matching Lit and React geometry', async ({ page }) => {
   for (const size of ['s', 'l'])
     for (const count of [1, 2, 3, 4]) {
       const lit = cap(page, 'lit', size, count);
       const react = cap(page, 'react', size, count);
       const height = size === 's' ? 16 : 24;
-      const width = height * count + 2 * (count - 1);
-      for (const renderer of ['lit', 'react']) {
-        const box = await page.getByTestId(`${renderer}-${size}-${count}`).boundingBox();
-        expect(box?.width).toBe(width);
-        expect(box?.height).toBe(height);
-      }
+      const minimum = height * count + 2 * (count - 1);
+      const boxes = await Promise.all(
+        ['lit', 'react'].map((renderer) =>
+          page.getByTestId(`${renderer}-${size}-${count}`).boundingBox(),
+        ),
+      );
+      expect(boxes[0]?.width).toBeGreaterThanOrEqual(minimum);
+      expect(boxes[0]?.width).toBe(boxes[1]?.width);
+      for (const box of boxes) expect(box?.height).toBe(height);
       for (let i = 0; i < count; i++) {
         const actual = await react.nth(i).evaluate(paint);
         expect(actual).toEqual(await lit.nth(i).evaluate(paint));
@@ -171,6 +277,9 @@ test('semantic paint roles affect both renderers and follow the theme', async ({
 });
 
 test('long names and text scaling grow without clipping', async ({ page }) => {
+  await page.evaluate(() =>
+    document.documentElement.style.setProperty('--lab-font-family', 'monospace'),
+  );
   for (const scale of [1, 1.25, 2]) {
     await page.evaluate((scale) => {
       document.documentElement.style.fontSize = `${16 * scale}px`;
@@ -178,6 +287,7 @@ test('long names and text scaling grow without clipping', async ({ page }) => {
     for (const renderer of ['lit', 'react']) {
       const keys = page.getByTestId(`${renderer}-long`).locator('.lab-kbd-key');
       for (const key of await keys.all()) {
+        await expect(key).toHaveCSS('font-family', 'monospace');
         const bounds = await key.evaluate((el) => {
           const range = document.createRange();
           range.selectNodeContents(el);

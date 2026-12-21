@@ -1,4 +1,5 @@
 ﻿import { Accordion } from '@labpics/ui-solid/accordion';
+import { Select } from '@labpics/ui-solid/select';
 import { Tabs } from '@labpics/ui-solid/tabs';
 import { Textarea } from '@labpics/ui-solid/textarea';
 import { Tooltip } from '@labpics/ui-solid/tooltip';
@@ -18,6 +19,7 @@ export function App() {
   const [clicks, setClicks] = createSignal(0);
   const [fieldValue, setField] = createSignal(serverFieldValue);
   const [locked, setLocked] = createSignal(false);
+  const [savedGroups, setSavedGroups] = createSignal('');
   return element('main', {
     get children() {
       return [
@@ -118,6 +120,35 @@ export function App() {
           id: 'set-field',
           onClick: () => setField(externalFieldValue),
           children: 'Set field',
+        }),
+        element('form', {
+          id: 'group-preferences',
+          onSubmit(event) {
+            event.preventDefault();
+            setSavedGroups(JSON.stringify(new FormData(event.currentTarget).getAll('groups')));
+          },
+          get children() {
+            return [
+              createComponent(Select, {
+                name: 'groups',
+                label: 'Workgroups',
+                multiple: true,
+                defaultValue: ['design'],
+                items: [
+                  { value: 'design', label: 'Design' },
+                  { value: 'support', label: 'Support' },
+                  { value: 'research', label: 'Research' },
+                ],
+              }),
+              element('button', { type: 'submit', children: 'Save groups' }),
+              element('output', {
+                id: 'saved-groups',
+                get children() {
+                  return savedGroups();
+                },
+              }),
+            ];
+          },
         }),
         createComponent(Accordion, {
           id: 'accordion',

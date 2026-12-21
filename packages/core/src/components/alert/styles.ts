@@ -24,7 +24,7 @@ export const alertCss = [
 .lab-alert-title, .lab-alert-description { margin: 0; }
 .lab-alert-title { font-size: ${rem(p.title.fontSize)}; line-height: ${p.title.lineHeight / p.title.fontSize}; font-weight: ${p.title.fontWeight}; letter-spacing: ${rem(p.title.letterSpacing)}; }
 .lab-alert-description { font-size: ${rem(p.description.fontSize)}; line-height: ${p.description.lineHeight / p.description.fontSize}; font-weight: ${p.description.fontWeight}; letter-spacing: ${rem(p.description.letterSpacing)}; color: var(--lab-${p.roles.description}); }
-.lab-alert-dismiss { box-sizing: border-box; display: inline-flex; position: relative; align-items: center; justify-content: center; flex: none; inline-size: ${rem(p.iconSize)}; block-size: ${rem(p.iconSize)}; padding: 0; border: 0; border-radius: var(--lab-radius-sm); background: transparent; color: var(--lab-${p.roles.description}); cursor: pointer; }
+.lab-alert-dismiss { box-sizing: border-box; display: inline-flex; position: relative; align-items: center; justify-content: center; flex: none; inline-size: ${rem(p.iconSize)}; block-size: ${rem(p.iconSize)}; padding: 0; border: 0; border-radius: var(--lab-radius-s); background: transparent; color: var(--lab-${p.roles.description}); cursor: pointer; }
 .lab-alert-dismiss::before { content: ""; inline-size: 100%; block-size: 100%; background: currentColor; mask: ${glyph(p.close)} center / contain no-repeat; }
 .lab-alert-dismiss::after { content: ""; position: absolute; inset: -.5rem; }
 .lab-alert-dismiss:hover { color: var(--lab-${p.roles.label}); }

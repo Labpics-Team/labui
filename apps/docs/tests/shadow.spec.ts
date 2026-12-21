@@ -1,154 +1,141 @@
-import { expect, test } from '@playwright/test';
+import { ELEVATION_LEVELS, ROLE_TO_SIZE, SHADOW_SLOTS } from '@labpics/ui-shadow';
+import { type Page, expect, test } from '@playwright/test';
 import { normalizeCssColor, relativeLuminance } from './support/color.js';
 
-/**
- * Shadow-stack smoke. Proves the generated @labpics/ui-shadow contract is wired
- * into the demo and behaves to the owner's verdict (2026-06-13):
- *   1. the five sizes + four role aliases + global angle + alpha contract resolve;
- *   2. each card resolves to a real four-ply box-shadow (equal-layeredness);
- *   3. the default light is vertical (angle 0 → offset-x 0);
- *   4. elevation changes ease (the motion token wires `transition: box-shadow`);
- *   5. on the dark theme the shadow is darker than the surface — never a glow.
- *
- * These assert behaviour (resolved computed styles), not pixels, so they are not
- * flaky; the side-by-side visual baseline lives in visual-parity-harness.
- */
-
-const SHADOW_URL = '/_fixtures/shadow.html';
-
-async function rootVar(page: import('@playwright/test').Page, name: string): Promise<string> {
-  return page.evaluate(
-    (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim(),
-    name,
+async function stacks(page: Page) {
+  const values = await page.getByTestId(/^card-/).evaluateAll((cards) =>
+    cards.map((card) => {
+      for (const motion of card.getAnimations()) motion.finish();
+      return [card.getAttribute('data-testid'), getComputedStyle(card).boxShadow] as const;
+    }),
   );
+  const byId = new Map(values);
+  return (name: string) => {
+    const shadow = byId.get(`card-${name}`);
+    if (!shadow || shadow === 'none') throw new Error(`Missing shadow on ${name}`);
+    return shadow;
+  };
 }
 
-function boxShadow(page: import('@playwright/test').Page, testId: string): Promise<string> {
-  return page.getByTestId(testId).evaluate((el) => getComputedStyle(el).boxShadow);
-}
-
-const SIZES = ['xs', 's', 'm', 'l', 'xl'] as const;
-const ROLES = ['resting', 'raised', 'overlay', 'modal'] as const;
-
-test('contract resolves: vertical angle, four alphas, five sizes, four roles', async ({ page }) => {
-  await page.goto(SHADOW_URL);
-
-  // Owner default: vertical light.
-  expect(await rootVar(page, '--lab-light-angle')).toBe('0deg');
-
-  for (const slot of ['s1', 's2', 's3', 's4']) {
-    const alpha = await rootVar(page, `--lab-shadow-alpha-${slot}`);
-    expect(Number.parseFloat(alpha)).toBeGreaterThan(0);
-  }
-
-  for (const size of SIZES) {
-    expect((await rootVar(page, `--lab-shadow-${size}`)).length).toBeGreaterThan(0);
-  }
-  for (const role of ROLES) {
-    expect((await rootVar(page, `--lab-elevation-${role}`)).length).toBeGreaterThan(0);
-  }
-});
-
-test('every card resolves to a real four-ply box-shadow (equal-layeredness)', async ({ page }) => {
-  await page.goto(SHADOW_URL);
-
-  for (const id of [...SIZES.map((s) => `card-${s}`), ...ROLES.map((r) => `card-${r}`)]) {
-    const shadow = await boxShadow(page, id);
-    expect(shadow, id).not.toBe('none');
-    // Four plies → four colour stops. Browsers serialize color-mix as
-    // color(srgb ...) or rgba(...) depending on engine; count both.
-    const plies = shadow.match(/color\(srgb|rgba?\(/g) ?? [];
-    expect(plies.length, id).toBe(4);
-  }
-});
-
-test('default light is vertical: every ply has zero horizontal offset', async ({ page }) => {
-  await page.goto(SHADOW_URL);
-
-  for (const size of SIZES) {
-    const shadow = await boxShadow(page, `card-${size}`);
-    // Computed box-shadow serializes as `<color> <x> <y> <blur>` per ply. The
-    // owner ladder is vertical: x = 0 for every ply at the default angle.
-    const plies = shadow.split(/,(?![^(]*\))/);
-    for (const ply of plies) {
-      const nums = ply.match(/-?\d+(?:\.\d+)?px/g) ?? [];
-      // First px token is the x-offset; it must be exactly 0px.
-      expect(nums[0], `${size}: ${ply}`).toBe('0px');
-    }
-  }
-});
-
-test('elevation grows: XL casts a larger shadow than XS', async ({ page }) => {
-  await page.goto(SHADOW_URL);
-
-  const maxToken = (s: string): number =>
-    Math.max(
-      ...(s.match(/-?\d+(?:\.\d+)?px/g) ?? ['0px']).map((t) => Math.abs(Number.parseFloat(t))),
-    );
-
-  const xs = maxToken(await boxShadow(page, 'card-xs'));
-  const xl = maxToken(await boxShadow(page, 'card-xl'));
-  expect(xl).toBeGreaterThan(xs);
-});
-
-test('elevation changes ease — the motion token wires a box-shadow transition', async ({
-  page,
-}) => {
-  await page.goto(SHADOW_URL);
-
-  // The size/role classes carry `transition: var(--lab-shadow-transition)`. The
-  // resolved transition-property must include box-shadow with a non-zero
-  // duration, so a state change tweens instead of snapping (owner verdict c).
-  const t = await page.getByTestId('card-m').evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { prop: cs.transitionProperty, dur: cs.transitionDuration };
+function geometry(shadow: string) {
+  return shadow.split(/,(?![^(]*\))/).map((ply) => {
+    const [x, y, blur] = ply.match(/-?[\d.]+(?:e[+-]?\d+)?px/gi)?.map(Number.parseFloat) ?? [];
+    if (x === undefined || y === undefined || blur === undefined) throw new Error(ply);
+    return { x, y, blur };
   });
-  expect(t.prop).toContain('box-shadow');
-  const seconds = (t.dur.split(',')[0] ?? '0s').trim();
-  expect(Number.parseFloat(seconds)).toBeGreaterThan(0);
-});
+}
 
-test('shadow is the neutral anchor, never pure black; tint is opt-in', async ({ page }) => {
-  await page.goto(SHADOW_URL);
-
-  const neutral = await boxShadow(page, 'card-xl');
-  expect(neutral).not.toMatch(/rgba?\(\s*0\s*,\s*0\s*,\s*0/);
-  expect(neutral).not.toMatch(/color\(srgb\s+0\s+0\s+0\b/);
-
-  // The opt-in tinted card raises tint strength + sets a hue; its shadow differs
-  // from the neutral card's, proving the tint flows into the colour.
-  const tinted = await boxShadow(page, 'card-tinted-xl');
-  expect(tinted).not.toBe(neutral);
-});
-
-test('dark theme: the shadow is darker than the surface — a shadow, not a glow', async ({
+test('rotating the light preserves depth, size aliases and local tint at a larger text scale', async ({
   page,
 }) => {
-  await page.goto(SHADOW_URL);
-  await page.getByTestId('theme-toggle').click();
+  await page.goto('/_fixtures/shadow.html');
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '20px';
+  });
+  const control = page.getByTestId('angle-input');
+  await page.getByText('Advanced', { exact: true }).click();
+  await expect(control).toHaveValue('0');
+  const initial = await stacks(page);
+  await control.fill('45');
+  const diagonal = await stacks(page);
+  for (const { x, y } of geometry(diagonal('xl'))) {
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeCloseTo(y, 2);
+  }
+  await control.press('End');
+  await expect(page.getByTestId('angle-output')).toHaveText('90°');
+  const rotated = await stacks(page);
+
+  for (const state of [initial, diagonal, rotated]) {
+    for (const [role, size] of Object.entries(ROLE_TO_SIZE))
+      expect(state(role), role).toBe(state(size));
+    expect(state('tinted-xl')).not.toBe(state('xl'));
+    expect(geometry(state('tinted-xl'))).toEqual(geometry(state('xl')));
+  }
+  for (const name of ELEVATION_LEVELS) {
+    const upright = geometry(initial(name));
+    expect(upright).toHaveLength(SHADOW_SLOTS.length);
+    for (const ply of upright) expect(ply.x).toBe(0);
+    expect(geometry(rotated(name)), name).toEqual(
+      upright.map(({ y, blur }) => ({ x: expect.closeTo(y), y: expect.closeTo(0), blur })),
+    );
+  }
+  const depth = (name: string) => Math.max(...geometry(initial(name)).map((ply) => ply.blur));
+  expect(depth('xl')).toBeGreaterThan(depth('xs'));
+
+  await control.press('Home');
+  const restored = await stacks(page);
+  for (const name of [...ELEVATION_LEVELS, ...Object.keys(ROLE_TO_SIZE), 'tinted-xl']) {
+    expect(restored(name), name).toBe(initial(name));
+  }
+});
+
+async function ink(page: Page, shadow: string) {
+  const colors = shadow.match(/(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\([^)]*\)/g) ?? [];
+  expect(colors).toHaveLength(SHADOW_SLOTS.length);
+  const [ply, tail] = await Promise.all([
+    normalizeCssColor(page, colors[0] ?? ''),
+    normalizeCssColor(page, colors.at(-1) ?? ''),
+  ]);
+  if (!ply || !tail) throw new Error(`Cannot resolve ${shadow}`);
+  expect(tail.a, 'the farthest ply is painted').toBeGreaterThan(0);
+  return relativeLuminance(ply);
+}
+
+test('elevation changes animate and dark mode keeps shadows darker than the card', async ({
+  page,
+}) => {
+  await page.goto('/_fixtures/shadow.html');
+  const button = page.getByTestId('theme-toggle');
+  const card = page.getByTestId('card-m');
+  const xl = page.getByTestId('card-xl');
+  const initial = await stacks(page);
+  expect(await ink(page, initial('xl'))).toBeGreaterThan(0);
+  await expect(button).toHaveCSS('box-shadow', initial('resting'));
+  const tokens = [
+    '--lab-light-angle',
+    ...SHADOW_SLOTS.map((slot) => `--lab-shadow-alpha-${slot}`),
+    ...ELEVATION_LEVELS.map((size) => `--lab-shadow-${size}`),
+    ...Object.keys(ROLE_TO_SIZE).map((role) => `--lab-elevation-${role}`),
+  ];
+  const values = await page.locator('html').evaluate((el, names) => {
+    const style = getComputedStyle(el);
+    return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name).trim()]));
+  }, tokens);
+  expect(values['--lab-light-angle']).toBe('0deg');
+  for (const name of tokens) expect(values[name], name).toBeTruthy();
+  for (const slot of SHADOW_SLOTS)
+    expect(Number(values[`--lab-shadow-alpha-${slot}`])).toBeGreaterThan(0);
+
+  for (const target of [button, card]) {
+    const changed = await target.evaluate((el) => {
+      if (el.matches('button'))
+        el.style.setProperty('--lab-elevation-resting', 'var(--lab-shadow-xl)');
+      else el.style.boxShadow = 'var(--lab-shadow-xl)';
+      const animation = el
+        .getAnimations()
+        .find((a) => a instanceof CSSTransition && a.transitionProperty === 'box-shadow');
+      animation?.finish();
+      return { animated: !!animation, shadow: getComputedStyle(el).boxShadow };
+    });
+    expect(changed).toEqual({ animated: true, shadow: initial('xl') });
+  }
+  await page.getByText('Advanced', { exact: true }).click();
+  await page.getByTestId('angle-input').fill('45');
+  const projected = await stacks(page);
+  await button.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-  // Сырые резолвнутые цвета: фон карточки и цвет сильнейшей (первой) ply тени —
-  // ровно как их сериализует движок. Оба приходят в CSS Color 4 (движок эмитит
-  // роли в oklch()), поэтому первый цветовой токен box-shadow ловим ЛЮБОЙ
-  // цветовой функцией, а нормализацию в sRGB отдаём браузеру (normalizeCssColor).
-  const { surfaceRaw, plyRaw } = await page.getByTestId('card-xl').evaluate((el) => {
-    const cs = getComputedStyle(el);
-    const firstColor =
-      cs.boxShadow.match(/(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\([^)]*\)/)?.[0] ?? '';
-    return { surfaceRaw: cs.backgroundColor, plyRaw: firstColor };
-  });
-
-  const surface = await normalizeCssColor(page, surfaceRaw);
-  const ply = await normalizeCssColor(page, plyRaw);
-  if (!surface || !ply) {
-    throw new Error(
-      `dark-theme shadow: браузер не распознал цвет.\n  surface="${surfaceRaw}"\n  ply="${plyRaw}"`,
-    );
-  }
-
-  // Тень-краска (#101012 анкер) СТРОГО темнее тёмной поверхности, на которой
-  // лежит — тень, не свечение. Сравниваем по WCAG relative luminance цвета
-  // краски (альфа не участвует: сравнивается ЦВЕТ, не композит).
-  expect(relativeLuminance(ply)).toBeLessThan(relativeLuminance(surface));
+  const surface = await normalizeCssColor(
+    page,
+    await xl.evaluate((el) => getComputedStyle(el).backgroundColor),
+  );
+  if (!surface) throw new Error('Cannot resolve dark surface');
+  const dark = await stacks(page);
+  expect(dark('modal')).toBe(dark('xl'));
+  expect(geometry(dark('tinted-xl'))).toEqual(geometry(projected('xl')));
+  expect(dark('tinted-xl')).not.toBe(dark('xl'));
+  expect(dark('tinted-xl')).not.toBe(projected('tinted-xl'));
+  const darkInk = await ink(page, dark('xl'));
+  expect(darkInk).toBeGreaterThan(0);
+  expect(darkInk).toBeLessThan(relativeLuminance(surface));
 });

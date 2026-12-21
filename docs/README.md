@@ -1,17 +1,29 @@
 # Документация Lab UI
 
-- [Подключить Web](how-to/use-components.md): установка, стили и привязки.
-- [Подключить Compose](../native/compose/DISTRIBUTION.md): Maven и платформы.
-- [Открыть каталог из исходников](tutorials/catalogue.md): варианты и примеры.
+## Обучение
 
-## Справка
+- [Первый запуск каталога](tutorials/catalogue.md) — собрать проект и открыть компонент.
 
-- [Темы и материалы](reference/theme-materials.md) · [Пакеты](reference/packages.md)
-- [Каталог и Figma](reference/catalog.md) · [Составные компоненты](reference/data-and-compositions.md)
-- [Badge](reference/badge.md) · [Sheet](reference/sheet.md) · [SSR привязок](reference/framework-ssr.md)
-- Compose: [Поля](reference/native-inputs.md) · [Окна](reference/native-overlays.md)
+## Практические руководства
 
-## Разработка
+- [Подключение компонентов](how-to/use-components.md) — Web Components, React, стили и материалы.
+- [Выпуск веб-пакетов](how-to/release-npm.md) — версии, архивы, установка вне workspace и npm.
+- [Установка Compose SDK](../native/compose/DISTRIBUTION.md) — Maven и платформенные требования.
+- [Участие в проекте](../CONTRIBUTING.md) — выбрать место изменения и проверить результат.
+- [Сообщение об уязвимости](../SECURITY.md) — приватный канал и данные для воспроизведения.
 
-- [Участие](../CONTRIBUTING.md) · [Архитектура](explanation/architecture.md) · [Инварианты](reference/invariants.md)
-- [Выпуск SDK](how-to/release-npm.md) · [Публикация каталога](how-to/publish-catalog.md) · [Безопасность](../SECURITY.md)
+## Справочник
+
+- [Каталог компонентов](reference/catalog.md) — семейства, соответствие Figma и обнаруженные API Web/Compose.
+- [Badge](reference/badge.md) — авторские цвета, геометрия, знаки и состояния метки Web/Compose.
+- [Измерение Sheet](reference/sheet.md) — естественная высота, прокрутка и пересчёт Flex без фонового цикла кадров.
+- [Темы и материалы](reference/theme-materials.md) — оси, публичные входы и жизненный цикл runtime.
+- [Карта пакетов](reference/packages.md) — назначение пакетов и источники API.
+- [Данные и составные компоненты](reference/data-and-compositions.md) — графики, сообщения, уведомления, Timeline и Drag Button.
+- [Нативные поля](reference/native-inputs.md) — ввод, выбор и управляемые значения Compose.
+- [Нативные окна](reference/native-overlays.md) — модальность, фокус и закрытие Compose.
+- [Инварианты](reference/invariants.md) — законы системы, их область и владелец.
+
+## Объяснение
+
+- [Устройство системы](explanation/architecture.md) — отношения компонентов, адаптеров, Colors, Motion и Materials.

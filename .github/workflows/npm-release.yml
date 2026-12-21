@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - name: Require main for publication
@@ -49,25 +50,56 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
+      - name: Find the tested SDK for this main commit
+        if: github.ref == 'refs/heads/main'
+        id: checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/reuse-ci.mjs
+
+      - name: Download the exact CI archives
+        if: steps.checked.outputs.artifact != ''
+        id: downloaded
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.checked.outputs.run }}
+          artifact-ids: ${{ steps.checked.outputs.artifact }}
+          path: ${{ runner.temp }}/labui-ci-archives
+          digest-mismatch: error
+
+      - name: Select a qualified archive or build normally
+        id: input
+        env:
+          DOWNLOADED: ${{ steps.downloaded.outcome }}
+        run: |
+          dir="$RUNNER_TEMP/labui-release"
+          reuse=false
+          if [[ "$DOWNLOADED" == success ]] &&
+             node scripts/release/reuse-ci.mjs "$RUNNER_TEMP/labui-ci-archives"; then
+            dir="$RUNNER_TEMP/labui-ci-archives"
+            reuse=true
+          fi
+          printf 'RELEASE_DIR=%s\n' "$dir" >> "$GITHUB_ENV"
+          printf 'reuse=%s\n' "$reuse" >> "$GITHUB_OUTPUT"
+
       - name: Install npm with Trusted Publishing dist-tag support
         run: npm install --global npm@11.21.3 --ignore-scripts --no-audit --no-fund
 
       - name: Verify publication and promotion without network effects
-        run: node --test scripts/release/publish.test.mjs
+        run: node --test scripts/release/publish.test.mjs scripts/release/reuse-ci.test.mjs
 
-      - name: Install the recorded dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check the generated public entry
-        run: pnpm package:check
-
-      - name: Build public SDK packages
-        run: pnpm --filter '!@labpics/ui-docs' -r build
-
-      - name: Pack and qualify the exact release archives
+      - name: Build and pack when CI has no reusable archive
+        if: steps.input.outputs.reuse != 'true'
         run: |
-          pnpm release:pack --dir "$RUNNER_TEMP/labui-release"
-          pnpm release:verify --dir "$RUNNER_TEMP/labui-release"
+          pnpm install --frozen-lockfile
+          pnpm package:check
+          pnpm --filter '!@labpics/ui-docs' -r build
+          pnpm release:pack --dir "$RELEASE_DIR"
+
+      - name: Qualify the exact release archives on Node 24
+        run: node scripts/release/verify.mjs --dir "$RELEASE_DIR"
 
       # Initial npm authorization is interactive. Keep the already verified
       # bytes available for that first publication instead of rebuilding them.
@@ -76,7 +108,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-sdk-archives
-          path: ${{ runner.temp }}/labui-release
+          path: ${{ env.RELEASE_DIR }}
           if-no-files-found: error
           retention-days: 5
 
@@ -84,4 +116,4 @@ jobs:
         if: inputs.publish
         env:
           RELEASE_TAG: ${{ inputs.tag }}
-        run: pnpm release:publish --dir "$RUNNER_TEMP/labui-release" --tag "$RELEASE_TAG"
+        run: node scripts/release/publish.mjs --dir "$RELEASE_DIR" --tag "$RELEASE_TAG"

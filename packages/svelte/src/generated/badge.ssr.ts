@@ -29,5 +29,5 @@ export function renderBadge(
       .disabled=${props.disabled === undefined ? noChange : props.disabled}
       aria-label=${ifDefined(props['aria-label'])}
       form=${ifDefined(props['form'])}
-    >${slots.dot ? html`<span slot="dot">${unsafeHTML(slots.dot)}</span>` : ''}${slots.icon ? html`<span slot="icon">${unsafeHTML(slots.icon)}</span>` : ''}${slots.iconEnd ? html`<span slot="icon-end">${unsafeHTML(slots.iconEnd)}</span>` : ''}${unsafeHTML(slots.default ?? '')}</lab-badge>`);
+    >${slots.dot ? html`<span slot="dot">${unsafeHTML(slots.dot)}</span>` : ''}${slots.icon ? html`<lab-button-icon slot="icon">${unsafeHTML(slots.icon)}</lab-button-icon>` : ''}${slots.iconEnd ? html`<lab-button-icon slot="icon-end">${unsafeHTML(slots.iconEnd)}</lab-button-icon>` : ''}${unsafeHTML(slots.default ?? '')}</lab-badge>`);
 }

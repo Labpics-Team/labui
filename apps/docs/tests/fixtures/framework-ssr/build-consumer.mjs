@@ -172,6 +172,32 @@ for (const [name, source] of Object.entries(frameworks)) {
     serverEngineInBrowser: false,
   });
 }
+const { html, renderToString } = await import('@labpics/ui/ssr');
+await import('@labpics/ui/input');
+await import('@labpics/ui/textarea');
+await import('@labpics/ui/button');
+const profile = renderToString(html`
+  <form action="/save-profile" method="post">
+    <lab-input label="Email" name="address" input-type="email" required
+      value="previous@example.test"></lab-input>
+    <lab-textarea label="About you" name="notes" value="Previous description"></lab-textarea>
+    <lab-button html-type="submit" name="action" value="save">Save profile</lab-button>
+  </form>
+`);
+await mkdir('web/profile', { recursive: true });
+await writeFile(
+  'web/profile/index.html',
+  `<!doctype html><meta charset="utf-8">${profile}<p role="status"></p><script type="module" src="profile-client.js"></script>`,
+);
+await build({
+  entryPoints: ['profile-client.mjs'],
+  outdir: 'web/profile',
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  splitting: true,
+});
+
 // Exercise Vite's actual SSR resolver as well as Node's package exports.
 const vite = await createServer({
   root: process.cwd(),

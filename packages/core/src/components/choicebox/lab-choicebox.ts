@@ -118,7 +118,11 @@ export class LabChoicebox extends LabElement {
     );
   }
   private change(value: string[]): void {
-    if (!this.controlled) this.value = value;
+    if (!this.controlled) {
+      this.value = value;
+      // The callback can submit before this element renders again.
+      this.syncForm();
+    }
     this.dispatchEvent(
       new CustomEvent<{ value: string[] }>('value-change', {
         detail: { value },

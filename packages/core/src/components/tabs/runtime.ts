@@ -1,5 +1,59 @@
 import { type Playback, scope } from '@labpics/motion';
 import { motionSemanticRuntime } from '@labpics/ui-tokens';
+import { getActiveElement, getParentNode, isHTMLElement, isShadowRoot } from '@zag-js/dom-query';
+
+interface PanelFocus {
+  panel: HTMLElement;
+  active: Element;
+}
+
+function activeElement(root: HTMLElement): Element | null {
+  // A slotted control can be active in the host's tree, not the tab panel's shadow root.
+  let tree = root.getRootNode();
+  while (isShadowRoot(tree)) {
+    const active = getActiveElement(tree);
+    if (active) return active;
+    tree = tree.host.getRootNode();
+  }
+  return getActiveElement(root.ownerDocument);
+}
+
+/** Snapshot before hidden/inert can move focus to the document body. */
+export function captureTabsPanelFocus(root: HTMLElement): PanelFocus | null {
+  const active = activeElement(root);
+  for (let node: Node | null = active; node && node !== root; ) {
+    if (
+      node.parentNode === root &&
+      isHTMLElement(node) &&
+      node.getAttribute('role') === 'tabpanel' &&
+      !node.hidden &&
+      !node.inert
+    ) {
+      return active && { panel: node, active };
+    }
+    const parent = getParentNode(node);
+    if (parent === node) break;
+    node = parent;
+  }
+  return null;
+}
+
+export function restoreTabsPanelFocus(root: HTMLElement, previous: PanelFocus | null): void {
+  if (
+    !previous ||
+    !root.isConnected ||
+    (root.contains(previous.panel) && !previous.panel.hidden && !previous.panel.inert)
+  )
+    return;
+  const active = activeElement(root);
+  const { body, documentElement } = root.ownerDocument;
+  if (active && active !== body && active !== documentElement && active !== previous.active) return; // A user action or the route has already taken focus elsewhere.
+  const list = root.querySelector(':scope > [role="tablist"]');
+  const next =
+    list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]:not(:disabled)') ??
+    list?.querySelector<HTMLElement>('[role="tab"][tabindex="0"]:not(:disabled)');
+  next?.focus({ preventScroll: true });
+}
 
 /** Selection is immediate; only its decoration enters. Panels keep their DOM and focus. */
 export function mountTabsMotion(root: HTMLElement): { update(): void; dispose(): void } {

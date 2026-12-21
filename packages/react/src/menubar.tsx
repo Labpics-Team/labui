@@ -9,6 +9,7 @@ import {
 import { mountMaterialRuntime } from '@labpics/ui-materials';
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { ActionMenuPanel, type MenuCallbacks, useActionMenu } from './components/action-menu.js';
+import { useClientLayoutEffect } from './use-native-form.js';
 
 export interface MenubarProps extends MenuCallbacks {
   menus: readonly LabMenuGroup[];
@@ -28,6 +29,13 @@ export function Menubar({
   const [active, setActive] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const openValue =
+    !disabled && menus.some((group) => group.value === active && !group.disabled) ? active : null;
+  useClientLayoutEffect(() => {
+    // A group that stopped being available must not reopen when it returns.
+    if (active !== null && openValue === null)
+      setActive((current) => (current === active ? null : current));
+  }, [active, openValue]);
   const selected = menus.some((group) => group.value === focused && !group.disabled)
     ? focused
     : menus.find((group) => !group.disabled)?.value;
@@ -56,7 +64,7 @@ export function Menubar({
     event.preventDefault();
     event.stopPropagation();
     setFocused(next);
-    if (panel || active) activate(next);
+    if (panel || openValue) activate(next);
     bar.current
       ?.querySelector<HTMLButtonElement>(`[data-menubar-value="${CSS.escape(next)}"]`)
       ?.focus();
@@ -69,10 +77,10 @@ export function Menubar({
         role="menubar"
         aria-label={label}
         onKeyDownCapture={(event) => {
-          if (event.key !== 'Escape' || !active) return;
+          if (event.key !== 'Escape' || !openValue) return;
           event.preventDefault();
           event.stopPropagation();
-          const value = active;
+          const value = openValue;
           activate(null);
           setFocused(value);
           bar.current
@@ -85,15 +93,15 @@ export function Menubar({
             key={`${group.value}:${menuTopology(group.items)}`}
             group={group}
             disabled={disabled || group.disabled}
-            open={!disabled && !group.disabled && active === group.value}
+            open={openValue === group.value}
             tabIndex={group.value === selected ? 0 : -1}
             onFocus={() => setFocused(group.value)}
             onOpenChange={(open) => {
               if (open) activate(group.value);
-              else if (active === group.value) activate(null);
+              else if (openValue === group.value) activate(null);
             }}
             onPointerEnter={() => {
-              if (active && !disabled && !group.disabled) activate(group.value);
+              if (openValue && !group.disabled) activate(group.value);
             }}
             move={move}
             {...callbacks}

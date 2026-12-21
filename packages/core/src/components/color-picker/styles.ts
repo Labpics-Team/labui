@@ -34,6 +34,7 @@ export const colorPickerCss = [
 .lab-color-fields label { box-sizing: border-box; display: grid; flex: 1; grid-template-rows: 1fr 2fr; min-inline-size: min-content; block-size: ${rem(p.fieldHeight)}; padding-block: .25rem; text-align: center; font-size: .625rem; line-height: 1.2; border-radius: ${rem(p.fieldRadius)}; background: var(--lab-${p.roles.field}); }
 .lab-color-fields label .lab-color-field { block-size: 100%; padding: 0; font-size: ${rem(p.fontSize)}; background: transparent; }
 .lab-color-css { flex: 1 1 min(100%, 8rem); }
+.lab-color-css[data-exact-css] { text-align: left; }
 @container (inline-size < ${rem(p.area)}) {
   .lab-color-fields:has(label) { display: grid; grid-template-columns: 1fr 1fr; }
 }

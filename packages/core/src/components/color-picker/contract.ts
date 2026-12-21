@@ -113,6 +113,8 @@ export const clamp = (value: number, min = 0, max = 1): number =>
   Math.min(max, Math.max(min, value));
 export const colorNumber = (value: number): string => String(Number(value.toFixed(2)));
 const colorCoordinate = (value: number): string => String(Number(value.toFixed(8)));
+const serializeColor = (color: ColorObject, alpha?: true): string =>
+  serialize(color, { precision: 8, alpha });
 const coordinates = (color: ColorObject, space: ColorSpace): ColorTriplet => {
   const v = to(color, space).coords;
   return [Number(v[0] ?? 0), Number(v[1] ?? 0), Number(v[2] ?? 0)];
@@ -153,7 +155,7 @@ function readColorWithAlpha(value: string, implicitAlpha?: number): ColorState |
       hsb = [hsl[0], hsl[2] === 0 ? (200 * hsl[1]) / (100 + hsl[1]) : hsb[1], hsb[2]];
     }
     return {
-      css: serialize(color, { precision: 8 }),
+      css: serializeColor(color),
       alpha,
       rgb: coordinates(color, sRGB),
       hsb,
@@ -219,8 +221,35 @@ export function colorFromChannels(
       : values;
   return `hsl(${colorCoordinate(clamp(h, 0, 360))} ${colorCoordinate(clamp(hsl[1], 0, 100))}% ${colorCoordinate(clamp(hsl[2], 0, 100))}% / ${a})`;
 }
+function exactSwatch(state: ColorState): string | undefined {
+  const hex = colorHex(state, false);
+  // Selecting a swatch preserves opacity, so only its color must round-trip.
+  return serializeColor({ ...parse(hex), alpha: state.alpha }) === state.css ? hex : undefined;
+}
+function editorField(state: ColorState, format: 'hex' | 'lch', swatch?: string) {
+  if (format === 'lch')
+    return { label: 'LCH', value: `lch(${state.lch.map(colorNumber).join(' ')})` };
+  if (swatch) {
+    const hex = colorHex(state);
+    if (hex === swatch || serializeColor(parse(hex)) === state.css)
+      return { label: 'HEX', value: hex };
+  }
+  // A copied CSS value carries its opacity even into a field with a different opacity.
+  return { label: 'CSS', value: serializeColor(parse(state.css), true) };
+}
 export function colorEditorText(state: ColorState, format: 'hex' | 'lch'): string {
-  return format === 'hex' ? colorHex(state, false) : `lch(${state.lch.map(colorNumber).join(' ')})`;
+  return editorField(state, format, exactSwatch(state)).value;
+}
+/** @internal The selected swatch and the editable representation describe the same accepted color. */
+export function colorEditorView(state: ColorState | null, format: LabColorFormat, value: string) {
+  const swatch = state ? exactSwatch(state) : undefined;
+  const field =
+    format === 'hex' || format === 'lch'
+      ? state
+        ? editorField(state, format, swatch)
+        : { label: format.toUpperCase(), value }
+      : undefined;
+  return { field, swatch };
 }
 /** Opacity has its own editor; a pasted explicit alpha still takes precedence. */
 export function colorEditorChange(state: ColorState, text: string): string {
@@ -282,7 +311,7 @@ export function colorChannelChange(
   return colorFromChannels(format, channels, state.alpha);
 }
 export function colorAlphaChange(state: ColorState, alpha: number): string {
-  return serialize({ ...parse(state.css), alpha: clamp(alpha) }, { precision: 8 });
+  return serializeColor({ ...parse(state.css), alpha: clamp(alpha) });
 }
 /** Alpha over a theme-independent checker made from the shared static color roles. */
 export function colorAlphaGradient(state: ColorState): string {

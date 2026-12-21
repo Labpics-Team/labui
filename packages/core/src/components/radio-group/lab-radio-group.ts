@@ -111,7 +111,11 @@ export class LabRadioGroup extends LabElement {
   private readonly onChange = (event: Event): void => {
     const input = event.target as HTMLInputElement;
     if (!input.checked || input.disabled) return;
-    if (!this.controlled) this.value = input.value;
+    if (!this.controlled) {
+      this.value = input.value;
+      // Publish our accepted selection and validity before a listener can save.
+      this.syncForm();
+    }
     this.dispatchEvent(
       new CustomEvent<{ value: string }>('value-change', {
         detail: { value: input.value },

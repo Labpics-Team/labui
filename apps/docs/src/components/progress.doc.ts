@@ -12,12 +12,8 @@ function make(attrs: Readonly<Record<string, string | boolean>>): HTMLElement {
 }
 export const progressDoc: ComponentDoc = {
   slug: 'progress',
-  order: 14,
   tag: 'lab-progress',
   title: 'Progress',
-  summary:
-    'Ход работы в линейном или круглом представлении. Число задаёт реальную долю; null показывает ожидание без процента.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

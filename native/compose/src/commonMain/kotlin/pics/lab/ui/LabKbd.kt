@@ -2,8 +2,10 @@ package pics.lab.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -20,7 +22,6 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,7 +41,7 @@ public fun LabKbd(keys: List<String>, modifier: Modifier = Modifier, size: LabKb
         LabKbdSize.Small -> LabComponents.KbdS
         LabKbdSize.Large -> LabComponents.KbdL
     }
-    Row(modifier.semantics(mergeDescendants = true) {},
+    Row(modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(LabComponents.KbdGap.dp),
         verticalAlignment = Alignment.CenterVertically) {
         keys.forEachIndexed { index, key -> KbdKey(key, metrics, index == 0) }
@@ -57,12 +58,10 @@ private fun KbdKey(text: String, metrics: LabKbdMetrics, first: Boolean) {
     val style = LabType.body().withTypography(
         color = colors[LabComponents.KbdLabelRole],
         fontSize = metrics.fontSize.sp, lineHeight = metrics.lineHeight.sp,
-        fontWeight = FontWeight(LabComponents.KbdFontWeight.toInt()),
-        letterSpacing = LabComponents.KbdLetterSpacing.sp,
-        lineHeightStyle = LineHeightStyle(
-            LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None, LineHeightStyle.Mode.Tight),
+        fontWeight = FontWeight(metrics.fontWeight.toInt()),
+        letterSpacing = metrics.letterSpacing.sp,
     )
-    Box(Modifier.defaultMinSize(minWidth = metrics.height.dp, minHeight = metrics.height.dp)
+    Box(Modifier.fillMaxHeight().defaultMinSize(minWidth = metrics.height.dp, minHeight = metrics.height.dp)
         .drawWithCache {
             val radius = metrics.radius.dp.toPx()
             val depth = metrics.bottomStrokeWidth.dp.toPx()

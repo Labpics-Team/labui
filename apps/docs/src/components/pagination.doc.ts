@@ -11,12 +11,8 @@ function makePagination(attrs: Readonly<Record<string, string | boolean>>): HTML
 }
 export const paginationDoc: ComponentDoc = {
   slug: 'pagination',
-  order: 11,
   tag: 'lab-pagination',
   title: 'Pagination',
-  summary:
-    'Нумерованные страницы и компактные точки. Выбор страницы меняет связанную выборку; ссылки сохраняют адрес назначения.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

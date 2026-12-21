@@ -65,7 +65,7 @@ alpha = texture[..., 3:4]
 dark_coverage = (alpha * (1 - texture[..., :3]) / (1 - dark)).mean(-1, keepdims=True)
 dark_coverage = np.minimum(alpha, dark_coverage.clip(0, 1))
 variants = []
-native_logical_pixels = max(size["diameter"] for size in profile["sizes"].values())
+native_logical_pixels = max(profile["sizes"].values())
 for mode, definition in source["modes"].items():
     texture_dark = np.array(source["textureDark"][definition["contrast"]]) / 255
     premultiplied = texture[..., :3] * alpha + (texture_dark - dark) * dark_coverage

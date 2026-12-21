@@ -29,12 +29,8 @@ function makeNumberInput(attrs: Readonly<Record<string, string | boolean>>): HTM
 
 export const numberInputDoc: ComponentDoc = {
   slug: 'number-input',
-  order: 9,
   tag: 'lab-number-input',
   title: 'Number Input',
-  summary:
-    'A numeric form field: a real <input role="spinbutton"> with increment/decrement triggers, min/max/step clamping, and format/parse. Runs the @zag-js/number-input machine through the LabUI seam (the machine owns the value, clamping, the spinbutton role + aria-valuenow/valuemin/valuemax/valuetext, keyboard stepping, and the triggers that disable at the bounds) and reuses the shared field-a11y helper for the label/helper/error association.',
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

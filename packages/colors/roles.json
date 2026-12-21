@@ -252,7 +252,6 @@
       "--lab-badge-base-secondary",
       "--lab-badge-base-tint",
       "--lab-badge-base-disabled-fill",
-      "--lab-badge-base-disabled-label",
       "--lab-badge-fill-blue",
       "--lab-badge-tint-blue",
       "--lab-badge-label-on-blue",
@@ -305,7 +304,8 @@
       "--lab-badge-label-pink",
       "--lab-badge-tint-brand",
       "--lab-badge-icon-on-brand",
-      "--lab-badge-label-brand"
+      "--lab-badge-label-brand",
+      "--lab-badge-base-disabled-label"
     ],
     "AuthoredAvatar": [
       "--lab-avatar-fill-red",
@@ -342,6 +342,7 @@
       "--lab-chat-accent-purple",
       "--lab-chat-accent-pink",
       "--lab-chat-status-overlay-fill",
+      "--lab-chat-status-overlay-label",
       "--lab-chat-status-overlay-sent",
       "--lab-chat-label-orange",
       "--lab-chat-label-blue",
@@ -349,7 +350,9 @@
       "--lab-chat-label-green",
       "--lab-chat-label-indigo",
       "--lab-chat-label-purple",
-      "--lab-chat-label-pink"
+      "--lab-chat-label-pink",
+      "--lab-chat-status-sent",
+      "--lab-chat-status-received"
     ]
   },
   "aliases": []

@@ -15,6 +15,7 @@ import {
   observeAvatarImage,
 } from './contract.js';
 import { avatarCss } from './styles.js';
+import '#avatar-style';
 export type {
   LabAvatarColor,
   LabAvatarFallback,

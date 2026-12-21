@@ -90,12 +90,9 @@ internal object LabTokens {
     const val SizeLoaderStrokeM: Float = 3f
     const val SizeLoaderStrokeL: Float = 4f
     const val SizeCheckboxTiny: Float = 14f
-    const val SizeAvatarS: Float = 28f
-    const val SizeAvatarM: Float = 40f
-    const val SizeAvatarL: Float = 56f
-    const val SizeAvatarDotS: Float = 10f
-    const val SizeAvatarDotM: Float = 12f
-    const val SizeAvatarDotL: Float = 16f
+    const val SizeAvatarS: Float = 24f
+    const val SizeAvatarM: Float = 32f
+    const val SizeAvatarL: Float = 48f
     const val SizeControlHS: Float = 32f
     const val SizeControlHM: Float = 40f
     const val SizeControlHL: Float = 48f

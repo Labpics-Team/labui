@@ -10,7 +10,7 @@ import '@labpics/ui-core/select';
 import type { LabSelectItem } from '@labpics/ui-core/select';
 // Per-component subpath (the tree-shaking seam): no edit to the React barrel.
 import { Select } from '@labpics/ui-react/select';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
@@ -28,12 +28,16 @@ const mount = document.querySelector<HTMLElement>('#react-root');
 if (!mount) throw new Error('Missing #react-root mount node in select.html');
 
 function FormExample() {
+  const form = useRef<HTMLFormElement>(null);
+  const autosave = () => {
+    if (form.current?.hasAttribute('action')) form.current.requestSubmit();
+  };
   const [value, setValue] = useState(['', 'banana']);
   const [request, setRequest] = useState<string[]>([]);
   const [accept, setAccept] = useState(false);
   const options = [{ value: '', label: 'Empty key' }, ...FRUITS];
   return (
-    <form data-testid="react-select-form">
+    <form ref={form} data-testid="react-select-form">
       <fieldset>
         <Select
           label="Team"
@@ -45,6 +49,7 @@ function FormExample() {
           onValueChange={(next) => {
             setRequest(next);
             if (accept) setValue(next);
+            autosave();
           }}
         />
         <Select
@@ -53,6 +58,7 @@ function FormExample() {
           multiple
           defaultValue={['banana']}
           items={options}
+          onValueChange={autosave}
         />
         <Select label="Empty key single" defaultValue={['banana']} items={options} />
       </fieldset>

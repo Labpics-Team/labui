@@ -18,13 +18,9 @@
         Dialog parity — <code>&lt;lab-dialog&gt;</code> (Lit) ↔ <code>&lt;Dialog&gt;</code> (React)
       </h1>
       <p>
-        Two renderers, one <code>@zag-js/dialog</code> machine through the same seam.
-        The machine owns open-on-click, focus move-in + restore-on-close, dismiss
-        (Escape / outside-click), the modal focus-trap + scroll-lock + outside-content
-        hiding. The Lit element PORTALS its floating layer to <code>&lt;body&gt;</code>
-        and relocates the slotted body there; the React twin uses
-        <code>createPortal(body)</code>. Both make the modal trap REAL for the dialog
-        body, and both paint with the same <code>--lab-*</code> roles.
+        Open a dialog and use Tab to move between its controls. Press Escape to return
+        to the trigger. Both renderers keep the dialog inside its original theme and use
+        the browser's top layer. The non-modal example leaves the rest of the page interactive.
       </p>
 
       <div class="row">
@@ -35,7 +31,6 @@
         </select>
       </div>
 
-      <!-- Lit renderer: custom element, trigger in shadow, floating layer portalled. -->
       <section class="renderer" aria-label="Lit renderer" data-testid="lit-renderer">
         <h2>Lit</h2>
         <div class="specimens">

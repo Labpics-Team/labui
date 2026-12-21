@@ -31,12 +31,8 @@ function makePinInput(attrs: Readonly<Record<string, string | boolean>>): HTMLEl
 
 export const pinInputDoc: ComponentDoc = {
   slug: 'pin-input',
-  order: 14,
   tag: 'lab-pin-input',
   title: 'Pin Input',
-  summary:
-    "A segmented code field — N single-character inputs that focus-advance as you type, fill across on paste, and optionally mask. Runs the @zag-js/pin-input machine through the LabUI seam: the machine owns each box's value, the roving focus that auto-advances on type and steps back on Backspace, the paste-fill that distributes across the boxes, masking (type=password), the roving tabindex + per-box aria-invalid, and the complete/invalid lifecycle. It REUSES the shared field-a11y helper for the label / helper / error association — the same seam as Input — lifted to the control group (role=group + aria-labelledby + describedby), so the ARIA contract is one source of truth across both renderers. The element only paints with semantic --lab-* roles.",
-  status: { kind: 'stable' },
 
   statesMatrix: {
     axes: [

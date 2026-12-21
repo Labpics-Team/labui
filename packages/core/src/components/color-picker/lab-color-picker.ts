@@ -32,10 +32,9 @@ import {
   colorChannelGradient,
   colorChannels,
   colorEditorChange,
-  colorEditorText,
+  colorEditorView,
   colorFormats,
   colorFromChannels,
-  colorHex,
   colorInGamut,
   colorNumber,
   colorPickerMessages,
@@ -50,6 +49,7 @@ import {
   colorPlanePointer,
   paintColorPlane,
   pickScreenColor,
+  releaseColorFeedbackAfterFormAction,
   supportsColorEyeDropper,
 } from './runtime.js';
 import { colorPickerCss } from './styles.js';
@@ -82,6 +82,7 @@ export class LabColorPicker extends LabFormElement {
     error: { state: true },
     notice: { state: true },
     cssDraft: { state: true },
+    heldGamut: { state: true },
   };
   declare value: string | null;
   declare defaultValue: string;
@@ -107,6 +108,8 @@ export class LabColorPicker extends LabFormElement {
   private declare error: string;
   private declare notice: string;
   private declare cssDraft: string | undefined;
+  private declare heldGamut: boolean;
+  private cancelGamutHold?: () => void;
   private initialValue?: string;
   private parsedSource?: string;
   private parsed?: ColorState | null;
@@ -135,6 +138,7 @@ export class LabColorPicker extends LabFormElement {
     this.eyeAvailable = false;
     this.error = '';
     this.notice = '';
+    this.heldGamut = false;
     this.controller = this.runMachine(module, () => this.machineProps());
   }
   static override styles = [
@@ -219,6 +223,7 @@ export class LabColorPicker extends LabFormElement {
     if (this.value === null) this.localValue = state ?? this.initialValue ?? this.defaultValue;
     this.error = '';
     this.cssDraft = undefined;
+    this.releaseGamutHold();
     this.requestUpdate();
   }
   override connectedCallback(): void {
@@ -226,6 +231,7 @@ export class LabColorPicker extends LabFormElement {
     this.eyeAvailable = supportsColorEyeDropper(this);
   }
   override disconnectedCallback(): void {
+    this.releaseGamutHold();
     this.disposeMaterial?.();
     this.disposeMaterial = undefined;
     this.eyeRequest?.abort();
@@ -251,6 +257,29 @@ export class LabColorPicker extends LabFormElement {
         }),
       );
     this.requestUpdate();
+  }
+  private releaseGamutHold = (): void => {
+    this.cancelGamutHold?.();
+    this.cancelGamutHold = undefined;
+    this.heldGamut = false;
+  };
+  private commitCss(state: ColorState, draft: string, original: string): void {
+    if (this.effectiveDisabled || this.readonly) return;
+    if (draft === original) {
+      this.cssDraft = undefined;
+      this.error = '';
+      return;
+    }
+    const form = this.form;
+    if (this.value !== null && form) {
+      const proposed = readColor(draft);
+      if (proposed && colorInGamut(state) !== colorInGamut(proposed)) {
+        this.cancelGamutHold?.();
+        this.heldGamut = true;
+        this.cancelGamutHold = releaseColorFeedbackAfterFormAction(form, this.releaseGamutHold);
+      }
+    }
+    this.change(colorEditorChange(state, draft));
   }
   private chooseView(event: CustomEvent<{ value: string }>): void {
     event.stopPropagation();
@@ -331,6 +360,20 @@ export class LabColorPicker extends LabFormElement {
     const format = this.currentFormat;
     const view = this.currentView;
     const blocked = this.effectiveDisabled || this.readonly;
+    const { field, swatch } = colorEditorView(this.parsed ?? null, format, this.currentValue);
+    const cssValue = field?.value;
+    // The correction settles its feedback while the user types. Leaving the
+    // field commits the color without moving the next action under the pointer.
+    const preview =
+      !blocked && this.cssDraft !== undefined && this.cssDraft !== cssValue
+        ? readColor(this.cssDraft)
+        : null;
+    const error =
+      preview || (this.cssDraft !== undefined && this.cssDraft === cssValue) ? '' : this.error;
+    const feedbackColor = this.value === null ? (preview ?? state) : state;
+    const gamutWarning = !colorInGamut(feedbackColor);
+    const reserveGamut =
+      this.heldGamut || (this.value !== null && preview && !colorInGamut(preview));
     const channels = colorChannels(state, format);
     const spectrumChannels = colorChannels(state, 'hsb');
     return html`<section data-lab-color-picker role="group" aria-label=${this.label || text.title}>
@@ -343,7 +386,7 @@ export class LabColorPicker extends LabFormElement {
         view === 'grid'
           ? html`<div class="lab-color-grid" role="group" aria-label=${text.grid}>${colorPickerProfile.palette.map(
               (value) => html`<button type="button" class="lab-color-swatch"
-        style=${`--_color-swatch:${value}`} aria-label=${value} aria-pressed=${colorHex(state, false).toLowerCase() === value} ?disabled=${blocked} @click=${() => this.change(colorAlphaChange(requireColor(value), state.alpha))}></button>`,
+        style=${`--_color-swatch:${value}`} aria-label=${value} aria-pressed=${swatch === value} ?disabled=${blocked} @click=${() => this.change(colorAlphaChange(requireColor(value), state.alpha))}></button>`,
             )}</div>`
           : nothing
       }
@@ -397,13 +440,14 @@ export class LabColorPicker extends LabFormElement {
       <div class="lab-color-fields"><select class="lab-color-model" aria-label=${text.model} .value=${live(format)} ?disabled=${this.effectiveDisabled} @change=${this.chooseFormat}>
         ${colorFormats.map((value) => html`<option value=${value} ?selected=${value === format}>${value.toUpperCase()}</option>`)}</select>
         ${
-          format === 'hex' || format === 'lch'
-            ? html`<input class="lab-color-field lab-color-css" aria-label=${format.toUpperCase()} .value=${live(this.cssDraft ?? colorEditorText(state, format))}
-          ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly} aria-invalid=${this.error ? 'true' : nothing}
+          field
+            ? html`<input class="lab-color-field lab-color-css" aria-label=${field.label}
+          ?data-exact-css=${field.label === 'CSS'} .value=${live(this.cssDraft ?? field.value)}
+          ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly} aria-invalid=${error ? 'true' : nothing} aria-describedby=${error ? 'color-error' : nothing}
           @input=${(event: Event) => {
             this.cssDraft = (event.target as HTMLInputElement).value;
           }}
-          @change=${(event: Event) => this.change(colorEditorChange(state, (event.target as HTMLInputElement).value))}>`
+          @change=${(event: Event) => this.commitCss(state, (event.target as HTMLInputElement).value, field.value)}>`
             : channels.map(
                 (channel) => html`<label>${text[channel.key]}
           <input class="lab-color-field" type="number" min="0" max=${channel.max} step=${channel.step} .value=${live(colorNumber(channel.value))} ?disabled=${this.effectiveDisabled} ?readonly=${this.readonly}
@@ -431,9 +475,14 @@ export class LabColorPicker extends LabFormElement {
         }}>${text.rec2020}</lab-switch></div>`
           : nothing
       }
-      ${!colorInGamut(state) ? html`<p class="lab-color-message" role="status">${text.outsideSrgb}</p>` : nothing}
-      ${this.notice ? html`<p class="lab-color-message" role="status">${this.notice}</p>` : nothing}
-      ${this.error || this.invalid || (this.currentValue && !readColor(this.currentValue)) ? html`<p class="lab-color-message lab-color-error" role="alert">${this.error || text.invalid}</p>` : nothing}
+      ${
+        gamutWarning || reserveGamut
+          ? html`<p class="lab-color-message" role="status"
+        aria-hidden=${gamutWarning ? nothing : 'true'} style=${gamutWarning ? nothing : 'visibility:hidden'}>${text.outsideSrgb}</p>`
+          : nothing
+      }
+      ${!preview && this.notice ? html`<p class="lab-color-message" role="status">${this.notice}</p>` : nothing}
+      ${error || this.invalid || (this.currentValue && !readColor(this.currentValue)) ? html`<p id="color-error" class="lab-color-message lab-color-error" role="alert">${error || text.invalid}</p>` : nothing}
     </section>`;
   }
   override updated(): void {
@@ -472,7 +521,7 @@ export class LabColorPicker extends LabFormElement {
     this.internals?.setValidity(
       !this.effectiveDisabled && !this.readonly && error ? { customError: true } : {},
       error,
-      this.renderRoot.querySelector<HTMLElement>('.lab-color-field') ?? undefined,
+      this.renderRoot.querySelector<HTMLElement>('.lab-color-fields .lab-color-field') ?? undefined,
     );
   }
 }

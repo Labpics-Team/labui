@@ -240,6 +240,133 @@ test('form values, reset, readonly and inherited disabled preserve native behavi
   }
 });
 
+async function openDeliveryDetails(page: Page) {
+  const posts: Record<string, string>[] = [];
+  await page.route('**/save-delivery-details', async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    posts.push(Object.fromEntries(new URLSearchParams(request.postData() ?? '')));
+    await route.fulfill({ status: 204 });
+  });
+  await page.route('**/review-delivery-details', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      headers: { 'cache-control': 'no-store' },
+      body: '<!doctype html><h1>Review details</h1>',
+    }),
+  );
+  await page.route('**/textarea.html?delivery-details', async (route) => {
+    const upstream = await route.fetch();
+    const pageHtml = await upstream.text();
+    const formHtml = `
+      <form aria-label="Delivery details" action="/save-delivery-details" method="post" target="delivery-receipt">
+        <fieldset>
+          <lab-input label="Delivery contact" name="contact" value="Original contact" required></lab-input>
+          <lab-textarea label="Form notes" name="notes" value="Original notes" required></lab-textarea>
+          <lab-input label="Review password" name="password" input-type="password"></lab-input>
+        </fieldset>
+        <button type="button" onclick="this.form.querySelector('fieldset').disabled = true">Disable details</button>
+        <button type="button" onclick="this.form.querySelector('fieldset').disabled = false; this.form.requestSubmit(this.form.querySelector('[type=submit]'))">Apply details</button>
+        <button type="submit" name="action" value="save">Save</button>
+        <button type="reset">Reset</button>
+      </form>
+      <iframe name="delivery-receipt" title="Save result" hidden></iframe>
+      <a href="/review-delivery-details">Review</a>
+    `;
+    await route.fulfill({
+      contentType: 'text/html',
+      headers: { 'cache-control': 'no-store' },
+      body: pageHtml.replace('</main>', `${formHtml}</main>`),
+    });
+  });
+  await page.goto('/textarea.html?delivery-details');
+  const form = page.getByRole('form', { name: 'Delivery details' });
+  return {
+    form,
+    posts,
+    contact: form.getByRole('textbox', { name: 'Delivery contact' }),
+    notes: form.getByRole('textbox', { name: 'Form notes' }),
+    password: form.locator('input[type="password"]'),
+    disable: form.getByRole('button', { name: 'Disable details' }),
+    apply: form.getByRole('button', { name: 'Apply details' }),
+    save: form.getByRole('button', { name: 'Save', exact: true }),
+    reset: form.getByRole('button', { name: 'Reset', exact: true }),
+  };
+}
+
+test('re-enabled text fields submit accepted details and still require missing notes', async ({
+  page,
+}) => {
+  const delivery = await openDeliveryDetails(page);
+  await delivery.contact.fill('Taylor');
+  await delivery.notes.fill('');
+  await delivery.disable.click();
+  await expect(delivery.notes).toBeDisabled();
+  await delivery.apply.click();
+  await expect(delivery.notes).toBeFocused();
+  expect(delivery.posts).toEqual([]);
+
+  await delivery.notes.fill('Leave at the side door');
+  await delivery.disable.click();
+  await expect(delivery.notes).toBeDisabled();
+  await delivery.save.click();
+  await expect.poll(() => delivery.posts).toEqual([{ action: 'save' }]);
+
+  await delivery.apply.click();
+  await expect
+    .poll(() => delivery.posts)
+    .toEqual([
+      { action: 'save' },
+      { contact: 'Taylor', notes: 'Leave at the side door', password: '', action: 'save' },
+    ]);
+});
+
+test('Back restores disabled text fields without restoring a disabled password or undoing Reset', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Checks Chromium session history after a fresh document load',
+  );
+  const delivery = await openDeliveryDetails(page);
+  const review = page.getByRole('link', { name: 'Review', exact: true });
+  const returnFromReview = async () => {
+    await review.click();
+    await expect(page.getByRole('heading', { name: 'Review details' })).toBeVisible();
+    await page.goBack();
+    expect(
+      await page.evaluate(() => performance.getEntriesByType('navigation')[0]?.toJSON().type),
+    ).toBe('back_forward');
+  };
+  await delivery.contact.fill('Taylor');
+  await delivery.notes.fill('Leave at the side door');
+  await delivery.password.fill('fixture-only-secret');
+  await delivery.disable.click();
+  await expect(delivery.notes).toBeDisabled();
+
+  await returnFromReview();
+  await expect(delivery.contact).toHaveValue('Taylor');
+  await expect(delivery.notes).toHaveValue('Leave at the side door');
+  await expect(delivery.password).toHaveValue('');
+  await delivery.save.click();
+  await expect
+    .poll(() => delivery.posts)
+    .toEqual([
+      { contact: 'Taylor', notes: 'Leave at the side door', password: '', action: 'save' },
+    ]);
+
+  await delivery.disable.click();
+  await expect(delivery.notes).toBeDisabled();
+  await delivery.reset.click();
+  await expect(delivery.contact).toHaveValue('Original contact');
+  await expect(delivery.notes).toHaveValue('Original notes');
+  await returnFromReview();
+  await expect(delivery.contact).toHaveValue('Original contact');
+  await expect(delivery.notes).toHaveValue('Original notes');
+  await expect(delivery.password).toHaveValue('');
+});
+
 test('controlled edits and programmatic values grow and shrink without replacing the native control', async ({
   page,
 }) => {

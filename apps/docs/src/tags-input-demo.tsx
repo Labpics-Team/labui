@@ -6,32 +6,49 @@
  * (Enter adds, Backspace removes, the chip × removes, navigation) and read both renderers'
  * computed styles (visual parity, ADR-0001) and the SAME field-a11y wiring.
  *
- * The event specimen surfaces the public onValueChange payload into a readout node so the
- * suite can assert the value-change EVENT fires with the tag set on BOTH renderers.
+ * The change specimen saves immediately from the callback. Its receipt shows what
+ * the native form submitted alongside what the callback received.
  *
  * It registers the Lit element (side-effect import) and wires the theme switcher, so the
  * page carries both renderers under one [data-theme].
  */
 import '@labpics/ui-core/tags-input';
 import { TagsInput } from '@labpics/ui-react/tags-input';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { wireThemeSwitch } from './theme-switch.js';
 
 wireThemeSwitch();
 
-/** A tags input wired to a readout so the suite can assert the public value-change EVENT. */
+/** Show the actual form submission, including required validation, on each change. */
 function TagsInputWithEventReadout(): React.ReactNode {
-  const [tags, setTags] = useState('');
+  const form = useRef<HTMLFormElement>(null);
+  const [proposal, setProposal] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
   return (
-    <span data-testid="react-tags-event">
+    <form
+      data-testid="react-tags-event"
+      ref={form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const value = new FormData(event.currentTarget).get('tags') as string;
+        setSaved((history) => [...history, value]);
+      }}
+    >
       <TagsInput
         label="Tags"
+        name="tags"
+        required
         placeholder="Add a tag…"
-        onValueChange={(value) => setTags(value.join(','))}
+        onValueChange={(value) => {
+          setProposal(value);
+          form.current?.requestSubmit();
+        }}
       />
-      <output data-testid="react-tags-event-value">{tags}</output>
-    </span>
+      <output data-testid="react-tags-event-value" data-change={JSON.stringify(proposal)}>
+        {saved.join(' | ')}
+      </output>
+    </form>
   );
 }
 

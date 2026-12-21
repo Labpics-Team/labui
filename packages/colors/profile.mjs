@@ -8,6 +8,29 @@ import config from './labui.config.json' with { type: 'json' };
 
 export const THEMES = Object.freeze(Object.keys(config.themes));
 export const CONTRASTS = Object.freeze(['normal', 'more']);
+const emptyPalette = Object.freeze({});
+
+export function normalizeThemePalette(palette = emptyPalette) {
+  if (Object.prototype.toString.call(palette) !== '[object Object]') {
+    throw new TypeError('Expected a palette of named sRGB8 pigments');
+  }
+  const names = Reflect.ownKeys(palette);
+  if (!names.length) return emptyPalette;
+  const result = {};
+  for (const name of names) {
+    if (!Object.hasOwn(config.anchors, name)) {
+      throw new TypeError(`Unknown LabUI anchor: ${String(name)}`);
+    }
+    const rgb = palette[name];
+    if (!Array.isArray(rgb) || rgb.length !== 3) throw new TypeError(`Expected sRGB8 for ${name}`);
+    const channels = [...rgb];
+    if (!channels.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
+      throw new TypeError(`Expected sRGB8 for ${name}`);
+    }
+    result[name] = Object.freeze(channels);
+  }
+  return Object.freeze(result);
+}
 
 function anchorColor(source, anchorName, theme, contrast) {
   const anchor = source.anchors[anchorName];
@@ -35,19 +58,17 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
       labelContrast === 'more' ? (value.increasedOpacity ?? 1) : value.opacity,
     ];
   }
-  // Small accent text needs the existing stronger light-theme anchor on raised surfaces.
-  // Brand fills retain their authored paint; readable text is a separate semantic need.
-  roles['label-brand-readable'] = [...anchor('brand', theme === 'light' ? 'more' : contrast), 1];
-  const resolve = (name, seen = new Set()) => {
+  const roleName = (name, seen = new Set()) => {
     if (seen.has(name)) throw new TypeError(`Cyclic LabUI role: ${name}`);
     seen.add(name);
     const value = roles[name];
     if (typeof value === 'string' && value.startsWith('@')) {
-      return resolve(value.slice(1), seen);
+      return roleName(value.slice(1), seen);
     }
     if (value === undefined) throw new TypeError(`Missing LabUI role: ${name}`);
-    return value;
+    return name;
   };
+  const resolve = (name) => roles[roleName(name)];
   if (contrast === 'more') {
     for (const level of ['secondary', 'tertiary', 'quaternary']) {
       roles[`label-${level}`] = '@label-primary';
@@ -59,7 +80,16 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
     authoredBadgeRoles(theme, contrast, source.authoredPaints, anchor),
     authoredAvatarRoles(anchor),
     authoredChartRoles(anchor),
-    authoredChatRoles(contrast, anchor, resolve),
+    authoredChatRoles(contrast, anchor, (name) =>
+      anchorColor(config, config.roles[name].anchor, theme, contrast),
+    ),
   );
-  return { theme, contrast, roles, resolve, background: resolve('bg-primary').slice(0, 3) };
+  return {
+    theme,
+    contrast,
+    roles,
+    roleName,
+    resolve,
+    background: resolve('bg-primary').slice(0, 3),
+  };
 }

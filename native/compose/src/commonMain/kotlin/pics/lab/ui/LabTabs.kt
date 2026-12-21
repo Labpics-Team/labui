@@ -142,8 +142,7 @@ private fun TabList(
 ) {
     val colors = LocalLabTheme.current.colors
     val tinted = variant == LabTabsVariant.Tinted
-    val padding = if (!tinted) 0.dp else if (!vertical && items.size == 4)
-        LabComponents.TabsListFourHorizontalPadding.dp else LabComponents.TabsListPadding.dp
+    val padding = if (tinted) LabComponents.TabsListPadding.dp else 0.dp
     val surface = modifier.then(navigation.group).selectableGroup().then(if (tinted)
         Modifier.background(colors[LabComponents.TabsRolesTrack], RoundedCornerShape(LabComponents.TabsListRadius.dp)) else Modifier)
     val triggers: @Composable (Dp) -> Unit = { minWidth ->
@@ -182,7 +181,7 @@ internal fun LabTabControl(
                     LabTokens.MotionTransitionEase2, LabTokens.MotionTransitionEase3))) }
         try { playback.finished.await() } finally { playback.stop() }
     }
-    val radius = metrics.radius.dp
+    val radius = if (tinted) LabComponents.TabsListControlRadius.dp else metrics.radius.dp
     val shape = if (tinted) RoundedCornerShape(radius) else when {
         vertical && edge == LabTabsEdge.Start -> RoundedCornerShape(topEnd = radius, bottomEnd = radius)
         vertical -> RoundedCornerShape(topStart = radius, bottomStart = radius)
@@ -194,8 +193,7 @@ internal fun LabTabControl(
         selected || hovered -> LabComponents.TabsRolesLabel
         else -> LabComponents.TabsRolesInactiveLabel
     }]
-    val iconSize = (if (!item.iconOnly) metrics.iconSize else if (metrics == LabComponents.TabsM &&
-        !tinted && !vertical && edge == LabTabsEdge.End) LabComponents.TabsUnderlinedBottomIconOnlySize else metrics.iconOnlySize).dp
+    val iconSize = if (item.iconOnly) metrics.iconOnlySize.dp else metrics.iconSize.dp
     val iconScope = LabTabIconScope(labelColor, iconSize)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(modifier.selectable(selected, enabled = !item.disabled, role = Role.Tab,
@@ -222,7 +220,7 @@ internal fun LabTabControl(
             Box(Modifier.matchParentSize().background(colors[LabComponents.TabsRolesHover], shape))
         if (tinted) Box(Modifier.matchParentSize().graphicsLayer { alpha = selection.value }
             .labShadow(shape, LabComponents.TabsActiveShadow).background(colors[LabComponents.TabsRolesActiveFill], shape))
-        Row(Modifier.defaultMinSize(minHeight = if (item.iconOnly) Dp.Unspecified else metrics.height.dp)
+        Row(Modifier.defaultMinSize(minHeight = metrics.height.dp)
             .padding(metrics.padding.dp), horizontalArrangement = Arrangement.spacedBy(metrics.gap.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (item.icon != null) Box(Modifier.size(iconSize).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { item.icon.invoke(iconScope) }

@@ -12,14 +12,14 @@
  * Config is 100% custom properties, read by the runtime with JS-side defaults
  * (declaring them here on [data-veil] would shadow values inherited from an
  * ancestor — the CSS contract test pins this):
- *   --lab-veil-strength  blur at the strong end, px            (default 24px)
+ *   --lab-veil-strength  blur at the strong end, CSS length            (default 24px)
  *   --lab-veil-stops     "<at> <blur>px [easing], …" Figma-like — overrides
  *                        the canonical `0 var(--lab-veil-strength), 1 0px
  *                        ease-out` profile wholesale
  *   --lab-veil-from      start point for data-veil="axis"      (50% 0%)
  *   --lab-veil-to        end point for data-veil="axis"        (50% 100%)
  *   --lab-veil-levels    max strip count                       (default 6)
- *   --lab-veil-feather   cross-fade width along the axis       (default auto)
+ *   --lab-veil-feather   cross-fade width, CSS length or auto  (default auto)
  *   --lab-veil-axis-length explicit CSS length for a moving edge preset;
  *                         keeps bands retained while their extent changes
  *
@@ -28,12 +28,42 @@
  * instead of the page behind it.
  * ════════════════════════════════════════════════════════════════════════════ */
 
+:where([data-veil], [data-overlay="ghost"]) {
+  --_lab-veil-strength-length: var(--lab-veil-strength, -1px);
+  --_lab-veil-feather-length: var(--lab-veil-feather, auto);
+}
+
 [data-veil] {
   /* Effect overlay: never intercepts input meant for content underneath. */
   pointer-events: none;
   /* The strips are absolutely positioned children — the veil surface is their
    * containing block. Overridable when the host is already positioned. */
   position: relative;
+}
+
+.lab-veil__measure {
+  display: block;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lab-veil__measure,
+.lab-veil__measure > span {
+  /* An invalid value on a nested veil must not inherit another veil's result. */
+  --_lab-veil-strength-length: inherit;
+  --_lab-veil-feather-length: inherit;
+}
+
+.lab-veil__measure > span {
+  display: block;
+  /* Distinguish an explicit zero from the default strength or auto feather. */
+  width: max(0px, calc(1px + var(--_lab-veil-strength-length, -1px)));
+  height: calc(1px + max(0px, var(--_lab-veil-feather-length, auto)));
 }
 
 .lab-veil__strip {

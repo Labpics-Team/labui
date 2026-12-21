@@ -1,3 +1,7 @@
+import { getActiveElement, isShadowRoot } from '@zag-js/dom-query';
+import * as fileUpload from '@zag-js/file-upload';
+import type { MachineModule, SchemaOf } from '../../behaviors/types.js';
+
 export type LabFileUploadVariant = 'dropzone' | 'input';
 export type LabFileUploadSize = 's' | 'm' | 'l';
 export {
@@ -23,6 +27,51 @@ export interface LabFileChangeDetails {
   value: File[];
   rejectedFiles: LabFileRejection[];
 }
+interface FileRemovalFocus {
+  root: HTMLElement;
+  control: HTMLElement;
+  index: number;
+}
+
+function fileFocusScope(root: HTMLElement) {
+  const tree = root.getRootNode();
+  return isShadowRoot(tree) ? tree : root.ownerDocument;
+}
+
+/** @internal Read the actual focused action before the accepted list is replaced. */
+export function captureFileRemovalFocus(root: HTMLElement | null): FileRemovalFocus | null {
+  if (!root) return null;
+  const control = fileFocusScope(root).activeElement?.closest<HTMLElement>(
+    '[data-file-remove], [data-file-clear]',
+  );
+  if (!control || !root.contains(control)) return null;
+  const index = Array.from(root.querySelectorAll('[data-file-remove]')).indexOf(control);
+  return { root, control, index };
+}
+
+/** @internal Keep the same list position; only restore a control that actually disappeared. */
+export function applyFileRemovalFocus(focus: FileRemovalFocus | null): void {
+  if (!focus) return;
+  const { root, control, index } = focus;
+  if (!root.isConnected || control.isConnected) return;
+  const scope = fileFocusScope(root);
+  const doc = root.ownerDocument;
+  const active = getActiveElement(scope) ?? getActiveElement(doc);
+  if (active && active !== doc.body && active !== doc.documentElement) return;
+
+  const removers = root.querySelectorAll<HTMLElement>('[data-file-remove]');
+  const choices = [
+    index < 0 ? null : removers.item(Math.min(index, removers.length - 1)),
+    root.querySelector<HTMLElement>('[data-file-trigger]'),
+    root.querySelector<HTMLElement>('[data-file-focus-fallback]'),
+  ];
+  for (const candidate of choices) {
+    if (!candidate || candidate.matches('[disabled], :disabled')) continue;
+    candidate.focus();
+    if (scope.activeElement === candidate) return;
+  }
+}
+
 /** Zag notifies accepted/rejected stores separately. Commit their one selection together. */
 export function fileChangeHandlers(
   current: () => File[],
@@ -54,6 +103,53 @@ export function fileChangeHandlers(
     },
   };
 }
+const fileActions = fileUpload.machine.implementations?.actions;
+
+/** @internal Shared chooser and drop behavior for renderer-owned file values. */
+export const fileUploadModule: MachineModule<SchemaOf<fileUpload.Service>, fileUpload.Api> = {
+  connect: fileUpload.connect,
+  machine: {
+    ...fileUpload.machine,
+    implementations: {
+      ...fileUpload.machine.implementations,
+      actions: {
+        ...fileActions,
+        // The form projection belongs to the renderer, not to the temporary picker.
+        syncInputElement() {},
+        setEventFiles(args) {
+          const { context, computed, event, prop } = args;
+          if (prop('disabled') || prop('readOnly')) return;
+          if (
+            !fileActions?.setFiles ||
+            computed('multiple') ||
+            context.get('acceptedFiles').length !== 1 ||
+            event.files?.length !== 1 ||
+            prop('transformFiles')
+          ) {
+            fileActions?.setEventFiles?.(args);
+            return;
+          }
+
+          // Validate the new choice as a fresh selection, not an addition to the slot.
+          // The renderer owns the accepted File, including after a rejected replacement.
+          fileActions.setFiles({
+            ...args,
+            context: {
+              ...context,
+              set(key, update) {
+                if (key !== 'acceptedFiles') return context.set(key, update);
+                const files = typeof update === 'function' ? update(context.get(key)) : update;
+                if (Array.isArray(files) && files.length)
+                  prop('onFileAccept')?.({ files: files as File[] });
+              },
+            },
+          });
+        },
+      },
+    },
+  },
+};
+
 export interface LabFileUploadMessages {
   choose: string;
   or: string;
@@ -179,6 +275,17 @@ export function fileErrorText(error: string, messages: LabFileUploadMessages): s
     )[error] ?? messages.invalid
   );
 }
+/** @internal Refusing a file locally must not ask the browser to open it. */
+export function refuseFileDrop(
+  event: Pick<DragEvent, 'dataTransfer' | 'defaultPrevented' | 'preventDefault' | 'type'>,
+): void {
+  const transfer = event.dataTransfer;
+  // Preserve a native parent's drop effect if its listener ran before React's delegation.
+  if (!transfer?.types.includes('Files') || event.defaultPrevented) return;
+  event.preventDefault();
+  if (event.type === 'dragover') transfer.dropEffect = 'none';
+}
+
 /** Project only accepted files. Browser cancellation must not erase the accepted list. */
 export function syncFileInput(input: HTMLInputElement, files: readonly File[]): void {
   if (

@@ -1,16 +1,18 @@
 import {
   type ThemeInput,
   type ThemeScope,
+  type ThemeState,
   createThemeScope,
   initializeColors,
 } from '@labpics/ui-colors/runtime';
+import '@labpics/ui-core/badge';
 
 declare global {
   interface Window {
     colorsProof: {
       scope: ThemeScope;
       errors: unknown[];
-      update: (input?: ThemeInput) => boolean;
+      apply: (input: ThemeInput) => ThemeState;
       setTheme: (theme: 'light' | 'dark') => void;
       create: typeof createThemeScope;
     };
@@ -29,7 +31,11 @@ initializeColors().then(() => {
   window.colorsProof = {
     scope,
     errors,
-    update: (input) => scope.update(input).ok,
+    apply(input) {
+      const result = scope.update(input);
+      if ('error' in result) throw result.error;
+      return result.state;
+    },
     setTheme: (theme) => setTheme(root, theme),
     create: createThemeScope,
   };

@@ -20,24 +20,29 @@ class LabThemeStateTest {
         assertEquals(LabAppearance.Light, state.preferences.appearance)
     }
 
-    @Test fun laterAcceptedUpdateCannotBeOverwrittenBySlowPreviousOne() = runTest {
-        val first = CompletableDeferred<LabColorOutput>()
+    @Test fun builtInUpdateCannotBeOverwrittenByAnEarlierPreparedUpdate() = runTest {
+        val first = CompletableDeferred<Unit>()
         val entered = CompletableDeferred<Unit>()
-        val state = LabThemeState(LabColorOutput(mapOf("label-primary" to Color.Black)))
-        val host = object : ColorProgramHost {
-            override suspend fun resolve(preferences: LabPreferences): LabColorOutput {
-                if (preferences.appearance == LabAppearance.Dark) { entered.complete(Unit); return first.await() }
-                return LabColorOutput(mapOf("label-primary" to Color.Blue))
+        val light = LabPreferences()
+        val dark = LabPreferences(LabAppearance.Dark)
+        val state = LabThemeState(initialLabColors(light))
+        val host = object : PreparedColorProgramHost {
+            override suspend fun resolve(preferences: LabPreferences) = initialLabColors(preferences)
+            override suspend fun resolvePrepared(prepared: LabPreparedColorProgram): LabColorOutput {
+                entered.complete(Unit)
+                first.await()
+                return initialLabColors(dark)
             }
             override fun close() {}
         }
-        val slow = async { state.update(host, LabPreferences(LabAppearance.Dark)) }
+        val program = loadLabColorProgram(dark)
+        val slow = async { state.update(host, dark, program) }
         entered.await()
-        state.update(host, LabPreferences())
-        first.complete(LabColorOutput(mapOf("label-primary" to Color.White)))
+        state.update(host, light)
+        first.complete(Unit)
         slow.await()
-        assertEquals(Color.Blue, state.colors["label-primary"])
-        assertEquals(LabAppearance.Light, state.preferences.appearance)
+        assertEquals(initialLabColors(light), state.colors)
+        assertEquals(light, state.preferences)
     }
 
     @Test fun authoredBlurSigmaSurvivesDensityConversion() {

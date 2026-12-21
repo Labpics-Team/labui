@@ -9,27 +9,20 @@ import {
   fieldErrorIsActive,
   fieldPartIds,
 } from '@labpics/ui-core';
-import { type MachineModule, type SchemaOf, rendererOwnedForm } from '@labpics/ui-core';
 import {
   circularSliderArc,
   circularSliderPoint,
   sliderPercent,
   sliderThumbStyle,
 } from '@labpics/ui-core/slider/contract';
-import { bindSliderPointer } from '@labpics/ui-core/slider/runtime';
+import { bindSliderPointer, sliderBehavior } from '@labpics/ui-core/slider/runtime';
 import { sliderProfile } from '@labpics/ui-tokens';
-import * as sliderMachine from '@zag-js/slider';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { useClientLayoutEffect, useNativeForm } from './use-native-form.js';
 import { useZag } from './use-zag.js';
 import '@labpics/ui-core/slider.css';
 
 export type { LabSliderOrientation, LabSliderSize, LabSliderVariant };
-
-type SliderSchema = SchemaOf<sliderMachine.Service>;
-type SliderApi = sliderMachine.Api;
-
-const sliderModule: MachineModule<SliderSchema, SliderApi> = rendererOwnedForm(sliderMachine);
 
 export interface SliderProps {
   /** Control size — drives track thickness and thumb diameter. */
@@ -122,7 +115,15 @@ export function Slider({
     hasError,
   });
 
-  const api = useZag(sliderModule, {
+  const syncFormValues = (values: number[]) => {
+    control.current
+      ?.querySelectorAll<HTMLInputElement>('.lab-slider-thumb > input')
+      .forEach((input, index) => {
+        input.value = String(values[index] ?? '');
+      });
+  };
+
+  const api = useZag(sliderBehavior, {
     id: baseId,
     value,
     defaultValue,
@@ -141,6 +142,8 @@ export function Slider({
     name,
     form,
     onValueChange: (details) => {
+      // A consumer may submit the form synchronously in this callback.
+      if (value === undefined) syncFormValues(details.value);
       if (!resettingForm.current) onValueChange?.(details.value);
       refreshForm((revision) => revision + 1);
     },
@@ -171,7 +174,7 @@ export function Slider({
   useClientLayoutEffect(() => {
     const native = nativeInput.current;
     if (!native) return;
-    native.value = String(api.value[0] ?? '');
+    syncFormValues(api.value);
     native.setCustomValidity(
       invalid ? (typeof error === 'string' && error ? error : 'Invalid value.') : '',
     );

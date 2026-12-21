@@ -23,11 +23,8 @@ const sizes = [
 ];
 export const breadcrumbDoc: ComponentDoc = {
   slug: 'breadcrumb',
-  order: 10,
   tag: 'lab-breadcrumb',
   title: 'Breadcrumb',
-  summary: 'Путь от корня к текущему разделу. Длинная цепочка раскрывается через многоточие.',
-  status: { kind: 'stable' },
   statesMatrix: { axes: [{ name: 'Размер', attribute: 'size', options: sizes }], make },
   anatomy: [
     { index: 1, name: 'Корень', description: 'Первый уровень остаётся видимым.' },

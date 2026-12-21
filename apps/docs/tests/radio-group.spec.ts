@@ -181,6 +181,23 @@ test('event contract: selecting an item fires the public value-change with the n
   await expect(readout).toHaveText('standard');
 });
 
+test('editing a delivery note does not change the selected method', async ({ page }) => {
+  const form = page.getByTestId('react-event');
+  const selected = form.getByRole('radio', { name: 'Express' });
+  const note = form.getByRole('textbox', { name: 'Delivery note' });
+  await selected.focus();
+  await page.keyboard.press('Tab');
+  await expect(note).toBeFocused();
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await expect(note).toBeFocused();
+  await page.keyboard.press('Backspace');
+  await expect(note).toHaveValue('Dor');
+  await expect(selected).toBeChecked();
+  const data = await form.evaluate((el) => Object.fromEntries(new FormData(el as HTMLFormElement)));
+  expect(data).toEqual({ shipping: 'express', note: 'Dor' });
+});
+
 test('visual parity: Lit and React resolve the same checked ring + dot per type', async ({
   page,
 }) => {

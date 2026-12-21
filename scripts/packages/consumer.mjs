@@ -21,7 +21,10 @@ export function runPnpm(args, cwd) {
   });
 }
 
-export async function writePackedConsumerProject(consumer, { name, dependencies, overrides }) {
+export async function writePackedConsumerProject(
+  consumer,
+  { name, dependencies, overrides, noHoist = false, autoInstallPeers },
+) {
   const { packageManager } = JSON.parse(
     await readFile(join(repositoryRoot, 'package.json'), 'utf8'),
   );
@@ -31,8 +34,9 @@ export async function writePackedConsumerProject(consumer, { name, dependencies,
     `${JSON.stringify({ name, private: true, type: 'module', packageManager, dependencies }, null, 2)}\n`,
   );
   // Tarball overrides cover transitive workspace dependencies without source aliases.
+  const layout = noHoist ? { nodeLinker: 'isolated', hoist: false } : {};
   await writeFile(
     join(consumer, 'pnpm-workspace.yaml'),
-    `${JSON.stringify({ packages: ['.'], overrides }, null, 2)}\n`,
+    `${JSON.stringify({ packages: ['.'], ...layout, autoInstallPeers, overrides }, null, 2)}\n`,
   );
 }

@@ -91,9 +91,6 @@ export const dataTableDoc: ComponentDoc = {
   slug: 'data-table',
   tag: 'lab-data-table',
   title: 'Data Table',
-  summary:
-    'Сравнение записей по общим столбцам. Выбранность следует ключам строк, сортировка запрашивает новый порядок данных.',
-  status: { kind: 'stable' },
   statesMatrix: {
     axes: [
       {

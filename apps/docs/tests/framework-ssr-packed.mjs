@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, webkit } from '@playwright/test';
+import { chromium, expect, webkit } from '@playwright/test';
 import { archiveName, packArchives } from '../../../scripts/release/artifacts.mjs';
 import {
   externalFieldValue,
@@ -15,6 +15,54 @@ import {
 } from './fixtures/framework-ssr/field-values.mjs';
 import { checkClientMount } from './framework-client-mount.mjs';
 import { runPnpm, writePackedConsumerProject } from './packed-consumer-project.mjs';
+
+async function checkProfile(browser, origin) {
+  const page = await browser.newPage();
+  const saved = [];
+  const addressError = 'That address is already in use.';
+  try {
+    await page.route('**/save-profile', async (route) => {
+      const fields = Object.fromEntries(new URLSearchParams(route.request().postData()));
+      saved.push(fields);
+      if (fields.address === 'taken@example.test') {
+        await route.fulfill({ status: 422, json: { address: addressError } });
+      } else {
+        await route.fulfill({ status: 200 });
+      }
+    });
+    await page.goto(`${origin}/profile/`);
+    await page.waitForFunction(() => typeof window.hydrateProfile === 'function');
+    const email = page.getByRole('textbox', { name: 'Email' });
+    const notes = page.getByRole('textbox', { name: 'About you' });
+    const save = page.getByRole('button', { name: 'Save profile' });
+    const description = 'I make illustrations.';
+    await notes.fill(description);
+    await email.fill('taken@example.test');
+    await page.evaluate(() => window.hydrateProfile());
+    await expect(email).toBeFocused();
+    await save.click();
+    await expect
+      .poll(() => saved)
+      .toEqual([{ address: 'taken@example.test', notes: description, action: 'save' }]);
+    await expect(page.getByRole('alert')).toHaveText(addressError);
+    await expect(email).toBeFocused();
+    await expect(notes).toHaveValue(description);
+
+    await email.fill('available@example.test');
+    await save.click();
+    await expect(page.getByRole('status')).toHaveText('Profile saved');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    assert.deepEqual(saved, [
+      { address: 'taken@example.test', notes: description, action: 'save' },
+      { address: 'available@example.test', notes: description, action: 'save' },
+    ]);
+    await page.locator('form[action="/save-profile"]').evaluate((form) => form.reset());
+    await expect(email).toHaveValue('previous@example.test');
+    await expect(notes).toHaveValue('Previous description');
+  } finally {
+    await page.close();
+  }
+}
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const output = join(root, 'test-results/framework-ssr-packed');
@@ -124,6 +172,36 @@ try {
     cwd: consumer,
     stdio: 'inherit',
   });
+  // React's hidden native select participates in form submission before hydration.
+  const reactSelectForms = execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+      import {createElement as h} from 'react';
+      import {renderToString} from 'react-dom/server';
+      import {Select} from '@labpics/ui-react/select';
+      const europe={value:'eu',label:'Europe'}, noPreference={value:'',label:'No preference'};
+      for(const [id, props] of Object.entries({
+        required:{required:true},
+        optional:{},
+        missing:{required:true,value:['retired']},
+        selected:{required:true,defaultValue:['eu']},
+        empty:{required:true,value:['']},
+      })) {
+        const items=id==='empty'?[noPreference,europe]:[europe,noPreference];
+        console.log(renderToString(h('form',{id},h(Select,{label:'Region',name:'region',items,...props}),
+          h('button',{type:'submit'},'Save'))));
+      }
+    `,
+    ],
+    { cwd: consumer, encoding: 'utf8' },
+  );
+  await writeFile(
+    join(consumer, 'web/react-select.html'),
+    `<!doctype html><meta charset="utf-8">${reactSelectForms}`,
+  );
   server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === '/favicon.ico') {
@@ -153,6 +231,29 @@ try {
   for (const [browserName, type] of Object.entries({ chromium, webkit })) {
     const browser = await type.launch({ headless: true });
     try {
+      const select = await browser.newPage();
+      await select.goto(`http://127.0.0.1:${server.address().port}/react-select.html`);
+      const submitted = await select.locator('form').evaluateAll((forms) =>
+        Object.fromEntries(
+          forms.map((form) => {
+            let data = null;
+            form.addEventListener('submit', (event) => {
+              event.preventDefault();
+              data = Array.from(new FormData(form));
+            });
+            form.requestSubmit();
+            return [form.id, data];
+          }),
+        ),
+      );
+      assert.deepEqual(submitted, {
+        required: null,
+        optional: [],
+        missing: null,
+        selected: [['region', 'eu']],
+        empty: [['region', '']],
+      });
+      await select.close();
       for (const framework of ['vue', 'solid', 'svelte']) {
         console.info(`Checking ${framework} client mount -> ${browserName}`);
         clientMount.push(
@@ -195,7 +296,6 @@ try {
           return {
             defined: !!customElements.get('lab-tabs'),
             hosts: document.querySelectorAll('#tabs').length,
-            hostCount: window.before.hosts.length,
             labels: [...shadow.querySelectorAll('[role="tab"]')].map((x) => x.textContent.trim()),
             height: window.before.trigger.getBoundingClientRect().height,
             background: getComputedStyle(shadow.querySelector('[role="tablist"]')).backgroundColor,
@@ -207,7 +307,6 @@ try {
         assert.equal(before.defined, false);
         assert.deepEqual(before.labels, ['Draft', 'History']);
         assert.equal(before.hosts, 1);
-        assert.equal(before.hostCount, 6);
         assert.equal(before.selected, 'true');
         assert(before.height > 20);
         assert(!['transparent', 'rgba(0, 0, 0, 0)'].includes(before.background));
@@ -222,6 +321,12 @@ try {
           window.before.editor.setSelectionRange(6, 12);
           window.before.field.setSelectionRange(3, 10);
         });
+        const groupChip = page.getByRole('button', { name: 'Remove Design', exact: true });
+        if (framework === 'solid') {
+          await groupChip.evaluate((node) => {
+            window.before.groupChip = node;
+          });
+        }
         await page.evaluate(() => window.hydrate());
         const after = await page.evaluate(() => {
           const host = document.querySelector('#tabs');
@@ -268,6 +373,10 @@ try {
         assert.equal(after.tabs, 2);
         assert.equal(after.text, 'Typed before hydration & retained');
         assert.deepEqual(after.selection, [6, 12]);
+        if (framework === 'solid') {
+          assert(await page.locator('#field textarea').evaluate((node) => node.matches(':focus')));
+          assert(await groupChip.evaluate((node) => node === window.before.groupChip));
+        }
         assert.equal(after.fieldText, 'My uncommitted draft');
         assert.deepEqual(after.fieldSelection, [3, 10]);
         assert.equal(after.collapsible, false);
@@ -321,6 +430,16 @@ try {
               window.before.field,
           ),
         );
+        if (framework === 'solid') {
+          await page.getByRole('combobox', { name: 'Workgroups' }).press('ArrowDown');
+          await page.getByRole('option', { name: 'Support', exact: true }).click();
+          await page.keyboard.press('Escape');
+          await page.getByRole('button', { name: 'Save groups' }).click();
+          assert.deepEqual(
+            await page.locator('#saved-groups').evaluate((node) => JSON.parse(node.textContent)),
+            ['design', 'support'],
+          );
+        }
         assert.deepEqual(errors, []);
         records.push({
           framework,
@@ -342,6 +461,8 @@ try {
         });
         await page.close();
       }
+      console.info(`Checking form rejection and correction -> ${browserName}`);
+      await checkProfile(browser, `http://127.0.0.1:${server.address().port}`);
     } finally {
       await browser.close();
     }
@@ -357,7 +478,7 @@ try {
     join(output, 'result.json'),
     `${JSON.stringify({ archives, qualification, clientMount, records }, null, 2)}\n`,
   );
-  console.info('Six installed client mounts and six native framework SSR/hydration cases passed');
+  console.info('Installed client mounts, native SSR/hydration and profile recovery passed');
 } finally {
   if (server) await new Promise((done) => server.close(done));
   assert(

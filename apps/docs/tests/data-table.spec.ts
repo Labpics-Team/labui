@@ -91,6 +91,56 @@ for (const renderer of ['lit', 'react']) {
     expect(await rowKeys()).toEqual(['luna', 'maria', 'anna']);
   });
 
+  test(`${renderer}: a pending sort keeps keyboard focus and ignores repeated activation`, async ({
+    page,
+  }) => {
+    let requests = 0;
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/_fixtures/data-table-sort*', async (route) => {
+      requests += 1;
+      await pending;
+      await route.fulfill({ status: 204 });
+    });
+    try {
+      await page.goto('/_fixtures/data-table.html?async-sort');
+      const host = page.getByTestId(renderer);
+      const table = host.getByRole('table', { name: 'Счета участников' });
+      const sort = host.locator('[data-column-key="amount"] > button');
+      await sort.focus();
+      await page.keyboard.press('Enter');
+      await expect(table).toHaveAttribute('aria-busy', 'true');
+      await expect(sort).toBeDisabled();
+      await expect(sort).toBeFocused();
+      await expect(table.locator('th[aria-sort]')).toHaveCount(0);
+      // Reject the sort without consuming the surrounding app's click (e.g. outside dismissal).
+      await page.evaluate(() => {
+        document.addEventListener(
+          'click',
+          () => {
+            document.body.dataset.sawSortClick = 'true';
+          },
+          { once: true },
+        );
+      });
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Space');
+      await sort.evaluate((button) => (button as HTMLButtonElement).click());
+      await expect(page.locator('body')).toHaveAttribute('data-saw-sort-click', 'true');
+      release();
+      await expect(table).toHaveAttribute('aria-busy', 'false');
+      await expect(table.locator('th[aria-sort="ascending"]')).toHaveCount(1);
+      await expect(sort).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(table.locator('th[aria-sort="descending"]')).toHaveCount(1);
+      expect(requests).toBe(2);
+    } finally {
+      release();
+    }
+  });
+
   test(`${renderer}: busy and empty states retain the table name and header relation`, async ({
     page,
   }) => {

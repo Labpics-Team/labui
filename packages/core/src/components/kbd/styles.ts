@@ -11,31 +11,32 @@ const bottomMask = `
 }
 `;
 const sizes = Object.entries(p.sizes)
-  .map(
-    ([size, m]) => `
+  .map(([size, m]) => {
+    const text = p.textStyles[size as keyof typeof p.sizes];
+    return `
 [data-lab-kbd][data-size="${size}"] {
   --_kbd-height: ${rem(m.height)};
   --_kbd-radius: ${rem(m.radius)};
   --_kbd-depth: ${rem(m.bottomStrokeWidth)};
   --_kbd-pad-x: ${rem(m.paddingX)};
   --_kbd-pad-y: ${rem(m.paddingY)};
-  font-size: ${rem(m.fontSize)};
-  line-height: ${m.lineHeight / m.fontSize};
-}`,
-  )
+  font-size: ${text.fontSize};
+  font-weight: ${text.fontWeight};
+  letter-spacing: ${text.letterSpacing};
+  line-height: ${text.lineHeight};
+}`;
+  })
   .join('\n');
 
 /** Shared by Lit and React. The outside bottom stroke is geometry, not elevation. */
 export const kbdCss = `
 [data-lab-kbd] {
   display: inline-flex;
-  align-items: center;
+  align-items: stretch;
   vertical-align: middle;
   gap: ${rem(p.gap)};
   color: var(--lab-${p.labelRole});
   font-family: var(--lab-font-family);
-  font-weight: ${p.fontWeight};
-  letter-spacing: ${p.letterSpacing}em;
   white-space: nowrap;
 }
 ${sizes}
@@ -54,7 +55,7 @@ ${sizes}
   background: linear-gradient(to bottom, var(--lab-${p.firstFillRole}), var(--lab-${p.fillEndRole}));
 }
 [data-lab-kbd] > .lab-kbd-key { font: inherit; letter-spacing: inherit; }
-.lab-kbd-key + .lab-kbd-key {
+[data-lab-kbd] > .lab-kbd-key + .lab-kbd-key {
   background: linear-gradient(to bottom, var(--lab-${p.remainingFillRole}), var(--lab-${p.fillEndRole}));
 }
 .lab-kbd-key::before {

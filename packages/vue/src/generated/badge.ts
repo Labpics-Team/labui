@@ -25,4 +25,5 @@ export const Badge: LabComponent<BadgeProps, never> = createLabComponent<
       { name: 'disabled', attr: 'disabled', kind: 'boolean' },
   ],
   events: [],
+  slotWrappers: {"icon":"lab-button-icon","icon-end":"lab-button-icon"},
 });

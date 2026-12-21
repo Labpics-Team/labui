@@ -38,6 +38,14 @@ test('мобильная панель: тема, положение, Escape и �
   await page.goto('/experience.html');
   const dark = page.getByRole('switch', { name: 'Тёмная тема' });
   await expect(dark).toBeEnabled();
+  const trailingGap = await dark.evaluate((input: HTMLInputElement) => {
+    const row = input.labels?.[0];
+    const track = row?.querySelector('.lab-switch-control');
+    return row && track
+      ? Math.abs(row.getBoundingClientRect().right - track.getBoundingClientRect().right)
+      : Number.POSITIVE_INFINITY;
+  });
+  expect(trailingGap).toBeLessThan(1);
   await dark.focus();
   await dark.press('Space');
   await expect(dark).toBeChecked();
@@ -236,6 +244,51 @@ test('ошибка записи оставляет ввод и действие;
   await expect(page.getByText('team@example.com', { exact: true })).toBeVisible();
 });
 
+test('Closing after a save error cannot activate the outgoing form', async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/experience.html');
+  const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
+  const panel = page.getByRole('dialog', { name: 'Настройки пространства' });
+  const name = panel.getByRole('textbox', { name: 'Название пространства' });
+  const save = panel.getByRole('button', { name: 'Сохранить', exact: true });
+  await trigger.click();
+  await name.fill('Не сохранять после отмены');
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => {
+      IDBObjectStore.prototype.put = put;
+      throw new DOMException('Injected browser quota failure', 'QuotaExceededError');
+    };
+  });
+  await save.click();
+  await expect(panel.getByRole('alert')).toHaveText(
+    'Не удалось сохранить изменения. Попробуйте ещё раз.',
+  );
+  await expect(save).toBeFocused();
+
+  // Exercise the exit while it still paints, not after a slow input round trip.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500);
+  try {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+  } finally {
+    await page.clock.resume();
+  }
+  await expect(panel).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(name).toHaveValue('Labpics');
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+
+  await name.fill('Явно сохранённая студия');
+  await save.click();
+  await expect(panel).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Явно сохранённая студия' })).toBeVisible();
+});
+
 test('отмена не затирает более новое сохранение из другой вкладки', async ({ page, context }) => {
   await page.goto('/experience.html');
   await page.getByRole('button', { name: 'Изменить настройки' }).click();
@@ -258,6 +311,146 @@ test('отмена не затирает более новое сохранен�
   await other.close();
 });
 
+test('Independent edits survive and an unchanged form does not block Undo', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  for (const tab of [page, other]) {
+    await tab.goto('/experience.html');
+    await tab.getByRole('button', { name: 'Изменить настройки' }).click();
+  }
+
+  const description = 'Описание из первой вкладки';
+  await page.getByRole('textbox', { name: 'Описание', exact: true }).fill(description);
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Настройки сохранены');
+  await other.getByRole('textbox', { name: 'Почта для уведомлений' }).fill('team@example.com');
+  await other.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(other.getByRole('status')).toHaveText('Настройки сохранены');
+
+  const undo = other.getByRole('button', { name: 'Отменить', exact: true });
+  await expect(other.getByRole('dialog')).toBeHidden();
+  await undo.focus();
+  await expect(undo).toBeFocused();
+  await page.reload();
+  await expect(page.getByText(description, { exact: true })).toBeVisible();
+  await expect(page.getByText('team@example.com', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Изменить настройки' }).click();
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Изменений нет');
+
+  await undo.click();
+  await expect(other.getByRole('status')).toHaveText('Изменения отменены');
+  await page.reload();
+  await expect(page.getByText(description, { exact: true })).toBeVisible();
+  await expect(page.getByText('hello@labpics.ru', { exact: true })).toBeVisible();
+});
+
+test('Concurrent notification and email edits cannot commit an invalid form', async ({
+  page,
+  context,
+}) => {
+  const edit = (tab: typeof page) => tab.getByRole('button', { name: 'Изменить настройки' });
+  const save = (tab: typeof page) => tab.getByRole('button', { name: 'Сохранить', exact: true });
+  const notifications = (tab: typeof page) =>
+    tab.getByRole('switch', { name: 'Уведомления команды' });
+  const email = (tab: typeof page) => tab.getByRole('textbox', { name: 'Почта для уведомлений' });
+
+  await page.goto('/experience.html');
+  await edit(page).click();
+  await notifications(page).press('Space');
+  await save(page).click();
+  await expect(page.getByRole('status')).toHaveText('Настройки сохранены');
+  const other = await context.newPage();
+  await other.goto('/experience.html');
+  await edit(other).click();
+  await notifications(other).press('Space');
+
+  await edit(page).click();
+  await email(page).fill('');
+  await save(page).click();
+  await expect(page.getByText('Не указана', { exact: true })).toBeVisible();
+
+  await save(other).click();
+  await expect(other.getByRole('dialog')).toBeVisible();
+  await expect(
+    other.getByText(
+      'Настройки изменились в другой вкладке. Проверьте поля. «Сохранить» применит этот вариант, «Отмена» оставит сохранённые настройки.',
+    ),
+  ).toBeVisible();
+  await expect(email(other)).toHaveValue('');
+  await expect(email(other)).toHaveAttribute('aria-invalid', 'true');
+  await expect(notifications(other)).toBeChecked();
+  await page.reload();
+  await expect(page.getByText('Выключены', { exact: true })).toBeVisible();
+
+  await email(other).fill('fresh@example.com');
+  await save(other).click();
+  await expect(other.getByRole('status')).toHaveText('Настройки сохранены');
+  await page.reload();
+  await expect(page.getByText('fresh@example.com', { exact: true })).toBeVisible();
+  await expect(page.getByText('Включены', { exact: true })).toBeVisible();
+});
+
+test('Cancel keeps the committed value when two tabs edit the same field', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  for (const tab of [page, other]) {
+    await tab.goto('/experience.html');
+    await tab.getByRole('button', { name: 'Изменить настройки' }).click();
+  }
+  const field = (tab: typeof page) => tab.getByRole('textbox', { name: 'Название пространства' });
+  const save = (tab: typeof page) => tab.getByRole('button', { name: 'Сохранить', exact: true });
+  await field(page).fill('Сохранено в первой вкладке');
+  await save(page).click();
+  await expect(page.getByRole('status')).toHaveText('Настройки сохранены');
+
+  await field(other).fill('Мои несохранённые правки');
+  await save(other).click();
+  await expect(other.getByRole('dialog')).toBeVisible();
+  await expect(field(other)).toHaveValue('Мои несохранённые правки');
+  await expect(other.getByText(/«Отмена» оставит сохранённые настройки/)).toBeVisible();
+  await other.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await expect(other.getByRole('heading', { name: 'Сохранено в первой вкладке' })).toBeVisible();
+  await other.reload();
+  await expect(other.getByRole('heading', { name: 'Сохранено в первой вкладке' })).toBeVisible();
+});
+
+test('Reopening settings starts with the latest saved workspace', async ({ page, context }) => {
+  const edit = (tab: typeof page) => tab.getByRole('button', { name: 'Изменить настройки' });
+  const name = (tab: typeof page) => tab.getByRole('textbox', { name: 'Название пространства' });
+  const save = (tab: typeof page) => tab.getByRole('button', { name: 'Сохранить', exact: true });
+
+  await page.goto('/experience.html');
+  await edit(page).click();
+  await expect(name(page)).toHaveValue('Labpics');
+  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(edit(page)).toBeFocused();
+
+  const other = await context.newPage();
+  await other.goto('/experience.html');
+  await edit(other).click();
+  await name(other).fill('Сохранено в соседней вкладке');
+  await save(other).click();
+  await expect(other.getByRole('status')).toHaveText('Настройки сохранены');
+  await other.close();
+
+  await edit(page).click();
+  await expect(name(page)).toHaveValue('Сохранено в соседней вкладке');
+  await name(page).fill('Актуальные настройки пространства');
+  await save(page).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('status')).toHaveText('Настройки сохранены');
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Актуальные настройки пространства' }),
+  ).toBeVisible();
+});
+
 test('недоступное хранилище допускает повтор чтения', async ({ page }) => {
   await page.addInitScript(() => {
     const open = IDBFactory.prototype.open;
@@ -274,5 +467,23 @@ test('недоступное хранилище допускает повтор 
   await page.evaluate(() => Reflect.get(window, 'restoreWorkspaceStorage')());
   await page.getByRole('button', { name: 'Повторить', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Labpics', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Изменить настройки' })).toBeEnabled();
+  const edit = page.getByRole('button', { name: 'Изменить настройки' });
+  await expect(edit).toBeEnabled();
+
+  await page.evaluate(() => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, version) {
+      if (name !== 'labui.workspace') return open.call(this, name, version);
+      IDBFactory.prototype.open = open;
+      throw new DOMException('Storage unavailable', 'UnknownError');
+    };
+  });
+  await edit.click();
+  await expect(page.getByText('Не удалось открыть настройки. Попробуйте ещё раз.')).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await edit.click();
+  await expect(page.getByRole('textbox', { name: 'Название пространства' })).toHaveValue('Labpics');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(edit).toBeFocused();
 });

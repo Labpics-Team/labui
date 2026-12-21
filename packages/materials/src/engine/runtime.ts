@@ -36,17 +36,13 @@ function scopedEffectsEnabled(el: Element): boolean {
   return true;
 }
 
-/** Resolve material and contrast independently at their nearest boundaries. */
-function surfaceMode(el: Element): 'solid' | 'acrylic' | 'glass' {
-  let material: string | null = null;
-  let contrast: string | null = null;
+/** Nearest material and contrast boundaries match the inherited CSS mode. */
+function inModeScope(el: Element, mode: string): boolean {
+  if (!scopedEffectsEnabled(el)) return false;
   for (let scope: Element | null = el; scope; scope = composedParent(scope)) {
-    material ??= scope.getAttribute('data-material');
-    contrast ??= scope.getAttribute('data-contrast');
-    if (contrast === 'more') return 'solid';
-    if (material !== null && contrast !== null) break;
+    if (scope.hasAttribute('data-material')) return scope.getAttribute('data-material') === mode;
   }
-  return material === 'glass' || material === 'acrylic' ? material : 'solid';
+  return false;
 }
 
 function themeOf(el: Element): string {
@@ -73,7 +69,7 @@ const BINDINGS: readonly EngineBinding[] = [
   {
     gate: supportsRefraction,
     selector: SURFACE,
-    wants: (el) => surfaceMode(el) === 'glass',
+    wants: (el) => inModeScope(el, 'glass'),
     blocked: materialMediaBlocked,
     mediaQueries: MATERIAL_ENGINE_MEDIA,
     refreshHeld: true,
@@ -83,7 +79,7 @@ const BINDINGS: readonly EngineBinding[] = [
   {
     gate: supportsBackdropBlur,
     selector: SURFACE,
-    wants: (el) => surfaceMode(el) !== 'solid',
+    wants: (el) => inModeScope(el, 'acrylic') || inModeScope(el, 'glass'),
     blocked: materialMediaBlocked,
     mediaQueries: MATERIAL_ENGINE_MEDIA,
     refreshHeld: true,
@@ -128,11 +124,38 @@ export function mountMaterialRuntime(
       ? (scope as Element)
       : null;
 
-  const engines = BINDINGS.filter((b) => b.gate()).map((b) => mountEngine(b, scope));
+  // The rendered frame includes its slots, but does not own another shadow tree.
+  const contains = (container: Node, el: Element): boolean => {
+    for (let node: Element | null = el; node; node = node.assignedSlot ?? node.parentElement) {
+      if (container.contains(node)) return true;
+    }
+    return false;
+  };
+  const owns = (el: HTMLElement): boolean => contains(scope, el);
+  const engines = BINDINGS.filter((b) => b.gate()).map((b) => mountEngine(b, owns));
 
   const surfaces = new Set<HTMLElement>();
   const dirty = new Set<HTMLElement>();
   const selector = `${SURFACE},${VEIL}`;
+  const assignedRoots = new Set<Element>();
+  const hasSlots = (): boolean => isShadowRoot(scope.getRootNode());
+  const readAssignedRoots = (): void => {
+    assignedRoots.clear();
+    if (!hasSlots()) return;
+    const branches = new Set<MaterialRoot>([scope]);
+    for (const branch of branches) {
+      const slots = Array.from(branch.querySelectorAll<HTMLSlotElement>('slot'));
+      if (isHtmlElement(branch) && branch.localName === 'slot')
+        slots.push(branch as HTMLSlotElement);
+      for (const slot of slots) {
+        for (const root of slot.assignedElements({ flatten: true })) {
+          if (scope.contains(root) || !isHtmlElement(root) || !owns(root)) continue;
+          assignedRoots.add(root);
+          branches.add(root);
+        }
+      }
+    }
+  };
   const collect = (node: Node): void => {
     if (isHtmlElement(node) && (node.matches(selector) || surfaces.has(node))) dirty.add(node);
     if ('querySelectorAll' in node) {
@@ -141,18 +164,35 @@ export function mountMaterialRuntime(
       }
     }
   };
+  const collectContext = (el: HTMLElement): void => {
+    collect(el);
+    for (const root of assignedRoots) {
+      if (!el.contains(root) && contains(el, root)) collect(root);
+    }
+  };
+  const collectScope = (): void => {
+    collect(scope);
+    for (const root of assignedRoots) collect(root);
+    for (const el of surfaces) if (!owns(el)) dirty.add(el);
+  };
   const sync = (): void => {
     const changes = [...dirty];
     dirty.clear();
     const mediaBlocked = materialMediaBlocked();
     for (const el of changes) {
-      if (el.isConnected && scope.contains(el) && el.matches(selector)) {
+      if (el.isConnected && owns(el) && el.matches(selector)) {
         if (!surfaces.has(el)) paintRefs.set(el, (paintRefs.get(el) ?? 0) + 1);
         surfaces.add(el);
         // Resolve the inherited mode once at registration/update. The stylesheet
         // can now paint the same recipe across a shadow boundary and nested modes.
         if (el.matches(SURFACE)) {
-          const mode = mediaBlocked ? 'solid' : surfaceMode(el);
+          const mode = mediaBlocked
+            ? 'solid'
+            : inModeScope(el, 'glass')
+              ? 'glass'
+              : inModeScope(el, 'acrylic')
+                ? 'acrylic'
+                : 'solid';
           if (el.getAttribute(MODE_ATTR) !== mode) el.setAttribute(MODE_ATTR, mode);
           const theme = themeOf(el);
           if (el.getAttribute(THEME_ATTR) !== theme) el.setAttribute(THEME_ATTR, theme);
@@ -164,8 +204,6 @@ export function mountMaterialRuntime(
     }
     for (const engine of engines) engine.sync(changes);
   };
-  collect(scope);
-  sync();
   const raf = trailingRaf(sync);
   // Engine-owned inline backdrop changes and its state class must not schedule
   // themselves forever. Other style changes (tokens, radii) refresh the subtree.
@@ -209,7 +247,7 @@ export function mountMaterialRuntime(
   const slotTargets = new Set<Node>();
   const onSlotChange = (): void => {
     observe();
-    collect(scope);
+    collectScope();
     if (dirty.size) raf.schedule();
   };
   // A disconnected element cannot report its future parent. Observe insertion
@@ -218,11 +256,12 @@ export function mountMaterialRuntime(
     if (!anchor?.isConnected) return;
     reconnect.disconnect();
     observe();
-    collect(scope);
+    collectScope();
     if (dirty.size) raf.schedule();
   });
   const mo = new MutationObserver((records) => {
     let relocated = false;
+    const observeSlots = hasSlots();
     for (const record of records) {
       if (record.type === 'childList') {
         if (inheritedAncestors.has(record.target)) {
@@ -235,8 +274,16 @@ export function mountMaterialRuntime(
             relocated = true;
           continue;
         }
-        for (const node of record.addedNodes) collect(node);
-        for (const node of record.removedNodes) collect(node);
+        for (const node of [...record.addedNodes, ...record.removedNodes]) {
+          collect(node);
+          // A removed slot no longer bubbles slotchange to this frame.
+          if (
+            observeSlots &&
+            isHtmlElement(node) &&
+            (node.localName === 'slot' || node.querySelector('slot'))
+          )
+            relocated = true;
+        }
         if (
           isHtmlElement(record.target) &&
           record.target.matches(VEIL) &&
@@ -260,12 +307,13 @@ export function mountMaterialRuntime(
           externalClass(record.oldValue ?? '') === externalClass(el.className)
         )
           continue;
-        collect(inheritedAncestors.has(el) ? scope : el);
+        if (inheritedAncestors.has(el)) collectScope();
+        else collectContext(el);
       }
     }
     if (relocated) {
       observe();
-      collect(scope);
+      collectScope();
     }
     if (dirty.size) raf.schedule();
   });
@@ -291,14 +339,17 @@ export function mountMaterialRuntime(
     reconnect.disconnect();
     if (anchor && !anchor.isConnected && doc)
       reconnect.observe(doc, { childList: true, subtree: true });
-    slotTargets.add(scope);
-    mo.observe(scope.nodeType === 9 ? (scope as Document).documentElement : scope, {
-      attributes: true,
-      attributeOldValue: true,
-      attributeFilter: attributes,
-      childList: true,
-      subtree: true,
-    });
+    readAssignedRoots();
+    for (const root of [scope, ...assignedRoots]) {
+      slotTargets.add(root);
+      mo.observe(root.nodeType === 9 ? (root as Document).documentElement : root, {
+        attributes: true,
+        attributeOldValue: true,
+        attributeFilter: attributes,
+        childList: true,
+        subtree: true,
+      });
+    }
     for (
       let ancestor = isShadowRoot(scope) ? scope.host : anchor ? composedParent(anchor) : null;
       ancestor;
@@ -321,6 +372,7 @@ export function mountMaterialRuntime(
     }
     for (const target of slotTargets) target.addEventListener('slotchange', onSlotChange);
     for (const ancestor of inheritedAncestors) {
+      if (isHtmlElement(ancestor) && assignedRoots.has(ancestor)) continue;
       mo.observe(ancestor, {
         attributes: true,
         attributeOldValue: true,
@@ -330,6 +382,8 @@ export function mountMaterialRuntime(
     }
   };
   observe();
+  collectScope();
+  sync();
 
   // Запрещающие медиа-режимы (сейчас — acrylic): смена → пере-синк (инлайн
   // движка обязан сняться сам, листовые деградации его не перебивают). Собираем

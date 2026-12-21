@@ -5,7 +5,7 @@ import '@labpics/ui-core/dock';
 import '@labpics/ui-core/button';
 import '../foundation.css';
 import '../theme-switch.js';
-import type { LabMenuCheckedChange } from '@labpics/ui-core';
+import type { LabMenuCheckedChange, LabMenuGroup, LabMenuItem } from '@labpics/ui-core';
 import { Button } from '@labpics/ui-react/button';
 import { ContextMenu } from '@labpics/ui-react/context-menu';
 import { Dock } from '@labpics/ui-react/dock';
@@ -47,7 +47,9 @@ context.dataset.testid = 'context';
 const preview = document.createElement('div');
 preview.className = 'target-preview';
 preview.textContent = 'Design file · right click or Shift+F10';
-context.append(preview);
+const fileTitle = document.createElement('label');
+fileTitle.innerHTML = 'File title <input value="Untitled">';
+context.append(preview, fileTitle);
 lit.append(context);
 const menubar = document.createElement('lab-menubar');
 menubar.menus = navigationGroups;
@@ -65,7 +67,7 @@ output.dataset.testid = 'request';
 lit.append(output);
 for (const host of [menu, context, menubar]) {
   host.addEventListener('select', (event) => {
-    output.textContent = JSON.stringify((event as CustomEvent).detail);
+    if (event instanceof CustomEvent) output.textContent = JSON.stringify(event.detail);
   });
   host.addEventListener('checked-change', (event) => {
     const change = (event as CustomEvent<LabMenuCheckedChange>).detail;
@@ -82,10 +84,31 @@ for (const host of [menu, context, menubar]) {
 dock.addEventListener('activate', (event) => {
   output.textContent = JSON.stringify((event as CustomEvent).detail);
 });
+type FixtureAvailability = {
+  renderer: 'lit' | 'react';
+  disabled: boolean;
+  menuGroup?: string;
+  contextExport?: boolean;
+};
+
+function contextCommands(items: readonly LabMenuItem[], canExport: boolean) {
+  return canExport ? items : items.filter((item) => item.value !== 'export');
+}
+
+function menuAvailability(groups: readonly LabMenuGroup[], value: string, disabled: boolean) {
+  return groups.map((group) => (group.value === value ? { ...group, disabled } : group));
+}
+
 window.addEventListener('lab-fixture-disabled', (event) => {
-  if ((event as CustomEvent).detail.renderer === 'lit') {
-    menu.disabled = (event as CustomEvent).detail.disabled;
-    context.disabled = menu.disabled;
+  const { renderer, disabled, menuGroup, contextExport } = (
+    event as CustomEvent<FixtureAvailability>
+  ).detail;
+  if (renderer !== 'lit') return;
+  if (contextExport) context.items = contextCommands(menu.items, !disabled);
+  else if (menuGroup) menubar.menus = menuAvailability(menubar.menus, menuGroup, disabled);
+  else {
+    menu.disabled = disabled;
+    context.disabled = disabled;
   }
 });
 
@@ -93,12 +116,18 @@ function ReactNavigation() {
   const [items, setItems] = useState(navigationItems);
   const [groups, setGroups] = useState(navigationGroups);
   const [accept, setAccept] = useState(true);
+  const [canExport, setCanExport] = useState(true);
   const [disabled, setDisabled] = useState(false);
   const [request, setRequest] = useState('');
   useEffect(() => {
     const listener = (event: Event) => {
-      const detail = (event as CustomEvent).detail;
-      if (detail.renderer === 'react') setDisabled(detail.disabled);
+      const { renderer, disabled, menuGroup, contextExport } = (
+        event as CustomEvent<FixtureAvailability>
+      ).detail;
+      if (renderer !== 'react') return;
+      if (contextExport) setCanExport(!disabled);
+      else if (menuGroup) setGroups((previous) => menuAvailability(previous, menuGroup, disabled));
+      else setDisabled(disabled);
     };
     window.addEventListener('lab-fixture-disabled', listener);
     return () => window.removeEventListener('lab-fixture-disabled', listener);
@@ -144,8 +173,16 @@ function ReactNavigation() {
         />
       </div>
       <div data-testid="context">
-        <ContextMenu items={items} label="Design file" disabled={disabled} {...callbacks}>
+        <ContextMenu
+          items={contextCommands(items, canExport)}
+          label="Design file"
+          disabled={disabled}
+          {...callbacks}
+        >
           <div className="target-preview">Design file · right click or Shift+F10</div>
+          <label>
+            File title <input defaultValue="Untitled" />
+          </label>
         </ContextMenu>
       </div>
       <div data-testid="menubar">

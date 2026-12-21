@@ -1,10 +1,51 @@
+import type { Params } from '@zag-js/core';
 import { getNativeEvent, isInternalChangeEvent } from '@zag-js/dom-query';
 import * as select from '@zag-js/select';
 import type { MachineModule, PropTypes, SchemaOf } from '../../behaviors/types.js';
 import type { LabSelectItem } from './lab-select.js';
 
 type Schema = SchemaOf<select.Service<LabSelectItem>>;
-type Api = select.Api<PropTypes, LabSelectItem>;
+type Api = select.Api<PropTypes, LabSelectItem> & {
+  setOpen(open: boolean, restoreFocus?: false): void;
+};
+const upstream = select.machine.implementations;
+
+function availableOption(prop: Params<Schema>['prop'], value: string | null | undefined) {
+  const collection = prop('collection');
+  const item = collection.find(value);
+  return item && !collection.getItemDisabled(item) ? item : null;
+}
+
+function requestedOption({ context, event, prop }: Params<Schema>) {
+  return availableOption(prop, event.value ?? context.get('highlightedValue'));
+}
+
+function syncHighlight({ context, prop }: Params<Schema>): void {
+  const value = context.get('highlightedValue');
+  const item = availableOption(prop, value);
+  // Refreshes can invalidate keyboard focus, but cannot choose a replacement.
+  if (value != null && !item) context.set('highlightedValue', null);
+  context.set('highlightedItem', item);
+}
+
+/** Project accepted values into the existing form control. Empty is not the
+ * selected empty-string option; changing selection does not emit a DOM event.
+ */
+export function syncSelectOptions(
+  native: HTMLSelectElement,
+  values: readonly string[],
+  resetValue = false,
+): void {
+  const accepted = new Set(values);
+  let selected = false;
+  for (const option of native.options) {
+    const match = accepted.has(option.value);
+    option.selected = match;
+    if (resetValue) option.defaultSelected = match;
+    selected ||= match;
+  }
+  if (!selected) native.selectedIndex = -1;
+}
 
 /** Native HTML form semantics at the Select boundary. Navigation, positioning and
  * selection still use Zag. These replace the upstream form effect and input reader:
@@ -15,9 +56,26 @@ export const selectBehavior: MachineModule<Schema, Api> = {
   machine: {
     ...select.machine,
     implementations: {
-      ...select.machine.implementations,
+      ...upstream,
+      guards: {
+        ...upstream?.guards,
+        closeOnSelect(params) {
+          return !!requestedOption(params) && !!upstream?.guards?.closeOnSelect?.(params);
+        },
+      },
+      actions: {
+        ...upstream?.actions,
+        syncCollection(params) {
+          syncHighlight(params);
+          upstream?.actions?.syncCollection?.(params);
+        },
+        syncHighlightedItem: syncHighlight,
+        selectHighlightedItem(params) {
+          if (requestedOption(params)) upstream?.actions?.selectHighlightedItem?.(params);
+        },
+      },
       effects: {
-        ...select.machine.implementations?.effects,
+        ...upstream?.effects,
         trackFormControlState({ context, scope, prop }) {
           const native = scope.getById<HTMLSelectElement>(scope.ids?.hiddenSelect);
           if (!native) return;
@@ -59,13 +117,7 @@ export const selectBehavior: MachineModule<Schema, Api> = {
               )
                 return;
               if (prop('value') === undefined) context.set('value', context.initial('value'));
-              const accepted = new Set(context.get('value'));
-              let selected = false;
-              for (const option of native.options) {
-                option.selected = accepted.has(option.value);
-                selected ||= option.selected;
-              }
-              if (!selected) native.selectedIndex = -1;
+              syncSelectOptions(native, context.get('value'));
             });
           };
           // The explicit form attribute may change without remounting the Select.
@@ -85,6 +137,11 @@ export const selectBehavior: MachineModule<Schema, Api> = {
     const api = select.connect(service, normalize);
     return {
       ...api,
+      setOpen(open: boolean, restoreFocus?: false) {
+        if (!open && restoreFocus === false)
+          service.send({ type: 'CLOSE', replaces: 'open', restoreFocus });
+        else api.setOpen(open);
+      },
       getHiddenSelectProps() {
         const change = (event: Event) => {
           if (isInternalChangeEvent(getNativeEvent(event))) return;

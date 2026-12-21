@@ -1,31 +1,7 @@
-/**
- * Сканер no-magic-dimension — размерный близнец цветовых гардов.
- *
- * docs/dimension-contract.md — закон, который этот гард исполняет, в скоупе
- * компонентов, УЖЕ мигрированных на размерный контракт (`MIGRATED` ниже;
- * расширение — по волнам миграции, немигрированные компоненты не краснеют).
- * Закрываются три класса:
- *
- *   1. MAGIC LENGTH — голый литерал `<n>px|rem|em` в значении декларации.
- *      Каждый размер обязан ехать на `--lab-*` токене (или calc/пропорции над
- *      ним). Единственные легитимные голые px — хэйрлайны контракта
- *      (§4: 0 / ±1px / ±2px — значения, которые Figma-коллекция Unit держит
- *      инвариантными во всех четырёх режимах масштаба).
- *   2. MAGIC RADIUS — `border-radius`, чьё значение не составлено чисто из
- *      ссылок на токены/ручки (плюс концентрическая форма `max(calc(…))`, §3).
- *   3. FALLBACK DRIFT — `var(--lab-X, <литерал>)`, чей литерал не равен канону
- *      `--lab-X` в сгенерированном tokens.css (для fluid clamp()-токенов — не
- *      лежит в границах clamp). Фолбэк — кешированная копия токена; протухшая
- *      копия = тихий дрейф — ровно тот баг, что этот PR нашёл в radio-group
- *      (`--lab-space-md, 0.75rem` при каноне 1rem).
- *
- * Lit-исходники сперва нормализуются (`litVar('X', 'f')` → `var(X, f)`), так
- * что один сканер читает shadow-близнеца (TS) и React-близнеца (CSS) одинаково.
- */
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import ts from 'typescript';
-import { classify } from './consumed-contract.js';
+import { localInputs } from './consumed-contract.js';
 import { cssImports, stripComments } from './css-source.js';
 export { stripComments } from './css-source.js';
 import { repoRoot } from './no-literal-colour-fallback.js';
@@ -113,9 +89,6 @@ export function normalizeLit(source: string, preserveOffsets = false): string {
     )
     .replace(/\$\{litVar\('(--lab-[a-z0-9-]+)'\)\}/g, (whole, name: string) =>
       replacement(whole, `var(${name})`),
-    )
-    .replace(/\$\{litConcentricRadius\(([^)]*)\)\}/g, (whole, value: string) =>
-      replacement(whole, `max(calc(${value}))`),
     );
 }
 
@@ -197,7 +170,7 @@ function consumeVarGroups(
           fallback !== undefined &&
           fallback.trim().length > 0 &&
           name.startsWith('--lab-') &&
-          classify(name) !== 'local-or-gap'
+          !localInputs.has(name)
         ) {
           const canonValue = canon.get(name);
           if (canonValue === undefined) {
@@ -237,29 +210,30 @@ export function scanDimensionSource(
   const text = stripComments(isTs ? normalizeLit(source) : source, isTs);
   const lineAt = (index: number): number => text.slice(0, index).split('\n').length;
 
-  // Правило 2 — magic radius: после снятия var()-групп значение border-radius
-  // может держать только структурные calc-слова, операторы, пропорции и `inherit`/`0`.
-  for (const m of text.matchAll(/border-radius:\s*([^;]+);/g)) {
+  const residue = consumeVarGroups(text, relPath, lineAt, out, canon);
+
+  // A circle follows its bounds. Fixed lengths belong to the theme.
+  for (const m of residue.matchAll(/border-radius:\s*([^;]+);/g)) {
     const at = m.index ?? 0;
-    const cleaned = consumeVarGroups(m[1] as string, relPath, () => lineAt(at), out, canon);
-    const residue = cleaned
+    const value = (m[1] as string).trim();
+    if (value === '50%') continue;
+    // A profile field supplies the dimension. A literal inside rem() is still a literal.
+    const radius = isTs ? value.replace(/\$\{rem\([a-zA-Z_]\w*(?:\.\w+)+\)\}/g, '') : value;
+    const unknown = radius
+      .replace(/(?<![\w.])0(?:px|rem|em)\b/g, ' ')
       .replace(/\b(?:max|min|calc|clamp|inherit)\b/g, ' ')
       .replace(/[()\s,*/+-]|\b\d+(?:\.\d+)?\b/g, '');
-    if (residue.length > 0) {
+    if (unknown.length > 0) {
       out.push({
         file: relPath,
         line: lineAt(at),
         rule: 'magic-radius',
-        token: (m[1] as string).trim(),
-        detail:
-          'border-radius обязан состоять из ссылок --lab-radius-* / локальных ручек (концентрический calc разрешён), не из литералов',
+        token: value,
+        detail: 'Используйте радиус темы, расчёт от размеров или 50% для круга',
       });
     }
   }
 
-  // Правила 1+3 — проход по всему файлу: растворить var()-группы (валидируя
-  // фолбэки --lab-*), затем флагнуть остаточный литерал длины не-хэйрлайн.
-  const residue = consumeVarGroups(text, relPath, lineAt, out, canon);
   for (const m of residue.matchAll(/(?<![\w.#-])(-?\d*\.?\d+)(px|rem|em)\b/g)) {
     const px = lengthToPx(`${m[1]}${m[2]}`);
     if (m[2] === 'px' && px !== null && HAIRLINE_PX.has(px)) continue; // хэйрлайны §4

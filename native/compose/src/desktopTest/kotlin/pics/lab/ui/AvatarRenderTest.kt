@@ -40,7 +40,7 @@ class AvatarRenderTest {
         val prefs = LabPreferences(appearance = appearance, reducedMotion = true)
         return LabThemeState(initialLabColors(prefs), prefs)
     }
-    private fun settle(scene: ImageComposeScene, ready: () -> Boolean = { true }): ByteArray {
+    private fun settle(scene: ImageComposeScene, phase: String = "scene", ready: () -> Boolean = { true }): ByteArray {
         var previous: ByteArray? = null
         var count = 0
         repeat(200) {
@@ -50,7 +50,7 @@ class AvatarRenderTest {
             previous = bytes
             Thread.sleep(10)
         }
-        error("Avatar scene did not settle")
+        error("Avatar $phase did not settle")
     }
     private fun nodes(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::nodes)
     private fun images(scene: ImageComposeScene) = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
@@ -92,19 +92,27 @@ class AvatarRenderTest {
         }
     }
 
-    @Test fun authoredLetterMastersRenderInBothThemesAndAtDoubleTextScale() {
+    @Test fun portraitSizeIsIndependentOfInitialsAndSystemTextScale() {
         val output = File("build/avatar-render").apply { mkdirs() }
         for (appearance in LabAppearance.entries) for (scale in listOf(1f, 2f)) {
             val theme = theme(appearance)
             val loaded = AtomicBoolean(false)
-            val scene = ImageComposeScene((720 * scale).toInt(), (240 * scale).toInt(), Density(1f, scale)) {
-                val font = labAvatarFontFamily()
+            val scene = ImageComposeScene(720, 240, Density(1f, scale)) {
+                val font = labFontFamily()
                 val resolver = LocalFontFamilyResolver.current
                 LaunchedEffect(font) { resolver.preload(font); loaded.set(true) }
-                LabTheme(theme) { Column(Modifier.fillMaxSize().background(theme.colors["bg-primary"]).padding(24.dp),
+                LabTheme(theme, font) { Column(Modifier.fillMaxSize().background(theme.colors["bg-primary"]).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     for (size in LabControlSize.entries) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        for (color in LabAvatarColor.entries) LabAvatar("Даниил", initials = "Д", size = size, color = color, status = LabAvatarStatus.Online)
+                        for ((index, color) in LabAvatarColor.entries.withIndex()) {
+                            LabAvatar(
+                                "Даниил Иванов",
+                                initials = listOf("Д", "WW", "ШЩ", "").getOrNull(index),
+                                size = size,
+                                color = color,
+                                status = LabAvatarStatus.Online,
+                            )
+                        }
                     }
                 } }
             }
@@ -112,7 +120,7 @@ class AvatarRenderTest {
                 File(output, "avatar-letters-${appearance.name.lowercase()}-${(scale * 100).toInt()}.png").writeBytes(settle(scene) { loaded.get() })
                 assertEquals(30, images(scene).size)
                 for ((index, node) in images(scene).withIndex()) {
-                    val diameter = listOf(24f, 32f, 48f)[index / 10] * scale
+                    val diameter = listOf(24f, 32f, 48f)[index / 10]
                     assertEquals(diameter, node.boundsInRoot.width, "Every authored avatar must keep its full diameter")
                     assertEquals(diameter, node.boundsInRoot.height)
                 }
@@ -157,19 +165,35 @@ class AvatarRenderTest {
         val redPng = png(red)
         val transparentPng = png(0)
         val release = CountDownLatch(1)
-        val requested = CountDownLatch(1)
+        val requested = AtomicBoolean()
+        val slowFinished = AtomicBoolean()
+        val notFound = AtomicBoolean()
         val executor = Executors.newCachedThreadPool { runnable -> Thread(runnable, "avatar-test-http").apply { isDaemon = true } }
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             this.executor = executor
             createContext("/") { exchange ->
+                val path = exchange.requestURI.path
+                var released = false
                 try {
-                    val path = exchange.requestURI.path
-                    if (path == "/slow") { requested.countDown(); release.await(5, TimeUnit.SECONDS) }
+                    if (path == "/slow") {
+                        requested.set(true)
+                        released = release.await(5, TimeUnit.SECONDS)
+                        if (!released) return@createContext
+                    }
                     val bytes = when (path) { "/slow" -> redPng; "/transparent" -> transparentPng; else -> bluePng }
-                    if (path == "/error") exchange.sendResponseHeaders(404, -1)
-                    else { exchange.responseHeaders.add("Content-Type", "image/png"); exchange.sendResponseHeaders(200, bytes.size.toLong()); exchange.responseBody.write(bytes) }
+                    if (path == "/error") {
+                        exchange.sendResponseHeaders(404, -1)
+                        notFound.set(true)
+                    } else {
+                        exchange.responseHeaders.add("Content-Type", "image/png")
+                        exchange.sendResponseHeaders(200, bytes.size.toLong())
+                        exchange.responseBody.write(bytes)
+                    }
                 } catch (_: java.io.IOException) { /* A cancelled URL may close before the response. */ }
-                finally { exchange.close() }
+                finally {
+                    exchange.close()
+                    if (released) slowFinished.set(true)
+                }
             }
             start()
         }
@@ -184,16 +208,15 @@ class AvatarRenderTest {
             settle(scene)
             val fallback = pixel(scene)
             src = "$base/slow"
-            repeat(100) { scene.render().close(); if (requested.count > 0) Thread.sleep(10) }
-            assertEquals(0, requested.count, "The test must reach a real network request")
+            settle(scene, "GET /slow") { requested.get() }
             assertEquals(fallback, pixel(scene), "Loading must preserve the fallback")
             src = "$base/blue"
             waitFor(blue)
             release.countDown()
-            repeat(30) { scene.render().close(); Thread.sleep(5) }
+            settle(scene, "late response or cancellation") { slowFinished.get() }
             assertEquals(blue, pixel(scene), "The old red URL must not replace the current blue image")
             src = "$base/error"
-            settle(scene)
+            settle(scene, "HTTP 404") { notFound.get() }
             assertEquals(fallback, pixel(scene), "A failed new image must restore the fallback")
             src = "$base/blue"
             waitFor(blue)

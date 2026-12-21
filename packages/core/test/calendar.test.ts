@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   calendarBoundsValid,
+  calendarFormSelection,
+  calendarMessages,
   calendarSelection,
   isCalendarDate,
 } from '../src/components/calendar/contract.js';
@@ -40,6 +42,58 @@ describe('date-only selection contract', () => {
         unavailableDates: ['2025-05-15'],
       }),
     ).toEqual([]);
+  });
+  it('submits the current draft or blocks, never falling back to an older date', () => {
+    const messages = calendarMessages();
+    const options = {
+      selected: ['2025-05-15'],
+      mode: 'single',
+      bounds: {},
+      controlled: false,
+      readOnly: false,
+      required: false,
+      messages,
+    } as const;
+    expect(calendarFormSelection({ ...options, draft: ['2025-02-30'] })).toEqual({
+      value: [],
+      error: messages.invalid,
+    });
+    expect(calendarFormSelection({ ...options, draft: [' 2025-05-16 ', ''] })).toEqual({
+      value: ['2025-05-16'],
+      error: '',
+    });
+    expect(calendarFormSelection({ ...options, draft: [''] })).toEqual({ value: [], error: '' });
+    expect(calendarFormSelection({ ...options, controlled: true, draft: ['2025-05-16'] })).toEqual({
+      value: [],
+      error: messages.confirm,
+    });
+    expect(
+      calendarFormSelection({
+        ...options,
+        selected: ['2025-05-15', '2025-05-18'],
+        mode: 'range',
+        draft: ['2025-05-17', ''],
+      }),
+    ).toEqual({ value: [], error: messages.incomplete });
+  });
+  it('does not treat an unavailable accepted date as an optional empty field', () => {
+    const messages = calendarMessages();
+    const options = {
+      selected: ['2025-05-15'],
+      mode: 'single',
+      bounds: { max: '2025-05-14' },
+      controlled: true,
+      readOnly: false,
+      required: false,
+      messages,
+    } as const;
+    expect(calendarFormSelection(options)).toEqual({ value: [], error: messages.invalid });
+    expect(calendarFormSelection({ ...options, draft: [''] })).toEqual({
+      value: [],
+      error: messages.confirm,
+    });
+    expect(calendarFormSelection({ ...options, selected: [] })).toEqual({ value: [], error: '' });
+    expect(calendarFormSelection({ ...options, readOnly: true })).toEqual({ value: [], error: '' });
   });
   it('fails closed for reversed or malformed bounds', () => {
     expect(calendarBoundsValid({ min: 'bad' })).toBe(false);
