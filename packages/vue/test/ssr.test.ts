@@ -25,33 +25,57 @@ describe('Vue SSR (declarative shadow DOM)', () => {
     expect(out).toMatch(/<lab-button-icon\b[^>]*slot="icon"[^>]*><template shadowroot/);
   });
 
-  it('the public SSR entry retains registrations in a fresh Node process without a prelude', () => {
-    // A source import in Vitest does not exercise native ESM evaluation of the
-    // published bundle. In particular, a late global DOM shim used to replace
-    // the registry after these component modules had already registered.
-    const result = execFileSync(
-      process.execPath,
-      [
-        '--input-type=module',
-        '-e',
-        String.raw`
-          const { renderButton } = await import('@labpics/ui-vue/ssr');
-          const markup = renderButton(
-            { icon: true, 'aria-label': 'Добавить' },
-            { icon: '<svg width="24" height="24"></svg>' },
-          );
-          console.log(JSON.stringify({
-            button: Boolean(customElements.get('lab-button')),
-            icon: Boolean(customElements.get('lab-button-icon')),
-            name: /<button\b[^>]*aria-label="Добавить"/.test(markup),
-            shadow: /<lab-button-icon\b[^>]*><template shadowroot/.test(markup),
-          }));
-        `,
-      ],
-      { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' },
-    );
-    expect(JSON.parse(result)).toEqual({ button: true, icon: true, name: true, shadow: true });
-  });
+  it.each([false, true])(
+    'the public SSR entry retains registrations and host fetch in a fresh Node process (wrapper: %s)',
+    (wrapFetch) => {
+      // A source import in Vitest does not exercise native ESM evaluation of the
+      // published bundle. In particular, a late global DOM shim used to replace
+      // the registry after these component modules had already registered.
+      const result = execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          String.raw`
+            import { createRequire } from 'node:module';
+            const hostFetch = ${wrapFetch}
+              ? () => { throw new Error('SSR must not call the host fetch'); }
+              : globalThis.fetch;
+            if (${wrapFetch}) globalThis.fetch = hostFetch;
+            const { renderButton } = await import('@labpics/ui-vue/ssr');
+            const markup = renderButton(
+              { icon: true, 'aria-label': 'Добавить' },
+              { icon: '<svg width="24" height="24"></svg>' },
+            );
+            const fetchAfterImport = globalThis.fetch === hostFetch;
+            const registry = globalThis.customElements;
+            const Button = registry.get('lab-button');
+            const { renderButton: renderCjsButton } = createRequire(import.meta.url)('@labpics/ui-vue/ssr');
+            const mixed = renderCjsButton({}, { default: 'Save' });
+            console.log(JSON.stringify({
+              fetch: fetchAfterImport && globalThis.fetch === hostFetch,
+              registry: globalThis.customElements === registry && registry.get('lab-button') === Button,
+              mixedShadow: mixed.includes('shadowrootmode'),
+              button: Boolean(customElements.get('lab-button')),
+              icon: Boolean(customElements.get('lab-button-icon')),
+              name: /<button\b[^>]*aria-label="Добавить"/.test(markup),
+              shadow: /<lab-button-icon\b[^>]*><template shadowroot/.test(markup),
+            }));
+          `,
+        ],
+        { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' },
+      );
+      expect(JSON.parse(result)).toEqual({
+        fetch: true,
+        registry: true,
+        mixedShadow: true,
+        button: true,
+        icon: true,
+        name: true,
+        shadow: true,
+      });
+    },
+  );
 
   it('input рендерит реальный <input> в теневом дереве', () => {
     const out = renderInput({ label: 'Имя' });
