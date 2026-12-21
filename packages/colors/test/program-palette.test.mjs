@@ -69,6 +69,93 @@ it.each(['light', 'dark'])(
   },
 );
 
+it.each(['light', 'dark'])(
+  'preserves the tinted Badge surface and makes its label readable in %s',
+  (theme) => {
+    const hex = (rgb) => `#${Buffer.from(rgb).toString('hex')}`;
+    for (const contrast of ['normal', 'more']) {
+      const usage = contrast === 'more' ? 'sc-1.4.6-text-default' : 'sc-1.4.3-text-default';
+      const authored = themeProfile(theme, contrast);
+      for (const palette of [undefined, { teal: [90, 215, 223], 'badge-brand': [163, 70, 0] }]) {
+        const { state, paints, opacities } = resolve(prepareThemeProgram(theme, contrast, palette));
+        expect(state).toBe('ready');
+        for (const [color, definition] of Object.entries(components.badge.colors)) {
+          if (!definition.anchor) continue;
+          const tint = `badge-tint-${color}`;
+          const label = `badge-label-${color}`;
+          const pigment =
+            color === 'teal' && palette ? palette.teal : authored.resolve(tint).slice(0, 3);
+          expect(paints[tint]).toEqual(
+            color === 'brand' && palette ? palette['badge-brand'] : pigment,
+          );
+          expect(paints[`badge-fill-${color}`]).toEqual(pigment);
+          expect(opacities[tint]).toBeCloseTo(authored.resolve(tint)[3], 7);
+          // Use the less favorable 8-bit rounding of the rendered translucent ground.
+          const quantize = theme === 'light' ? Math.floor : Math.ceil;
+          for (const role of ['bg-primary', 'bg-secondary']) {
+            const ground = paints[role].map((v, i) =>
+              quantize(v + (paints[tint][i] - v) * opacities[tint]),
+            );
+            expect(
+              evaluateWcag22(hex(paints[label]), hex(ground), usage).decision,
+              `${color} on ${role}`,
+            ).toBe('pass');
+          }
+        }
+        if (!palette) {
+          const neighbor = theme === 'light' ? 'badge-label-orange' : 'badge-label-teal';
+          expect(paints[neighbor]).toEqual(authored.resolve(neighbor).slice(0, 3));
+        }
+      }
+    }
+  },
+);
+
+it.each(['light', 'dark'])(
+  'recolours only Brand Tinted in %s, keeping Fill and the global brand',
+  (theme) => {
+    const terracotta = [163, 70, 0];
+    const palette = { brand: [64, 125, 214], teal: [90, 215, 223] };
+    const hex = (rgb) => `#${Buffer.from(rgb).toString('hex')}`;
+    for (const contrast of ['normal', 'more']) {
+      const baseline = resolve(prepareThemeProgram(theme, contrast, palette));
+      const override = resolve(
+        prepareThemeProgram(theme, contrast, { ...palette, 'badge-brand': terracotta }),
+      );
+      expect(override.state).toBe('ready');
+      expect(baseline.state).toBe('ready');
+      expect(baseline.paints['badge-tint-brand']).toEqual(palette.brand);
+      expect(override.paints['badge-tint-brand']).toEqual(terracotta);
+      for (const role of ['badge-fill-brand', 'badge-label-on-brand', 'badge-icon-on-brand']) {
+        expect(override.paints[role], role).toEqual(baseline.paints[role]);
+      }
+      const changed = Object.keys(baseline.paints).filter(
+        (name) => String(baseline.paints[name]) !== String(override.paints[name]),
+      );
+      expect(changed).toContain('badge-tint-brand');
+      expect(
+        changed.filter((role) => !['badge-label-brand', 'badge-tint-brand'].includes(role)),
+      ).toEqual([]);
+      expect(override.opacities).toEqual(baseline.opacities);
+    }
+    expect(() => normalizeThemePalette({ 'badge-brand': [163, 256, 0] })).toThrow(
+      'Expected sRGB8 for badge-brand',
+    );
+  },
+);
+
+it('keeps the custom graphite palette when increased contrast is requested', () => {
+  const panel = [66, 66, 66];
+  const yellow = [255, 248, 230];
+  const { state, paints } = resolve(
+    prepareThemeProgram('dark', 'more', { 'surface-dark-secondary': panel, yellow }),
+  );
+  expect(state).toBe('ready');
+  expect(paints['bg-secondary']).toEqual(panel);
+  expect(paints['badge-tint-yellow']).toEqual(yellow);
+  expect(paints['badge-fill-yellow']).toEqual(yellow);
+});
+
 it.each([
   ['light', 'normal', [0, 117, 111]],
   ['light', 'more', [0, 86, 81]],

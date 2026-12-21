@@ -86,10 +86,11 @@ function colorsSsrPlugin(): Plugin {
       if (!ctx.path.endsWith('colors.html')) return html;
       const { renderToString } = await import('@labpics/ui-core/ssr');
       await import('@labpics/ui-core/button');
+      await import('@labpics/ui-core/badge');
       const { html: staticHtml, unsafeStatic } = await import('lit/static-html.js');
       // These are trusted repository templates, not user input. Keep authored
-      // markup in the page once and render those exact buttons to shadow DOM.
-      return html.replace(/<lab-button\b[^>]*>[\s\S]*?<\/lab-button>/g, (markup) =>
+      // markup in the page once and render those exact elements to shadow DOM.
+      return html.replace(/<(lab-button|lab-badge)\b[^>]*>[\s\S]*?<\/\1>/g, (markup) =>
         renderToString(staticHtml`${unsafeStatic(markup)}`),
       );
     },

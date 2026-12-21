@@ -14,6 +14,11 @@ function chroma(rgb) {
   );
   return Math.hypot(a, b);
 }
+const tintedBadgeLabels = new Map(
+  Object.entries(components.badge.colors)
+    .filter(([, color]) => color.anchor)
+    .map(([color]) => [`badge-label-${color}`, `badge-tint-${color}`]),
+);
 const plainPaint = components.chatBubble.status.plainPaint;
 const profiles = THEMES.flatMap((theme) =>
   CONTRASTS.map((contrast) => themeProfile(theme, contrast)),
@@ -39,7 +44,13 @@ function buildGraph(theme, contrast, source) {
     profile.roleName(name),
   );
   for (const [name, color] of Object.entries(profile.roles)) {
-    if (!Array.isArray(color) || name === mutedBadge.labelRole || name === dangerText) continue;
+    if (
+      !Array.isArray(color) ||
+      name === mutedBadge.labelRole ||
+      name === dangerText ||
+      tintedBadgeLabels.has(name)
+    )
+      continue;
     const rgb = color.slice(0, 3);
     if (name === 'label-primary' && contrast === 'more') {
       const opposite = themeProfile(theme === 'light' ? 'dark' : 'light', 'normal', source)
@@ -82,6 +93,15 @@ function buildGraph(theme, contrast, source) {
   outputs[mutedBadge.labelRole] = system
     .role(mutedBadge.labelRole, badgeInk, { prefer: 'hue-and-chroma' })
     .on(system.fixed('muted-badge-reference', badgeGround).on(canvas), text);
+  // A custom surface must not veto an otherwise valid theme. Keep the chosen
+  // pigment and resolve its ink on the two authored surfaces.
+  const badgeReferences = ['bg-primary', 'bg-secondary'].map((name) =>
+    system.fixed(`tinted-badge-${name}-reference`, authored.resolve(name).slice(0, 3)).on(canvas),
+  );
+  for (const [label, tint] of tintedBadgeLabels) {
+    const grounds = badgeReferences.map((surface) => system.reapply(paint(tint), surface));
+    [outputs[label]] = system.role(label, profile.resolve(label).slice(0, 3)).on(grounds, text);
+  }
   const select = components.select.roles;
   const list = paint(select.list);
   const activeItem = system.reapply(paint(select.hover), list);

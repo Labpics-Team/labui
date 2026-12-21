@@ -9,6 +9,8 @@ import config from './labui.config.json' with { type: 'json' };
 export const THEMES = Object.freeze(Object.keys(config.themes));
 export const CONTRASTS = Object.freeze(['normal', 'more']);
 const emptyPalette = Object.freeze({});
+// Optional Brand Tinted pigment; Fill still follows the common brand.
+export const badgeBrandAnchor = 'badge-brand';
 
 export function normalizeThemePalette(palette = emptyPalette) {
   if (Object.prototype.toString.call(palette) !== '[object Object]') {
@@ -18,7 +20,7 @@ export function normalizeThemePalette(palette = emptyPalette) {
   if (!names.length) return emptyPalette;
   const result = {};
   for (const name of names) {
-    if (!Object.hasOwn(config.anchors, name)) {
+    if (name !== badgeBrandAnchor && !Object.hasOwn(config.anchors, name)) {
       throw new TypeError(`Unknown LabUI anchor: ${String(name)}`);
     }
     const rgb = palette[name];
@@ -75,9 +77,13 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
     }
     roles['border-strong'] = '@label-primary';
   }
+  const badgeTintAnchor = (name) =>
+    anchor(
+      name === 'brand' && Object.hasOwn(source.anchors, badgeBrandAnchor) ? badgeBrandAnchor : name,
+    );
   Object.assign(
     roles,
-    authoredBadgeRoles(theme, contrast, source.authoredPaints, anchor),
+    authoredBadgeRoles(theme, contrast, source.authoredPaints, anchor, badgeTintAnchor),
     authoredAvatarRoles(anchor),
     authoredChartRoles(anchor),
     authoredChatRoles(contrast, anchor, (name) =>

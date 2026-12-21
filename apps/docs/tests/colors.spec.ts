@@ -54,6 +54,10 @@ test('authored first frame works without JavaScript', async ({ browser, baseURL 
     const page = await context.newPage();
     await page.goto('/colors.html');
     await expect(page.locator('#theme-sample h2')).toHaveCSS('color', 'rgb(16, 16, 18)');
+    await expect(page.locator('#sample-badge .badge')).toHaveCSS(
+      'background-color',
+      'rgba(0, 122, 255, 0.12)',
+    );
     await expect(page.locator('#theme-neighbor h2')).toHaveCSS('color', 'rgb(246, 248, 250)');
     const save = page.locator('#sample-primary button');
     await expect(save).toHaveCSS('color', 'rgb(255, 255, 255)');
@@ -350,4 +354,47 @@ test('the documented theme controls update a real LabUI button and keep the neig
       .locator('#theme-neighbor')
       .evaluate((element) => getComputedStyle(element).backgroundColor),
   ).toBe(neighbor);
+});
+
+test('Badge tint changes without recolouring Brand Fill or Save', async ({ page }) => {
+  await page.goto('/colors.html');
+  const scope = page.locator('#theme-sample');
+  const choice = page.getByLabel('Цвет метки');
+  const badge = scope.locator('#sample-badge .badge');
+  await scope.locator('#sample-badge').evaluate((element) => {
+    const fill = element.cloneNode(true) as HTMLElement;
+    fill.id = 'sample-brand-fill';
+    fill.setAttribute('type', 'fill');
+    element.after(fill);
+  });
+  const fill = scope.locator('#sample-brand-fill .badge');
+  const action = scope.locator('#sample-primary button');
+  const neighbor = page.locator('#neighbor-badge .badge');
+  await expect(scope).toHaveAttribute('data-contrast', 'normal');
+  const paint = (element: Element) => getComputedStyle(element).backgroundColor;
+  const before = await action.evaluate(paint);
+  const neighborBefore = await neighbor.evaluate(paint);
+  const fillBefore = await fill.evaluate(paint);
+  const inkBefore = await fill.evaluate((element) => getComputedStyle(element).color);
+
+  await choice.selectOption('#a34600');
+  await expect(badge).toHaveCSS('background-color', 'rgba(163, 70, 0, 0.12)');
+  await expect(fill).toHaveCSS('background-color', fillBefore);
+  await expect(fill).toHaveCSS('color', inkBefore);
+  await expect(action).toHaveCSS('background-color', before);
+  await page.getByLabel('Повышенный контраст').check();
+  await expect(scope).toHaveAttribute('data-contrast', 'more');
+  const acceptedInk = await badge.evaluate((element) => getComputedStyle(element).color);
+
+  await choice.evaluate((element: HTMLSelectElement) => {
+    element.add(new Option('Invalid', 'invalid', true, true));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(choice).toHaveValue('#a34600');
+  await expect(badge).toHaveCSS('color', acceptedInk);
+  await expect(scope).toHaveAttribute('data-contrast', 'more');
+
+  await choice.selectOption('');
+  await expect(badge).not.toHaveCSS('background-color', 'rgba(163, 70, 0, 0.12)');
+  await expect(neighbor).toHaveCSS('background-color', neighborBefore);
 });

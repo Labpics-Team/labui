@@ -40,10 +40,17 @@ export function authoredChatRoles(contrast, anchorColor, mediaPaint) {
  * This transfers an author paint recipe; contrast selection remains in Colors.
  * https://www.w3.org/TR/compositing-1/#blendingnonseparable
  */
-export function authoredBadgeRoles(theme, contrast, paints, anchorColor) {
+export function authoredBadgeRoles(
+  theme,
+  contrast,
+  paints,
+  anchorColor,
+  tintAnchorColor = anchorColor,
+) {
   const result = {};
   const { neutral, onFill, tinted } = paints;
   const anchor = (name) => anchorColor(name).map((channel) => channel / 255);
+  const tintAnchor = (name) => tintAnchorColor(name).map((channel) => channel / 255);
   const rgba = (rgb, opacity = 1) => [...rgb.map((value) => Math.round(value * 255)), opacity];
   result['badge-base-primary'] = rgba(anchor(neutral.primaryAnchor));
   result['badge-base-inverted'] = rgba(anchor(neutral.invertedAnchor));
@@ -80,10 +87,10 @@ export function authoredBadgeRoles(theme, contrast, paints, anchorColor) {
     const base = dodge === 1 ? 1 : 0;
     const tint = onFill.tint;
     result[`badge-fill-${color}`] = rgba(rgb);
-    result[`badge-tint-${color}`] = rgba(rgb, onFill.tint);
+    result[`badge-tint-${color}`] = rgba(tintAnchor(definition.anchor), onFill.tint);
     result[`badge-label-on-${color}`] = rgba(rgb.map((value) => base + (1 - base) * value * tint));
     result[`badge-icon-on-${color}`] = rgba(rgb.map((value) => base * (1 - tint) + value * tint));
-    const labelRgb = anchor(
+    const labelRgb = tintAnchor(
       theme === 'light' && definition.lightLabelAnchor
         ? definition.lightLabelAnchor
         : definition.anchor,
