@@ -219,9 +219,7 @@ export class LabNumberInput extends LabFormElement {
 
   protected restoreFormState(state: string | undefined): void {
     if (this.value !== null) return;
-    const value = state ?? this.initialValue ?? '';
-    if (value === '') this.machineCtl.api.clearValue();
-    else this.machineCtl.api.setValue(Number(value));
+    this.machineCtl.api.restoreInput(state ?? this.initialValue ?? '');
   }
 
   /** Accepted state; value is the optional controlled input. */
