@@ -34,18 +34,20 @@ if (sample && themeChoice && contrastChoice && badgeChoice && status) {
       restore(scope.state);
       return;
     }
-    const { 'badge-brand': _badgeBrand, ...palette } = scope.state?.palette ?? {};
-    if (value) {
-      palette['badge-brand'] = [
-        Number.parseInt(value.slice(1, 3), 16),
-        Number.parseInt(value.slice(3, 5), 16),
-        Number.parseInt(value.slice(5, 7), 16),
-      ];
-    }
+    const { 'badge-brand': _badgeBrand, ...inherited } = scope.state?.palette ?? {};
     const result = scope.update({
       theme: themeChoice.value as Theme,
       contrast: contrastChoice.checked ? 'more' : 'normal',
-      palette,
+      palette: value
+        ? {
+            ...inherited,
+            'badge-brand': [
+              Number.parseInt(value.slice(1, 3), 16),
+              Number.parseInt(value.slice(3, 5), 16),
+              Number.parseInt(value.slice(5, 7), 16),
+            ],
+          }
+        : inherited,
     });
     if (result.ok) status.textContent = 'Тема этой области готова.';
     else restore(result.state);
