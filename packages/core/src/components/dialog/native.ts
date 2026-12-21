@@ -409,9 +409,15 @@ export function mountNativeDialog(
       const opener = openingTrigger === undefined ? trigger : openingTrigger;
       if (opener?.isConnected && isFocusable(opener)) {
         opener.focus({ preventScroll: true });
-      } else if (openingTrigger !== undefined && trigger?.isConnected && isFocusable(trigger)) {
-        // Keep the focus showModal restored. A replacement trigger is only a
-        // fallback when both the opener and the prior focus are unavailable.
+      }
+      if (
+        openingTrigger !== undefined &&
+        trigger !== opener &&
+        trigger?.isConnected &&
+        isFocusable(trigger)
+      ) {
+        // Native focus is authoritative: a slot's inert ancestor can reject
+        // the opener. Keep meaningful focus, including showModal's return.
         const restored = activeElement();
         if (
           !restored ||

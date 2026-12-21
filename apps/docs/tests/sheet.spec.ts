@@ -287,6 +287,81 @@ test('Reversing a Sheet exit resumes typing in the nested editor without saving 
   await expect(saved).toHaveText('Explicit save');
 });
 
+test('Sheet keeps contextual focus or returns to a usable replacement trigger', async ({
+  page,
+}) => {
+  const sheet = page.locator('#sheet');
+  const dialog = sheet.locator('dialog');
+  const contextual = page.locator('#outside');
+
+  await contextual.focus();
+  await sheet.evaluate(async (host: LabSheet) => {
+    host.open = true;
+    await host.updateComplete;
+  });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(contextual).toBeFocused();
+
+  for (const reason of ['disabled', 'inert slot'] as const) {
+    await sheet.evaluate((host) => {
+      const original = document.createElement('button');
+      original.id = 'captured-opener';
+      original.type = 'button';
+      original.slot = 'trigger';
+      original.textContent = 'Open settings';
+      host.querySelector('[slot="trigger"]')?.replaceWith(original);
+    });
+    const opener = sheet.locator('#captured-opener');
+    await expect(opener).toHaveAttribute('aria-expanded', 'false');
+    await opener.focus();
+    await expect(opener).toBeFocused();
+    await opener.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.getByRole('textbox', { name: 'Название пространства' }).fill('Unfinished');
+
+    await sheet.evaluate((host, reason) => {
+      const opener = host.querySelector<HTMLButtonElement>('#captured-opener');
+      if (!opener) throw new Error('Missing captured opener');
+      const outside = document.createElement('div');
+      outside.id = 'retired-trigger';
+      const root = outside.attachShadow({ mode: 'open' });
+      const slot = document.createElement('slot');
+      slot.inert = reason === 'inert slot';
+      root.append(slot);
+      host.after(outside);
+      opener.disabled = reason === 'disabled';
+      opener.removeAttribute('slot');
+      outside.append(opener);
+
+      const replacement = document.createElement('button');
+      replacement.type = 'button';
+      replacement.slot = 'trigger';
+      replacement.textContent = 'Return to settings';
+      host.append(replacement);
+    }, reason);
+    const replacement = sheet.locator('button[slot="trigger"]');
+    await expect(replacement).toHaveAttribute('aria-expanded', 'true');
+    const retired = page.locator('#retired-trigger #captured-opener');
+    expect(
+      await retired.evaluate((button: HTMLButtonElement) => ({
+        assigned: button.assignedSlot?.inert,
+        nativeDisabled: button.disabled,
+        lightTreeInert: Boolean(button.closest('[inert]')),
+      })),
+    ).toEqual({
+      assigned: reason === 'inert slot',
+      nativeDisabled: reason === 'disabled',
+      lightTreeInert: false,
+    });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(replacement).toBeFocused();
+    await page.locator('#retired-trigger').evaluate((element) => element.remove());
+  }
+});
+
 test('native close освобождает scroll lock и не открывает панель повторно', async ({ page }) => {
   const trigger = page.getByRole('button', { name: 'Изменить настройки', exact: true });
   await trigger.click();
