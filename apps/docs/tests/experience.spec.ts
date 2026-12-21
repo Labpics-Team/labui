@@ -69,6 +69,49 @@ test('мобильная панель: тема, положение, Escape и �
   await expect(page.getByRole('button', { name: 'Изменить настройки' })).toBeFocused();
 });
 
+test('Escape discards edits even if Save is clicked during the visible Sheet exit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 1100 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(60_000);
+  await page.goto('/experience.html');
+  await page.locator('html').evaluate((html: HTMLElement) => {
+    html.style.setProperty('--lab-motion-entrance-duration', '0ms');
+    html.style.setProperty('--lab-motion-exit-duration', '1000ms');
+    html.style.setProperty('--lab-motion-exit-easing', 'linear');
+  });
+  const trigger = page.getByRole('button', { name: 'Изменить настройки' });
+  await trigger.click();
+  const dialog = page.locator('dialog.lab-native-dialog');
+  await page.clock.runFor(64);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Изменить высоту панели' }).press('Home');
+  await page.clock.runFor(320);
+  await dialog
+    .getByRole('textbox', { name: 'Название пространства' })
+    .fill('Не сохранять после Escape');
+  const save = dialog.locator('button[type="submit"]');
+  const opened = await save.boundingBox();
+  if (!opened) throw new Error('Save was not visible before dismissal');
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(24);
+  const leaving = await save.boundingBox();
+  if (!leaving) throw new Error('Save was not visibly retained during exit');
+  await expect(dialog).toBeVisible();
+  expect(leaving.y).toBeGreaterThan(opened.y);
+  const x = leaving.x + leaving.width / 2;
+  const y = leaving.y + leaving.height / 2;
+  expect(y).toBeLessThan(1100);
+  await page.mouse.click(x, y);
+  await page.clock.runFor(1100);
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(trigger).toBeEnabled();
+  await expect(page.getByRole('heading', { name: 'Labpics', exact: true })).toBeVisible();
+});
+
 test('reduced motion сохраняет конечное положение и быстрый обратный ход', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/experience.html');
