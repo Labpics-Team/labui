@@ -9,7 +9,7 @@ import config from './labui.config.json' with { type: 'json' };
 export const THEMES = Object.freeze(Object.keys(config.themes));
 export const CONTRASTS = Object.freeze(['normal', 'more']);
 const emptyPalette = Object.freeze({});
-// Optional Badge pigment; without an override Badge still follows the common brand.
+// Optional Brand Tinted pigment; Fill still follows the common brand.
 export const badgeBrandAnchor = 'badge-brand';
 
 export function normalizeThemePalette(palette = emptyPalette) {
@@ -77,13 +77,13 @@ export function themeProfile(theme = 'light', contrast = 'normal', source = conf
     }
     roles['border-strong'] = '@label-primary';
   }
-  const badgeAnchor = (name) =>
+  const badgeTintAnchor = (name) =>
     anchor(
       name === 'brand' && Object.hasOwn(source.anchors, badgeBrandAnchor) ? badgeBrandAnchor : name,
     );
   Object.assign(
     roles,
-    authoredBadgeRoles(theme, contrast, source.authoredPaints, badgeAnchor),
+    authoredBadgeRoles(theme, contrast, source.authoredPaints, anchor, badgeTintAnchor),
     authoredAvatarRoles(anchor),
     authoredChartRoles(anchor),
     authoredChatRoles(contrast, anchor, (name) =>

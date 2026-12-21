@@ -76,7 +76,7 @@ it.each(['light', 'dark'])(
     for (const contrast of ['normal', 'more']) {
       const usage = contrast === 'more' ? 'sc-1.4.6-text-default' : 'sc-1.4.3-text-default';
       const authored = themeProfile(theme, contrast);
-      for (const palette of [undefined, { teal: [90, 215, 223] }]) {
+      for (const palette of [undefined, { teal: [90, 215, 223], 'badge-brand': [163, 70, 0] }]) {
         const { state, paints, opacities } = resolve(prepareThemeProgram(theme, contrast, palette));
         expect(state).toBe('ready');
         for (const [color, definition] of Object.entries(components.badge.colors)) {
@@ -85,7 +85,9 @@ it.each(['light', 'dark'])(
           const label = `badge-label-${color}`;
           const pigment =
             color === 'teal' && palette ? palette.teal : authored.resolve(tint).slice(0, 3);
-          expect(paints[tint]).toEqual(pigment);
+          expect(paints[tint]).toEqual(
+            color === 'brand' && palette ? palette['badge-brand'] : pigment,
+          );
           expect(paints[`badge-fill-${color}`]).toEqual(pigment);
           expect(opacities[tint]).toBeCloseTo(authored.resolve(tint)[3], 7);
           // Use the less favorable 8-bit rounding of the rendered translucent ground.
@@ -110,7 +112,7 @@ it.each(['light', 'dark'])(
 );
 
 it.each(['light', 'dark'])(
-  'rebrands only Badge in %s without replacing the global brand',
+  'recolours only Brand Tinted in %s, keeping Fill and the global brand',
   (theme) => {
     const terracotta = [163, 70, 0];
     const palette = { brand: [64, 125, 214], teal: [90, 215, 223] };
@@ -124,26 +126,16 @@ it.each(['light', 'dark'])(
       expect(baseline.state).toBe('ready');
       expect(baseline.paints['badge-tint-brand']).toEqual(palette.brand);
       expect(override.paints['badge-tint-brand']).toEqual(terracotta);
-      const fill = hex(override.paints['badge-fill-brand']);
-      expect(override.paints['badge-fill-brand']).toEqual(terracotta);
-      expect(
-        evaluateWcag22(hex(override.paints['badge-label-on-brand']), fill, 'sc-1.4.3-text-default')
-          .decision,
-      ).toBe('pass');
-      expect(
-        evaluateWcag22(
-          hex(override.paints['badge-icon-on-brand']),
-          fill,
-          'sc-1.4.11-graphical-object',
-        ).decision,
-      ).toBe('pass');
+      for (const role of ['badge-fill-brand', 'badge-label-on-brand', 'badge-icon-on-brand']) {
+        expect(override.paints[role], role).toEqual(baseline.paints[role]);
+      }
       const changed = Object.keys(baseline.paints).filter(
         (name) => String(baseline.paints[name]) !== String(override.paints[name]),
       );
       expect(changed).toContain('badge-tint-brand');
-      expect(changed.every((role) => role.startsWith('badge-') && role.endsWith('-brand'))).toBe(
-        true,
-      );
+      expect(
+        changed.filter((role) => !['badge-label-brand', 'badge-tint-brand'].includes(role)),
+      ).toEqual([]);
       expect(override.opacities).toEqual(baseline.opacities);
     }
     expect(() => normalizeThemePalette({ 'badge-brand': [163, 256, 0] })).toThrow(

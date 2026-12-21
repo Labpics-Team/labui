@@ -1,7 +1,7 @@
 import type { Background, Contrast, Theme } from './runtime.mjs';
 
 /**
- * Named overrides of labui.config.json anchors, plus the optional Badge-only
+ * Named overrides of labui.config.json anchors, plus the optional Brand Tinted-only
  * `badge-brand` pigment. An sRGB8 triple applies to every appearance.
  */
 export type ThemePalette = Readonly<Record<string, readonly [number, number, number]>>;

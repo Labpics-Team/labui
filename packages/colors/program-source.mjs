@@ -3,13 +3,7 @@ import components from '@labpics/ui-tokens/components.json' with { type: 'json' 
 import oklab from 'colorjs.io/src/spaces/oklab.js';
 import srgb from 'colorjs.io/src/spaces/srgb.js';
 import config from './labui.config.json' with { type: 'json' };
-import {
-  CONTRASTS,
-  THEMES,
-  badgeBrandAnchor,
-  normalizeThemePalette,
-  themeProfile,
-} from './profile.mjs';
+import { CONTRASTS, THEMES, normalizeThemePalette, themeProfile } from './profile.mjs';
 
 /** The public package compiles immutable graphs; each scope has its own session. */
 const graphs = new Map();
@@ -46,10 +40,6 @@ function buildGraph(theme, contrast, source) {
   const chat = components.chatBubble;
   const mutedBadge = components.badge.disabled;
   const dangerText = 'label-danger';
-  // Only an explicit Badge rebrand needs new ink for an opaque Fill.
-  const brandFill = Object.hasOwn(source.anchors, badgeBrandAnchor)
-    ? system.fixed('badge-fill-brand', profile.resolve('badge-fill-brand').slice(0, 3)).on(canvas)
-    : undefined;
   const bubbleRoles = [chat.roles.incoming, chat.roles.outgoing].map((name) =>
     profile.roleName(name),
   );
@@ -62,13 +52,7 @@ function buildGraph(theme, contrast, source) {
     )
       continue;
     const rgb = color.slice(0, 3);
-    if (brandFill && name === 'badge-fill-brand') {
-      outputs[name] = brandFill;
-    } else if (brandFill && (name === 'badge-label-on-brand' || name === 'badge-icon-on-brand')) {
-      outputs[name] = system.role(name, rgb).on(brandFill, {
-        contrast: name === 'badge-label-on-brand' ? 'wcag22-text' : 'wcag22-graphic',
-      });
-    } else if (name === 'label-primary' && contrast === 'more') {
+    if (name === 'label-primary' && contrast === 'more') {
       const opposite = themeProfile(theme === 'light' ? 'dark' : 'light', 'normal', source)
         .resolve(name)
         .slice(0, 3);
