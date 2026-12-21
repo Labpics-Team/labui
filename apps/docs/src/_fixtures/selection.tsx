@@ -124,14 +124,31 @@ const contacts = [
 
 function ContactPreferences({ renderer }: { renderer: 'react' | 'lit' }) {
   const [items, setItems] = useState(contacts);
+  const [defaultValue, setDefaultValue] = useState(['email']);
+  const [waiting, setWaiting] = useState<typeof contacts>();
+  const timing = new URLSearchParams(location.search).get('refresh-contacts');
+  const commitOnReset = timing === 'on-reset';
+  const saveAfterReset = timing === 'after-reset';
   async function reload() {
     setItems([]);
     const response = await fetch(`/available-contacts?renderer=${renderer}`);
-    setItems((await response.json()) as typeof contacts);
+    const options = (await response.json()) as typeof contacts;
+    if (commitOnReset || saveAfterReset) setWaiting(options);
+    else setItems(options);
+  }
+  function showLoadedContacts() {
+    if (waiting)
+      flushSync(() => {
+        setItems(waiting);
+        setWaiting(undefined);
+        if (saveAfterReset) setDefaultValue(['phone']);
+      });
   }
   return (
     <form
       data-testid={`${renderer}-contact-preferences`}
+      data-options-ready={waiting ? '' : undefined}
+      onReset={commitOnReset ? showLoadedContacts : undefined}
       method="post"
       action={`/save-contacts?renderer=${renderer}`}
     >
@@ -141,7 +158,7 @@ function ContactPreferences({ renderer }: { renderer: 'react' | 'lit' }) {
           label="Каналы связи"
           multiple
           required
-          defaultValue={['email']}
+          defaultValue={defaultValue}
           items={items}
         />
       ) : (
@@ -163,6 +180,20 @@ function ContactPreferences({ renderer }: { renderer: 'react' | 'lit' }) {
       </label>
       <button type="reset">Сбросить каналы</button>
       <button type="submit">Сохранить каналы</button>
+      {saveAfterReset && (
+        <button
+          type="button"
+          onClick={(event) => {
+            const form = event.currentTarget.form;
+            if (!form) return;
+            form.reset();
+            showLoadedContacts();
+            form.requestSubmit();
+          }}
+        >
+          Сбросить и сохранить
+        </button>
+      )}
     </form>
   );
 }

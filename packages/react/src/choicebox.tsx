@@ -10,15 +10,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
-import { Checkbox } from './checkbox.js';
-import { ChoiceboxInitialSelection } from './components/choicebox-initial-selection.js';
+import { ChoiceboxCheckbox } from './internal/checkbox-control.js';
 import { Radio, RadioGroup } from './radio-group.js';
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 const multipleFields = 'lab-choicebox-fields';
 const missingChoice = 'Выберите вариант.';
+const noChoices: readonly string[] = [];
 type ChoiceboxFields = HTMLElement & {
   refreshValidity?(): void;
   bindSelectionReset?(reset: () => void): () => void;
@@ -30,6 +31,54 @@ function choiceInputs(root: HTMLElement | null): HTMLInputElement[] {
       ':scope > fieldset > [data-lab-checkbox] > input[type="checkbox"]',
     ) ?? [],
   );
+}
+
+function localSelection(initial: readonly string[]) {
+  let value = initial;
+  let listener: (() => void) | undefined;
+  let pending: { accepted(): boolean; defaults: readonly string[] } | undefined;
+  const read = (): readonly string[] => (pending?.accepted() ? pending.defaults : value);
+  const accept = (next: readonly string[], nativeReset = false): void => {
+    if (value === next && !pending) return;
+    value = next;
+    pending = undefined;
+    if (nativeReset) {
+      // The native reset is already readable. Do not redraw in the middle
+      // of a subsequent native activation in the same application action.
+      queueMicrotask(() => {
+        if (read() === next) listener?.();
+      });
+    } else listener?.();
+  };
+  return {
+    read,
+    initial: () => initial,
+    subscribe(notify: () => void) {
+      listener = notify;
+      return () => {
+        if (listener === notify) listener = undefined;
+      };
+    },
+    observeReset(
+      accepted: () => boolean,
+      defaults: readonly string[],
+      reset: (inputInFlight: boolean, defaults: readonly string[]) => void,
+    ) {
+      if (pending?.accepted()) accept(pending.defaults, true);
+      const next = { accepted, defaults };
+      pending = next;
+      return (inputInFlight?: boolean) => {
+        if (pending !== next) return;
+        pending = undefined;
+        if (inputInFlight !== undefined && next.accepted()) reset(inputInFlight, next.defaults);
+      };
+    },
+    updateResetDefaults(defaults: readonly string[]) {
+      // Changes during Reset belong to that native action; later changes belong to the next one.
+      if (pending && !pending.accepted()) pending.defaults = defaults;
+    },
+    accept,
+  };
 }
 
 // One constraint for the group, with no form value of its own. Individual
@@ -110,7 +159,7 @@ export function Choicebox({
   multiple = false,
   layout = 'card',
   value,
-  defaultValue = [],
+  defaultValue = noChoices,
   onValueChange,
   disabled = false,
   required = false,
@@ -125,37 +174,47 @@ export function Choicebox({
   const bindRoot = useCallback((element: ChoiceboxFields | null) => {
     root.current = element;
   }, []);
-  const mounted = useRef(false);
-  const [localValue, setLocalValue] = useState<readonly string[]>(defaultValue);
+  const [adoptedNative, setAdoptedNative] = useState(false);
+  const [local] = useState(() => localSelection(defaultValue));
+  const localValue = useSyncExternalStore(local.subscribe, local.read, local.initial);
   const selected = value ?? localValue;
   const current = useRef({ value, defaultValue });
-  const nativeSelection = (): string[] => {
+  const nativeSelection = (edit?: { key: string; checked: boolean }): string[] => {
     const inputs = choiceInputs(root.current);
     const mountedValues = new Set(inputs.map((input) => input.value));
+    const accepted = local.read();
     return [
-      ...inputs.filter((input) => input.checked).map((input) => input.value),
-      ...localValue.filter((key) => !mountedValues.has(key)),
+      ...inputs
+        .filter((input) =>
+          edit
+            ? input.value === edit.key
+              ? edit.checked
+              : accepted.includes(input.value)
+            : input.checked,
+        )
+        .map((input) => input.value),
+      ...accepted.filter((key) => !mountedValues.has(key)),
     ];
   };
   useClientLayoutEffect(() => {
     current.current = { value, defaultValue };
-    // The group accepts the same early native choice preserved by its uncontrolled inputs.
-    if (!mounted.current && value === undefined) {
-      const accepted = nativeSelection();
-      if (
-        accepted.length !== localValue.length ||
-        accepted.some((item, index) => item !== localValue[index])
-      )
-        setLocalValue(accepted);
+    local.updateResetDefaults(defaultValue);
+    if (!adoptedNative) {
+      // Preserve the browser's real choices made before hydration, then let the group own them.
+      if (value === undefined) local.accept(nativeSelection());
+      setAdoptedNative(true);
     }
-    mounted.current = true;
     root.current?.refreshValidity?.();
   });
-  const resetSelection = useCallback(() => {
-    const next = current.current.value ?? current.current.defaultValue;
-    for (const item of choiceInputs(root.current)) item.checked = next.includes(item.value);
-    if (current.current.value === undefined) setLocalValue(next);
-  }, []);
+  const resetSelection = useCallback(
+    (inputInFlight?: boolean, defaults = current.current.defaultValue) => {
+      const next = current.current.value ?? defaults;
+      if (current.current.value === undefined) local.accept(next, true);
+      if (!inputInFlight)
+        for (const item of choiceInputs(root.current)) item.checked = next.includes(item.value);
+    },
+    [local],
+  );
   // The form-associated group remains mounted while its options reload.
   useClientLayoutEffect(() => {
     if (!multiple) return;
@@ -166,8 +225,11 @@ export function Choicebox({
     const fields = root.current;
     const native = fieldset.current;
     if (!fields || !native || fields.bindSelectionReset) return;
-    return listenSelectionReset(native, resetSelection, fields);
-  }, [multiple, resetSelection]);
+    return listenSelectionReset(native, resetSelection, fields, (accepted) => {
+      if (current.current.value === undefined)
+        return local.observeReset(accepted, current.current.defaultValue, resetSelection);
+    });
+  }, [multiple, resetSelection, local]);
   useEffect(() => {
     if (!multiple || root.current?.refreshValidity) return;
     const inputs = Array.from(root.current?.querySelectorAll<HTMLInputElement>('input') ?? []);
@@ -177,7 +239,7 @@ export function Choicebox({
       input.setCustomValidity(missing && !input.matches(':disabled') ? missingChoice : '');
   });
   const change = (next: string[]): void => {
-    if (value === undefined) setLocalValue(next);
+    if (value === undefined) local.accept(next);
     onValueChange?.(next);
     const committed = current.current.value;
     if (!multiple && committed !== undefined)
@@ -185,21 +247,20 @@ export function Choicebox({
         input.checked = committed.includes(input.value);
   };
   const proposeCheckbox = (key: string, checked: boolean): void => {
-    const accepted = current.current.value;
-    // A controlled Checkbox has already restored its native checked state.
-    root.current?.refreshValidity?.();
-    change(
-      accepted === undefined
-        ? nativeSelection()
+    const committed = current.current.value;
+    const next =
+      committed === undefined
+        ? nativeSelection({ key, checked })
         : items
-            .filter((item) => (item.value === key ? checked : accepted.includes(item.value)))
-            .map((item) => item.value),
-    );
-  };
-  const initialChoice = (input: HTMLInputElement): boolean | undefined => {
-    const group = root.current;
-    if (group && input.parentElement?.parentElement?.parentElement === group)
-      return selected.includes(input.value);
+            .filter((item) => (item.value === key ? checked : committed.includes(item.value)))
+            .map((item) => item.value);
+    if (committed === undefined) {
+      // Publish the accepted group before a callback can submit the native form.
+      for (const input of choiceInputs(root.current)) input.checked = next.includes(input.value);
+      local.accept(next);
+    }
+    root.current?.refreshValidity?.();
+    onValueChange?.(next);
   };
   if (!multiple)
     return (
@@ -251,27 +312,24 @@ export function Choicebox({
           {label}
         </legend>
       )}
-      <ChoiceboxInitialSelection.Provider
-        value={value === undefined && mounted.current ? initialChoice : undefined}
-      >
-        {items.map((item) => (
-          <Checkbox
-            key={item.value}
-            variant={layout}
-            checked={value === undefined ? undefined : selected.includes(item.value)}
-            defaultChecked={defaultValue.includes(item.value)}
-            disabled={disabled || item.disabled}
-            name={name}
-            value={item.value}
-            form={name ? form : ''}
-            icon={item.icon}
-            description={item.description}
-            onCheckedChange={(next) => proposeCheckbox(item.value, next === true)}
-          >
-            {item.label}
-          </Checkbox>
-        ))}
-      </ChoiceboxInitialSelection.Provider>
+      {items.map((item) => (
+        <ChoiceboxCheckbox
+          key={item.value}
+          variant={layout}
+          checked={value !== undefined || adoptedNative ? selected.includes(item.value) : undefined}
+          defaultChecked={defaultValue.includes(item.value)}
+          resetChecked={(value ?? defaultValue).includes(item.value)}
+          disabled={disabled || item.disabled}
+          name={name}
+          value={item.value}
+          form={name ? form : ''}
+          icon={item.icon}
+          description={item.description}
+          onCheckedChange={(next) => proposeCheckbox(item.value, next === true)}
+        >
+          {item.label}
+        </ChoiceboxCheckbox>
+      ))}
     </fieldset>,
   );
 }

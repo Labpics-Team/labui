@@ -49,36 +49,54 @@ export function mountSelectionMotion(root: HTMLElement, input: HTMLInputElement)
 /** Reconcile reset after default handling; a later native input supersedes it. */
 export function listenSelectionReset(
   control: HTMLInputElement | HTMLFieldSetElement,
-  reset: () => void,
+  reset: (inputInFlight?: boolean) => void,
   selection: EventTarget = control,
+  observeReset?: (accepted: () => boolean) => ((inputInFlight?: boolean) => void) | undefined,
 ): () => void {
   // A fieldset survives an option reload and its native form owner can change.
   const followsOwner = control.localName === 'fieldset';
   const resetTarget = followsOwner ? control.getRootNode() : control.form;
-  const tasks = new Set<ReturnType<typeof setTimeout>>();
-  const cancelPending = (): void => {
-    for (const task of tasks) clearTimeout(task);
-    tasks.clear();
+  const tasks = new Map<
+    ReturnType<typeof setTimeout>,
+    { event: Event; finish(inputInFlight?: boolean): void }
+  >();
+  const onInput = (): void => {
+    for (const [task, pending] of tasks) {
+      if (followsOwner && pending.event.eventPhase !== Event.NONE) continue;
+      clearTimeout(task);
+      tasks.delete(task);
+      // Reconcile the accepted Reset before deriving the new input, without rewriting that input.
+      pending.finish(followsOwner ? true : undefined);
+    }
   };
   const onReset = (event: Event): void => {
     const owner = control.form;
-    if (followsOwner && owner !== event.target) return;
+    if (followsOwner && (owner !== event.target || !event.isTrusted)) return;
+    const accepted = () =>
+      event.eventPhase === Event.NONE &&
+      !event.defaultPrevented &&
+      control.isConnected &&
+      (!followsOwner || control.form === owner);
+    const finish =
+      observeReset?.(accepted) ??
+      ((inputInFlight?: boolean) => {
+        if (inputInFlight !== undefined && accepted()) reset(inputInFlight);
+      });
     const task = setTimeout(() => {
       tasks.delete(task);
-      if (
-        !event.defaultPrevented &&
-        control.isConnected &&
-        (!followsOwner || control.form === owner)
-      )
-        reset();
+      finish(false);
     }, 0);
-    tasks.add(task);
+    tasks.set(task, { event, finish });
   };
   resetTarget?.addEventListener('reset', onReset, followsOwner);
-  selection.addEventListener('input', cancelPending, true);
+  selection.addEventListener('input', onInput, true);
   return () => {
-    cancelPending();
+    for (const [task, pending] of tasks) {
+      clearTimeout(task);
+      pending.finish();
+    }
+    tasks.clear();
     resetTarget?.removeEventListener('reset', onReset, followsOwner);
-    selection.removeEventListener('input', cancelPending, true);
+    selection.removeEventListener('input', onInput, true);
   };
 }
