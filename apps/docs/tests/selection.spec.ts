@@ -377,6 +377,122 @@ test('required Choicebox autosave follows the actual choice and native reset', a
   }
 });
 
+for (const [legacy, timing, title] of [
+  [false, '', 'Refreshing the contact options keeps the chosen channels unless the form is reset'],
+  [true, '', 'Choicebox can reset during loading with an older form element'],
+  [false, 'on-reset', 'Returning choices use the native reset defaults'],
+  [true, 'on-reset', 'Returning choices use the reset defaults with an older form element'],
+  [false, 'after-reset', 'Immediate save uses the reset defaults after contacts return'],
+  [true, 'after-reset', 'Immediate save uses the legacy reset defaults after contacts return'],
+] as const) {
+  test(title, async ({ page }) => {
+    if (legacy)
+      await page.addInitScript(() => {
+        // The earlier form-associated element had validity, but no selection reset hook.
+        customElements.define(
+          'lab-choicebox-fields',
+          class extends HTMLElement {
+            static formAssociated = true;
+            constructor() {
+              super();
+              this.attachInternals();
+            }
+            refreshValidity(): void {}
+          },
+        );
+      });
+    let responseReady: Promise<void>;
+    await page.route('**/available-contacts?renderer=*', async (route) => {
+      await responseReady;
+      await route.fulfill({
+        json: [
+          { value: 'sms', label: 'SMS' },
+          { value: 'email', label: 'Email' },
+          { value: 'phone', label: 'Звонок' },
+        ],
+      });
+    });
+    const posts: [string | null, string[], string | null][] = [];
+    await page.route('**/save-contacts?renderer=*', async (route) => {
+      const request = route.request();
+      expect(request.method()).toBe('POST');
+      const data = new URLSearchParams(request.postData() ?? '');
+      posts.push([
+        new URL(request.url()).searchParams.get('renderer'),
+        data.getAll('contact'),
+        data.get('note'),
+      ]);
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto(`/_fixtures/selection.html?refresh-contacts=${timing}`);
+
+    const expected: typeof posts = [];
+    for (const renderer of legacy || timing ? ['react'] : ['react', 'lit']) {
+      const form = page.getByTestId(`${renderer}-contact-preferences`);
+      const email = form.getByRole('checkbox', { name: 'Email', exact: true });
+      const sms = form.getByRole('checkbox', { name: 'SMS', exact: true });
+      await sms.press('Space');
+      await email.press('Space');
+      await expect.poll(() => values(form)).toContainEqual(['contact', 'sms']);
+
+      for (const reset of timing ? [true] : [false, true]) {
+        let deliver!: () => void;
+        responseReady = new Promise<void>((resolve) => {
+          deliver = resolve;
+        });
+        const notes = form.getByRole('textbox', { name: 'Примечание' });
+        const existingNote = await notes.inputValue();
+        try {
+          await form.getByRole('button', { name: 'Обновить каналы' }).click();
+          await expect(form.getByRole('checkbox')).toHaveCount(0);
+          await expect.poll(() => values(form)).toEqual([['note', existingNote]]);
+          if (timing) {
+            deliver();
+            await expect(form).toHaveAttribute('data-options-ready', '');
+          }
+          if (timing === 'after-reset') {
+            await notes.fill('После обеда');
+            await form.getByRole('button', { name: 'Сбросить и сохранить' }).click();
+            await expect(email).toBeChecked();
+            await expect(sms).not.toBeChecked();
+            expected.push([renderer, ['email'], '']);
+            await expect.poll(() => posts).toEqual(expected);
+
+            await notes.fill('После обновления');
+            await form.getByRole('button', { name: 'Сохранить каналы' }).click();
+            expected.push([renderer, ['email'], 'После обновления']);
+            await expect.poll(() => posts).toEqual(expected);
+
+            await form.getByRole('button', { name: 'Сбросить каналы' }).click();
+            await expect(form.getByRole('checkbox', { name: 'Звонок' })).toBeChecked();
+            await form.getByRole('button', { name: 'Сохранить каналы' }).click();
+            expected.push([renderer, ['phone'], '']);
+            await expect.poll(() => posts).toEqual(expected);
+            continue;
+          }
+          if (reset) await form.getByRole('button', { name: 'Сбросить каналы' }).click();
+          await notes.fill('После обеда');
+          expect(posts).toEqual(expected);
+        } finally {
+          deliver();
+        }
+        await expect(form.getByRole('checkbox', { name: 'Звонок' })).toBeVisible();
+        if (reset) {
+          await expect(email).toBeChecked();
+          await expect(sms).not.toBeChecked();
+        } else {
+          await expect(sms).toBeChecked();
+          await expect(email).not.toBeChecked();
+        }
+        await expect(notes).toBeFocused();
+        await form.getByRole('button', { name: 'Сохранить каналы' }).click();
+        expected.push([renderer, [reset ? 'email' : 'sms'], 'После обеда']);
+        await expect.poll(() => posts).toEqual(expected);
+      }
+    }
+  });
+}
+
 for (const renderer of ['lit', 'react'])
   for (const scale of [1, 2]) {
     test(`${renderer}: authored description preserves whole-string metrics at ${scale * 100}%`, async ({
