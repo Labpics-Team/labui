@@ -960,6 +960,60 @@ try {
         await expect
           .poll(() => page.locator('#form').evaluate((form) => form.checkValidity()))
           .toBe(true);
+
+        await mount(page, renderer, 'number-input', { value: '1,5' });
+        await expect(page.getByRole('spinbutton', { name: 'Field' })).toHaveValue('1,5');
+        assert.equal(await page.locator('#form').evaluate((form) => form.checkValidity()), false);
+
+        await mount(page, renderer, 'number-input', { defaultValue: '2', required: true });
+        const form = page.locator('#form');
+        await form.evaluate((form) => {
+          form.method = 'post';
+          form.action = '/save-number';
+          const source = document.createElement('label');
+          source.textContent = 'Number from supplier';
+          source.append(document.createElement('input'));
+          form.prepend(source);
+          const save = document.createElement('button');
+          save.textContent = 'Save number';
+          form.append(save);
+        });
+        const submissions = [];
+        const saveRoute = async (route) => {
+          assert.equal(route.request().method(), 'POST');
+          submissions.push(new URLSearchParams(route.request().postData() ?? '').get('field'));
+          await route.fulfill({ status: 204 });
+        };
+        await page.route('**/save-number', saveRoute);
+        try {
+          const source = form.getByRole('textbox', { name: 'Number from supplier' });
+          const field = form.getByRole('spinbutton', { name: 'Field' });
+          const save = form.getByRole('button', { name: 'Save number' });
+          const paste = async (text) => {
+            await source.fill(text);
+            await source.press('ControlOrMeta+a');
+            await source.press('ControlOrMeta+c');
+            await field.focus();
+            await field.press('ControlOrMeta+a');
+            await field.press('ControlOrMeta+v');
+          };
+
+          await paste('1,5');
+          await expect(field).toHaveValue('1,5');
+          await save.click();
+          await expect(field).toHaveValue('1,5');
+          assert.equal(await form.evaluate((form) => form.checkValidity()), false);
+          assert.deepEqual(submissions, []);
+
+          await paste('1,500.25');
+          await save.click();
+          await expect.poll(() => submissions).toEqual(['1500.25']);
+          results.push(
+            `${engine} ${renderer} NumberInput: save the whole pasted number, not its prefix`,
+          );
+        } finally {
+          await page.unroute('**/save-number', saveRoute);
+        }
       }
 
       for (const family of ['dialog', 'popover']) {

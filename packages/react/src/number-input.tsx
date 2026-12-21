@@ -164,10 +164,7 @@ export function NumberInput({
     () => {
       resettingForm.current = true;
       try {
-        if (value === undefined) {
-          if (initialValue.current === '') api.clearValue();
-          else api.setValue(Number(initialValue.current));
-        }
+        if (value === undefined) api.restoreInput(initialValue.current);
       } finally {
         queueMicrotask(() =>
           queueMicrotask(() => {
