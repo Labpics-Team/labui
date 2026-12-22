@@ -207,3 +207,78 @@ test('adapter SSR sizes icons and preserves an icon-only name before JavaScript'
     await context.close();
   }
 });
+
+test('A compact Lit button keeps its glyph name while loading', async ({ browserName, page }) => {
+  test.skip(browserName !== 'chromium', 'Read native Chromium AX for a titled SVG');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/_fixtures/optical-buttons.html');
+  await page.evaluate(async () => {
+    await customElements.whenDefined('lab-button');
+    const host = document.createElement('lab-button');
+    host.dataset.testid = 'busy-glyph-name';
+    host.icon = true;
+    host.innerHTML =
+      '<svg slot="icon" viewBox="0 0 16 16" style="clip-path: inset(1px)"><title>Save draft</title><rect x="1" y="1" width="14" height="14" fill="#ff00a9"/></svg>';
+    document.body.append(host);
+    await host.updateComplete;
+  });
+  const host = page.getByTestId('busy-glyph-name');
+  const control = host.locator('button');
+  const nativeButton = await control.elementHandle();
+  if (!nativeButton) throw new Error('Missing native button');
+  const nativeName = async () => {
+    const node = await page.accessibility.snapshot({ root: nativeButton, interestingOnly: false });
+    expect(node?.role).toBe('button');
+    return node?.name;
+  };
+  const glyph = host.locator('svg[slot="icon"]');
+  const showGlyph = (visible: boolean) =>
+    glyph.evaluate((element: SVGElement, visible) => {
+      element.style.visibility = visible ? '' : 'hidden';
+    }, visible);
+  const picture = () => control.screenshot({ animations: 'disabled' });
+
+  await expect.poll(nativeName).toBe('Save draft');
+  const originalGeometry = await iconGeometry(host);
+  const idle = await picture();
+  await showGlyph(false);
+  expect(await picture(), 'The authored glyph paints before loading').not.toEqual(idle);
+  await showGlyph(true);
+
+  await host.evaluate(async (element) => {
+    const button = element as HTMLElementTagNameMap['lab-button'];
+    button.loading = true;
+    await button.updateComplete;
+  });
+  await expect(control).toBeDisabled();
+  await expect(control).toHaveAttribute('aria-busy', 'true');
+  await expect(host.locator('.icon-spinner')).toHaveCSS('display', 'block');
+  await expect.poll(nativeName).toBe('Save draft');
+  expect(await iconGeometry(host)).toEqual(originalGeometry);
+  const busy = await picture();
+  await showGlyph(false);
+  expect(await picture(), 'Only the spinner paints during loading').toEqual(busy);
+
+  await host.evaluate((element) => {
+    const glyph = element.querySelector<SVGElement>('svg[slot="icon"]');
+    if (!glyph) throw new Error('Missing glyph');
+    glyph.style.removeProperty('visibility');
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.insertAdjacentHTML(
+      'afterend',
+      '<svg slot="icon-end" viewBox="0 0 16 16"><title>Decorative tail</title><path d="M2 8h12"/></svg>',
+    );
+  });
+  await expect.poll(nativeName).toBe('');
+
+  await host.evaluate(async (element) => {
+    const button = element as HTMLElementTagNameMap['lab-button'];
+    button.querySelector('svg[slot="icon"]')?.removeAttribute('aria-hidden');
+    button.querySelector('svg[slot="icon-end"]')?.remove();
+    button.loading = false;
+    await button.updateComplete;
+  });
+  await expect(control).toBeEnabled();
+  await expect.poll(nativeName).toBe('Save draft');
+  expect(await picture(), 'The authored glyph paints again after loading').toEqual(idle);
+});
