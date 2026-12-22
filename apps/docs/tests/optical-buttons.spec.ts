@@ -37,8 +37,10 @@ async function measureButtons(controls: Locator, direction: 'ltr' | 'rtl') {
           labelEnd: label ? end(label) : null,
           leadingStart: leading ? start(leading) : null,
           leadingTop: leading ? leading.top - box.top : null,
+          leadingWidth: leading?.width ?? null,
           trailingEnd: trailing ? end(trailing) : null,
           trailingTop: trailing ? trailing.top - box.top : null,
+          trailingWidth: trailing?.width ?? null,
           leadingGap: leading && label ? start(label) - start(leading) - leading.width : null,
           trailingGap: trailing && label ? end(label) - end(trailing) - trailing.width : null,
           overflow: element.scrollWidth - element.clientWidth,
@@ -48,8 +50,8 @@ async function measureButtons(controls: Locator, direction: 'ltr' | 'rtl') {
   );
 }
 
-async function measureButton(control: Locator) {
-  const results = await measureButtons(control, 'ltr');
+async function measureButton(control: Locator, direction: 'ltr' | 'rtl' = 'ltr') {
+  const results = await measureButtons(control, direction);
   if (results.length !== 1 || !results[0]) throw new Error(`Expected one button for ${control}`);
   return results[0];
 }
@@ -233,6 +235,63 @@ test('button: custom icon size stays centered and long text grows without clippi
   }
 });
 
+for (const direction of ['ltr', 'rtl'] as const) {
+  test(`Compact buttons keep one centered glyph as the toolbar narrows in ${direction}`, async ({
+    page,
+  }) => {
+    const resize = (width: number) => page.setViewportSize({ width, height: 740 });
+    await resize(900);
+    await openButtons(page);
+    await page.evaluate((value) => {
+      document.documentElement.dir = value;
+    }, direction);
+    for (const renderer of renderers) {
+      const control = specimen(page, renderer, 'm', 'responsive');
+      const measure = () => measureButton(control, direction);
+      const tailSize = renderer === 'lit' ? 16 : 24;
+      const tailInset = (48 - tailSize) / 2;
+      const expectSameAction = async () => {
+        await expect(control).toBeFocused();
+        await expect(control).toHaveAccessibleName('Настройки вида');
+      };
+
+      await control.focus();
+      const expanded = await measure();
+      expectGeometry(
+        expanded,
+        { direction, leadingWidth: 24, trailingWidth: tailSize },
+        'expanded',
+      );
+
+      await resize(720);
+      await expect.poll(measure, { message: `${renderer}: leading glyph` }).toMatchObject({
+        width: 48,
+        height: 48,
+        leadingStart: 12,
+        leadingTop: 12,
+        leadingWidth: 24,
+        trailingWidth: 0,
+      });
+      await expectSameAction();
+
+      await resize(680);
+      await expect.poll(measure, { message: `${renderer}: trailing glyph` }).toMatchObject({
+        width: 48,
+        height: 48,
+        leadingWidth: 0,
+        trailingEnd: tailInset,
+        trailingTop: tailInset,
+        trailingWidth: tailSize,
+      });
+      await expectSameAction();
+
+      await resize(900);
+      await expect.poll(measure).toEqual(expanded);
+      await expectSameAction();
+    }
+  });
+}
+
 test('shared styles: loading another React entry preserves component overrides', async ({
   page,
 }) => {
@@ -303,10 +362,10 @@ test('component geometry wins over tag resets without depending on stylesheet or
     specimen(page, 'react', 'm'),
     page.getByTestId('import-order').locator('.lab-select-trigger'),
   ];
-  const before = await Promise.all(controls.map(measureButton));
+  const before = await Promise.all(controls.map((control) => measureButton(control)));
   await page.addStyleTag({
     content:
       'button, input { border-radius: 0; padding: 0; min-inline-size: 0; min-block-size: 0; }',
   });
-  expect(await Promise.all(controls.map(measureButton))).toEqual(before);
+  expect(await Promise.all(controls.map((control) => measureButton(control)))).toEqual(before);
 });

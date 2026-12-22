@@ -439,6 +439,13 @@ export class LabButton extends LabFormElement {
 
     /* Icon-only: square, centred, no text padding asymmetry. */
     :host([icon]) button {
+      display: inline-grid;
+      grid-template: var(--_icon) / var(--_icon);
+      grid-auto-flow: column;
+      grid-auto-columns: 0;
+      place-content: center;
+      place-items: center;
+      gap: 0;
       width: var(--_min);
       padding: 0;
       aspect-ratio: 1;
@@ -544,6 +551,13 @@ export class LabButton extends LabFormElement {
       width: var(--_icon);
       height: var(--_icon);
       flex: none;
+    }
+    :host([icon]) ::slotted([slot='icon']),
+    :host([icon]) ::slotted([slot='icon-end']) {
+      inline-size: 100%;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      overflow: clip;
     }
 
 :host([type='accent']) { --_hover-fill: var(--lab-fill-brand-tertiary); --_pressed-fill: var(--lab-fill-brand-primary); --_rest-border: var(--lab-border-brand-soft); --_pressed-border: var(--lab-border-brand-base); }

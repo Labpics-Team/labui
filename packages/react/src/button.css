@@ -105,6 +105,13 @@
 
 /* Icon-only: square, no text padding asymmetry. */
 [data-lab-button][data-icon="true"] {
+  display: inline-grid;
+  grid-template: var(--_lab-btn-icon) / var(--_lab-btn-icon);
+  grid-auto-flow: column;
+  grid-auto-columns: 0;
+  place-content: center;
+  place-items: center;
+  gap: 0;
   width: var(--_lab-btn-min);
   padding: 0;
   aspect-ratio: 1;
@@ -196,7 +203,14 @@
   min-width: 0;
 }
 [data-lab-button][data-icon="true"] .lab-button-text {
-  display: none;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
 }
 .lab-button-description {
   color: color-mix(in srgb, currentColor var(--lab-state-button-description-opacity), transparent);
@@ -221,6 +235,14 @@
 }
 [data-lab-button][data-icon="true"] .lab-button-icon {
   margin-inline: 0;
+}
+[data-lab-button][data-icon="true"] > .lab-button-icon {
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow: clip;
+}
+[data-lab-button][data-icon="true"] > .lab-button-icon:empty {
+  display: none;
 }
 .lab-button-icon > * {
   width: 100%;
@@ -324,8 +346,12 @@
      accessible name while the spinner is visually shown. */
   color: transparent;
 }
-[data-lab-button][data-loading="true"] .lab-button-icon {
+[data-lab-button][data-loading="true"] .lab-button-icon[aria-hidden] {
   visibility: hidden;
+}
+[data-lab-button][data-loading="true"] .lab-button-icon:not([aria-hidden]) {
+  /* A named glyph still names the busy button underneath the spinner. */
+  clip-path: inset(50%);
 }
 [data-lab-button] .lab-button-spinner {
   display: none;

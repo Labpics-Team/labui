@@ -2,7 +2,7 @@ import '@labpics/ui-core/button';
 import { Button } from '@labpics/ui-react/button';
 import { Select } from '@labpics/ui-react/select';
 import { Button as VueButton } from '@labpics/ui-vue/button';
-import { html, render } from 'lit';
+import { html, nothing, render } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { Suspense, lazy, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -88,6 +88,62 @@ createRoot(reactRoot).render(
     <ImportOrderProbe />
   </>,
 );
+
+// A toolbar can drop its caption and then its preferred glyph at different widths.
+const compact = matchMedia('(max-width: 720px)');
+const narrow = matchMedia('(max-width: 680px)');
+const litResponsive = document.createElement('div');
+const reactResponsive = document.createElement('div');
+litRoot.after(litResponsive);
+reactRoot.after(reactResponsive);
+const responsiveRoot = createRoot(reactResponsive);
+const responsiveLabel = 'Настройки вида';
+const tailPath = 'M6 9l6 6 6-6';
+function ResponsiveLeading({ visible, name }: { visible: boolean; name: string | undefined }) {
+  if (!visible) return null;
+  if (!name) return icon;
+  return (
+    <svg viewBox="0 0 24 24" fill="none">
+      <title>{name}</title>
+      <path d={path} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+    </svg>
+  );
+}
+function renderResponsiveButtons() {
+  render(
+    html`<lab-button data-testid="lit-m-responsive" ?icon=${compact.matches} aria-label=${responsiveLabel}>
+      <lab-button-icon slot="icon" aria-hidden="true">${narrow.matches ? nothing : html`<svg viewBox="0 0 24 24" fill="none"><path d=${path} stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>`}</lab-button-icon>
+      <span data-label>${responsiveLabel}</span>
+      <svg slot="icon-end" style="width: 16px; height: 16px" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d=${tailPath} stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </lab-button>`,
+    litResponsive,
+  );
+  // With the leading glyph alone its title names the action; the decorative
+  // tail cannot replace that name when the leading glyph disappears.
+  const hasCaption = !compact.matches || narrow.matches;
+  responsiveRoot.render(
+    <Button
+      data-testid="react-m-responsive"
+      icon={compact.matches}
+      iconSlot={
+        <ResponsiveLeading
+          visible={!narrow.matches}
+          name={hasCaption ? undefined : responsiveLabel}
+        />
+      }
+      iconEnd={
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d={tailPath} stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+        </svg>
+      }
+    >
+      {hasCaption && <span data-label>{responsiveLabel}</span>}
+    </Button>,
+  );
+}
+compact.addEventListener('change', renderResponsiveButtons);
+narrow.addEventListener('change', renderResponsiveButtons);
+renderResponsiveButtons();
 
 // Named slots must retain their geometry even when the consuming application
 // itself lives in a shadow root. This also exercises Vue's conditional slots.
