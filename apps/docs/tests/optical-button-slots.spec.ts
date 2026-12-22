@@ -57,6 +57,67 @@ test('caption remains visible when an assigned text node changes and when slot i
   await expect(host.locator('.label')).toBeVisible();
 });
 
+test('A compact Lit button keeps its label and focus', async ({ browserName, page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('/_fixtures/optical-buttons.html');
+  await page.evaluate(async () => {
+    await customElements.whenDefined('lab-button');
+    const host = document.createElement('lab-button');
+    host.dataset.testid = 'compact-name';
+    host.innerHTML =
+      '<svg slot="icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor"><title>Floppy disk</title><path d="M2 2h12v12H2zM5 2v4h6V2"/></svg>' +
+      '<span><span aria-hidden="true">BETA</span>Save draft</span>' +
+      '<kbd slot="description">Ctrl+S</kbd>';
+    document.body.append(host);
+    await host.updateComplete;
+  });
+  const host = page.getByTestId('compact-name');
+  const control = host.locator('button');
+  const setIcon = (icon: boolean) =>
+    host.evaluate(async (element, value) => {
+      const button = element as HTMLElementTagNameMap['lab-button'];
+      button.icon = value;
+      await button.updateComplete;
+    }, icon);
+  await expect(control).toHaveAccessibleName('Save draft Ctrl+S');
+  await control.focus();
+  await setIcon(true);
+
+  // The matcher computes a name from DOM. Read Chromium's actual AX tree as well.
+  const nativeButton = browserName === 'chromium' ? await control.elementHandle() : undefined;
+  const nativeName = async () => {
+    if (!nativeButton) throw new Error('Missing native button');
+    const node = await page.accessibility.snapshot({ root: nativeButton, interestingOnly: false });
+    expect(node?.role).toBe('button');
+    return node?.name;
+  };
+  if (browserName === 'chromium') await expect.poll(nativeName).toBe('Save draft');
+  await expect(control).toHaveAccessibleName('Save draft');
+  await expect(control).toBeFocused();
+  expect(await host.locator('.label').boundingBox()).toMatchObject({ width: 1, height: 1 });
+  expect(await iconGeometry(host)).toMatchObject({
+    width: 48,
+    height: 48,
+    icons: [{ fromStart: 24, fromTop: 24 }],
+  });
+  await host.evaluate((element) => element.setAttribute('aria-label', 'Override'));
+  await expect(control).toHaveAccessibleName('Override');
+
+  if (browserName !== 'chromium') return;
+  await host.evaluate((element) => {
+    const glyph = element.querySelector('svg');
+    if (!glyph) throw new Error('Missing titled icon');
+    glyph.removeAttribute('aria-hidden');
+    element.replaceChildren(glyph);
+    element.removeAttribute('aria-label');
+  });
+  // An empty caption must not change the engine's own naming of the titled glyph.
+  await setIcon(false);
+  const titleName = await nativeName();
+  await setIcon(true);
+  await expect.poll(nativeName).toBe(titleName);
+});
+
 test('Vue icon slots keep their Core geometry inside another shadow root', async ({ page }) => {
   await page.goto('/_fixtures/optical-buttons.html');
   for (const size of ['s', 'm', 'l']) {
@@ -118,7 +179,11 @@ test('adapter SSR sizes icons and preserves an icon-only name before JavaScript'
         const markup = ['s', 'm', 'l'].map((size) => renderButton(
           { size }, { default: 'Сохранить', icon: svg, iconEnd: svg },
         )).join('') + renderButton({ icon: true, 'aria-label': 'Добавить' }, { icon: svg });
-        process.stdout.write(markup);
+        const compactCaption = renderButton({ icon: true }, {
+          default: '<span>Save draft</span>',
+          icon: svg.replace('<svg ', '<svg aria-hidden="true" '),
+        });
+        process.stdout.write(markup + '<div id="compact-caption">' + compactCaption + '</div>');
       `,
     ],
     { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' },
@@ -137,6 +202,7 @@ test('adapter SSR sizes icons and preserves an icon-only name before JavaScript'
       expect(measured.icons[1]?.fromEnd).toBeCloseTo(measured.height / 2, 1);
     }
     await expect(page.getByRole('button', { name: 'Добавить' })).toBeVisible();
+    await expect(page.locator('#compact-caption button')).toHaveAccessibleName('Save draft');
   } finally {
     await context.close();
   }
