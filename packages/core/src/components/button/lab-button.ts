@@ -87,7 +87,7 @@ export class LabButton extends LabFormElement {
     /**
      * A consumer's `aria-label` does not cross the shadow boundary. Forward it
      * to the native button, where the platform applies its usual precedence
-     * over the caption. It is required in icon mode, which has no visible label.
+     * over the caption. Use it for icon buttons without a caption.
      * Not reflected: reflecting it would duplicate the inner button's name
      * onto the host.
      * Parity with the React twin, whose `aria-label` reaches the native button
@@ -533,7 +533,16 @@ export class LabButton extends LabFormElement {
       min-height: var(--_icon);
       min-width: 0;
     }
-    :host([icon]) .label { display: none; }
+    :host([icon]) .label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      min-height: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    :host([icon]) slot[name='description'] { display: none; }
     slot[name='description'] {
       color: color-mix(in srgb, currentColor var(--lab-state-button-description-opacity), transparent);
       font-weight: var(--_description-weight);
@@ -647,10 +656,8 @@ export class LabButton extends LabFormElement {
     // spinner is always present (CSS hides it) so @lit-labs/ssr never sees a
     // conditional child template.
     const inactive = this.disabled || this.disabledByForm || this.loading;
-    // Ordinary captions always participate in layout and the accessible name,
-    // including text nodes whose data arrives after the first render. Only the
-    // explicit icon mode hides them. Forward aria-label like a native button
-    // (and the React renderer); its meaning must not depend on slot inspection.
+    // Keep the caption in the native button's name even when icon mode
+    // clips it out of the layout. No slot inspection or competing name source.
     return html`
       <button
         data-lab-optical
@@ -663,7 +670,7 @@ export class LabButton extends LabFormElement {
       >
         <span class="spinner icon-spinner" aria-hidden="true"></span>
         <slot name="icon" aria-hidden="true"></slot>
-        <span class="label" aria-hidden=${ifDefined(this.icon ? 'true' : undefined)}>
+        <span class="label">
           <span class="main"><slot></slot><span class="spinner" aria-hidden="true"></span></span>
           <slot name="description"></slot>
         </span>
