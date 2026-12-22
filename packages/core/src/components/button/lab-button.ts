@@ -610,8 +610,14 @@ export class LabButton extends LabFormElement {
     :host([loading]) button {
       cursor: progress;
     }
-    :host([loading]) slot[name='icon'], :host([loading]) slot[name='icon-end'] {
+    :host([loading]:not([icon])) slot[name='icon'],
+    :host([loading]) slot[name='icon-end'] {
       visibility: hidden;
+    }
+    :host([icon][loading]) ::slotted([slot='icon']) {
+      /* Hide authored paint even when the glyph has its own clip.
+         Keep its native name and grid cell under the spinner. */
+      clip-path: inset(50%) !important;
     }
     .main { display: inline-flex; align-items: center; justify-content: center; position: relative; min-width: var(--_icon); }
     :host([loading]) .main {
