@@ -24,7 +24,7 @@ import type {
   LabButtonSize,
   LabButtonType,
 } from '@labpics/ui-core';
-import { type ButtonHTMLAttributes, type ReactNode, forwardRef } from 'react';
+import { type ButtonHTMLAttributes, Children, type ReactNode, forwardRef } from 'react';
 import '@labpics/ui-core/control-geometry.css';
 import './button.css';
 
@@ -40,12 +40,10 @@ export interface ButtonProps
   /** Control size. */
   size?: LabButtonSize;
   /**
-   * Square, icon-only button (the `icon` slot fills it; no label). An icon-only
-   * button has no visible text, so it MUST be named with an `aria-label` (WCAG
-   * 4.1.2) — that attribute reaches the native `<button>` via the inherited
-   * native-attribute props. The Lit `<lab-button>` forwards its host `aria-label`
-   * onto the inner shadow button for the same case, so ONE prop names an icon-only
-   * button on either renderer (ADR-0001 parity).
+   * Square button with a visually hidden caption. A supplied caption names
+   * the button; without one, a named leading glyph can supply the name. Use
+   * `aria-label` or `aria-labelledby` if the glyph is decorative or the
+   * supplied caption can render empty.
    */
   icon?: boolean;
   /** Shows a spinner and blocks interaction without collapsing layout. */
@@ -83,6 +81,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   // Loading OR disabled blocks interaction — same rule as the Lit element.
   const inactive = disabled || loading;
+  // A supplied JSX caption owns the name even if it renders no text.
+  const glyphCanName =
+    icon &&
+    Children.toArray([children, description]).every(
+      (part) => typeof part === 'string' && part.trim() === '',
+    );
 
   return (
     <button
@@ -102,11 +106,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     >
       <span className="lab-button-spinner lab-button-icon-spinner" aria-hidden="true" />
       {iconSlot && (
-        <span className="lab-button-icon" data-optical-edge="start" aria-hidden="true">
+        <span
+          className="lab-button-icon"
+          data-optical-edge="start"
+          aria-hidden={glyphCanName ? undefined : true}
+        >
           {iconSlot}
         </span>
       )}
-      <span className="lab-button-label lab-button-text" aria-hidden={icon || undefined}>
+      <span className="lab-button-label lab-button-text">
         <span className="lab-button-main">
           {children}
           <span className="lab-button-spinner" aria-hidden="true" />
