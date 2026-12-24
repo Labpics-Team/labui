@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { normalizeCssColor } from './support/color.js';
 
 /**
  * Button — Vue parity suite (companion to button.spec.ts's Lit↔React suite).
@@ -186,8 +187,17 @@ test('tokens: re-pointing --lab-fill-accent re-skins the Vue-mounted element, ma
     document.documentElement.style.setProperty('--lab-fill-accent', value);
   }, sentinel);
 
-  await expect.poll(() => lit.evaluate(bg)).toBe('rgb(1, 2, 3)');
-  await expect.poll(() => vue.evaluate(bg)).toBe('rgb(1, 2, 3)');
+  // The accent rule can serialize the same rendered color as OKLCH.
+  for (const [renderer, button] of [
+    ['Lit', lit],
+    ['Vue', vue],
+  ] as const) {
+    await expect
+      .poll(async () => normalizeCssColor(page, await button.evaluate(bg)), {
+        message: `${renderer}: accent fill matches the overridden token`,
+      })
+      .toEqual({ r: 1, g: 2, b: 3, a: 1 });
+  }
 });
 
 test('theme: flipping [data-theme] re-skins the Vue-mounted element, matching the direct one', async ({
